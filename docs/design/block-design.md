@@ -2,9 +2,10 @@
 
 How to draw a map block that reads at a glance, passes a common-sense look
 and plays like X-COM. What blocks are and how maps use them:
-[levels.md](levels.md). The rural and light urban banks (`src/data/blocks/`,
-drafts in `scripts/blocks/rural.ts` and `light.ts`) were made this way; use
-them as the worked examples. A town block's south row is the pavement.
+[levels.md](levels.md). The rural, light urban and dense urban banks
+(`src/data/blocks/`, drafts in `scripts/blocks/rural.ts`, `light.ts` and
+`dense.ts`) were made this way; use them as the worked examples. A town
+block's south row is the pavement.
 
 ## The workflow
 
@@ -61,6 +62,12 @@ them as the worked examples. A town block's south row is the pavement.
 * **Upstairs** holds the bedrooms and the bathroom where there is an
   upstairs. The stairs rise from a hall or a stair hall, never from a room's
   only way through.
+* **Tall buildings** climb by a switchback stairwell, 3 × 4 (`stairwell()`
+  in the kit): the flights alternate between two columns and the third is
+  the landing that joins them on every floor; without it the floor a flight
+  arrives on is cut off. Run it to the roof and put a stair house over its
+  head there. Two flights side by side with no landing only work if
+  another way round joins their ends.
 * **Stairs**: an indoor flight is 1 × 2. Its foot (the tile before it) and
   head (the tile past it, a level up) need floor, and the head must lead
   somewhere: nothing standing on the tile next to it. Upstairs the flight's

@@ -1,0 +1,156 @@
+{
+  "format": 2,
+  "id": "storage",
+  "name": "Lock-ups",
+  "notes": "Four lock-up garages along the back of a yard, the attendant's hut at the end; a chain-link fence on the street either side of the gate. Behind the roller doors: two cars, junk, a mattress someone sleeps on, and in one, coffins and a blood fridge.",
+  "terrains": ["dense","industrial"],
+  "type": "structure",
+  "entrances": ["s"],
+  "targets": ["nest"],
+  "wallSet": [],
+  "w": 16,
+  "h": 8,
+  "below": 0,
+  "levels": 2,
+  "legend": {
+    "floor": {
+      "a": "concrete/metal/plaster",
+      "b": "concrete/brick/plaster",
+      "c": "tarmac",
+      "d": "roof"
+    },
+    "obj": {
+
+    },
+    "edge": {
+      "a": "wall",
+      "b": "garage",
+      "c": "door",
+      "d": "window"
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaaaaaaaaaabbbb",
+        "aaaaaaaaaaaabbbb",
+        "aaaaaaaaaaaabbbb",
+        "aaaaaaaaaaaabbbb",
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+        "cccccccccccccccc"
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        "...a..a..a.......",
+        "...a..a..a.......",
+        "...a..a..a.......",
+        "...a..a..a.......",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "bb.bb.bb.bb..cd.",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "floor": [
+        "dddddddddddddddd",
+        "dddddddddddddddd",
+        "dddddddddddddddd",
+        "dddddddddddddddd",
+        "                ",
+        "                ",
+        "                ",
+        "                "
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":2,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":1},
+    {"x":5,"y":1,"z":0,"w":1,"h":1,"kind":"mattress_dumped","dx":-1,"dy":0},
+    {"x":5,"y":3,"z":0,"w":1,"h":1,"kind":"trash_bags","dx":-1,"dy":0},
+    {"x":8,"y":0,"z":0,"w":1,"h":2,"kind":"coffin_modern","dx":-1,"dy":0},
+    {"x":8,"y":2,"z":0,"w":1,"h":1,"kind":"blood_fridge","dx":-1,"dy":0},
+    {"x":8,"y":3,"z":0,"w":1,"h":1,"kind":"candle_stand","dx":-1,"dy":0},
+    {"x":11,"y":0,"z":0,"w":1,"h":1,"kind":"workbench","dx":0,"dy":1},
+    {"x":15,"y":1,"z":0,"w":1,"h":1,"kind":"desk_set_papers","dx":-1,"dy":0},
+    {"x":12,"y":0,"z":0,"w":1,"h":1,"kind":"filing_cabinet","dx":0,"dy":1},
+    {"x":0,"y":7,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":2,"y":7,"z":0,"w":2,"h":1,"kind":"chainlink_torn","dx":0,"dy":1},
+    {"x":12,"y":7,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":14,"y":7,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":5,"y":5,"z":0,"w":1,"h":1,"kind":"burning_barrel","dx":0,"dy":1},
+    {"x":15,"y":5,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":-1,"dy":0}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":2,"y":5,"z":0},
+    {"x":12,"y":5,"z":0}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [
+    {"x":0,"y":0,"z":0,"w":2,"h":3,"kind":"car","front":1,"under":"concrete","paint":-1},
+    {"x":9,"y":0,"z":0,"w":2,"h":3,"kind":"car","front":1,"under":"concrete","paint":-1}
+  ],
+  "bayLines": [],
+  "nodes": [
+    {"x":7,"y":1,"z":0,"role":"vampire"},
+    {"x":8,"y":5,"z":0,"role":"thrall"},
+    {"x":4,"y":2,"z":0,"role":"thrall"},
+    {"x":8,"y":7,"z":0,"role":"patrol"}
+  ]
+}

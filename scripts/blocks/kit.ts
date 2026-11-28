@@ -115,6 +115,17 @@ export class Draft {
     this.b.flights.push({ x, y, z, w: dy ? 1 : 2, h: dy ? 2 : 1, kind: "indoor", dx, dy });
     return this;
   }
+  /**
+   * A switchback stairwell 3 wide (x … x + 2) and 4 deep (y … y + 3) from level z0 up to z1:
+   * the flights alternate between columns x (going north) and x + 1 (going south); column
+   * x + 2 is the landing that joins each floor's two ends. Draw the room over it on every level.
+   */
+  stairwell(x: number, y: number, z0: number, z1: number) {
+    for (let z = z0; z < z1; z++)
+      if ((z - z0) % 2 === 0) this.flight(z, x, y + 1, "n");
+      else this.flight(z, x + 1, y + 1, "s");
+    return this;
+  }
   /** A lamp: on the wall on side `wall` of the tile (over a door), else a street lamp. */
   lamp(x: number, y: number, z: number, wall?: S) {
     this.b.lights.push({ x, y, z, ...(wall ? { wall: D[wall] } : {}) });

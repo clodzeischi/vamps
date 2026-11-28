@@ -1,0 +1,120 @@
+{
+  "format": 2,
+  "id": "shop",
+  "name": "Corner shop",
+  "notes": "A corner shop with a flat over it: glass on the street, shelves, fridges, the counter by the door, the store at the back; the flat's own street door and stair beside the shop.",
+  "terrains": ["dense"],
+  "type": "structure",
+  "entrances": ["n","s"],
+  "targets": ["nest"],
+  "wallSet": [],
+  "w": 8,
+  "h": 8,
+  "below": 0,
+  "levels": 3,
+  "legend": {
+    "floor": {
+      "a": "pavement",
+      "b": "tile/brick/plaster",
+      "c": "wood/brick/plaster",
+      "d": "roof"
+    },
+    "obj": {
+
+    },
+    "edge": {
+      "a": "door",
+      "b": "glass",
+      "c": "wall",
+      "d": "window"
+    }
+  },
+  "floors": [
+    {
+      "floor": ["aaaaaaaa","bbbbbbcc","bbbbbbcc","bbbbbbcc","bbbbbbcc","bbbbbbcc","bbbbbbcc","aaaaaaaa"],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        ".....a..",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        ".bbba.a.",
+        "........"
+      ]
+    },
+    {
+      "floor": ["        ","ccccbbcc","ccccbbcc","cccccccc","cccccccc","cccccccc","cccccccc","        "],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........","....c.c..","......c..","......a..","......c..","........."],
+      "ns": [
+        "........",
+        ".dd.....",
+        "........",
+        "....a...",
+        "cacc....",
+        "........",
+        "........",
+        ".ddd....",
+        "........"
+      ]
+    },
+    {
+      "floor": ["        ","dddddddd","dddddddd","dddddddd","dddddddd","dddddddd","dddddddd","        "],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":1,"y":1,"z":0,"w":1,"h":1,"kind":"drinks_fridge","dx":0,"dy":1},
+    {"x":2,"y":1,"z":0,"w":1,"h":1,"kind":"drinks_fridge","dx":0,"dy":1},
+    {"x":0,"y":3,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":1,"dy":0},
+    {"x":0,"y":4,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":1,"dy":0},
+    {"x":0,"y":5,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":1,"dy":0},
+    {"x":2,"y":3,"z":0,"w":1,"h":1,"kind":"shelf_gondola","dx":0,"dy":1},
+    {"x":3,"y":3,"z":0,"w":1,"h":1,"kind":"shelf_gondola","dx":0,"dy":1},
+    {"x":5,"y":4,"z":0,"w":1,"h":2,"kind":"checkout_counter","dx":-1,"dy":0},
+    {"x":3,"y":5,"z":0,"w":1,"h":1,"kind":"news_rack","dx":0,"dy":1},
+    {"x":2,"y":1,"z":1,"w":2,"h":2,"kind":"bed","dx":-1,"dy":0},
+    {"x":5,"y":1,"z":1,"w":1,"h":1,"kind":"toilet_clean","dx":-1,"dy":0},
+    {"x":0,"y":4,"z":1,"w":1,"h":1,"kind":"kitchen_counter","dx":1,"dy":0},
+    {"x":0,"y":5,"z":1,"w":1,"h":1,"kind":"kitchen_stove","dx":1,"dy":0},
+    {"x":3,"y":6,"z":1,"w":2,"h":1,"kind":"sofa_modern","dx":0,"dy":-1},
+    {"x":7,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":-1,"dy":0},
+    {"x":0,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":1,"dy":0}
+  ],
+  "flights": [
+    {"x":7,"y":3,"z":0,"w":1,"h":2,"kind":"indoor","dx":0,"dy":-1}
+  ],
+  "decor": [],
+  "lights": [
+    {"x":2,"y":4,"z":0,"ceiling":true},
+    {"x":4,"y":7,"z":0,"wall":[0,-1]}
+  ],
+  "signs": [
+    {"x":2,"y":6,"z":0,"dx":0,"dy":1,"w":3,"text":"MINI MART","bg":"#2a6a3a","fg":"#f0f0e0"}
+  ],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": [
+    {"x":1,"y":5,"z":1,"role":"vampire"},
+    {"x":2,"y":5,"z":0,"role":"thrall"},
+    {"x":4,"y":2,"z":0,"role":"thrall"},
+    {"x":2,"y":7,"z":0,"role":"patrol"}
+  ]
+}

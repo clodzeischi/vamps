@@ -1,0 +1,118 @@
+{
+  "format": 2,
+  "id": "shop-b",
+  "name": "Takeaway",
+  "notes": "The corner unit as a takeaway, the other way round: the fryers and the counter, two booths by the window; the flat over it with its own door and stair.",
+  "terrains": ["dense"],
+  "type": "structure",
+  "entrances": ["n","s"],
+  "targets": ["nest"],
+  "wallSet": [],
+  "variantOf": "shop",
+  "w": 8,
+  "h": 8,
+  "below": 0,
+  "levels": 3,
+  "legend": {
+    "floor": {
+      "a": "pavement",
+      "b": "wood/plaster/plaster",
+      "c": "tile/plaster/plaster",
+      "d": "roof"
+    },
+    "obj": {
+
+    },
+    "edge": {
+      "a": "door",
+      "b": "glass",
+      "c": "wall",
+      "d": "window"
+    }
+  },
+  "floors": [
+    {
+      "floor": ["aaaaaaaa","bbcccccc","bbcccccc","bbcccccc","bbcccccc","bbcccccc","bbcccccc","aaaaaaaa"],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "..a.....",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        ".a.abbb.",
+        "........"
+      ]
+    },
+    {
+      "floor": ["        ","bbccbbbb","bbccbbbb","bbbbbbbb","bbbbbbbb","bbbbbbbb","bbbbbbbb","        "],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........","..c.c....","..c......","..a......","..c......","........."],
+      "ns": [
+        "........",
+        ".....dd.",
+        "........",
+        "...a....",
+        "....ccac",
+        "........",
+        "........",
+        "....ddd.",
+        "........"
+      ]
+    },
+    {
+      "floor": ["        ","dddddddd","dddddddd","dddddddd","dddddddd","dddddddd","dddddddd","        "],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":6,"y":1,"z":0,"w":1,"h":1,"kind":"kitchen_stove","dx":0,"dy":1},
+    {"x":5,"y":1,"z":0,"w":1,"h":1,"kind":"kitchen_stove","dx":0,"dy":1},
+    {"x":4,"y":1,"z":0,"w":1,"h":1,"kind":"kitchen_fridge","dx":0,"dy":1},
+    {"x":4,"y":3,"z":0,"w":2,"h":1,"kind":"fastfood_counter","dx":0,"dy":1},
+    {"x":7,"y":5,"z":0,"w":1,"h":2,"kind":"booth","dx":-1,"dy":0},
+    {"x":2,"y":3,"z":0,"w":1,"h":1,"kind":"menu_board","dx":1,"dy":0},
+    {"x":4,"y":1,"z":1,"w":2,"h":2,"kind":"bed","dx":1,"dy":0},
+    {"x":2,"y":1,"z":1,"w":1,"h":1,"kind":"toilet_clean","dx":1,"dy":0},
+    {"x":7,"y":4,"z":1,"w":1,"h":1,"kind":"kitchen_counter","dx":-1,"dy":0},
+    {"x":7,"y":5,"z":1,"w":1,"h":1,"kind":"kitchen_stove","dx":-1,"dy":0},
+    {"x":3,"y":6,"z":1,"w":2,"h":1,"kind":"sofa_modern","dx":0,"dy":-1},
+    {"x":0,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":1,"dy":0},
+    {"x":7,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":-1,"dy":0}
+  ],
+  "flights": [
+    {"x":0,"y":3,"z":0,"w":1,"h":2,"kind":"indoor","dx":0,"dy":-1}
+  ],
+  "decor": [],
+  "lights": [
+    {"x":5,"y":4,"z":0,"ceiling":true},
+    {"x":3,"y":7,"z":0,"wall":[0,-1]}
+  ],
+  "signs": [
+    {"x":5,"y":6,"z":0,"dx":0,"dy":1,"w":3,"text":"TAKEAWAY","bg":"#a01a1a","fg":"#f0e020"}
+  ],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": [
+    {"x":6,"y":5,"z":1,"role":"vampire"},
+    {"x":5,"y":5,"z":0,"role":"thrall"},
+    {"x":3,"y":2,"z":0,"role":"thrall"},
+    {"x":5,"y":7,"z":0,"role":"patrol"}
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "format": 2,
+  "id": "storage-b",
+  "name": "Self-storage",
+  "notes": "A self-storage building: six small units off a corridor (boxes, a bike and tyres, racking, drums, and one with a coffin), a roller door to the yard for loading, the office at the end; a fence on the street.",
+  "terrains": ["dense","industrial"],
+  "type": "structure",
+  "entrances": ["s"],
+  "targets": ["nest"],
+  "wallSet": [],
+  "variantOf": "storage",
+  "w": 16,
+  "h": 8,
+  "below": 0,
+  "levels": 2,
+  "legend": {
+    "floor": {
+      "a": "concrete/metal/plaster",
+      "b": "tarmac",
+      "c": "roof"
+    },
+    "obj": {
+
+    },
+    "edge": {
+      "a": "wall",
+      "b": "window",
+      "c": "door",
+      "d": "garage"
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "bbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbb"
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        "..a.a.a.a.a.a....",
+        "..a.a.a.a.a.a....",
+        "..a.a.a.a.a.a...b",
+        "............c....",
+        "............a....",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "cacacacacaca....",
+        "................",
+        "......dd.....c..",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "floor": [
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+        "                ",
+        "                ",
+        "                "
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":1},
+    {"x":1,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_sacks","dx":0,"dy":1},
+    {"x":2,"y":0,"z":0,"w":1,"h":1,"kind":"bicycle","dx":0,"dy":1},
+    {"x":3,"y":0,"z":0,"w":1,"h":1,"kind":"tyre_stack","dx":0,"dy":1},
+    {"x":4,"y":0,"z":0,"w":2,"h":1,"kind":"coffin_modern","dx":0,"dy":1},
+    {"x":7,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_racking","dx":0,"dy":1},
+    {"x":8,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_racking_mixed","dx":0,"dy":1},
+    {"x":9,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":1},
+    {"x":10,"y":0,"z":0,"w":1,"h":1,"kind":"chemical_drums","dx":0,"dy":1},
+    {"x":11,"y":0,"z":0,"w":1,"h":1,"kind":"chemical_drums","dx":0,"dy":1},
+    {"x":15,"y":1,"z":0,"w":1,"h":1,"kind":"desk_set_computer","dx":-1,"dy":0},
+    {"x":12,"y":0,"z":0,"w":1,"h":1,"kind":"filing_cabinet","dx":0,"dy":1},
+    {"x":0,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":2,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":10,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_torn","dx":0,"dy":1},
+    {"x":12,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":14,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":0,"y":5,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":1,"dy":0}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":5,"y":3,"z":0,"ceiling":true},
+    {"x":13,"y":2,"z":0,"ceiling":true},
+    {"x":4,"y":5,"z":0},
+    {"x":13,"y":5,"z":0,"wall":[0,-1]}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": [
+    {"x":5,"y":1,"z":0,"role":"vampire"},
+    {"x":8,"y":3,"z":0,"role":"thrall"},
+    {"x":14,"y":3,"z":0,"role":"thrall"},
+    {"x":8,"y":6,"z":0,"role":"patrol"}
+  ]
+}

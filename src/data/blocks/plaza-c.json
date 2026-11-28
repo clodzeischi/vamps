@@ -1,0 +1,102 @@
+{
+  "format": 2,
+  "id": "plaza-c",
+  "name": "Pocket playground",
+  "notes": "A playground squeezed between buildings: swings, a sandpit, a trampoline, benches for the parents, a tree in each corner, chain-link along the back.",
+  "terrains": ["dense"],
+  "type": "open",
+  "entrances": ["n","e","s","w"],
+  "targets": [],
+  "wallSet": [],
+  "variantOf": "plaza",
+  "w": 16,
+  "h": 8,
+  "below": 0,
+  "levels": 1,
+  "legend": {
+    "floor": {
+      "a": "pavement",
+      "b": "grass"
+    },
+    "obj": {
+      "a": "high:tree"
+    },
+    "edge": {
+
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaaaaaaaaaaaaaa",
+        "aaabbbbbbbbbbaaa",
+        "aaabbbbbbbbbbaaa",
+        "aaabbbbbbbbbbaaa",
+        "aaabbbbbbbbbbaaa",
+        "aaabbbbbbbbbbaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa"
+      ],
+      "obj": [
+        "................",
+        ".a............a.",
+        "................",
+        "................",
+        "................",
+        "................",
+        ".a............a.",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":2,"y":0,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":4,"y":0,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":6,"y":0,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":8,"y":0,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":10,"y":0,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":12,"y":0,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":4,"y":2,"z":0,"w":2,"h":1,"kind":"swing_set","dx":0,"dy":1},
+    {"x":8,"y":3,"z":0,"w":1,"h":1,"kind":"sandbox","dx":0,"dy":1},
+    {"x":10,"y":2,"z":0,"w":2,"h":2,"kind":"trampoline","dx":0,"dy":1},
+    {"x":2,"y":4,"z":0,"w":1,"h":1,"kind":"bench","dx":1,"dy":0},
+    {"x":13,"y":4,"z":0,"w":1,"h":1,"kind":"bench","dx":-1,"dy":0},
+    {"x":7,"y":6,"z":0,"w":1,"h":1,"kind":"bench","dx":0,"dy":-1}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":5,"y":6,"z":0},
+    {"x":11,"y":6,"z":0}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": [
+    {"x":8,"y":5,"z":0,"role":"patrol"},
+    {"x":3,"y":2,"z":0,"role":"patrol"},
+    {"x":12,"y":6,"z":0,"role":"thrall"}
+  ]
+}

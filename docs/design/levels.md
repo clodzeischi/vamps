@@ -4,8 +4,8 @@ Every battle map but the lairs and Montségur (built whole, `lair.ts`) is
 assembled from **blocks** by `tactical/map/blockgen.ts`. The bank
 (`tactical/map/blockbank.ts`) is the blocks drawn in the block editor
 (`src/data/blocks/`) and the first ones, drawn in code, until each is
-redrawn; a drawn block replaces the code one with its id. Rural and light
-urban are drawn. Rules, renderer and props:
+redrawn; a drawn block replaces the code one with its id. Rural, light
+urban and dense urban are drawn. Rules, renderer and props:
 [tactical.md](tactical.md). `gallery.html` shows the maps (`?long` the long
 ones); `scene.html` shows blocks in 3D.
 
@@ -31,7 +31,7 @@ is.
 |---|---|---|
 | Light urban | `urban` | drawn: family house, bungalow with garage, semi-detached pair, parade of shops with flats over, petrol station, park, town square, allotments, backstreet garage over a den, doctor's surgery over a cold store, each in three versions; the car park |
 | Rural | `rural` | drawn: farmhouse, cottage, barn over a cellar, paddock and stable, machine shed, grain yard, hay barn, chapel over a crypt and its graveyard, cornfield, copse |
-| Dense urban | `apartments` | towers of 5–6 storeys (one a hotel), walk-up tenements over shops with back courts, a bar, lock-up storage, the corner shop. Tall, after X-COM 2's city maps: rooftops at different heights reward position and recon |
+| Dense urban | `apartments` | drawn: tower block, hotel over its cellars, tenement over a shop, office block, nightclub, pub over its cellar, corner shop, lock-ups, back court, pocket plaza, each in three versions (the lock-ups and the court serve industrial too); the car park. Tall, after X-COM 2's city maps: buildings of 1 to 8 storeys, a stair at each end up to the roof, so rooftops at different heights reward position and recon |
 | Industrial | `industrial` | warehouse, container yard, tank farm, factory, scrapyard, timber yard, cold store over the blood bank, workshop units, lock-ups; each works fenced from the next |
 
 **Landmarks** (hospital, supermarket) are used only as a chosen hideout.
@@ -151,16 +151,17 @@ The prop kit covers every terrain and the lairs. Missing:
 * **Engine**: decals (graffiti, stains, road paint, blood), pitched roofs
   (the look; flat roofs stay walkable), interior skins (wallpaper, tile,
   carpet, lino), lit fronts at night, balcony railings.
-* **Props**: office (cubicles, reception, copier, water cooler), bar (back
-  shelf, stools, booths, pool table, neon), hospital (curtain rails,
-  vending machine, signs), church (stained glass, lychgate), street (bus
-  shelter, traffic lights, road signs, phone box).
+* **Props**: office (cubicles, reception, copier, water cooler), bar (the
+  counter, back shelf, stools, DJ booth, neon; the dense bars use the café
+  counter meanwhile), market stalls, hospital (curtain rails, vending
+  machine, signs), church (stained glass, lychgate), street (traffic
+  lights, road signs, phone box).
 
 ## Next
 
 1. The bank: editor-drawn blocks beside, then instead of, the code-drawn
-   ones; about ten families per terrain, two or three versions each. Rural
-   and light urban done (ten families, thirty blocks each); dense urban and
+   ones; about ten families per terrain, two or three versions each. Rural,
+   light urban and dense urban done (ten families, thirty blocks each);
    industrial to go.
 2. Blocks record more than the generator reads yet: **nodes** (spawns come
    from the target's rooms, vampires in its basement or top storey) and

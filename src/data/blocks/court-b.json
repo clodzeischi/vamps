@@ -1,0 +1,66 @@
+{
+  "format": 2,
+  "id": "court-b",
+  "name": "Basketball court",
+  "notes": "A half-court between buildings: a hoop on the back fence, a bench and bleachers at the sides, chain-link round the back.",
+  "terrains": ["dense","industrial"],
+  "type": "open",
+  "entrances": ["n","e","s","w"],
+  "targets": [],
+  "wallSet": [],
+  "variantOf": "court",
+  "w": 8,
+  "h": 8,
+  "below": 0,
+  "levels": 1,
+  "legend": {
+    "floor": {
+      "a": "tarmac",
+      "b": "pavement"
+    },
+    "obj": {
+
+    },
+    "edge": {
+
+    }
+  },
+  "floors": [
+    {
+      "floor": ["aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","bbbbbbbb"],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":0,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":2,"y":0,"z":0,"w":2,"h":1,"kind":"chainlink_torn","dx":0,"dy":1},
+    {"x":6,"y":0,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":3,"y":1,"z":0,"w":1,"h":1,"kind":"basketball_hoop","dx":0,"dy":1},
+    {"x":6,"y":5,"z":0,"w":1,"h":2,"kind":"bleachers","dx":-1,"dy":0},
+    {"x":0,"y":4,"z":0,"w":1,"h":1,"kind":"bench","dx":1,"dy":0},
+    {"x":0,"y":6,"z":0,"w":1,"h":1,"kind":"trash_bags","dx":1,"dy":0}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": [
+    {"x":3,"y":4,"z":0,"role":"thrall"},
+    {"x":5,"y":6,"z":0,"role":"patrol"}
+  ]
+}

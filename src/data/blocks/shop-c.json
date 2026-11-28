@@ -1,0 +1,119 @@
+{
+  "format": 2,
+  "id": "shop-c",
+  "name": "Launderette",
+  "notes": "The corner unit as a launderette: machines down the wall, seats along the other; upstairs not a flat but the store, boxes to the ceiling.",
+  "terrains": ["dense"],
+  "type": "structure",
+  "entrances": ["n","s"],
+  "targets": ["nest"],
+  "wallSet": [],
+  "variantOf": "shop",
+  "w": 8,
+  "h": 8,
+  "below": 0,
+  "levels": 3,
+  "legend": {
+    "floor": {
+      "a": "pavement",
+      "b": "tile/brick/plaster",
+      "c": "wood/brick/plaster",
+      "d": "concrete/brick/plaster",
+      "e": "roof"
+    },
+    "obj": {
+
+    },
+    "edge": {
+      "a": "door",
+      "b": "glass",
+      "c": "window"
+    }
+  },
+  "floors": [
+    {
+      "floor": ["aaaaaaaa","bbbbbbcc","bbbbbbcc","bbbbbbcc","bbbbbbcc","bbbbbbcc","bbbbbbcc","aaaaaaaa"],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        ".....a..",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        ".bbba.a.",
+        "........"
+      ]
+    },
+    {
+      "floor": ["        ","ddddddcc","ddddddcc","ddddddcc","ddddddcc","ddddddcc","ddddddcc","        "],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........","......a..",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "..cc....",
+        "........"
+      ]
+    },
+    {
+      "floor": ["        ","eeeeeeee","eeeeeeee","eeeeeeee","eeeeeeee","eeeeeeee","eeeeeeee","        "],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":2,"z":0,"w":1,"h":1,"kind":"washing_machine","dx":1,"dy":0},
+    {"x":0,"y":3,"z":0,"w":1,"h":1,"kind":"washing_machine","dx":1,"dy":0},
+    {"x":0,"y":4,"z":0,"w":1,"h":1,"kind":"washing_machine","dx":1,"dy":0},
+    {"x":0,"y":5,"z":0,"w":1,"h":1,"kind":"washing_machine","dx":1,"dy":0},
+    {"x":5,"y":3,"z":0,"w":1,"h":2,"kind":"waiting_chairs","dx":-1,"dy":0},
+    {"x":3,"y":1,"z":0,"w":1,"h":1,"kind":"trash_bags","dx":0,"dy":1},
+    {"x":0,"y":1,"z":1,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":1},
+    {"x":1,"y":1,"z":1,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":1},
+    {"x":0,"y":3,"z":1,"w":1,"h":1,"kind":"pallet_sacks","dx":1,"dy":0},
+    {"x":3,"y":3,"z":1,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":1},
+    {"x":5,"y":1,"z":1,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":1},
+    {"x":0,"y":6,"z":1,"w":1,"h":1,"kind":"pallet_racking","dx":0,"dy":-1},
+    {"x":7,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":-1,"dy":0},
+    {"x":0,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":1,"dy":0}
+  ],
+  "flights": [
+    {"x":7,"y":3,"z":0,"w":1,"h":2,"kind":"indoor","dx":0,"dy":-1}
+  ],
+  "decor": [],
+  "lights": [
+    {"x":2,"y":4,"z":0,"ceiling":true},
+    {"x":4,"y":7,"z":0,"wall":[0,-1]}
+  ],
+  "signs": [
+    {"x":2,"y":6,"z":0,"dx":0,"dy":1,"w":3,"text":"LAUNDERETTE","bg":"#1a3a6a","fg":"#e0f0ff"}
+  ],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": [
+    {"x":1,"y":5,"z":1,"role":"vampire"},
+    {"x":2,"y":5,"z":0,"role":"thrall"},
+    {"x":4,"y":2,"z":0,"role":"thrall"},
+    {"x":2,"y":7,"z":0,"role":"patrol"}
+  ]
+}

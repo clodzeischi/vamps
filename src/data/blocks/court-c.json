@@ -1,0 +1,67 @@
+{
+  "format": 2,
+  "id": "court-c",
+  "name": "Delivery yard",
+  "notes": "A delivery yard behind the shops: a van backed in, pallets and a pallet truck, the skip, the bins.",
+  "terrains": ["dense","industrial"],
+  "type": "open",
+  "entrances": ["n","e","s","w"],
+  "targets": [],
+  "wallSet": [],
+  "variantOf": "court",
+  "w": 8,
+  "h": 8,
+  "below": 0,
+  "levels": 1,
+  "legend": {
+    "floor": {
+      "a": "concrete",
+      "b": "pavement"
+    },
+    "obj": {
+
+    },
+    "edge": {
+
+    }
+  },
+  "floors": [
+    {
+      "floor": ["aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","bbbbbbbb"],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":2,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":1,"dy":0},
+    {"x":0,"y":3,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":1,"dy":0},
+    {"x":1,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_sacks","dx":0,"dy":1},
+    {"x":2,"y":4,"z":0,"w":1,"h":1,"kind":"pallet_jack","dx":0,"dy":1},
+    {"x":3,"y":0,"z":0,"w":1,"h":1,"kind":"dumpster_overflow","dx":0,"dy":1},
+    {"x":0,"y":6,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":1,"dy":0}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [
+    {"x":5,"y":1,"z":0,"w":2,"h":4,"kind":"suv","front":1,"under":"concrete","paint":-1}
+  ],
+  "bayLines": [],
+  "nodes": [
+    {"x":3,"y":3,"z":0,"role":"thrall"},
+    {"x":4,"y":6,"z":0,"role":"patrol"}
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "format": 2,
+  "id": "plaza-b",
+  "name": "Street market",
+  "notes": "A paved square on market day: two rows of stalls (tables and crates) either side of an aisle, a trolley, a tree at each end, the bus shelter on the street.",
+  "terrains": ["dense"],
+  "type": "open",
+  "entrances": ["n","e","s","w"],
+  "targets": [],
+  "wallSet": [],
+  "variantOf": "plaza",
+  "w": 16,
+  "h": 8,
+  "below": 0,
+  "levels": 1,
+  "legend": {
+    "floor": {
+      "a": "pavement"
+    },
+    "obj": {
+      "a": "high:tree"
+    },
+    "edge": {
+
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa"
+      ],
+      "obj": [
+        "a..............a",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":2,"y":2,"z":0,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":1},
+    {"x":2,"y":1,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":-1},
+    {"x":4,"y":2,"z":0,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":1},
+    {"x":4,"y":1,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":-1},
+    {"x":6,"y":2,"z":0,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":1},
+    {"x":6,"y":1,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":-1},
+    {"x":10,"y":2,"z":0,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":1},
+    {"x":10,"y":1,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":-1},
+    {"x":12,"y":2,"z":0,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":1},
+    {"x":12,"y":1,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":-1},
+    {"x":3,"y":5,"z":0,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":-1},
+    {"x":3,"y":6,"z":0,"w":1,"h":1,"kind":"pallet_sacks","dx":0,"dy":1},
+    {"x":5,"y":5,"z":0,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":-1},
+    {"x":5,"y":6,"z":0,"w":1,"h":1,"kind":"pallet_sacks","dx":0,"dy":1},
+    {"x":11,"y":5,"z":0,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":-1},
+    {"x":11,"y":6,"z":0,"w":1,"h":1,"kind":"pallet_sacks","dx":0,"dy":1},
+    {"x":13,"y":5,"z":0,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":-1},
+    {"x":13,"y":6,"z":0,"w":1,"h":1,"kind":"pallet_sacks","dx":0,"dy":1},
+    {"x":8,"y":4,"z":0,"w":1,"h":1,"kind":"shopping_trolley","dx":0,"dy":1},
+    {"x":8,"y":1,"z":0,"w":1,"h":1,"kind":"a_frame_sign","dx":0,"dy":1},
+    {"x":0,"y":6,"z":0,"w":2,"h":1,"kind":"bus_shelter","dx":0,"dy":1},
+    {"x":15,"y":6,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":-1,"dy":0}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":8,"y":6,"z":0},
+    {"x":1,"y":3,"z":0}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": [
+    {"x":8,"y":3,"z":0,"role":"patrol"},
+    {"x":14,"y":4,"z":0,"role":"patrol"},
+    {"x":7,"y":4,"z":0,"role":"thrall"}
+  ]
+}

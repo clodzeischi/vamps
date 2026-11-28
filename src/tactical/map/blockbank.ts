@@ -235,22 +235,8 @@ class Draw {
 }
 
 // ---------------------------------------------------------------------------
-// Light urban: drawn (src/data/blocks/, drafts in scripts/blocks/light.ts), but
-// for the corner shop of dense urban and the car park.
-
-/** A corner shop with a flat above (8 × 8): glass front, shelves, counter. */
-function shop(): BlockData {
-  const d = new Draw(8, 8, 3);
-  d.box(0, 0, 6, 7, 7, ".");
-  d.box(0, 1, 1, 6, 5, "k").box(1, 1, 1, 6, 5, "v").box(2, 1, 1, 6, 5, "r");
-  d.flight(0, 6, 2, 0, -1);
-  d.at(0, "S", [2, 2], [2, 3], [4, 2], [4, 3]).at(0, "K", [5, 5]).at(0, "d", [1, 1], [1, 2]);
-  d.at(1, "Q", [2, 3], [3, 3]);
-  d.door(0, "s", "glass", [1, 5], [2, 5], [5, 5], [6, 5]).door(0, "s", "slide", [3, 5], [4, 5]);
-  d.door(0, "n", "door", [4, 1]);
-  d.sign(0, 3, 5, "s", 3, "MINI MART", "#2a6a3a", "#f0f0e0");
-  return d.block("shop", "structure", ["dense"], ["nest"]);
-}
+// Light urban, rural and dense urban: drawn (src/data/blocks/, drafts in
+// scripts/blocks/), but for the car park.
 
 /** A car park (16 × 8): a row of bays, the aisle, the drive. */
 function carpark(): BlockData {
@@ -260,156 +246,6 @@ function carpark(): BlockData {
   for (const x of [1, 3, 6, 8, 11, 13]) d.vehicle(0, x, 0, false);
   d.at(0, "O", [15, 6]).at(0, "F", [0, 6], [1, 6], [14, 6]);
   return d.block("carpark", "open", ["light", "dense", "industrial"]);
-}
-
-// Rural: all drawn in the editor (src/data/blocks/).
-
-// ---------------------------------------------------------------------------
-// Dense urban: tall, so position and recon matter
-
-/**
- * A tower of `storeys` (16 × 16): a corridor through every floor, flats or
- * hotel rooms either side, a stairwell at each end up to the roof. The
- * ground floor has a lobby on the street and a shop beside it.
- */
-function tower(id: string, storeys: number, hotel: boolean): BlockData {
-  const S = storeys;
-  const d = new Draw(16, 16, S + 1, 0, ".");
-  const north = hotel
-    ? [
-        [4, 5],
-        [6, 7],
-        [8, 9],
-        [10, 11],
-      ]
-    : [
-        [4, 6],
-        [7, 8],
-        [9, 11],
-      ];
-  const south = hotel
-    ? [
-        [1, 3],
-        [4, 6],
-        [7, 9],
-        [10, 12],
-        [13, 14],
-      ]
-    : [
-        [1, 4],
-        [5, 9],
-        [10, 14],
-      ];
-  for (let z = 0; z < S; z++) {
-    d.box(z, 1, 1, 3, 6, "k").box(z, 12, 1, 14, 6, "k").box(z, 1, 7, 14, 8, "k");
-    north.forEach(([a, b], i) => {
-      d.box(z, a!, 1, b!, 6, i % 2 ? "q" : "v").door(z, "s", "door", [a! + 1, 6]);
-      d.at(z, "Q", [a!, 2]).at(z, i % 2 ? "E" : "D", [b!, 4]);
-    });
-    south.forEach(([a, b], i) => {
-      if (z === 0 && a! <= 9 && b! >= 5) return; // the lobby and shop below
-      d.box(z, a!, 9, b!, 12, i % 2 ? "q" : "v").door(z, "n", "door", [a! + 1, 9]);
-      d.at(z, "Q", [a!, 11]);
-      if (b! - a! >= 2) d.at(z, i % 2 ? "D" : "E", [b!, 12]);
-    });
-  }
-  // The ground floor: the lobby, glass on the street; a shop or café beside it.
-  d.box(0, 5, 9, 9, 12, "w").door(0, "n", "door", [7, 9]);
-  d.door(0, "s", "slide", [7, 12], [8, 12]).door(0, "s", "glass", [6, 12]);
-  if (hotel) {
-    d.at(0, "K", [5, 10], [5, 11]).at(0, "E", [9, 10], [9, 11]);
-    d.sign(0, 7, 12, "s", 4, "HOTEL", "#4a1a2a", "#f0d890");
-  } else d.at(0, "m", [9, 10], [9, 11]);
-  if (hotel) {
-    d.box(0, 1, 9, 4, 12, "c")
-      .door(0, "s", "slide", [2, 12], [3, 12])
-      .door(0, "s", "glass", [1, 12]);
-    d.at(0, "D", [1, 10], [3, 10]).door(0, "n", "door", [3, 9]);
-  } else {
-    d.box(0, 1, 9, 4, 12, "c")
-      .door(0, "s", "slide", [2, 12], [3, 12])
-      .door(0, "s", "glass", [1, 12], [4, 12]);
-    d.at(0, "S", [1, 10], [3, 10]).at(0, "K", [4, 10]);
-    d.sign(0, 2, 12, "s", 3, "LIQUOR", "#1a2a5a", "#f0f0f0");
-  }
-  d.stairwell(1, 3, 0, S).stairwell(12, 3, 0, S);
-  // The roof: plant to hide behind, a water tank.
-  d.box(S, 1, 1, 14, 12, "r");
-  d.put(S, 6, 3, 7, 4, "M").put(S, 10, 10, 11, 11, "M").at(S, "m", [4, 10], [5, 10], [9, 6]);
-  d.at(0, "B", [3, 14], [12, 14]).at(0, "T", [1, 14], [14, 14]);
-  return d.block(id, "structure", ["dense"], hotel ? ["den", "haven"] : ["den", "haven"]);
-}
-
-/** A walk-up tenement (8 × 16): a shop on the street, flats above, a back court behind. */
-function tenement(id: string, storeys: number, mirrored: boolean): BlockData {
-  const S = storeys;
-  const d = new Draw(8, 16, S + 1, 0, "#");
-  d.box(0, 0, 14, 7, 15, ".");
-  for (let z = 0; z < S; z++) {
-    d.box(z, 5, 4, 7, 13, "c");
-    if (z === 0) d.box(z, 0, 4, 4, 13, "k");
-    else {
-      d.box(z, 0, 4, 4, 8, "v").box(z, 0, 9, 4, 13, "q");
-      d.door(z, "e", "door", [4, 8], [4, 11]);
-      d.at(z, "Q", [1, 5], [2, 5]).at(z, "E", [1, 12]);
-    }
-  }
-  d.stairwell(5, 5, 0, S);
-  d.box(S, 0, 4, 7, 13, "r").at(S, "M", [1, 6]).at(S, "m", [2, 11]);
-  d.door(0, "s", "door", [2, 13], [7, 13]).door(
-    0,
-    "s",
-    "glass",
-    [0, 13],
-    [1, 13],
-    [3, 13],
-    [4, 13],
-  );
-  d.door(0, "n", "door", [7, 4]).door(0, "e", "door", [4, 10]);
-  d.at(0, "S", [1, 6], [1, 7], [3, 6], [3, 7]).at(0, "K", [3, 11]).at(0, "d", [0, 4], [1, 4]);
-  d.sign(0, 2, 13, "s", 3, "DELI", "#6a2a1a", "#f0e0c0");
-  d.at(0, "O", [1, 1], [2, 1]).at(0, "G", [6, 1], [5, 0]);
-  if (mirrored) d.mirror();
-  return d.block(id, "structure", ["dense"], ["nest", "den"]);
-}
-
-/** Lock-up storage (16 × 8): a row of units with roller doors off a lane, the office on the street. */
-function storage(): BlockData {
-  const d = new Draw(16, 8, 2, 0, "#");
-  d.windows = 4;
-  for (let i = 0; i < 8; i++) {
-    const x = i * 2;
-    d.box(0, x, 0, x + 1, 2, i % 2 ? "R" : "u").box(1, x, 0, x + 1, 2, "r");
-    d.door(0, "s", "garage", [x, 2], [x + 1, 2]);
-  }
-  d.at(0, "O", [0, 0], [9, 1]).at(0, "G", [5, 0], [14, 0], [12, 1]);
-  d.box(0, 0, 5, 3, 7, "c")
-    .box(1, 0, 5, 3, 7, "r")
-    .door(0, "n", "door", [1, 5])
-    .door(0, "e", "door", [3, 6]);
-  d.box(0, 4, 7, 15, 7, ".").box(0, 8, 7, 11, 7, "#");
-  d.put(0, 5, 6, 7, 6, "F").put(0, 12, 6, 15, 6, "F");
-  return d.block("storage", "structure", ["dense", "industrial"], ["nest"]);
-}
-
-/** A back court (8 × 8): skips, bins, pallets, a burning barrel. */
-function court(): BlockData {
-  const d = new Draw(8, 8, 1, 0, "#");
-  d.at(0, "O", [1, 1], [2, 1]).at(0, "G", [5, 0], [6, 0]).at(0, "j", [1, 5]).at(0, "m", [4, 4]);
-  d.put(0, 0, 6, 2, 6, "F").put(0, 5, 6, 7, 6, "F").box(0, 0, 7, 7, 7, ".");
-  return d.block("court", "open", ["dense", "industrial"]);
-}
-
-function bar(): BlockData {
-  const d = new Draw(8, 8, 3, 0, "#");
-  d.box(0, 0, 6, 7, 7, ".");
-  d.box(0, 0, 1, 7, 5, "w").box(1, 0, 1, 7, 5, "v").box(2, 0, 1, 7, 5, "r");
-  d.flight(0, 7, 2, 0, -1);
-  d.at(0, "K", [1, 2], [2, 2], [3, 2]).at(0, "D", [5, 3], [2, 4]);
-  d.at(1, "Q", [1, 2], [2, 2]).at(1, "E", [4, 4]);
-  d.door(0, "s", "door", [3, 5]).door(0, "s", "glass", [1, 5], [5, 5]).door(0, "n", "door", [1, 1]);
-  d.sign(0, 3, 5, "s", 3, "BAR", "#3a1a4a", "#ff70d0");
-  return d.block("bar", "structure", ["dense"], ["nest"]);
 }
 
 // ---------------------------------------------------------------------------
@@ -593,16 +429,7 @@ export const LANDMARKS: Record<"hospital" | "store", string> = {
 const CODE: BlockData[] = [
   hospital(),
   supermarket(),
-  shop(),
   carpark(),
-  tower("tower", 5, false),
-  tower("tower-tall", 6, false),
-  tower("hotel", 6, true),
-  tenement("tenement", 4, false),
-  tenement("tenement-b", 3, true),
-  storage(),
-  court(),
-  bar(),
   warehouse(),
   containers(),
   tanks(),
