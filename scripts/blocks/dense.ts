@@ -176,7 +176,7 @@ function towerFloorB(a: Draft, z: number, ext: string) {
 }
 
 function tower(v: "a" | "b" | "c" = "a"): Draft {
-  const TOP = v === "b" ? 8 : v === "c" ? 4 : 6;
+  const TOP = v === "b" ? 4 : v === "c" ? 3 : 4;
   const a = new Draft(
     v === "b"
       ? dense(
@@ -185,7 +185,7 @@ function tower(v: "a" | "b" | "c" = "a"): Draft {
           "structure",
           ["s", "n"],
           ["den", "haven"],
-          "The tallest block on the street: eight storeys of concrete, a stair at each end, one- and two-room flats off the corridor (a hall, the living room and bedroom on the facade). On the street a bookmaker and a pharmacy either side of the lobby. The roof is the high ground over everything near.",
+          "A four-storey block of concrete, a stair at each end, one- and two-room flats off the corridor (a hall, the living room and bedroom on the facade). On the street a bookmaker and a pharmacy either side of the lobby. The roof is the high ground over everything near.",
           "tower",
         )
       : v === "c"
@@ -195,7 +195,7 @@ function tower(v: "a" | "b" | "c" = "a"): Draft {
             "structure",
             ["s", "n", "e", "w"],
             ["den", "haven"],
-            "A four-storey rendered block raised over an open car park: the stair cores and a small lobby on the ground, cars parked between the columns, open on every side; above, the bedsits mostly squatted or cleared.",
+            "A three-storey rendered block raised over an open car park: the stair cores and a small lobby on the ground, cars parked between the columns, open on every side; above, the bedsits mostly squatted or cleared.",
             "tower",
           )
         : dense(
@@ -204,7 +204,7 @@ function tower(v: "a" | "b" | "c" = "a"): Draft {
             "structure",
             ["s", "n"],
             ["den", "haven"],
-            "A six-storey block of bedsits in brick: a corridor across every floor, a stair at each end up to the roof, two bedsits on the north side and three on the south (some lived in, some cleared, some squatted). On the street the lobby, a laundrette and a takeaway; behind, the bin store, the plant room and the yard. The roof: two stair houses, tanks and plant to hide behind, the high ground over the street.",
+            "A four-storey block of bedsits in brick: a corridor across every floor, a stair at each end up to the roof, two bedsits on the north side and three on the south (some lived in, some cleared, some squatted). On the street the lobby, a laundrette and a takeaway; behind, the bin store, the plant room and the yard. The roof: two stair houses, tanks and plant to hide behind, the high ground over the street.",
           ),
     16,
     16,
@@ -360,7 +360,7 @@ function suite(a: Draft, z: number, ext: string) {
 }
 
 function hotel(v: "a" | "b" | "c" = "a"): Draft {
-  const TOP = v === "b" ? 7 : v === "c" ? 5 : 6; // the roof
+  const TOP = v === "b" ? 4 : v === "c" ? 5 : 5; // the roof
   const a = new Draft(
     v === "b"
       ? dense(
@@ -369,7 +369,7 @@ function hotel(v: "a" | "b" | "c" = "a"): Draft {
           "structure",
           ["s", "n"],
           ["den", "haven"],
-          "A six-storey brick hotel, cheaper: the lobby at one end of the street front, a long lounge bar in the middle, the breakfast room at the other; five floors of rooms (the shower rooms on the other side), a stair at each end up to the roof. The cellars and their den below.",
+          "A three-storey brick hotel, cheaper: the lobby at one end of the street front, a long lounge bar in the middle, the breakfast room at the other; two floors of rooms (the shower rooms on the other side), a stair at each end up to the roof. The cellars and their den below.",
           "hotel",
         )
       : v === "c"
@@ -388,7 +388,7 @@ function hotel(v: "a" | "b" | "c" = "a"): Draft {
             "structure",
             ["s", "n"],
             ["den", "haven"],
-            "A five-storey hotel, rendered: the lobby with its reception and a lounge bar on the street under a canopy, the kitchen and office behind; four floors of rooms off a corridor (bed to the window, a shower room by the door), a stair at each end up to the roof. Below, the cellars: the laundry, a cold store kept for blood, and the den.",
+            "A four-storey hotel, rendered: the lobby with its reception and a lounge bar on the street under a canopy, the kitchen and office behind; three floors of rooms off a corridor (bed to the window, a shower room by the door), a stair at each end up to the roof. Below, the cellars: the laundry, a cold store kept for blood, and the den.",
           ),
     16,
     16,
@@ -573,7 +573,7 @@ function tenementFlatC(a: Draft, z: number, W: string, T: string) {
 }
 
 function tenement(v: "a" | "b" | "c" = "a"): Draft {
-  const TOP = v === "b" ? 3 : v === "c" ? 5 : 4;
+  const TOP = v === "b" ? 3 : v === "c" ? 4 : 4;
   const a = new Draft(
     v === "b"
       ? dense(
@@ -592,7 +592,7 @@ function tenement(v: "a" | "b" | "c" = "a"): Draft {
             "structure",
             ["s", "n"],
             ["nest", "den"],
-            "A five-storey stone walk-up over a pawnbroker: a flat on each floor turned the other way (the living room at the back, the bedroom on the street with its own bathroom, the kitchen off the hall). The back court behind.",
+            "A four-storey stone walk-up over a pawnbroker: a flat on each floor turned the other way (the living room at the back, the bedroom on the street with its own bathroom, the kitchen off the hall). The back court behind.",
             "tenement",
           )
         : dense(
@@ -694,7 +694,7 @@ function officeCells(a: Draft, z: number, ext: string) {
 }
 
 function office(v: "a" | "b" | "c" = "a"): Draft {
-  const TOP = v === "b" ? 7 : v === "c" ? 3 : 5;
+  const TOP = v === "b" ? 4 : v === "c" ? 3 : 4;
   const a = new Draft(
     v === "b"
       ? dense(
@@ -703,7 +703,7 @@ function office(v: "a" | "b" | "c" = "a"): Draft {
           "structure",
           ["s", "n"],
           ["nest", "haven"],
-          "A seven-storey glass office tower: a bank on the street (the counter, the queue, the safe room); above, cellular offices off a corridor on every floor (a room each, a desk and a cabinet), a stair at each end up to the roof.",
+          "A four-storey glass office block: a bank on the street (the counter, the queue, the safe room); above, cellular offices off a corridor on every floor (a room each, a desk and a cabinet), a stair at each end up to the roof.",
           "office",
         )
       : v === "c"
@@ -722,7 +722,7 @@ function office(v: "a" | "b" | "c" = "a"): Draft {
             "structure",
             ["s", "n"],
             ["nest", "haven"],
-            "A five-storey office block, concrete and glass: the lobby with its security desk, a café and the server room on the street; above, open-plan floors of desks in back-to-back rows (low cover in lines), a meeting room, the toilets and a kitchen on the north side, a stair at each end up to the roof (plant, the high ground). Some floors are let, some empty.",
+            "A four-storey office block, concrete and glass: the lobby with its security desk, a café and the server room on the street; above, open-plan floors of desks in back-to-back rows (low cover in lines), a meeting room, the toilets and a kitchen on the north side, a stair at each end up to the roof (plant, the high ground). Some floors are let, some empty.",
           ),
     16,
     16,
