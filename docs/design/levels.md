@@ -29,7 +29,7 @@ is.
 
 | Terrain | Setting | Blocks |
 |---|---|---|
-| Light urban | `urban` | drawn: family house, bungalow with garage, semi-detached pair, parade of shops with flats over, petrol station, park, town square, allotments, backstreet garage over a den, doctor's surgery over a cold store; the car park |
+| Light urban | `urban` | drawn: family house, bungalow with garage, semi-detached pair, parade of shops with flats over, petrol station, park, town square, allotments, backstreet garage over a den, doctor's surgery over a cold store, each in three versions; the car park |
 | Rural | `rural` | drawn: farmhouse, cottage, barn over a cellar, paddock and stable, machine shed, grain yard, hay barn, chapel over a crypt and its graveyard, cornfield, copse |
 | Dense urban | `apartments` | towers of 5–6 storeys (one a hotel), walk-up tenements over shops with back courts, a bar, lock-up storage, the corner shop. Tall, after X-COM 2's city maps: rooftops at different heights reward position and recon |
 | Industrial | `industrial` | warehouse, container yard, tank farm, factory, scrapyard, timber yard, cold store over the blood bank, workshop units, lock-ups; each works fenced from the next |
@@ -160,8 +160,8 @@ The prop kit covers every terrain and the lairs. Missing:
 
 1. The bank: editor-drawn blocks beside, then instead of, the code-drawn
    ones; about ten families per terrain, two or three versions each. Rural
-   done (ten families, thirty blocks); light urban's ten families drawn,
-   their versions to come; dense urban and industrial to go.
+   and light urban done (ten families, thirty blocks each); dense urban and
+   industrial to go.
 2. Blocks record more than the generator reads yet: **nodes** (spawns come
    from the target's rooms, vampires in its basement or top storey) and
    **wall sets** (the exterior skin is never swapped).

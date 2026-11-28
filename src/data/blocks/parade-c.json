@@ -1,0 +1,238 @@
+{
+  "format": 2,
+  "id": "parade-c",
+  "name": "Parade of shops, a unit to let",
+  "notes": "The terrace the other way round: the laundrette at the end, a tea room, and the old mini mart empty and to let, rubbish and a dumped mattress inside.",
+  "terrains": ["light"],
+  "type": "structure",
+  "entrances": ["n","s"],
+  "targets": ["nest"],
+  "wallSet": [],
+  "variantOf": "parade",
+  "w": 16,
+  "h": 8,
+  "below": 0,
+  "levels": 3,
+  "legend": {
+    "floor": {
+      "a": "tarmac",
+      "b": "tile/brick/plaster",
+      "c": "wood/brick/plaster",
+      "d": "pavement",
+      "e": "roof"
+    },
+    "obj": {
+      "a": "low:table"
+    },
+    "edge": {
+      "a": "wall",
+      "b": "door",
+      "c": "glass",
+      "d": "window"
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "bbbbccccbbbbbbbb",
+        "bbbbccccbbbbbbbb",
+        "bbbbccccbbbbbbbb",
+        "bbbbccccbbbbbbbb",
+        "bbbbccccbbbbbbbb",
+        "dddddddddddddddd"
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        "..........a......",
+        "..........a......",
+        "..........a......",
+        "..........a......",
+        "..........a......",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "...bb....b.....b",
+        "................",
+        "................",
+        "................",
+        "................",
+        "ccbccbcc.b.cccb.",
+        "................"
+      ]
+    },
+    {
+      "floor": [
+        "                ",
+        "                ",
+        "ccccccccccbbcccc",
+        "ccccccccccbbcccc",
+        "cccccccccccccccc",
+        "bbbccccccccccccc",
+        "bbbccccccccccccc",
+        "                "
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "....a...........",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        "...a....a........",
+        "...b....a........",
+        "...a....a.a......",
+        "...b....b.b......",
+        "........a.a......",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        ".d...d........d.",
+        "................",
+        "..........b.aaab",
+        "................",
+        "................",
+        ".d..d.d....d.d..",
+        "................"
+      ]
+    },
+    {
+      "floor": [
+        "                ",
+        "                ",
+        "eeeeeeeeeeeeeeee",
+        "eeeeeeeeeeeeeeee",
+        "eeeeeeeeeeeeeeee",
+        "eeeeeeeeeeeeeeee",
+        "eeeeeeeeeeeeeeee",
+        "                "
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":15,"y":4,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":-1,"dy":0},
+    {"x":11,"y":2,"z":0,"w":1,"h":1,"kind":"trash_bags","dx":0,"dy":1},
+    {"x":13,"y":5,"z":0,"w":1,"h":1,"kind":"rubble_pile","dx":0,"dy":1},
+    {"x":10,"y":4,"z":0,"w":1,"h":1,"kind":"mattress_dumped","dx":1,"dy":0},
+    {"x":13,"y":2,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":1},
+    {"x":7,"y":2,"z":0,"w":1,"h":1,"kind":"kitchen_counter","dx":0,"dy":1},
+    {"x":6,"y":2,"z":0,"w":1,"h":1,"kind":"kitchen_stove","dx":0,"dy":1},
+    {"x":5,"y":2,"z":0,"w":1,"h":1,"kind":"kitchen_fridge","dx":0,"dy":1},
+    {"x":5,"y":4,"z":0,"w":2,"h":1,"kind":"coffee_counter","dx":0,"dy":1},
+    {"x":7,"y":5,"z":0,"w":1,"h":1,"kind":"cafe_table","dx":0,"dy":1},
+    {"x":4,"y":5,"z":0,"w":1,"h":1,"kind":"cafe_table","dx":0,"dy":1},
+    {"x":0,"y":2,"z":0,"w":1,"h":1,"kind":"washing_machine","dx":1,"dy":0},
+    {"x":0,"y":3,"z":0,"w":1,"h":1,"kind":"washing_machine","dx":1,"dy":0},
+    {"x":0,"y":4,"z":0,"w":1,"h":1,"kind":"washing_machine","dx":1,"dy":0},
+    {"x":0,"y":5,"z":0,"w":1,"h":1,"kind":"washing_machine","dx":1,"dy":0},
+    {"x":3,"y":4,"z":0,"w":1,"h":2,"kind":"waiting_chairs","dx":-1,"dy":0},
+    {"x":15,"y":5,"z":1,"w":1,"h":1,"kind":"kitchen_counter","dx":-1,"dy":0},
+    {"x":15,"y":6,"z":1,"w":1,"h":1,"kind":"kitchen_fridge","dx":-1,"dy":0},
+    {"x":11,"y":6,"z":1,"w":1,"h":1,"kind":"kitchen_sink","dx":0,"dy":-1},
+    {"x":10,"y":6,"z":1,"w":1,"h":1,"kind":"kitchen_stove","dx":0,"dy":-1},
+    {"x":12,"y":4,"z":1,"w":2,"h":1,"kind":"sofa","dx":0,"dy":1},
+    {"x":12,"y":6,"z":1,"w":2,"h":1,"kind":"tv","dx":0,"dy":-1},
+    {"x":12,"y":2,"z":1,"w":2,"h":2,"kind":"bed","dx":1,"dy":0},
+    {"x":15,"y":2,"z":1,"w":1,"h":1,"kind":"wardrobe","dx":0,"dy":1},
+    {"x":11,"y":2,"z":1,"w":1,"h":1,"kind":"toilet_clean","dx":-1,"dy":0},
+    {"x":11,"y":3,"z":1,"w":1,"h":1,"kind":"shower","dx":-1,"dy":0},
+    {"x":7,"y":2,"z":1,"w":1,"h":1,"kind":"kitchen_fridge","dx":0,"dy":1},
+    {"x":6,"y":2,"z":1,"w":1,"h":1,"kind":"kitchen_counter","dx":0,"dy":1},
+    {"x":5,"y":2,"z":1,"w":1,"h":1,"kind":"kitchen_sink","dx":0,"dy":1},
+    {"x":4,"y":2,"z":1,"w":1,"h":1,"kind":"kitchen_stove","dx":0,"dy":1},
+    {"x":3,"y":2,"z":1,"w":1,"h":1,"kind":"kitchen_counter","dx":0,"dy":1},
+    {"x":5,"y":4,"z":1,"w":2,"h":1,"kind":"tv","dx":0,"dy":1},
+    {"x":5,"y":6,"z":1,"w":2,"h":1,"kind":"sofa","dx":0,"dy":-1},
+    {"x":0,"y":2,"z":1,"w":2,"h":2,"kind":"bed","dx":1,"dy":0},
+    {"x":0,"y":4,"z":1,"w":1,"h":1,"kind":"wardrobe","dx":1,"dy":0},
+    {"x":0,"y":5,"z":1,"w":1,"h":1,"kind":"toilet_clean","dx":1,"dy":0},
+    {"x":0,"y":6,"z":1,"w":1,"h":1,"kind":"bath","dx":1,"dy":0},
+    {"x":2,"y":6,"z":1,"w":1,"h":1,"kind":"basin","dx":0,"dy":-1},
+    {"x":13,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":0,"dy":1},
+    {"x":12,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":0,"dy":1},
+    {"x":6,"y":0,"z":0,"w":1,"h":1,"kind":"dumpster_overflow","dx":0,"dy":1},
+    {"x":1,"y":0,"z":0,"w":1,"h":1,"kind":"trash_bags","dx":0,"dy":1},
+    {"x":4,"y":7,"z":0,"w":1,"h":1,"kind":"a_frame_sign","dx":0,"dy":1}
+  ],
+  "flights": [
+    {"x":8,"y":3,"z":0,"w":1,"h":2,"kind":"indoor","dx":0,"dy":-1}
+  ],
+  "decor": [],
+  "lights": [
+    {"x":12,"y":3,"z":0,"ceiling":true},
+    {"x":6,"y":5,"z":0,"ceiling":true},
+    {"x":2,"y":4,"z":0,"ceiling":true},
+    {"x":9,"y":7,"z":0,"wall":[0,-1]},
+    {"x":9,"y":1,"z":0,"wall":[0,1]}
+  ],
+  "signs": [
+    {"x":13,"y":6,"z":0,"dx":0,"dy":1,"w":4,"text":"TO LET","bg":"#d8d8d0","fg":"#202020"},
+    {"x":6,"y":6,"z":0,"dx":0,"dy":1,"w":3,"text":"TEA ROOM","bg":"#6a2a3a","fg":"#f8e8d0"},
+    {"x":1,"y":6,"z":0,"dx":0,"dy":1,"w":3,"text":"LAUNDRETTE","bg":"#1a3a6a","fg":"#e0f0ff"}
+  ],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": [
+    {"x":14,"y":5,"z":1,"role":"vampire"},
+    {"x":2,"y":3,"z":1,"role":"vampire"},
+    {"x":12,"y":3,"z":0,"role":"thrall"},
+    {"x":5,"y":3,"z":0,"role":"thrall"},
+    {"x":8,"y":6,"z":0,"role":"thrall"},
+    {"x":7,"y":1,"z":0,"role":"patrol"},
+    {"x":11,"y":7,"z":0,"role":"patrol"}
+  ]
+}

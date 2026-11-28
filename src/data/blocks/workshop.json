@@ -273,7 +273,6 @@
     {"x":8,"y":6,"z":1,"w":1,"h":1,"kind":"shelf_wall","dx":1,"dy":0},
     {"x":8,"y":7,"z":1,"w":1,"h":1,"kind":"tyre_stack","dx":1,"dy":0},
     {"x":8,"y":8,"z":1,"w":1,"h":1,"kind":"filing_cabinet","dx":0,"dy":1},
-    {"x":10,"y":8,"z":1,"w":1,"h":1,"kind":"desk_set_computer","dx":0,"dy":1},
     {"x":10,"y":10,"z":1,"w":1,"h":2,"kind":"waiting_chairs","dx":-1,"dy":0},
     {"x":0,"y":0,"z":1,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":-1},
     {"x":2,"y":0,"z":1,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":-1},
@@ -303,7 +302,8 @@
     {"x":3,"y":5,"z":0,"w":2,"h":2,"kind":"persian_rug","dx":0,"dy":1},
     {"x":4,"y":8,"z":0,"w":1,"h":1,"kind":"feeding_chair","dx":0,"dy":-1},
     {"x":10,"y":11,"z":0,"w":1,"h":1,"kind":"basement_boiler","dx":-1,"dy":0},
-    {"x":8,"y":11,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":-1}
+    {"x":8,"y":11,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":-1},
+    {"x":10,"y":9,"z":1,"w":1,"h":1,"kind":"desk_set_computer","dx":0,"dy":-1}
   ],
   "flights": [
     {"x":9,"y":3,"z":0,"w":1,"h":2,"kind":"indoor","dx":0,"dy":-1}

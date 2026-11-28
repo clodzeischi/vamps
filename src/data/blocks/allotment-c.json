@@ -1,0 +1,80 @@
+{
+  "format": 2,
+  "id": "allotment-c",
+  "name": "Community orchard",
+  "notes": "The allotments turned orchard: a few fruit trees spaced out on the grass inside a hedge, a picnic table and a bench between them, a picket fence and gate on the street, a vegetable bed by the hedge.",
+  "terrains": ["light"],
+  "type": "open",
+  "entrances": ["s"],
+  "targets": [],
+  "wallSet": [],
+  "variantOf": "allotment",
+  "w": 8,
+  "h": 8,
+  "below": 0,
+  "levels": 2,
+  "legend": {
+    "floor": {
+      "a": "grass",
+      "b": "pavement"
+    },
+    "obj": {
+      "a": "high:hedge",
+      "b": "high:tree"
+    },
+    "edge": {
+
+    }
+  },
+  "floors": [
+    {
+      "floor": ["aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","bbbbbbbb"],
+      "obj": ["aaaaaaaa","a....b.a","a.b....a","a......a","a....b.a","a.b....a","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ]
+    },
+    {
+      "floor": ["        ","        ","        ","        ","        ","        ","        ","        "],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":6,"z":0,"w":2,"h":1,"kind":"picket_fence","dx":0,"dy":1},
+    {"x":4,"y":6,"z":0,"w":2,"h":1,"kind":"picket_fence","dx":0,"dy":1},
+    {"x":6,"y":6,"z":0,"w":2,"h":1,"kind":"picket_fence","dx":0,"dy":1},
+    {"x":3,"y":3,"z":0,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":1},
+    {"x":4,"y":2,"z":0,"w":1,"h":1,"kind":"bench","dx":0,"dy":1},
+    {"x":6,"y":3,"z":0,"w":1,"h":1,"kind":"veg_bed","dx":-1,"dy":0},
+    {"x":1,"y":4,"z":0,"w":1,"h":1,"kind":"wheelbarrow","dx":0,"dy":1}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": []
+}
