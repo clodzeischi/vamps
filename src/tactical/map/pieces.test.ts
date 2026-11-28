@@ -68,7 +68,7 @@ describe("pieces", () => {
   it("are listed with sizes a block can hold and a group for the menu", () => {
     for (const [k, d] of Object.entries(PIECES)) {
       expect(furnitureSize(k)).toEqual(d.size);
-      expect(d.size[0] >= 1 && d.size[0] <= 4 && d.size[1] >= 1 && d.size[1] <= 2, k).toBe(true);
+      expect(d.size[0] >= 1 && d.size[0] <= 4 && d.size[1] >= 1 && d.size[1] <= 3, k).toBe(true);
       expect(d.group.length).toBeGreaterThan(0);
     }
   });

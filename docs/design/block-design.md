@@ -2,9 +2,9 @@
 
 How to draw a map block that reads at a glance, passes a common-sense look
 and plays like X-COM. What blocks are and how maps use them:
-[levels.md](levels.md). The rural, light urban and dense urban banks
-(`src/data/blocks/`, drafts in `scripts/blocks/rural.ts`, `light.ts` and
-`dense.ts`) were made this way; use them as the worked examples. A town
+[levels.md](levels.md). The rural, light urban, dense urban and industrial
+banks (`src/data/blocks/`, drafts in `scripts/blocks/rural.ts`, `light.ts`,
+`dense.ts` and `industrial.ts`) were made this way; use them as the worked examples. A town
 block's south row is the pavement.
 
 ## The workflow

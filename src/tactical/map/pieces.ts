@@ -307,6 +307,10 @@ const GROUPS: Record<string, readonly Row[]> = {
     ["shipping_container", 4, 2, "high", "rack"],
     ["container_open", 4, 2, "high", "rack", { label: "Shipping container, open" }],
     ["guard_booth", 1, 1, "high", "pillar"],
+    ["bulk_tank", 3, 3, "high", "pillar", { label: "Bulk fuel tank" }],
+    ["timber_stack", 2, 1, "high", "planks", { label: "Timber, stacked" }],
+    ["scrap_heap", 2, 1, "high", "metal", { label: "Scrap heap" }],
+    ["skip", 2, 1, "low", "metal"],
   ],
   "House and garden": [
     ["front_porch", 2, 1, "none", "crate", { ...WALL, label: "Front porch (outside a door)" }],

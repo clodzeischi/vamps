@@ -109,6 +109,11 @@ export class Draft {
     });
     return this;
   }
+  /** The last vehicle burnt out: drawn as its wreck (a scrapyard's), its cover the same. */
+  wreck() {
+    this.b.vehicles.at(-1)!.wrecked = true;
+    return this;
+  }
   /** An indoor flight (1 × 2) from its corner, going up toward `face`: its foot the tile behind, its head the tile past it, a level up. */
   flight(z: number, x: number, y: number, face: S) {
     const [dx, dy] = D[face];

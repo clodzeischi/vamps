@@ -1,0 +1,168 @@
+{
+  "format": 2,
+  "id": "units-b",
+  "name": "Trade units",
+  "notes": "A terrace of four small units on the street: a tyre fitter (tyres in stacks, a car in), a church in a unit (rows of chairs, the altar and lectern), a cash-and-carry (shelves, racking, the counter), and one shuttered, the house's.",
+  "terrains": ["industrial"],
+  "type": "structure",
+  "entrances": ["s"],
+  "targets": ["nest"],
+  "wallSet": [],
+  "variantOf": "units",
+  "w": 16,
+  "h": 8,
+  "below": 0,
+  "levels": 2,
+  "legend": {
+    "floor": {
+      "a": "concrete/brick/plaster",
+      "b": "pavement",
+      "c": "tarmac",
+      "d": "roof"
+    },
+    "obj": {
+
+    },
+    "edge": {
+      "a": "wall",
+      "b": "garage",
+      "c": "door",
+      "d": "window",
+      "e": "glass"
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "bccbbbbbbbbbbccb",
+        "bccbbbbbbbbbbccb",
+        "bccbbbbbbbbbbccb"
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        "....a...a...a....",
+        "....a...a...a....",
+        "....a...a...a....",
+        "....a...a...a....",
+        "....a...a...a....",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        ".bbc.cd..ce..bb.",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "floor": [
+        "dddddddddddddddd",
+        "dddddddddddddddd",
+        "dddddddddddddddd",
+        "dddddddddddddddd",
+        "dddddddddddddddd",
+        "                ",
+        "                ",
+        "                "
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":0,"z":0,"w":1,"h":1,"kind":"tyre_stack","dx":0,"dy":1},
+    {"x":3,"y":0,"z":0,"w":1,"h":1,"kind":"tool_chest","dx":0,"dy":1},
+    {"x":4,"y":0,"z":0,"w":1,"h":1,"kind":"lectern","dx":0,"dy":1},
+    {"x":5,"y":0,"z":0,"w":2,"h":1,"kind":"altar","dx":0,"dy":1},
+    {"x":5,"y":2,"z":0,"w":2,"h":1,"kind":"waiting_chairs","dx":0,"dy":-1},
+    {"x":8,"y":0,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":1},
+    {"x":9,"y":0,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":1},
+    {"x":11,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_racking","dx":0,"dy":1},
+    {"x":10,"y":2,"z":0,"w":2,"h":1,"kind":"checkout_counter","dx":0,"dy":1},
+    {"x":8,"y":2,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":1,"dy":0},
+    {"x":12,"y":0,"z":0,"w":1,"h":2,"kind":"coffin_antique","dx":1,"dy":0},
+    {"x":15,"y":0,"z":0,"w":1,"h":2,"kind":"coffin_modern","dx":-1,"dy":0},
+    {"x":15,"y":3,"z":0,"w":1,"h":1,"kind":"candle_stand","dx":-1,"dy":0},
+    {"x":12,"y":3,"z":0,"w":1,"h":1,"kind":"feeding_chair","dx":1,"dy":0},
+    {"x":7,"y":5,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":0,"dy":1},
+    {"x":11,"y":5,"z":0,"w":1,"h":1,"kind":"bicycle","dx":0,"dy":1}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":1,"y":2,"z":0,"ceiling":true},
+    {"x":5,"y":2,"z":0,"ceiling":true},
+    {"x":9,"y":2,"z":0,"ceiling":true},
+    {"x":13,"y":2,"z":0,"ceiling":true},
+    {"x":3,"y":4,"z":0,"wall":[0,1]},
+    {"x":11,"y":4,"z":0,"wall":[0,1]},
+    {"x":8,"y":7,"z":0}
+  ],
+  "signs": [
+    {"x":1,"y":4,"z":0,"dx":0,"dy":1,"w":3,"text":"TYRES","bg":"#1a1a1a","fg":"#f0e020"},
+    {"x":6,"y":4,"z":0,"dx":0,"dy":1,"w":3,"text":"CHURCH","bg":"#2a2a6a","fg":"#ffffff"},
+    {"x":10,"y":4,"z":0,"dx":0,"dy":1,"w":3,"text":"CASH & CARRY","bg":"#a01a1a","fg":"#ffffff"}
+  ],
+  "canopies": [],
+  "vehicles": [
+    {"x":1,"y":0,"z":0,"w":2,"h":3,"kind":"car","front":1,"under":"concrete","paint":-1}
+  ],
+  "bayLines": [],
+  "nodes": [
+    {"x":13,"y":2,"z":0,"role":"vampire"},
+    {"x":6,"y":5,"z":0,"role":"thrall"},
+    {"x":2,"y":3,"z":0,"role":"thrall"},
+    {"x":5,"y":3,"z":0,"role":"civilian"},
+    {"x":9,"y":6,"z":0,"role":"patrol"}
+  ]
+}

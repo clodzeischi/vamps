@@ -249,128 +249,6 @@ function carpark(): BlockData {
 }
 
 // ---------------------------------------------------------------------------
-// Industrial: many kinds of works, not one warehouse
-
-function warehouse(): BlockData {
-  const d = new Draw(16, 16, 3, 0, "#");
-  d.windows = 4;
-  d.box(0, 0, 15, 15, 15, ".").box(0, 10, 15, 13, 15, "#");
-  d.box(0, 1, 1, 14, 10, "R").box(0, 11, 1, 14, 4, "c");
-  d.box(1, 1, 1, 14, 10, "r").box(1, 11, 1, 14, 4, "c").box(2, 11, 1, 14, 4, "r");
-  d.flight(0, 11, 2, 0, -1).door(0, "w", "door", [11, 4]);
-  d.put(0, 2, 3, 8, 3, "Y").put(0, 2, 6, 9, 6, "Y").at(0, "j", [12, 7], [13, 8]);
-  d.door(0, "s", "garage", [3, 10], [4, 10], [8, 10], [9, 10]).door(0, "w", "door", [1, 6]);
-  d.vehicle(0, 2, 12, true, "truck");
-  return d.block("warehouse", "structure", ["industrial"], ["den", "haven"]);
-}
-
-function containers(): BlockData {
-  const d = new Draw(16, 16, 2, 0, "#");
-  d.windows = 0;
-  d.vehicle(0, 1, 1, true, "container").vehicle(0, 9, 1, true, "container");
-  d.vehicle(0, 2, 4, true, "container").vehicle(0, 10, 5, true, "container");
-  d.vehicle(0, 1, 8, true, "container").vehicle(0, 9, 9, true, "container");
-  d.at(0, "G", [7, 7]);
-  d.box(0, 13, 12, 14, 13, "c").box(1, 13, 12, 14, 13, "r").door(0, "w", "door", [13, 13]);
-  d.put(0, 0, 14, 4, 14, "F").put(0, 11, 14, 12, 14, "F").at(0, "F", [15, 14]);
-  d.box(0, 0, 15, 15, 15, ".").box(0, 5, 15, 10, 15, "#");
-  return d.block("containers", "open", ["industrial"]);
-}
-
-function tanks(): BlockData {
-  const d = new Draw(16, 16, 2, 0, "n");
-  for (const [x, y] of [
-    [2, 2],
-    [8, 2],
-    [2, 7],
-    [8, 7],
-  ] as const)
-    d.put(0, x, y, x + 2, y + 2, "M");
-  d.put(0, 1, 6, 11, 6, "m").at(0, ".", [5, 6], [6, 6]);
-  d.box(0, 13, 1, 14, 4, "c").box(1, 13, 1, 14, 4, "r").door(0, "s", "door", [13, 4]);
-  d.box(0, 0, 12, 15, 14, "#").put(0, 0, 13, 5, 13, "F").put(0, 10, 13, 15, 13, "F");
-  d.box(0, 0, 15, 15, 15, ".").box(0, 6, 15, 9, 15, "#");
-  return d.block("tanks", "open", ["industrial"]);
-}
-
-function works(): BlockData {
-  const d = new Draw(16, 16, 3, 0, "#");
-  d.windows = 4;
-  d.box(0, 1, 1, 14, 11, "R").box(0, 1, 1, 5, 5, "c");
-  d.box(1, 1, 1, 14, 11, "r").box(1, 1, 1, 5, 5, "c").box(2, 1, 1, 5, 5, "r");
-  d.flight(0, 1, 2, 0, -1).door(0, "s", "door", [3, 5]);
-  d.put(0, 8, 3, 9, 4, "M").put(0, 12, 3, 12, 4, "M").put(0, 3, 8, 11, 8, "m").at(0, ".", [7, 8]);
-  d.put(0, 4, 10, 5, 10, "M").put(0, 13, 7, 13, 9, "Y");
-  d.door(0, "s", "garage", [6, 11], [7, 11])
-    .door(0, "s", "door", [8, 11])
-    .door(0, "e", "door", [14, 6]);
-  d.box(0, 0, 15, 15, 15, ".").box(0, 6, 15, 9, 15, "#");
-  return d.block("works", "structure", ["industrial"], ["den"]);
-}
-
-function scrapyard(): BlockData {
-  const d = new Draw(16, 16, 2, 0, "-");
-  d.put(0, 2, 2, 3, 3, "M").put(0, 7, 2, 9, 2, "M").put(0, 12, 3, 13, 4, "M");
-  d.put(0, 3, 7, 4, 8, "M").put(0, 10, 8, 10, 9, "M").at(0, "M", [6, 11]);
-  d.put(0, 6, 5, 7, 6, "C").put(0, 12, 10, 13, 11, "C").at(0, "C", [5, 13], [9, 13]);
-  d.box(0, 1, 11, 3, 13, "c").box(1, 1, 11, 3, 13, "r").door(0, "e", "door", [3, 12]);
-  d.put(0, 0, 15, 5, 15, "F").put(0, 10, 15, 15, 15, "F");
-  return d.block("scrapyard", "open", ["industrial"]);
-}
-
-function timber(): BlockData {
-  const d = new Draw(16, 8, 2, 0, "#");
-  d.windows = 0;
-  d.put(0, 1, 1, 2, 2, "J").put(0, 5, 1, 6, 2, "J").put(0, 9, 1, 10, 2, "J");
-  d.at(0, "j", [1, 4], [2, 4], [6, 4]);
-  d.box(0, 12, 0, 15, 3, "R").box(1, 12, 0, 15, 3, "r").doorRun(0, "s", "open", 12, 3, 15, 3);
-  d.at(0, "J", [13, 1], [14, 1]);
-  d.box(0, 0, 7, 15, 7, ".")
-    .box(0, 4, 7, 9, 7, "#")
-    .put(0, 0, 6, 3, 6, "F")
-    .put(0, 10, 6, 15, 6, "F");
-  return d.block("timber", "open", ["industrial"]);
-}
-
-/** A cold store (16 × 16) with the blood bank below it. */
-function coldstore(): BlockData {
-  const d = new Draw(16, 16, 3, 1, "#");
-  d.windows = 4;
-  d.box(1, 1, 1, 12, 9, "f").box(1, 1, 1, 5, 4, "R").box(1, 9, 6, 12, 9, "c");
-  d.box(2, 1, 1, 12, 9, "r");
-  d.at(1, "d", [1, 1], [2, 1], [4, 1], [5, 1]);
-  d.door(1, "s", "door", [3, 4], [11, 9])
-    .door(1, "s", "garage", [2, 9], [3, 9])
-    .door(1, "w", "door", [9, 7]);
-  d.box(0, 1, 1, 12, 9, "f").flight(0, 12, 4, 0, -1);
-  d.put(0, 3, 2, 10, 2, "d").put(0, 3, 6, 10, 6, "d").at(0, ".", [6, 2], [7, 6]);
-  d.at(0, "Q", [11, 8], [10, 8]);
-  d.vehicle(1, 2, 11, true, "truck");
-  d.box(1, 0, 15, 15, 15, ".").box(1, 9, 15, 13, 15, "#");
-  return d.block("coldstore", "structure", ["industrial"], ["den", "haven"]);
-}
-
-/** Small workshop units (16 × 8): three roller doors on a yard. */
-function units(): BlockData {
-  const d = new Draw(16, 8, 2, 0, "#");
-  d.windows = 4;
-  d.box(0, 0, 0, 4, 4, "R")
-    .box(0, 5, 0, 10, 4, "u")
-    .box(0, 11, 0, 15, 4, "R")
-    .box(1, 0, 0, 15, 4, "r");
-  d.door(0, "s", "garage", [1, 4], [2, 4], [7, 4], [8, 4], [12, 4], [13, 4]);
-  d.at(0, "G", [1, 1], [3, 2])
-    .vehicle(0, 6, 1, false)
-    .at(0, "Y", [15, 1], [15, 2])
-    .at(0, "O", [11, 1]);
-  d.box(0, 0, 7, 15, 7, ".")
-    .box(0, 1, 7, 2, 7, "#")
-    .box(0, 7, 7, 8, 7, "#")
-    .box(0, 12, 7, 13, 7, "#");
-  return d.block("units", "structure", ["industrial"], ["nest"]);
-}
-
-// ---------------------------------------------------------------------------
 // Landmarks: hideouts a player names at a glance, used only as targets
 
 /** A hospital (16 × 16): wards off a corridor on two floors, the lobby on the street, the morgue below. */
@@ -426,19 +304,7 @@ export const LANDMARKS: Record<"hospital" | "store", string> = {
 
 // ---------------------------------------------------------------------------
 
-const CODE: BlockData[] = [
-  hospital(),
-  supermarket(),
-  carpark(),
-  warehouse(),
-  containers(),
-  tanks(),
-  works(),
-  scrapyard(),
-  timber(),
-  coldstore(),
-  units(),
-];
+const CODE: BlockData[] = [hospital(), supermarket(), carpark()];
 
 const drawn = new Map(BLOCKS.map(([, b]) => [b.id, b]));
 /** Every block the generator can place. */

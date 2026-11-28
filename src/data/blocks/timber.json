@@ -1,0 +1,149 @@
+{
+  "format": 2,
+  "id": "timber",
+  "name": "Timber yard",
+  "notes": "A timber yard: the open-fronted rack shed along the back (timber in bays), stacks of sawn timber in the yard in short rows, a forklift; the gate wide for lorries.",
+  "terrains": ["industrial"],
+  "type": "open",
+  "entrances": ["e","s","w"],
+  "targets": [],
+  "wallSet": [],
+  "w": 16,
+  "h": 8,
+  "below": 0,
+  "levels": 2,
+  "legend": {
+    "floor": {
+      "a": "concrete/wood/wood",
+      "b": "tarmac",
+      "c": "pavement",
+      "d": "roof"
+    },
+    "obj": {
+
+    },
+    "edge": {
+      "a": "open"
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaaaaaaaabbbbbb",
+        "aaaaaaaaaabbbbbb",
+        "aaaaaaaaaabbbbbb",
+        "bbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbb",
+        "bbbbbbbbbbbbbbbb",
+        "ccccccccbbbbcccc"
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "aaaaaaaaaa......",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "floor": [
+        "dddddddddd      ",
+        "dddddddddd      ",
+        "dddddddddd      ",
+        "                ",
+        "                ",
+        "                ",
+        "                ",
+        "                "
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":0,"z":0,"w":2,"h":1,"kind":"timber_stack","dx":0,"dy":1},
+    {"x":3,"y":0,"z":0,"w":2,"h":1,"kind":"timber_stack","dx":0,"dy":1},
+    {"x":7,"y":0,"z":0,"w":2,"h":1,"kind":"timber_stack","dx":0,"dy":1},
+    {"x":1,"y":4,"z":0,"w":2,"h":1,"kind":"timber_stack","dx":0,"dy":1},
+    {"x":5,"y":4,"z":0,"w":2,"h":1,"kind":"timber_stack","dx":0,"dy":1},
+    {"x":11,"y":1,"z":0,"w":1,"h":2,"kind":"forklift","dx":-1,"dy":0},
+    {"x":13,"y":4,"z":0,"w":2,"h":1,"kind":"timber_stack","dx":0,"dy":-1},
+    {"x":14,"y":1,"z":0,"w":1,"h":1,"kind":"woodpile","dx":-1,"dy":0},
+    {"x":15,"y":2,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":-1,"dy":0},
+    {"x":0,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":2,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":4,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":6,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":12,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":14,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":5,"y":1,"z":0,"ceiling":true},
+    {"x":9,"y":5,"z":0}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": [
+    {"x":10,"y":4,"z":0,"role":"thrall"},
+    {"x":9,"y":5,"z":0,"role":"patrol"},
+    {"x":15,"y":5,"z":0,"role":"patrol"}
+  ]
+}

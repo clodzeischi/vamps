@@ -1,0 +1,158 @@
+{
+  "format": 2,
+  "id": "timber-b",
+  "name": "Sawmill",
+  "notes": "A small sawmill: the saw shed (logs in at one end, the saw bench, sawn timber stacked at the other, a roller door each end), the log pile in the yard, the tea hut.",
+  "terrains": ["industrial"],
+  "type": "open",
+  "entrances": ["s","w"],
+  "targets": [],
+  "wallSet": [],
+  "variantOf": "timber",
+  "w": 16,
+  "h": 8,
+  "below": 0,
+  "levels": 2,
+  "legend": {
+    "floor": {
+      "a": "dirt",
+      "b": "concrete/wood/wood",
+      "c": "wood/wood/wood",
+      "d": "pavement",
+      "e": "tarmac",
+      "f": "roof"
+    },
+    "obj": {
+
+    },
+    "edge": {
+      "a": "garage",
+      "b": "door"
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaabbbbbbbbbbaa",
+        "aaaabbbbbbbbbbaa",
+        "aaaabbbbbbbbbbaa",
+        "aaaabbbbbbbbbbaa",
+        "aaaaaaaaaaaaaacc",
+        "aaaaaaaaaaaaaacc",
+        "aaaaaaaaaaaaaaaa",
+        "ddddeeeedddddddd"
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        "....a.........a..",
+        "....a.........a..",
+        ".................",
+        "..............b..",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "........b.......",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    },
+    {
+      "floor": [
+        "    ffffffffff  ",
+        "    ffffffffff  ",
+        "    ffffffffff  ",
+        "    ffffffffff  ",
+        "              ff",
+        "              ff",
+        "                ",
+        "                "
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":5,"y":0,"z":0,"w":1,"h":1,"kind":"woodpile","dx":0,"dy":1},
+    {"x":6,"y":0,"z":0,"w":1,"h":1,"kind":"woodpile","dx":0,"dy":1},
+    {"x":8,"y":0,"z":0,"w":1,"h":1,"kind":"workbench","dx":0,"dy":1},
+    {"x":10,"y":0,"z":0,"w":2,"h":1,"kind":"timber_stack","dx":0,"dy":1},
+    {"x":6,"y":3,"z":0,"w":2,"h":1,"kind":"timber_stack","dx":0,"dy":-1},
+    {"x":10,"y":3,"z":0,"w":2,"h":1,"kind":"timber_stack","dx":0,"dy":-1},
+    {"x":0,"y":0,"z":0,"w":1,"h":1,"kind":"woodpile","dx":0,"dy":1},
+    {"x":1,"y":0,"z":0,"w":1,"h":1,"kind":"woodpile","dx":0,"dy":1},
+    {"x":0,"y":3,"z":0,"w":1,"h":1,"kind":"woodpile","dx":1,"dy":0},
+    {"x":2,"y":4,"z":0,"w":1,"h":1,"kind":"woodpile","dx":0,"dy":1},
+    {"x":0,"y":5,"z":0,"w":1,"h":1,"kind":"woodpile","dx":1,"dy":0},
+    {"x":15,"y":4,"z":0,"w":1,"h":1,"kind":"kitchen_counter","dx":-1,"dy":0},
+    {"x":15,"y":5,"z":0,"w":1,"h":1,"kind":"chair","dx":-1,"dy":0},
+    {"x":11,"y":5,"z":0,"w":1,"h":1,"kind":"tyre_stack","dx":0,"dy":-1},
+    {"x":0,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":2,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":8,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":10,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1},
+    {"x":12,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_torn","dx":0,"dy":1},
+    {"x":14,"y":6,"z":0,"w":2,"h":1,"kind":"chainlink_fence","dx":0,"dy":1}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":8,"y":1,"z":0,"ceiling":true},
+    {"x":9,"y":4,"z":0,"wall":[0,-1]}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": [
+    {"x":9,"y":2,"z":0,"role":"thrall"},
+    {"x":5,"y":5,"z":0,"role":"patrol"},
+    {"x":12,"y":4,"z":0,"role":"patrol"}
+  ]
+}

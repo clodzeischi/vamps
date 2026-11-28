@@ -2804,6 +2804,86 @@ def guard_booth(k):
     k.box("safety_yellow", -X, -Y - .005, .1, X, -Y, .3)
 
 
+# ----- The industrial yards: the tank farm, the timber yard, the scrapyard.
+@prop("yard_industrial")
+def bulk_tank(k):
+    """A squat bulk fuel tank on a concrete ring, its ladder up the -Y side to a railed top, a pipe and valve at its foot: 3 x 3 tiles, full cover."""
+    R, Ht = 2.0, 3.6
+    k.cyl("concrete", (0, 0, 0), (0, 0, .2), R + .12, segs=10, smooth=False)
+    k.cyl("enamel_white", (0, 0, .2), (0, 0, Ht), R, segs=12)
+    k.cyl("enamel_white", (0, 0, Ht), (0, 0, Ht + .35), R, .5, segs=12)
+    k.cyl("galvanised", (0, 0, Ht + .35), (0, 0, Ht + .5), .3, segs=6)
+    # The ladder to the top, a hoop of railing round the hatch.
+    for x in (-.2, .2):
+        k.wire("iron", (x, -R - .08, .2), (x, -R - .08, Ht + .9), .02)
+    for i in range(7):
+        z = .55 + i * .48
+        k.wire("iron", (-.2, -R - .08, z), (.2, -R - .08, z), .012)
+    k.ring("safety_yellow", (0, 0, Ht + .85), (0, 0, 1), 1.0, .95, .04, segs=8)
+    # The pipe out at the foot, its valve wheel.
+    k.cyl("safety_yellow", (.9, -R + .1, .5), (.9, -R - .55, .5), .1, segs=6)
+    k.cyl("safety_yellow", (.9, -R - .55, .5), (.9, -R - .55, 0), .1, segs=6)
+    k.ring("signal_red", (.9, -R - .3, .78), (0, 0, 1), .16, .12, .03, segs=8)
+    k.box("hazard_orange", -.9, -R - .01, 2.0, -.4, -R + .1, 2.5)
+
+
+@prop("yard_industrial")
+def timber_stack(k):
+    """Bundles of sawn timber on bearers, strapped, stickers between the layers: 2 x 1 tiles (3 m along X), full cover."""
+    for x in (-1.1, 0, 1.1):  # the bearers
+        k.box("weathered", x - .08, -.55, 0, x + .08, .55, .12)
+    z = .12
+    for layer, (h, sw) in enumerate(((.42, "pine"), (.42, "oak"), (.42, "pine"), (.3, "pallet"))):
+        x0 = -1.42 if layer % 2 == 0 else -1.3
+        k.box(sw, x0, -.5, z, x0 + 2.75, .5, z + h)
+        for y in (-.5, .45):  # plank ends, a groove between
+            k.box("weathered", x0 - .005, y, z + .04, x0, y + .05, z + h - .04)
+        z += h
+        if layer < 3:
+            for x in (-1.0, 0, 1.0):  # the stickers
+                k.box("weathered", x - .04, -.52, z, x + .04, .52, z + .05)
+            z += .05
+    for x in (-.7, .7):  # the straps
+        k.box("black_paint", x - .02, -.515, .12, x + .02, .515, z + .01)
+        k.box("black_paint", x - .02, -.515, z, x + .02, .515, z + .012)
+    k.box("paper", .9, -.505, 1.3, 1.15, -.5, 1.45)
+
+
+@prop("yard_industrial")
+def scrap_heap(k):
+    """A heap of scrap metal: rusted lumps, a car door and bonnet, pipes and a drum sticking out: 2 x 1 tiles, full cover."""
+    k.hull_pts("rust", [(-1.45, -.6, 0), (1.45, -.6, 0), (1.45, .6, 0), (-1.45, .6, 0),
+                        (-1.0, -.35, .9), (.9, -.3, 1.1), (.5, .3, 1.5), (-.6, .25, 1.6), (0, 0, 1.75), (1.2, .1, .7)])
+    k.blob("iron", (-.8, -.25, .95), .45, sz=.7, sx=1.2)
+    k.blob("rust", (.75, .1, 1.2), .5, sz=.8)
+    k.blob("galvanised", (.1, -.3, 1.3), .3, sz=.6, sx=1.4, turn=.6)
+    k.lean("signal_red", -.4, .5, -.55, .3, -.25, 1.35, .05)  # a car door
+    k.lean("municipal_blue", .7, 1.45, -.5, .1, -.2, .85, .04)  # a bonnet
+    k.cyl("galvanised", (-1.3, .3, .5), (.2, -.2, 1.9), .06, segs=5)
+    k.cyl("iron", (.4, .4, .3), (1.5, -.1, 1.4), .05, segs=5)
+    k.cyl("municipal_blue", (-1.3, -.45, .3), (-.8, -.6, .3), .28, segs=8)
+    k.ring("rubber", (1.1, -.6, .3), (0, 1, .4), .32, .18, .2, segs=8)
+
+
+@prop("yard_industrial")
+def skip(k):
+    """A builder's skip, sloped at both ends, full of rubble and boards: 2 x 1 tiles (3 m along X), low cover."""
+    L, B, T, W, Hs = 1.45, 1.05, 1.4, .62, 1.05
+    prof = [(-B, 0), (B, 0), (T, Hs), (-T, Hs)]
+    k.extrude_y("safety_yellow", -W, W, prof)
+    k.box("safety_yellow", -T, -W - .03, Hs - .1, T, W + .03, Hs)
+    for x in (-.55, .55):  # the lifting lugs and ribs
+        k.box("safety_yellow", x - .05, -W - .06, .1, x + .05, W + .06, Hs - .1)
+    for s in (-1, 1):
+        k.cyl("iron", (s * (B + .15), -W - .08, .55), (s * (B + .15), W + .08, .55), .05, segs=5)
+    k.hull_pts("concrete_dark", [(-1.25, -.55, Hs - .05), (1.25, -.55, Hs - .05), (1.25, .55, Hs - .05), (-1.25, .55, Hs - .05),
+                                 (-.6, -.2, Hs + .3), (.4, .15, Hs + .38), (0, -.1, Hs + .25)])
+    k.blob("brick", (.6, -.25, Hs + .1), .2, sz=.6)
+    k.blob("plaster", (-.7, .2, Hs + .05), .25, sz=.5)
+    k.lean("weathered", -1.2, -.2, -.45, Hs, .3, Hs + .55, .04)
+    k.box("pine", .1, .1, Hs + .1, 1.3, .25, Hs + .16)
+
+
 # ----- Light urban: houses, their yards, the garage, the small clinic.
 @prop("house")
 def front_porch(k):
