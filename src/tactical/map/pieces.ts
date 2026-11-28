@@ -60,6 +60,20 @@ const GROUPS: Record<string, readonly Row[]> = {
     ["fastfood_counter", 2, 1, "low", "counter", { label: "Fast-food counter" }],
     ["booth", 2, 1, "low", "sofa"],
     ["menu_board", 1, 1, "high", "pillar", { label: "Drive-through menu board" }],
+    ["market_stall", 2, 1, "low", "table"],
+  ],
+  "Bar and club": [
+    [
+      "bar_counter",
+      2,
+      1,
+      "low",
+      "counter",
+      { label: "Bar counter (pumps, the drinkers' side in front)" },
+    ],
+    ["back_bar", 2, 1, "high", "shelf", { label: "Back bar (bottles and mirror, against a wall)" }],
+    ["bar_stools", 1, 1, "none", "crate"],
+    ["dj_booth", 2, 1, "low", "counter", { label: "DJ booth (decks and speakers)" }],
   ],
   Office: [
     [

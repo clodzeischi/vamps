@@ -151,11 +151,9 @@ The prop kit covers every terrain and the lairs. Missing:
 * **Engine**: decals (graffiti, stains, road paint, blood), pitched roofs
   (the look; flat roofs stay walkable), interior skins (wallpaper, tile,
   carpet, lino), lit fronts at night, balcony railings.
-* **Props**: office (cubicles, reception, copier, water cooler), bar (the
-  counter, back shelf, stools, DJ booth, neon; the dense bars use the café
-  counter meanwhile), market stalls, hospital (curtain rails, vending
-  machine, signs), church (stained glass, lychgate), street (traffic
-  lights, road signs, phone box).
+* **Props**: office (cubicles, reception, copier, water cooler), hospital
+  (curtain rails, vending machine, signs), church (stained glass,
+  lychgate), street (traffic lights, road signs, phone box).
 
 ## Next
 

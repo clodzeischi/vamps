@@ -334,8 +334,8 @@
     }
   ],
   "furniture": [
-    {"x":2,"y":9,"z":1,"w":2,"h":1,"kind":"coffee_counter","dx":0,"dy":-1},
-    {"x":2,"y":10,"z":1,"w":2,"h":1,"kind":"coffee_counter","dx":0,"dy":1},
+    {"x":2,"y":9,"z":1,"w":2,"h":1,"kind":"bar_counter","dx":0,"dy":-1},
+    {"x":2,"y":10,"z":1,"w":2,"h":1,"kind":"bar_counter","dx":0,"dy":1},
     {"x":4,"y":4,"z":1,"w":1,"h":1,"kind":"wine_wall","dx":0,"dy":1},
     {"x":7,"y":9,"z":1,"w":1,"h":2,"kind":"booth","dx":-1,"dy":0},
     {"x":7,"y":11,"z":1,"w":1,"h":2,"kind":"booth","dx":-1,"dy":0},
@@ -356,7 +356,7 @@
     {"x":4,"y":9,"z":2,"w":2,"h":1,"kind":"dining_long","dx":0,"dy":1},
     {"x":1,"y":12,"z":2,"w":2,"h":1,"kind":"dining_long","dx":0,"dy":-1},
     {"x":4,"y":12,"z":2,"w":2,"h":1,"kind":"dining_long","dx":0,"dy":-1},
-    {"x":0,"y":5,"z":2,"w":1,"h":2,"kind":"coffee_counter","dx":1,"dy":0},
+    {"x":0,"y":5,"z":2,"w":1,"h":2,"kind":"bar_counter","dx":1,"dy":0},
     {"x":1,"y":1,"z":1,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":1},
     {"x":4,"y":1,"z":1,"w":1,"h":1,"kind":"picnic_table","dx":0,"dy":1},
     {"x":6,"y":2,"z":1,"w":1,"h":1,"kind":"patio_set","dx":0,"dy":1},

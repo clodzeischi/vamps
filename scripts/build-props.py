@@ -1098,6 +1098,108 @@ def menu_board(k):
     k.box("iron", -.12, -.14, 1.0, .12, -.13, 1.14)
 
 
+
+# ----- The bar: a pub's or a club's (the dense urban bars).
+@prop("food")
+def bar_counter(k):
+    """A bar counter: a panelled front with a brass foot rail, beer pumps and a drip tray on the top: 2 x 1 tiles, the drinkers' side toward -Y."""
+    y0, y1 = -.45, .3
+    k.box("wood_dark", -1.38, y0 + .05, 0, 1.38, y1, .1)
+    k.box("walnut", -1.4, y0, .1, 1.4, y1, 1.02)
+    for x in (-1.05, -.35, .35, 1.05):  # the panels
+        k.box("oak", x - .28, y0 - .012, .25, x + .28, y0, .85)
+    k.box("oak", -1.47, y0 - .06, 1.02, 1.47, y1 + .04, 1.08)
+    k.cyl("brass", (-1.38, y0 - .14, .18), (1.38, y0 - .14, .18), .025, segs=6)
+    for x in (-1.1, 0, 1.1):
+        k.box("brass", x - .02, y0 - .14, 0, x + .02, y0 - .01, .18)
+    # The pumps, their handles to the staff side; a drip tray; glasses.
+    for x in (-.55, -.25, .05):
+        k.box("chrome", x - .05, -.05, 1.08, x + .05, .05, 1.28)
+        k.cyl(("wood_dark", "plastic_black", "walnut")[int((x + .55) / .3)], (x, .0, 1.28), (x, .06, 1.52), .025, segs=6)
+    k.box("chrome", -.7, -.12, 1.08, .2, -.06, 1.1)
+    for x in (.6, .78, .96):
+        k.cyl("glass_light", (x, -.1, 1.08), (x, -.1, 1.24), .04, segs=6)
+    k.box("paper", -1.3, -.3, 1.08, -1.0, -.1, 1.085)
+
+
+@prop("food")
+def back_bar(k):
+    """The back bar against the wall: a cupboard, the bottles on two glass shelves, a mirror behind: 2 x 1 tiles, its back to the wall, the bottles toward -Y."""
+    y0, y1 = BACK - .45, BACK
+    k.box("wood_dark", -1.38, y0 + .04, 0, 1.38, y1, .08)
+    k.box("walnut", -1.4, y0, .08, 1.4, y1, .95)
+    k.box("oak", -1.44, y0 - .03, .95, 1.44, y1, 1.0)
+    k.box("glass_dark", -1.3, y1 - .03, 1.0, 1.3, y1, 2.05)  # the mirror
+    k.box("walnut", -1.44, y1 - .3, 2.05, 1.44, y1, 2.15)
+    for x in (-1.42, 1.32):
+        k.box("walnut", x, y1 - .3, 1.0, x + .1, y1, 2.05)
+    cols = ("glass_dark", "olive", "glass_light", "brass", "signal_red", "glass_dark", "olive", "glass_light")
+    for z, h in ((1.0, .3), (1.45, .26)):
+        if z > 1.2:
+            k.box("glass_light", -1.32, y1 - .25, z - .02, 1.32, y1 - .03, z)
+        for i, sw in enumerate(cols):
+            x = -1.15 + i * .33
+            k.cyl(sw, (x, y1 - .14, z), (x, y1 - .14, z + h), .045, .03, segs=5, smooth=False)
+    k.box("neon_pink", -.6, y1 - .035, 1.85, .6, y1 - .03, 1.92)
+
+
+@prop("food")
+def bar_stools(k):
+    """Two bar stools side by side: 1 tile, no cover."""
+    for x in (-.32, .32):
+        k.cyl("leather_black", (x, 0, .72), (x, 0, .8), .18, segs=8)
+        k.cyl("chrome", (x, 0, .05), (x, 0, .72), .03, segs=6)
+        k.ring("chrome", (x, 0, .3), (0, 0, 1), .16, .13, .02, segs=8)
+        k.cyl("chrome", (x, 0, 0), (x, 0, .05), .2, segs=8, smooth=False)
+
+
+@prop("food")
+def dj_booth(k):
+    """A DJ booth: the decks and the mixer on a draped table, a speaker stack at each end: 2 x 1 tiles, the crowd toward -Y."""
+    y0, y1 = -.4, .35
+    k.box("black_paint", -.95, y0, 0, .95, y1, .95)
+    k.box("neon_pink", -.95, y0 - .01, .8, .95, y0, .84)
+    k.box("plastic_black", -1.0, y0 - .03, .95, 1.0, y1 + .03, 1.0)
+    for x in (-.55, .55):  # the turntables
+        k.box("plastic_grey", x - .25, -.2, 1.0, x + .25, .25, 1.06)
+        k.cyl("rubber", (x - .03, .02, 1.06), (x - .03, .02, 1.075), .17, segs=10, smooth=False)
+        k.box("aluminium", x + .14, .1, 1.06, x + .17, .22, 1.09)
+    k.box("plastic_black", -.18, -.15, 1.0, .18, .25, 1.09)  # the mixer
+    for i in range(4):
+        k.box("led_green", -.14 + i * .08, .05, 1.09, -.12 + i * .08, .2, 1.1)
+    k.box("screen", -.2, .3, 1.0, .2, .32, 1.25)  # the laptop's lid
+    for s in (-1, 1):  # the speakers
+        a, b = sorted((s * 1.0, s * 1.45))
+        k.box("black_paint", a, -.35, 0, b, .3, 1.5)
+        for z, r in ((.45, .17), (1.12, .1)):
+            k.cyl("rubber", ((a + b) / 2, -.35, z), ((a + b) / 2, -.37, z), r, segs=10, smooth=False)
+
+
+@prop("food")
+def market_stall(k):
+    """A market stall: a trestle table under a cloth, crates of fruit and veg, a striped awning on four poles: 2 x 1 tiles, the customers toward -Y."""
+    y0, y1 = -.5, .4
+    for x in (-1.25, 1.15):  # the trestles
+        k.box("pine", x, y0 + .05, 0, x + .1, y0 + .12, .78)
+        k.box("pine", x, y1 - .12, 0, x + .1, y1 - .05, .78)
+    k.box("canvas_white", -1.4, y0 - .05, .78, 1.4, y1, .82)
+    k.box("canvas_white", -1.4, y0 - .06, .45, 1.4, y0 - .05, .82)
+    produce = (("signal_red", "safety_yellow"), ("foliage", "hazard_orange"), ("foliage_light", "terracotta"))
+    for i, (c1, c2) in enumerate(produce):
+        x = -.95 + i * .95
+        k.box("pallet", x - .38, y0 + .02, .82, x + .38, y1 - .1, .96)
+        for j, (dx, dy) in enumerate(((-.15, -.05), (.17, .05))):
+            k.blob(c1 if j % 2 else c2, (x + dx, (y0 + y1) / 2 - .05 + dy, .99), .14, sz=.6, sx=1.3)
+    k.box("paper", .3, y0 - .07, .84, .7, y0 - .06, 1.0)  # a price card
+    # The poles and the awning, sloping down to the front.
+    for x in (-1.42, 1.38):
+        k.box("galvanised", x, y0 - .1, 0, x + .04, y0 - .06, 2.05)
+        k.box("galvanised", x, y1 - .04, 0, x + .04, y1, 2.35)
+    for i in range(6):
+        x = -1.45 + i * .49
+        k.lean("canvas_red" if i % 2 else "canvas_white", x, x + .49, y0 - .35, 2.0, y1 + .05, 2.38, .02)
+
+
 # ----- Grounds: the car park and the park.
 @prop("grounds")
 def boom_barrier(k):

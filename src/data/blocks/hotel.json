@@ -729,7 +729,7 @@
     {"x":9,"y":10,"z":1,"w":1,"h":2,"kind":"clinic_reception","dx":-1,"dy":0},
     {"x":5,"y":11,"z":1,"w":1,"h":1,"kind":"lounge_chair","dx":1,"dy":0},
     {"x":5,"y":12,"z":1,"w":1,"h":1,"kind":"lounge_chair","dx":1,"dy":0},
-    {"x":1,"y":10,"z":1,"w":1,"h":2,"kind":"coffee_counter","dx":1,"dy":0},
+    {"x":1,"y":10,"z":1,"w":1,"h":2,"kind":"bar_counter","dx":1,"dy":0},
     {"x":1,"y":12,"z":1,"w":1,"h":1,"kind":"wine_wall","dx":1,"dy":0},
     {"x":3,"y":13,"z":1,"w":2,"h":1,"kind":"booth","dx":0,"dy":-1},
     {"x":3,"y":11,"z":1,"w":1,"h":1,"kind":"cafe_table","dx":0,"dy":1},

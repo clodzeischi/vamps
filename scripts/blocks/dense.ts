@@ -432,7 +432,7 @@ function hotel(v: "a" | "b" | "c" = "a"): Draft {
     a.piece("clinic_reception", 11, 10, 1, "e").piece("lounge_chair", 14, 12, 1, "w");
     a.room(1, 5, 9, 10, 13, `wood/${ext}/plaster`);
     a.edge(1, "n", "door", [7, 9]).edge(1, "s", "window", [6, 13], [7, 13], [8, 13], [9, 13]);
-    a.piece("coffee_counter", 5, 10, 1, "e").piece("wine_wall", 5, 13, 1, "n");
+    a.piece("bar_counter", 5, 10, 1, "e").piece("wine_wall", 5, 13, 1, "n");
     a.piece("booth", 10, 10, 1, "w").piece("booth", 10, 12, 1, "w");
     a.piece("cafe_table", 7, 11, 1, "s").piece("cafe_table", 8, 12, 1, "s");
     a.room(1, 1, 9, 4, 13, `wood/${ext}/plaster`);
@@ -447,7 +447,7 @@ function hotel(v: "a" | "b" | "c" = "a"): Draft {
     a.piece("lounge_chair", 5, 12, 1, "e");
     a.room(1, 1, 9, 4, 13, `wood/${ext}/plaster`); // lounge bar
     a.edge(1, "e", "door", [4, 10]).edge(1, "s", "window", [2, 13], [3, 13]);
-    a.piece("coffee_counter", 1, 10, 1, "e");
+    a.piece("bar_counter", 1, 10, 1, "e");
     a.piece("wine_wall", 1, 12, 1, "e").piece("booth", 3, 13, 1, "n");
     a.piece("cafe_table", 3, 11, 1, "s");
     a.room(1, 11, 9, 14, 13, `wood/${ext}/plaster`); // restaurant
@@ -882,10 +882,10 @@ function club(): Draft {
   a.piece("desk_set_papers", 1, 11, 1, "e").piece("chair", 1, 13, 1, "e");
   a.room(1, 1, 2, 14, 9, W); // lounge bar
   a.edge(1, "s", "open", [6, 9], [7, 9]).edge(1, "n", "door", [2, 2]);
-  for (const x of [4, 6, 8]) a.piece("coffee_counter", x, 4, 1, "s");
-  a.piece("wine_wall", 4, 2, 1, "s")
-    .piece("wine_wall", 5, 2, 1, "s")
-    .piece("wine_wall", 7, 2, 1, "s");
+  for (const x of [4, 6, 8]) a.piece("bar_counter", x, 4, 1, "s");
+  a.piece("back_bar", 4, 2, 1, "s").piece("back_bar", 7, 2, 1, "s");
+  a.piece("bar_stools", 5, 6, 1, "s").piece("bar_stools", 8, 6, 1, "s");
+
   a.piece("booth", 1, 6, 1, "e").piece("booth", 1, 8, 1, "e").piece("booth", 13, 6, 1, "w");
   a.piece("cafe_table", 4, 7, 1, "s").piece("cafe_table", 9, 7, 1, "s");
   // Down to the dance floor (13, 3–4), up to the office (1, 3–4).
@@ -894,9 +894,9 @@ function club(): Draft {
   a.ceiling(6, 6, 1).ceiling(7, 11, 1);
   // The dance floor (level 0).
   a.room(0, 1, 2, 14, 13, "wood/brick/brick");
-  a.piece("control_panel", 7, 2, 0, "s").piece("control_panel", 8, 2, 0, "s");
-  a.piece("coffee_counter", 12, 7, 0, "w").piece("coffee_counter", 12, 9, 0, "w");
-  a.piece("wine_wall", 14, 7, 0, "w").piece("wine_wall", 14, 9, 0, "w");
+  a.piece("dj_booth", 7, 2, 0, "s");
+  a.piece("bar_counter", 12, 7, 0, "w").piece("bar_counter", 12, 9, 0, "w");
+  a.piece("back_bar", 14, 7, 0, "w").piece("back_bar", 14, 9, 0, "w");
   a.piece("booth", 1, 4, 0, "e").piece("booth", 1, 6, 0, "e").piece("booth", 1, 9, 0, "e");
   a.piece("cafe_table", 3, 3, 0, "s")
     .piece("cafe_table", 10, 12, 0, "s")
@@ -980,7 +980,7 @@ function pub(v: "a" | "b" | "c" = "a"): Draft {
     a.room(1, 0, 4, 1, 6, T); // toilets
     a.edge(1, "e", "door", [1, 5]).edge(1, "s", "door", [3, 13]);
     a.edge(1, "s", "window", [1, 13], [2, 13], [4, 13], [5, 13]);
-    a.piece("coffee_counter", 2, 9, 1, "n").piece("coffee_counter", 2, 10, 1, "s");
+    a.piece("bar_counter", 2, 9, 1, "n").piece("bar_counter", 2, 10, 1, "s");
     a.piece("wine_wall", 4, 4, 1, "s").piece("booth", 7, 9, 1, "w").piece("booth", 7, 11, 1, "w");
     a.piece("cafe_table", 3, 5, 1, "s").piece("cafe_table", 0, 12, 1, "e");
     a.piece("toilet_grimy", 0, 4, 1, "e").piece("basin", 0, 6, 1, "e");
@@ -995,8 +995,8 @@ function pub(v: "a" | "b" | "c" = "a"): Draft {
       a.edge(1, "s", "door", [1, 7], [4, 7]).edge(1, "n", "door", [4, 4]);
     }
     a.edge(1, "s", "door", [6, 13]).edge(1, "s", "window", [1, 13], [2, 13], [4, 13]);
-    a.piece("wine_wall", 2, 8, 1, "s").piece("wine_wall", 3, 8, 1, "s");
-    a.piece("coffee_counter", 1, 10, 1, "s").piece("coffee_counter", 3, 10, 1, "s");
+    a.piece("back_bar", 2, 8, 1, "s");
+    a.piece("bar_counter", 1, 10, 1, "s").piece("bar_counter", 3, 10, 1, "s");
     if (v === "c") {
       a.piece("mattress_dumped", 0, 13, 1, "n").piece("rubble_pile", 4, 6, 1, "s");
       a.piece("trash_bags", 6, 12, 1, "w").piece("armchair_dumped", 1, 5, 1, "e");
@@ -1034,7 +1034,7 @@ function pub(v: "a" | "b" | "c" = "a"): Draft {
     a.edge(2, "s", "window", [1, 13], [3, 13], [5, 13]).edge(2, "n", "window", [1, 4], [3, 4]);
     a.piece("dining_long", 1, 9, 2, "s").piece("dining_long", 4, 9, 2, "s");
     a.piece("dining_long", 1, 12, 2, "n").piece("dining_long", 4, 12, 2, "n");
-    a.piece("coffee_counter", 0, 5, 2, "e");
+    a.piece("bar_counter", 0, 5, 2, "e");
     a.ceiling(3, 10, 2);
   } else {
     a.room(2, 0, 4, 2, 7, W); // bedroom
@@ -1312,8 +1312,8 @@ function clubB(): Draft {
   a.edge(0, "n", "door", [3, 11]);
   a.piece("desk_set_papers", 1, 12, 0, "e").piece("chair", 5, 13, 0, "w");
   // The hall: the bar, the DJ, booths; the back room in the corner.
-  a.piece("coffee_counter", 2, 4, 0, "e").piece("coffee_counter", 2, 7, 0, "e");
-  a.piece("control_panel", 7, 2, 0, "s").piece("control_panel", 8, 2, 0, "s");
+  a.piece("bar_counter", 2, 4, 0, "e").piece("bar_counter", 2, 7, 0, "e");
+  a.piece("dj_booth", 7, 2, 0, "s");
   a.piece("booth", 14, 7, 0, "w").piece("booth", 14, 9, 0, "w");
   a.piece("cafe_table", 6, 8, 0, "s").piece("cafe_table", 10, 6, 0, "s");
   a.room(0, 11, 2, 14, 5, "concrete/metal/plaster"); // the back room
@@ -1377,8 +1377,8 @@ function clubC(): Draft {
   a.ceiling(4, 10, 1).ceiling(8, 8, 1).ceiling(12, 4, 1);
   // The club (level 0).
   a.room(0, 1, 2, 14, 13, "wood/brick/brick");
-  a.piece("control_panel", 4, 2, 0, "s").piece("control_panel", 5, 2, 0, "s");
-  a.piece("coffee_counter", 12, 8, 0, "w").piece("coffee_counter", 12, 10, 0, "w");
+  a.piece("dj_booth", 4, 2, 0, "s");
+  a.piece("bar_counter", 12, 8, 0, "w").piece("bar_counter", 12, 10, 0, "w");
   a.piece("booth", 1, 6, 0, "e").piece("booth", 1, 9, 0, "e").piece("booth", 1, 12, 0, "e");
   a.piece("cafe_table", 5, 11, 0, "s").piece("cafe_table", 9, 12, 0, "s");
   a.room(0, 10, 2, 14, 5, "concrete/brick/plaster"); // the back room
@@ -1544,7 +1544,7 @@ function plazaB(): Draft {
       "open",
       ["s", "n", "e", "w"],
       [],
-      "A paved square on market day: two rows of stalls (tables and crates) either side of an aisle, a trolley, a tree at each end, the bus shelter on the street.",
+      "A paved square on market day: two rows of stalls (striped awnings, crates of fruit) either side of an aisle, a trolley, a tree at each end, the bus shelter on the street.",
       "plaza",
     ),
     16,
@@ -1554,11 +1554,11 @@ function plazaB(): Draft {
     "pavement",
   );
   a.ob(0, "high:tree", [0, 0], [15, 0]);
-  for (const x of [2, 4, 6, 10, 12]) {
-    a.piece("picnic_table", x, 2, 0, "s").piece("pallet_boxes", x, 1, 0, "n");
+  for (const x of [2, 5, 10, 13]) {
+    a.piece("market_stall", x, 2, 0, "s").piece("pallet_boxes", x, 1, 0, "n");
   }
-  for (const x of [3, 5, 11, 13]) {
-    a.piece("picnic_table", x, 5, 0, "n");
+  for (const x of [3, 6, 11]) {
+    a.piece("market_stall", x, 5, 0, "n");
     a.piece(x % 2 ? "pallet_sacks" : "pallet_boxes", x, 6, 0, "s");
   }
   a.piece("shopping_trolley", 8, 4, 0, "s").piece("a_frame_sign", 8, 1, 0, "s");
