@@ -2,7 +2,7 @@
   "format": 2,
   "id": "petrol-b",
   "name": "Petrol station, other brand",
-  "notes": "The petrol station the other way round under another brand: the lorry down the left, the price sign on the right, a cash machine by the door.",
+  "notes": "A services station under another brand: a coffee counter and a café table in the shop, the office, WC and store the other way along the back, four pumps in two islands, a car wash bay where the lorry would stand, a cash machine by the door.",
   "terrains": ["light"],
   "type": "structure",
   "entrances": ["s"],
@@ -20,20 +20,21 @@
       "c": "wood/brick/plaster",
       "d": "tile/brick/plaster",
       "e": "concrete/brick/plaster",
-      "f": "pavement",
-      "g": "roof"
+      "f": "concrete/metal/plaster",
+      "g": "pavement",
+      "h": "roof"
     },
     "obj": {
       "a": "high:hedge",
-      "b": "low:crate",
-      "c": "high:tree"
+      "b": "high:tree"
     },
     "edge": {
       "a": "window",
       "b": "door",
       "c": "wall",
-      "d": "glass",
-      "e": "slide"
+      "d": "garage",
+      "e": "glass",
+      "f": "slide"
     }
   },
   "floors": [
@@ -41,12 +42,12 @@
       "floor": [
         "abbbbbbbbbbbbbba",
         "abbbbbbbbbbbbbba",
-        "abbbccddeeeebbba",
-        "abbbccddeeeebbba",
+        "abbbccddeeeebffa",
+        "abbbccddeeeebffa",
+        "abbbddddddddbffa",
+        "abbbddddddddbffa",
+        "abbbddddddddbffa",
         "abbbddddddddbbba",
-        "abbbddddddddbbba",
-        "abbbddddddddbbba",
-        "abbbddddddddbbba",
         "abbbbbbbbbbbbbba",
         "abbbbbbbbbbbbbba",
         "abbbbbbbbbbbbbba",
@@ -54,12 +55,12 @@
         "abbbbbbbbbbbbbba",
         "abbbbbbbbbbbbbba",
         "abbbbbbbbbbbbbba",
-        "ffffffffffffffff"
+        "gggggggggggggggg"
       ],
       "obj": [
         "a..............a",
         "a..............a",
-        "a........b.....a",
+        "a..............a",
         "a..............a",
         "a..............a",
         "a..............a",
@@ -67,8 +68,8 @@
         "a..............a",
         "................",
         "................",
-        "...............c",
-        "c...............",
+        "b...............",
+        "...............b",
         "................",
         "................",
         "................",
@@ -80,7 +81,7 @@
         ".................",
         ".................",
         ".................",
-        "....a............",
+        "............ab...",
         ".................",
         ".................",
         ".................",
@@ -95,13 +96,13 @@
       "ns": [
         "................",
         "................",
-        "........b.......",
+        "..........b.....",
         "................",
-        ".....bcb..b.....",
+        ".....bbc.b......",
         "................",
         "................",
-        "................",
-        ".....ddeedd.....",
+        ".............dd.",
+        ".....eeffee.....",
         "................",
         "................",
         "................",
@@ -116,12 +117,12 @@
       "floor": [
         "                ",
         "                ",
-        "    gggggggg    ",
-        "    gggggggg    ",
-        "    gggggggg    ",
-        "    gggggggg    ",
-        "    gggggggg    ",
-        "    gggggggg    ",
+        "    hhhhhhhh hh ",
+        "    hhhhhhhh hh ",
+        "    hhhhhhhh hh ",
+        "    hhhhhhhh hh ",
+        "    hhhhhhhh hh ",
+        "    hhhhhhhh    ",
         "                ",
         "                ",
         "                ",
@@ -189,57 +190,58 @@
     }
   ],
   "furniture": [
+    {"x":4,"y":4,"z":0,"w":1,"h":2,"kind":"coffee_counter","dx":1,"dy":0},
+    {"x":5,"y":6,"z":0,"w":1,"h":1,"kind":"cafe_table","dx":0,"dy":1},
+    {"x":8,"y":5,"z":0,"w":2,"h":1,"kind":"checkout_counter","dx":0,"dy":1},
+    {"x":6,"y":5,"z":0,"w":1,"h":1,"kind":"shelf_gondola","dx":0,"dy":1},
     {"x":11,"y":4,"z":0,"w":1,"h":1,"kind":"drinks_fridge","dx":-1,"dy":0},
-    {"x":11,"y":5,"z":0,"w":1,"h":1,"kind":"drinks_fridge","dx":-1,"dy":0},
     {"x":11,"y":6,"z":0,"w":1,"h":1,"kind":"drinks_fridge","dx":-1,"dy":0},
-    {"x":9,"y":4,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":1},
-    {"x":8,"y":4,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":1},
-    {"x":6,"y":4,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":1},
-    {"x":9,"y":6,"z":0,"w":1,"h":1,"kind":"shelf_gondola","dx":0,"dy":1},
-    {"x":8,"y":6,"z":0,"w":1,"h":1,"kind":"shelf_gondola","dx":0,"dy":1},
-    {"x":5,"y":5,"z":0,"w":1,"h":2,"kind":"checkout_counter","dx":1,"dy":0},
-    {"x":6,"y":8,"z":0,"w":1,"h":1,"kind":"ice_chest","dx":0,"dy":1},
-    {"x":11,"y":2,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":1},
-    {"x":10,"y":2,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":1},
-    {"x":6,"y":2,"z":0,"w":1,"h":1,"kind":"toilet_clean","dx":1,"dy":0},
-    {"x":6,"y":3,"z":0,"w":1,"h":1,"kind":"basin","dx":1,"dy":0},
+    {"x":11,"y":7,"z":0,"w":1,"h":1,"kind":"drinks_fridge","dx":-1,"dy":0},
+    {"x":9,"y":8,"z":0,"w":1,"h":1,"kind":"ice_chest","dx":0,"dy":1},
+    {"x":11,"y":8,"z":0,"w":1,"h":1,"kind":"atm","dx":0,"dy":1},
     {"x":4,"y":2,"z":0,"w":1,"h":1,"kind":"desk_set_computer","dx":1,"dy":0},
     {"x":4,"y":3,"z":0,"w":1,"h":1,"kind":"filing_cabinet","dx":1,"dy":0},
-    {"x":4,"y":8,"z":0,"w":1,"h":1,"kind":"atm","dx":0,"dy":1},
-    {"x":10,"y":11,"z":0,"w":1,"h":1,"kind":"fuel_pump","dx":0,"dy":1},
-    {"x":5,"y":11,"z":0,"w":1,"h":1,"kind":"fuel_pump","dx":0,"dy":1},
-    {"x":15,"y":13,"z":0,"w":1,"h":1,"kind":"price_sign","dx":0,"dy":1},
-    {"x":11,"y":0,"z":0,"w":1,"h":1,"kind":"propane_cage","dx":0,"dy":1},
-    {"x":6,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":0,"dy":1},
-    {"x":5,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":0,"dy":1}
+    {"x":6,"y":2,"z":0,"w":1,"h":1,"kind":"toilet_clean","dx":0,"dy":1},
+    {"x":7,"y":2,"z":0,"w":1,"h":1,"kind":"basin","dx":0,"dy":1},
+    {"x":8,"y":2,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":1},
+    {"x":11,"y":2,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":-1,"dy":0},
+    {"x":11,"y":3,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":-1,"dy":0},
+    {"x":5,"y":10,"z":0,"w":1,"h":1,"kind":"fuel_pump","dx":0,"dy":1},
+    {"x":5,"y":12,"z":0,"w":1,"h":1,"kind":"fuel_pump","dx":0,"dy":1},
+    {"x":10,"y":10,"z":0,"w":1,"h":1,"kind":"fuel_pump","dx":0,"dy":1},
+    {"x":10,"y":12,"z":0,"w":1,"h":1,"kind":"fuel_pump","dx":0,"dy":1},
+    {"x":0,"y":13,"z":0,"w":1,"h":1,"kind":"price_sign","dx":0,"dy":1},
+    {"x":4,"y":0,"z":0,"w":1,"h":1,"kind":"propane_cage","dx":0,"dy":1},
+    {"x":9,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":0,"dy":1},
+    {"x":10,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":0,"dy":1}
   ],
   "flights": [],
   "decor": [],
   "lights": [
-    {"x":10,"y":10,"z":0,"ceiling":true},
-    {"x":5,"y":12,"z":0,"ceiling":true},
-    {"x":8,"y":5,"z":0,"ceiling":true},
-    {"x":8,"y":8,"z":0,"wall":[0,-1]},
-    {"x":8,"y":1,"z":0,"wall":[0,1]},
-    {"x":1,"y":13,"z":0}
+    {"x":5,"y":10,"z":0,"ceiling":true},
+    {"x":10,"y":12,"z":0,"ceiling":true},
+    {"x":7,"y":5,"z":0,"ceiling":true},
+    {"x":7,"y":8,"z":0,"wall":[0,-1]},
+    {"x":7,"y":1,"z":0,"wall":[0,1]},
+    {"x":14,"y":13,"z":0}
   ],
   "signs": [
-    {"x":8,"y":7,"z":0,"dx":0,"dy":1,"w":4,"text":"SERVICES","bg":"#1a6a3a","fg":"#f0f0e0"}
+    {"x":7,"y":7,"z":0,"dx":0,"dy":1,"w":4,"text":"SERVICES","bg":"#1a6a3a","fg":"#f0f0e0"}
   ],
   "canopies": [
     {"x0":3,"y0":9,"x1":12,"y1":13,"z":0,"h":3.4}
   ],
   "vehicles": [
-    {"x":8,"y":10,"z":0,"w":2,"h":3,"kind":"car","front":1,"under":"tarmac","paint":-1},
-    {"x":1,"y":2,"z":0,"w":2,"h":6,"kind":"truck","front":1,"under":"tarmac","paint":-1}
+    {"x":13,"y":2,"z":0,"w":2,"h":3,"kind":"car","front":1,"under":"concrete","paint":-1},
+    {"x":7,"y":10,"z":0,"w":2,"h":3,"kind":"car","front":1,"under":"tarmac","paint":-1}
   ],
   "bayLines": [],
   "nodes": [
     {"x":5,"y":2,"z":0,"role":"vampire"},
-    {"x":6,"y":6,"z":0,"role":"thrall"},
-    {"x":4,"y":5,"z":0,"role":"thrall"},
-    {"x":3,"y":8,"z":0,"role":"thrall"},
-    {"x":13,"y":10,"z":0,"role":"patrol"},
-    {"x":2,"y":13,"z":0,"role":"patrol"}
+    {"x":9,"y":6,"z":0,"role":"thrall"},
+    {"x":11,"y":5,"z":0,"role":"thrall"},
+    {"x":12,"y":8,"z":0,"role":"thrall"},
+    {"x":2,"y":10,"z":0,"role":"patrol"},
+    {"x":13,"y":13,"z":0,"role":"patrol"}
   ]
 }

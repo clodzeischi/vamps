@@ -79,11 +79,11 @@
       "floor": [
         "                ",
         "                ",
-        "ccccbbcccccccccc",
-        "ccccbbcccccccccc",
+        "ccccbbcccccccbbb",
+        "ccccbbcccccccbbb",
         "cccccccccccccccc",
-        "cccccccccccccbbb",
-        "cccccccccccccbbb",
+        "cccccccccccccccc",
+        "cccccccccccccccc",
         "                "
       ],
       "obj": [
@@ -99,11 +99,11 @@
       "ew": [
         ".................",
         ".................",
-        "........a....a...",
+        "........a........",
         "........a....b...",
         "......a.a....a...",
         "......b.b....b...",
-        "......a.a........",
+        "......a.a....a...",
         "................."
       ],
       "ns": [
@@ -200,11 +200,11 @@
     {"x":12,"y":2,"z":1,"w":1,"h":1,"kind":"kitchen_counter","dx":0,"dy":1},
     {"x":9,"y":4,"z":1,"w":2,"h":1,"kind":"tv","dx":0,"dy":1},
     {"x":9,"y":6,"z":1,"w":2,"h":1,"kind":"sofa","dx":0,"dy":-1},
-    {"x":14,"y":2,"z":1,"w":2,"h":2,"kind":"bed","dx":-1,"dy":0},
+    {"x":15,"y":2,"z":1,"w":1,"h":1,"kind":"toilet_clean","dx":-1,"dy":0},
+    {"x":15,"y":3,"z":1,"w":1,"h":1,"kind":"bath","dx":-1,"dy":0},
+    {"x":13,"y":2,"z":1,"w":1,"h":1,"kind":"basin","dx":0,"dy":1},
+    {"x":14,"y":5,"z":1,"w":2,"h":2,"kind":"bed","dx":-1,"dy":0},
     {"x":15,"y":4,"z":1,"w":1,"h":1,"kind":"wardrobe","dx":-1,"dy":0},
-    {"x":15,"y":5,"z":1,"w":1,"h":1,"kind":"toilet_clean","dx":-1,"dy":0},
-    {"x":15,"y":6,"z":1,"w":1,"h":1,"kind":"bath","dx":-1,"dy":0},
-    {"x":13,"y":6,"z":1,"w":1,"h":1,"kind":"basin","dx":0,"dy":-1},
     {"x":2,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":0,"dy":1},
     {"x":3,"y":0,"z":0,"w":1,"h":1,"kind":"wheelie_bins","dx":0,"dy":1},
     {"x":9,"y":0,"z":0,"w":1,"h":1,"kind":"dumpster_overflow","dx":0,"dy":1},

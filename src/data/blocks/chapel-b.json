@@ -2,7 +2,7 @@
   "format": 2,
   "id": "chapel-b",
   "name": "Chapel, brick",
-  "notes": "The chapel in brick, the vestry on the other side; the graveyard with its yews in other places.",
+  "notes": "The chapel in brick with a porch over the south door, the vestry on the other side; the graves in rows down the sides and along the front, the yews in other places.",
   "terrains": ["rural"],
   "type": "structure",
   "entrances": ["s"],
@@ -28,7 +28,8 @@
     },
     "edge": {
       "a": "door",
-      "b": "window"
+      "b": "window",
+      "c": "wall"
     }
   },
   "floors": [
@@ -121,8 +122,8 @@
         "bbbbbddddddbbbbb",
         "bbbbbddddddbbbbb",
         "bbbbbddddddbbbbb",
-        "bbbbbbbeebbbbbbb",
-        "bbbbbbbeebbbbbbb",
+        "bbbbbbbddbbbbbbb",
+        "bbbbbbbddbbbbbbb",
         "bbbbbbbeebbbbbbb",
         "bbbbbbbeebbbbbbb"
       ],
@@ -175,9 +176,9 @@
         "................",
         "................",
         "................",
-        "......b.ab......",
+        ".......ca.......",
         "................",
-        "................",
+        "........a.......",
         "................",
         "................"
       ]
@@ -196,8 +197,8 @@
         "   ffffffff     ",
         "   ffffffff     ",
         "   ffffffff     ",
-        "                ",
-        "                ",
+        "       ff       ",
+        "       ff       ",
         "                ",
         "                "
       ],
@@ -280,28 +281,25 @@
     {"x":3,"y":8,"z":0,"w":1,"h":1,"kind":"candle_stand","dx":1,"dy":0},
     {"x":14,"y":2,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
     {"x":12,"y":2,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
-    {"x":1,"y":2,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
     {"x":14,"y":4,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
     {"x":12,"y":4,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
-    {"x":1,"y":4,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
     {"x":14,"y":6,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
     {"x":12,"y":6,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
-    {"x":1,"y":6,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
     {"x":14,"y":8,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
     {"x":12,"y":8,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
-    {"x":2,"y":8,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
-    {"x":1,"y":8,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
     {"x":14,"y":10,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
     {"x":12,"y":10,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
-    {"x":2,"y":10,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
-    {"x":1,"y":10,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
-    {"x":14,"y":12,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
-    {"x":12,"y":12,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
-    {"x":2,"y":12,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
-    {"x":1,"y":12,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
+    {"x":1,"y":2,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
+    {"x":1,"y":6,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
+    {"x":1,"y":8,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
+    {"x":1,"y":10,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
+    {"x":1,"y":12,"z":1,"w":1,"h":1,"kind":"gravestone_cross","dx":0,"dy":1},
+    {"x":13,"y":12,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
+    {"x":11,"y":12,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
+    {"x":5,"y":12,"z":1,"w":1,"h":1,"kind":"gravestone","dx":0,"dy":1},
     {"x":13,"y":7,"z":1,"w":1,"h":1,"kind":"grave_tomb","dx":0,"dy":1},
     {"x":2,"y":4,"z":1,"w":1,"h":1,"kind":"grave_tomb","dx":0,"dy":1},
-    {"x":4,"y":13,"z":1,"w":1,"h":1,"kind":"bench","dx":0,"dy":-1}
+    {"x":3,"y":10,"z":1,"w":1,"h":1,"kind":"bench","dx":1,"dy":0}
   ],
   "flights": [
     {"x":4,"y":4,"z":0,"w":1,"h":2,"kind":"indoor","dx":0,"dy":-1}

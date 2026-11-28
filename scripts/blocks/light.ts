@@ -187,7 +187,7 @@ function bungalow(v: "a" | "b" | "c" = "a") {
           "structure",
           ["s", "n"],
           ["nest", "rescue"],
-          "The bungalow the other way round, in brick: the garage on the left, the kitchen units along the back wall, the washing machine out in the garage.",
+          "The bungalow the other way round, in brick: a carport (open at the front and side) instead of the garage, a utility room behind it with the back door; the living room at the back with sliding doors to the patio, the bedroom at the front; the kitchen units along the back wall.",
           "bungalow",
         )
       : v === "c"
@@ -221,8 +221,8 @@ function bungalow(v: "a" | "b" | "c" = "a") {
     .fl(0, 5, 12, 5, 14, "pavement")
     .fl(0, 12, v === "c" ? 8 : 12, 13, 14, "concrete")
     .fl(0, 3, 2, 7, 3, "stone");
-  a.room(0, 1, 4, 4, 7, W) // bedroom
-    .room(0, 1, 8, 4, 11, W) // living room
+  a.room(0, 1, 4, 4, 7, W) // bedroom (b: the living room)
+    .room(0, 1, 8, 4, 11, W) // living room (b: the bedroom)
     .room(0, 5, 4, 6, 11, W) // hall
     .room(0, 7, 4, 10, 6, W) // second bedroom
     .room(0, 7, 7, 9, 8, K) // bathroom
@@ -230,23 +230,39 @@ function bungalow(v: "a" | "b" | "c" = "a") {
     .room(0, 7, 9, 10, 11, K); // kitchen
   if (v === "c")
     a.room(0, 11, 4, 14, 7, K); // garden room
+  else if (v === "b")
+    a.room(0, 11, 4, 14, 6, K) // utility
+      .room(0, 11, 7, 14, 11, `concrete/${wall}/plaster`); // carport
   else a.room(0, 11, 4, 14, 11, `concrete/${wall}/plaster`); // garage
   a.edge(0, "s", "door", [5, 11]).edge(0, "n", "door", [5, 4]);
   a.edge(0, "e", "door", [4, 6], [4, 8], [10, 7]);
   a.edge(0, "w", "door", [7, 5], [7, 7], [7, 10]).edge(0, "s", "door", [10, 8]);
-  if (v !== "c") a.edge(0, "s", "garage", [12, 11], [13, 11]);
+  if (v === "a") a.edge(0, "s", "garage", [12, 11], [13, 11]);
+  if (v === "b") {
+    a.edge(0, "s", "open", [11, 11], [12, 11], [13, 11], [14, 11]);
+    a.edge(0, "e", "open", [14, 7], [14, 8], [14, 9], [14, 10], [14, 11]);
+    a.edge(0, "s", "door", [13, 6]).edge(0, "n", "door", [12, 4]);
+  }
   a.edge(0, "s", "window", [2, 11], [3, 11], [8, 11], [9, 11]);
-  a.edge(0, "n", "window", [2, 4], [3, 4], [8, 4], [9, 4]);
+  if (v === "b") a.edge(0, "n", "slide", [2, 4], [3, 4]).edge(0, "n", "window", [8, 4], [9, 4]);
+  else a.edge(0, "n", "window", [2, 4], [3, 4], [8, 4], [9, 4]);
   a.edge(0, "w", "window", [1, 5], [1, 9]);
   if (v === "c") {
     a.edge(0, "n", "slide", [12, 4], [13, 4]).edge(0, "e", "glass", [14, 5], [14, 6]);
     a.edge(0, "s", "glass", [12, 7], [13, 7]).edge(0, "e", "window", [10, 10]);
-  } else a.edge(0, "e", "window", [14, 6]);
+  } else if (v === "a") a.edge(0, "e", "window", [14, 6]);
+  else a.edge(0, "e", "window", [14, 5]);
   // Living room, bedrooms.
-  if (v === "a") a.piece("sofa", 1, 9, 0, "e");
-  else a.piece("sofa_modern", 2, 9, 0, "e");
-  a.piece("tv", 4, 9, 0, "w");
-  a.piece("bed", 1, 5, 0, "e").piece("wardrobe", 4, 4, 0, "s");
+  if (v === "b") {
+    // The living room at the back, the bedroom at the front.
+    a.piece("sofa_modern", 2, 7, 0, "n").piece("tv", 2, 5, 0, "s");
+    a.piece("bed", 1, 9, 0, "e").piece("wardrobe", 4, 11, 0, "n");
+  } else {
+    if (v === "a") a.piece("sofa", 1, 9, 0, "e");
+    else a.piece("sofa_modern", 2, 9, 0, "e");
+    a.piece("tv", 4, 9, 0, "w");
+    a.piece("bed", 1, 5, 0, "e").piece("wardrobe", 4, 4, 0, "s");
+  }
   a.piece("bed", 9, 4, 0, "s").piece("wardrobe", 10, 6, 0, "w");
   // Bathroom, kitchen.
   a.piece("bath", 9, 7, 0, "w").piece("toilet_clean", 9, 8, 0, "w").piece("basin", 7, 8, 0, "e");
@@ -269,11 +285,16 @@ function bungalow(v: "a" | "b" | "c" = "a") {
     a.piece("washing_machine", 7, 11, 0, "n");
     a.car("car", 12, 10, 0, "y", 1, "concrete");
     a.fl(1, 1, 4, 14, 7, "roof").fl(1, 1, 8, 10, 11, "roof");
+  } else if (v === "b") {
+    // The carport, the utility behind it.
+    a.car("car", 12, 8, 0, "y", 1, "concrete");
+    a.piece("washing_machine", 14, 4, 0, "w").piece("tool_rack", 11, 4, 0, "s");
+    a.piece("workbench", 14, 6, 0, "w").piece("bicycle", 11, 9, 0, "e");
+    a.fl(1, 1, 4, 14, 11, "roof");
   } else {
     // Garage: the car nosed out, the bench at the back.
-    a.car("car", 12, v === "a" ? 5 : 6, 0, "y", 1, "concrete");
+    a.car("car", 12, 5, 0, "y", 1, "concrete");
     a.piece("workbench", 14, 4, 0, "s").piece("tool_rack", 11, 4, 0, "s");
-    if (v === "b") a.piece("washing_machine", 12, 4, 0, "s");
     a.piece("bicycle", 11, 9, 0, "e").piece("tyre_stack", 14, 10, 0, "w");
     a.fl(1, 1, 4, 14, 11, "roof");
   }
@@ -291,9 +312,10 @@ function bungalow(v: "a" | "b" | "c" = "a") {
   a.ob(0, "high:tree", [1, 1]);
   a.lamp(5, 12, 0, "n").lamp(5, 3, 0, "s");
   if (v === "c") a.lamp(12, 3, 0, "s").ceiling(12, 6, 0);
+  else if (v === "b") a.lamp(13, 3, 0, "s").ceiling(12, 9, 0).ceiling(12, 5, 0);
   else a.lamp(12, 12, 0, "n").ceiling(12, 9, 0);
   a.node("vampire", [3, 6, 0], [8, 5, 0])
-    .node("thrall", [3, 10, 0], [12, 9, 0], [8, 10, 0])
+    .node("thrall", [3, 10, 0], v === "b" ? [11, 10, 0] : [12, 9, 0], [8, 10, 0])
     .node("prisoner", [8, 8, 0])
     .node("patrol", [8, 13, 0], [9, 2, 0]);
   if (v === "b") a.mirror();
@@ -533,26 +555,47 @@ function parade(v: "a" | "b" | "c" = "a") {
     .room(1, 0, 4, 5, 6, W) // left flat: living room and kitchen
     .room(1, 0, 2, 3, 3, W) // its bedroom
     .room(1, 4, 2, 5, 3, T) // its shower room
-    .room(1, 8, 2, 12, 6, W) // right flat: living room and kitchen
-    .room(1, 13, 2, 15, 4, W) // its bedroom
-    .room(1, 13, 5, 15, 6, T); // its bathroom
+    .room(1, 8, 2, 12, 6, W); // right flat: living room and kitchen
+  if (v === "b")
+    a.room(1, 13, 2, 15, 3, T) // its bathroom, at the back
+      .room(1, 13, 4, 15, 6, W); // its bedroom, over the street
+  else
+    a.room(1, 13, 2, 15, 4, W) // its bedroom
+      .room(1, 13, 5, 15, 6, T); // its bathroom
   a.edge(1, "w", "door", [6, 5]).edge(1, "e", "door", [7, 5], [12, 3], [12, 5]);
   a.edge(1, "n", "door", [0, 4], [5, 4]);
   a.edge(1, "s", "window", [2, 6], [4, 6], [9, 6], [11, 6], [14, 6]);
   a.edge(1, "n", "window", [1, 2], [10, 2], [14, 2]);
-  a.piece("kitchen_counter", 0, 5, 1, "e").piece("kitchen_fridge", 0, 6, 1, "e");
-  a.piece("kitchen_sink", 4, 6, 1, "n").piece("kitchen_stove", 5, 6, 1, "n");
-  a.piece("sofa", 2, 4, 1, "s").piece("tv", 2, 6, 1, "n");
-  a.piece("bed", 2, 2, 1, "w").piece("wardrobe", 0, 2, 1, "s");
-  a.piece("toilet_clean", 4, 2, 1, "e").piece("shower", 4, 3, 1, "e");
+  if (v === "c") {
+    // Over the empty unit, the flat's squatted: a mattress, a dumped chair, rubbish.
+    a.piece("kitchen_counter_cluttered", 0, 5, 1, "e").piece("trash_bags", 0, 6, 1, "e");
+    a.piece("mattress_dumped", 5, 6, 1, "w").piece("armchair_dumped", 2, 4, 1, "s");
+    a.piece("trash_pile", 3, 6, 1, "n").piece("wardrobe", 0, 2, 1, "s");
+    a.piece("toilet_grimy", 4, 2, 1, "e").piece("shower", 4, 3, 1, "e");
+  } else {
+    a.piece("kitchen_counter", 0, 5, 1, "e").piece("kitchen_fridge", 0, 6, 1, "e");
+    a.piece("kitchen_sink", 4, 6, 1, "n").piece("kitchen_stove", 5, 6, 1, "n");
+    a.piece("sofa", 2, 4, 1, "s").piece("tv", 2, 6, 1, "n");
+    a.piece("bed", 2, 2, 1, "w").piece("wardrobe", 0, 2, 1, "s");
+    a.piece("toilet_clean", 4, 2, 1, "e").piece("shower", 4, 3, 1, "e");
+  }
   a.piece("kitchen_fridge", 8, 2, 1, "s")
     .piece("kitchen_counter", 9, 2, 1, "s")
     .piece("kitchen_sink", 10, 2, 1, "s")
     .piece("kitchen_stove", 11, 2, 1, "s")
     .piece("kitchen_counter", 12, 2, 1, "s");
   a.piece("tv", 9, 4, 1, "s").piece("sofa", 9, 6, 1, "n").ob(1, "low:table", [11, 4]);
-  a.piece("bed", 14, 2, 1, "w").piece("wardrobe", 15, 4, 1, "w");
-  a.piece("toilet_clean", 15, 5, 1, "w").piece("bath", 15, 6, 1, "w").piece("basin", 13, 6, 1, "n");
+  if (v === "b") {
+    a.piece("toilet_clean", 15, 2, 1, "w")
+      .piece("bath", 15, 3, 1, "w")
+      .piece("basin", 13, 2, 1, "s");
+    a.piece("bed", 14, 5, 1, "w").piece("wardrobe", 15, 4, 1, "w");
+  } else {
+    a.piece("bed", 14, 2, 1, "w").piece("wardrobe", 15, 4, 1, "w");
+    a.piece("toilet_clean", 15, 5, 1, "w")
+      .piece("bath", 15, 6, 1, "w")
+      .piece("basin", 13, 6, 1, "n");
+  }
   a.fl(2, 0, 2, 15, 6, "roof");
   // The lane: bins against the back fence.
   a.piece("wheelie_bins", 2, 0, 0, "s").piece("wheelie_bins", 3, 0, 0, "s");
@@ -579,7 +622,7 @@ function petrol(v: "a" | "b" | "c" = "a") {
           "structure",
           ["s"],
           ["nest"],
-          "The petrol station the other way round under another brand: the lorry down the left, the price sign on the right, a cash machine by the door.",
+          "A services station under another brand: a coffee counter and a café table in the shop, the office, WC and store the other way along the back, four pumps in two islands, a car wash bay where the lorry would stand, a cash machine by the door.",
           "petrol",
         )
       : v === "c"
@@ -610,14 +653,35 @@ function petrol(v: "a" | "b" | "c" = "a") {
   a.fl(0, 0, 15, 15, 15, "pavement").fl(0, 0, 0, 0, 14, "grass").fl(0, 15, 0, 15, 14, "grass");
   a.col(0, "high:hedge", 0, 0, 7).col(0, "high:hedge", 15, 0, 7);
   a.ob(0, "high:tree", [0, 10], [15, 11]);
-  a.room(0, 4, 4, 11, 7, T) // shop
-    .room(0, 4, 2, 7, 3, "concrete/brick/plaster") // store
-    .room(0, 8, 2, 9, 3, T) // WC
-    .room(0, 10, 2, 11, 3, "wood/brick/plaster"); // office
+  a.room(0, 4, 4, 11, 7, T); // shop
+  if (v === "b")
+    a.room(0, 4, 2, 5, 3, "wood/brick/plaster") // office
+      .room(0, 6, 2, 7, 3, T) // WC
+      .room(0, 8, 2, 11, 3, "concrete/brick/plaster"); // store
+  else
+    a.room(0, 4, 2, 7, 3, "concrete/brick/plaster") // store
+      .room(0, 8, 2, 9, 3, T) // WC
+      .room(0, 10, 2, 11, 3, "wood/brick/plaster"); // office
   a.edge(0, "s", "slide", [7, 7], [8, 7]).edge(0, "s", "glass", [5, 7], [6, 7], [9, 7], [10, 7]);
-  a.edge(0, "n", "door", [5, 4], [8, 4], [10, 4], [7, 2]);
+  if (v === "b") a.edge(0, "n", "door", [5, 4], [6, 4], [9, 4], [10, 2]);
+  else a.edge(0, "n", "door", [5, 4], [8, 4], [10, 4], [7, 2]);
   a.edge(0, "e", "window", [11, 5]);
-  if (v !== "c") {
+  if (v === "b") {
+    a.piece("coffee_counter", 4, 4, 0, "e").piece("cafe_table", 5, 6, 0, "s");
+    a.piece("checkout_counter", 8, 5, 0, "s").piece("shelf_gondola", 6, 5, 0, "s");
+    a.piece("drinks_fridge", 11, 4, 0, "w")
+      .piece("drinks_fridge", 11, 6, 0, "w")
+      .piece("drinks_fridge", 11, 7, 0, "w");
+    a.piece("ice_chest", 9, 8, 0, "s").piece("atm", 11, 8, 0, "s");
+    a.piece("desk_set_computer", 4, 2, 0, "e").piece("filing_cabinet", 4, 3, 0, "e");
+    a.piece("toilet_clean", 6, 2, 0, "s").piece("basin", 7, 2, 0, "s");
+    a.piece("shelf_wall", 8, 2, 0, "s").piece("pallet_boxes", 11, 2, 0, "w");
+    a.piece("pallet_boxes", 11, 3, 0, "w");
+    // The car wash, where the lorry would stand.
+    a.room(0, 13, 2, 14, 6, "concrete/metal/plaster").fl(1, 13, 2, 14, 6, "roof");
+    a.edge(0, "s", "garage", [13, 6], [14, 6]).edge(0, "w", "door", [13, 5]);
+    a.car("car", 13, 2, 0, "y", 1, "concrete");
+  } else if (v !== "c") {
     a.piece("drinks_fridge", 4, 4, 0, "e")
       .piece("drinks_fridge", 4, 5, 0, "e")
       .piece("drinks_fridge", 4, 6, 0, "e");
@@ -640,22 +704,25 @@ function petrol(v: "a" | "b" | "c" = "a") {
     a.piece("toilet_grimy", 9, 2, 0, "w").piece("basin", 9, 3, 0, "w");
     a.piece("coffin_modern", 10, 2, 0, "s").piece("blood_fridge", 11, 3, 0, "w");
   }
-  if (v === "b") a.piece("atm", 11, 8, 0, "s");
   if (v === "a") a.sign(7, 7, 0, "s", 4, "FUEL & FOOD", "#d8a020", "#2a1a10");
   else if (v === "b") a.sign(7, 7, 0, "s", 4, "SERVICES", "#1a6a3a", "#f0f0e0");
   else a.sign(7, 7, 0, "s", 4, "CLOSED", "#3a3a3a", "#c0c0c0");
   a.fl(1, 4, 2, 11, 7, "roof");
   // The forecourt.
   a.canopy(0, 3, 9, 12, 13, 3.4);
-  a.piece("fuel_pump", 5, 11, 0, "s").piece("fuel_pump", 10, 11, 0, "s");
-  if (v !== "c") a.car("car", 6, 10, 0, "y", 1, "tarmac");
-  else {
+  if (v === "b") {
+    a.piece("fuel_pump", 5, 10, 0, "s").piece("fuel_pump", 5, 12, 0, "s");
+    a.piece("fuel_pump", 10, 10, 0, "s").piece("fuel_pump", 10, 12, 0, "s");
+    a.car("car", 7, 10, 0, "y", 1, "tarmac");
+  } else a.piece("fuel_pump", 5, 11, 0, "s").piece("fuel_pump", 10, 11, 0, "s");
+  if (v === "a") a.car("car", 6, 10, 0, "y", 1, "tarmac");
+  else if (v === "c") {
     a.piece("tyre_stack", 7, 11, 0, "s").piece("tyre_stack", 8, 12, 0, "s");
     a.piece("burning_barrel", 12, 9, 0, "s").piece("trash_pile", 3, 13, 0, "s");
     a.piece("street_lamp_broken", 2, 8, 0, "s");
   }
   a.piece("price_sign", 0, 13, 0, "s");
-  if (v !== "c") a.car("truck", 13, 2, 0, "y", 1, "tarmac");
+  if (v === "a") a.car("truck", 13, 2, 0, "y", 1, "tarmac");
   // The back.
   a.piece("propane_cage", 4, 0, 0, "s");
   a.piece("wheelie_bins", 9, 0, 0, "s").piece("wheelie_bins", 10, 0, 0, "s");
@@ -664,10 +731,9 @@ function petrol(v: "a" | "b" | "c" = "a") {
     a.ceiling(5, 10, 0).ceiling(10, 12, 0).ceiling(7, 5, 0);
     a.lamp(7, 8, 0, "n").lamp(7, 1, 0, "s").lamp(14, 13, 0);
   }
-  a.node("vampire", v === "c" ? [10, 3, 0] : [10, 2, 0])
+  a.node("vampire", v === "c" ? [10, 3, 0] : v === "b" ? [5, 2, 0] : [10, 2, 0])
     .node("thrall", [9, 6, 0], [11, 5, 0], [12, 8, 0])
     .node("patrol", [2, 10, 0], [13, 13, 0]);
-  if (v === "b") a.mirror();
   return a.done();
 }
 
@@ -1054,7 +1120,7 @@ function workshop(v: "a" | "b" = "a") {
           "structure",
           ["s"],
           ["nest", "den", "haven"],
-          "The backstreet garage the other way round, a tyre and exhaust centre: the bays on the right, the office and the parts store on the left with the stair down, more tyres than tools. The den below as ever.",
+          "The backstreet garage the other way round as a tyre and exhaust centre: the fitting bays open to the street (no roller doors), the office and the parts store on the left with the stair down, a yard stacked with lines of tyres. Below, the den with the coffins in a row along the front wall.",
           "workshop",
         )
       : light(
@@ -1077,7 +1143,9 @@ function workshop(v: "a" | "b" = "a") {
   a.room(1, 1, 2, 7, 11, C) // workshop
     .room(1, 8, 2, 10, 7, C) // parts store
     .room(1, 8, 8, 10, 11, "tile/brick/plaster"); // office
-  a.edge(1, "s", "garage", [2, 11], [3, 11], [5, 11], [6, 11]);
+  if (v === "b")
+    a.edge(1, "s", "open", [1, 11], [2, 11], [3, 11], [4, 11], [5, 11], [6, 11], [7, 11]);
+  else a.edge(1, "s", "garage", [2, 11], [3, 11], [5, 11], [6, 11]);
   a.edge(1, "w", "door", [8, 5], [8, 9]).edge(1, "s", "door", [9, 7], [9, 11]);
   a.edge(1, "e", "door", [10, 3]);
   a.edge(1, "e", "window", [10, 9], [10, 10]).edge(1, "w", "window", [1, 5], [1, 8]);
@@ -1104,24 +1172,41 @@ function workshop(v: "a" | "b" = "a") {
   fence(a, 1, "chainlink_barbed", "e", 15, 1, 8);
   fence(a, 1, "chainlink_torn", "e", 15, 9, 10);
   fence(a, 1, "chainlink_barbed", "e", 15, 11, 14);
-  a.piece("tyre_stack", 12, 2, 1, "n").piece("tyre_stack", 13, 2, 1, "n");
   a.piece("ibc_tank", 14, 1, 1, "w").piece("trash_pile", 14, 9, 1, "w");
-  a.car("car", 12, 4, 1, "y", -1, "tarmac");
+  if (v === "b") {
+    // Lines of tyres across the yard, a gap at alternate ends.
+    for (const [y, xs] of [
+      [4, [11, 12, 13]],
+      [7, [12, 13, 14]],
+      [10, [11, 12]],
+    ] as const)
+      for (const x of xs) a.piece("tyre_stack", x, y, 1, "n");
+  } else {
+    a.piece("tyre_stack", 12, 2, 1, "n").piece("tyre_stack", 13, 2, 1, "n");
+    a.car("car", 12, 4, 1, "y", -1, "tarmac");
+  }
   // The den below (level 0).
   const B = "concrete/concrete/concrete";
   a.room(0, 8, 2, 10, 6, B) // stair hall
     .room(0, 1, 2, 7, 11, "concrete/concrete/plaster") // the den
     .room(0, 8, 7, 10, 11, B); // boiler room
   a.edge(0, "w", "door", [8, 4]).edge(0, "n", "door", [9, 7]);
-  a.piece("coffin_antique", 1, 3, 0, "e").piece("coffin_antique", 1, 7, 0, "e");
-  a.piece("coffin_modern", 6, 10, 0, "n");
-  a.piece("blood_fridge", 7, 2, 0, "s");
-  a.piece("candle_stand", 3, 2, 0, "s").piece("candle_stand", 5, 2, 0, "s");
-  a.piece("persian_rug", 3, 5, 0, "s").piece("feeding_chair", 4, 8, 0, "n");
+  if (v === "b") {
+    a.piece("coffin_modern", 1, 11, 0, "n").piece("coffin_antique", 4, 11, 0, "n");
+    a.piece("coffin_modern", 6, 11, 0, "n");
+    a.piece("blood_fridge", 1, 2, 0, "s").piece("candle_stand", 3, 2, 0, "s");
+    a.piece("persian_rug", 4, 4, 0, "s").piece("feeding_chair", 3, 5, 0, "e");
+  } else {
+    a.piece("coffin_antique", 1, 3, 0, "e").piece("coffin_antique", 1, 7, 0, "e");
+    a.piece("coffin_modern", 6, 10, 0, "n");
+    a.piece("blood_fridge", 7, 2, 0, "s");
+    a.piece("candle_stand", 3, 2, 0, "s").piece("candle_stand", 5, 2, 0, "s");
+    a.piece("persian_rug", 3, 5, 0, "s").piece("feeding_chair", 4, 8, 0, "n");
+  }
   a.piece("basement_boiler", 10, 11, 0, "w").piece("shelf_wall", 8, 11, 0, "n");
   a.ceiling(4, 5, 0).ceiling(9, 9, 0).ceiling(4, 8, 1).ceiling(9, 4, 1);
   a.lamp(9, 12, 1, "n").lamp(11, 3, 1, "w");
-  a.node("elder", [4, 4, 0])
+  a.node("elder", v === "b" ? [5, 7, 0] : [4, 4, 0])
     .node("vampire", [3, 6, 0], [5, 9, 0])
     .node("thrall", [9, 9, 1], [4, 9, 1], [12, 9, 1])
     .node("prisoner", [9, 9, 0])
@@ -1244,6 +1329,36 @@ function clinicFloor(a: Draft, C: string) {
   a.piece("kitchen_fridge", 13, 9, 1, "w");
 }
 
+/** The health centre's ground floor: a waiting room across the front, a corridor
+ *  north from it (the stair down, the back door), rooms off both sides. */
+function healthFloor(a: Draft, C: string) {
+  a.room(1, 2, 7, 13, 10, C) // waiting room
+    .room(1, 7, 3, 8, 6, C) // corridor
+    .room(1, 2, 3, 4, 6, C) // consulting room 1
+    .room(1, 5, 3, 6, 4, C) // WC
+    .room(1, 5, 5, 6, 6, C) // staff room
+    .room(1, 9, 3, 10, 6, C) // office
+    .room(1, 11, 3, 13, 6, C); // consulting room 2
+  a.flight(0, 8, 3, "s");
+  a.edge(1, "s", "slide", [7, 10], [8, 10]).edge(1, "s", "glass", [6, 10], [9, 10]);
+  a.edge(1, "s", "open", [7, 6], [8, 6]).edge(1, "n", "door", [7, 3]);
+  a.edge(1, "s", "door", [3, 6], [12, 6]).edge(1, "e", "door", [6, 3], [6, 6]);
+  a.edge(1, "w", "door", [9, 6]);
+  a.edge(1, "s", "window", [4, 10], [11, 10]).edge(1, "n", "window", [3, 3], [12, 3]);
+  a.edge(1, "w", "window", [2, 4], [2, 8]).edge(1, "e", "window", [13, 4], [13, 8]);
+  a.piece("clinic_reception", 9, 7, 1, "s");
+  a.piece("waiting_chairs", 3, 8, 1, "e").piece("waiting_chairs", 5, 9, 1, "n");
+  a.piece("waiting_chairs", 12, 9, 1, "w");
+  a.piece("exam_table", 2, 4, 1, "e").piece("desk_set_computer", 4, 3, 1, "s");
+  a.piece("privacy_screen", 2, 5, 1, "e").piece("medicine_cabinet", 2, 6, 1, "e");
+  a.piece("toilet_clean", 5, 3, 1, "e").piece("basin", 5, 4, 1, "e");
+  a.piece("kitchen_counter", 5, 5, 1, "e").piece("kitchen_fridge", 5, 6, 1, "e");
+  a.piece("filing_cabinet", 9, 3, 1, "s").piece("desk_set_computer", 10, 3, 1, "s");
+  a.piece("bookcase", 10, 6, 1, "w");
+  a.piece("exam_table", 13, 4, 1, "w").piece("desk_set_laptop", 11, 3, 1, "s");
+  a.piece("basin", 13, 3, 1, "w").piece("medicine_cabinet", 13, 6, 1, "w");
+}
+
 function surgery(v: "a" | "b" | "c" = "a") {
   const a = new Draft(
     v === "b"
@@ -1253,7 +1368,7 @@ function surgery(v: "a" | "b" | "c" = "a") {
           "structure",
           ["s"],
           ["nest", "rescue", "haven"],
-          "The surgery the other way round, rendered: the consulting rooms on the right, the office and treatment room on the left, the same stair down to the records and the cold store.",
+          "A rendered health centre planned round a corridor: the waiting room across the front (reception facing the doors), a corridor north to the back door with the stair down in it, a consulting room at each end, the office, WC and staff room off the corridor. Below, the records and the cold store either side of the stair.",
           "surgery",
         )
       : v === "c"
@@ -1286,6 +1401,7 @@ function surgery(v: "a" | "b" | "c" = "a") {
     .fl(1, 0, 11, 4, 14, "tarmac")
     .fl(1, 11, 11, 15, 14, "tarmac");
   if (v === "c") clinicFloor(a, C);
+  else if (v === "b") healthFloor(a, C);
   else {
     a.room(1, 2, 7, 4, 10, C) // consulting room 1
       .room(1, 2, 3, 4, 6, C) // consulting room 2
@@ -1323,12 +1439,21 @@ function surgery(v: "a" | "b" | "c" = "a") {
   a.ob(1, "high:tree", [1, 2], [14, 7], [1, 6]);
   // The basement (level 0): stair hall, records, the cold store.
   const B = "concrete/concrete/concrete";
-  a.room(0, 9, 2, 10, 6, B).room(0, 5, 2, 8, 6, B).room(0, 11, 2, 13, 6, B);
-  a.edge(0, "w", "door", [9, 5]).edge(0, "e", "door", [10, 5]);
-  a.piece("filing_cabinet", 5, 2, 0, "e")
-    .piece("filing_cabinet", 5, 3, 0, "e")
-    .piece("filing_cabinet", 5, 4, 0, "e");
-  a.piece("filing_cabinet", 7, 2, 0, "s").piece("shelf_wall", 8, 2, 0, "s");
+  if (v === "b") {
+    a.room(0, 7, 2, 9, 6, B).room(0, 4, 2, 6, 6, B).room(0, 10, 2, 13, 6, B);
+    a.edge(0, "w", "door", [7, 5]).edge(0, "e", "door", [9, 5]);
+    a.piece("filing_cabinet", 4, 2, 0, "e")
+      .piece("filing_cabinet", 4, 3, 0, "e")
+      .piece("filing_cabinet", 4, 4, 0, "e");
+    a.piece("shelf_wall", 6, 2, 0, "s");
+  } else {
+    a.room(0, 9, 2, 10, 6, B).room(0, 5, 2, 8, 6, B).room(0, 11, 2, 13, 6, B);
+    a.edge(0, "w", "door", [9, 5]).edge(0, "e", "door", [10, 5]);
+    a.piece("filing_cabinet", 5, 2, 0, "e")
+      .piece("filing_cabinet", 5, 3, 0, "e")
+      .piece("filing_cabinet", 5, 4, 0, "e");
+    a.piece("filing_cabinet", 7, 2, 0, "s").piece("shelf_wall", 8, 2, 0, "s");
+  }
   a.piece("chair", 6, 6, 0, "n");
   a.piece("blood_fridge", 13, 2, 0, "w").piece("blood_fridge", 13, 3, 0, "w");
   a.piece("coffin_modern", 12, 6, 0, "n").piece("feeding_chair", 11, 2, 0, "s");
@@ -1339,8 +1464,7 @@ function surgery(v: "a" | "b" | "c" = "a") {
     .node("thrall", [6, 6, 1], [9, 9, 1], [12, 5, 1])
     .node("prisoner", [6, 5, 0])
     .node("patrol", [3, 12, 1], [10, 1, 1]);
-  if (v === "b") a.mirror();
-  if (v === "b") a.sign(8, 10, 1, "s", 4, "HEALTH CENTRE", "#e8f0f0", "#2a6a4a");
+  if (v === "b") a.sign(7, 10, 1, "s", 4, "HEALTH CENTRE", "#e8f0f0", "#2a6a4a");
   else if (v === "c") a.sign(7, 10, 1, "s", 4, "WALK-IN CLINIC", "#e8f0f0", "#a01a1a");
   else a.sign(7, 10, 1, "s", 4, "MEDICAL CENTRE", "#e8f0f0", "#1a5a8a");
   return a.done();

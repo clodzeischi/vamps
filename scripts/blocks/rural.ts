@@ -1040,7 +1040,7 @@ function chapel(v: "a" | "b") {
           "structure",
           ["s"],
           ["den", "haven"],
-          "The chapel in brick, the vestry on the other side; the graveyard with its yews in other places.",
+          "The chapel in brick with a porch over the south door, the vestry on the other side; the graves in rows down the sides and along the front, the yews in other places.",
           "chapel",
         )
       : rural(
@@ -1061,8 +1061,14 @@ function chapel(v: "a" | "b") {
   const wall = b ? "brick" : "stone";
   a.room(z, 5, 3, 10, 11, `stone/${wall}/plaster`).room(z, 11, 3, 12, 5, `wood/${wall}/plaster`);
   a.edge(z, "s", "door", [7, 11], [12, 5]).edge(z, "e", "door", [10, 3]);
+  if (b) {
+    // The porch over the south door.
+    a.room(z, 7, 12, 8, 13, `stone/${wall}/plaster`).fl(2, 7, 12, 8, 13, "roof");
+    a.edge(z, "s", "door", [7, 13]);
+  }
   a.edge(z, "w", "window", [5, 5], [5, 7], [5, 9]).edge(z, "e", "window", [10, 7], [10, 9]);
-  a.edge(z, "s", "window", [6, 11], [9, 11]).edge(z, "n", "window", [7, 3], [8, 3]);
+  if (!b) a.edge(z, "s", "window", [6, 11], [9, 11]);
+  a.edge(z, "n", "window", [7, 3], [8, 3]);
   a.piece("altar", 7, 4, z, "s").piece("lectern", 6, 5, z, "e");
   a.piece("candle_stand", 9, 4, z, "s");
   for (const y of [6, 8, 10]) a.piece("pew", 5, y, z, "n").piece("pew", 9, y, z, "n");
@@ -1076,12 +1082,20 @@ function chapel(v: "a" | "b") {
   a.piece("candle_stand", 10, 4, 0, "s").piece("candle_stand", 12, 8, 0, "w");
   a.ceiling(8, 6, 0).ceiling(7, 7, z).lamp(7, 12, z, "n");
   // The graveyard.
-  for (const y of [2, 4, 6, 8, 10, 12]) {
-    a.piece(y % 4 ? "gravestone" : "gravestone_cross", 1, y, z, "s");
-    a.piece(y % 4 ? "gravestone_cross" : "gravestone", 3, y, z, "s");
-    if (y >= 8) a.piece(y % 4 ? "gravestone" : "gravestone_cross", 13, y, z, "s");
-    a.piece("gravestone", 14, y, z, "s");
-  }
+  if (b) {
+    for (const y of [2, 4, 6, 8, 10]) {
+      a.piece(y % 4 ? "gravestone" : "gravestone_cross", 1, y, z, "s");
+      a.piece(y % 4 ? "gravestone_cross" : "gravestone", 3, y, z, "s");
+    }
+    for (const y of [2, 6, 8, 10, 12]) a.piece("gravestone_cross", 14, y, z, "s");
+    for (const x of [2, 4, 10]) a.piece("gravestone", x, 12, z, "s");
+  } else
+    for (const y of [2, 4, 6, 8, 10, 12]) {
+      a.piece(y % 4 ? "gravestone" : "gravestone_cross", 1, y, z, "s");
+      a.piece(y % 4 ? "gravestone_cross" : "gravestone", 3, y, z, "s");
+      if (y >= 8) a.piece(y % 4 ? "gravestone" : "gravestone_cross", 13, y, z, "s");
+      a.piece("gravestone", 14, y, z, "s");
+    }
   a.piece("grave_tomb", 2, 7, z, "s").piece("grave_tomb", 13, 4, z, "s");
   a.ob(
     z,
@@ -1098,8 +1112,9 @@ function chapel(v: "a" | "b") {
           [2, 14],
         ]) as [number, number][]),
   );
-  a.piece("bench", b ? 11 : 4, 13, z, "n");
-  a.fl(z, 7, 12, 8, 15, "dirt").fl(z, 12, 6, 12, 7, "dirt");
+  if (b) a.piece("bench", 12, 10, z, "w");
+  else a.piece("bench", 4, 13, z, "n");
+  a.fl(z, 7, b ? 14 : 12, 8, 15, "dirt").fl(z, 12, 6, 12, 7, "dirt");
   hedgeRow(a, z, 15, 0, 15, [7, 8]);
   a.node("vampire", [7, 5, 0], [10, 6, 0])
     .node("elder", [7, 8, 0])
