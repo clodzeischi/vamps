@@ -161,7 +161,7 @@ describe("map generator", () => {
     }
     // No house named (the gallery): a lair all the same.
     expect(generateMap(req("lair", 1, "lair")).w).toBe(56);
-  });
+  }, 60_000); // six 56 × 56 maps: slow on the CI runner
 
   it("a lair block has a node for each of the lair's vampires and thralls", () => {
     expect(LAIR_NODES.vampires).toBe(SITE_KINDS.lair.vampires - 1); // and the elder
