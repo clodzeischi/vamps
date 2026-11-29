@@ -9,6 +9,7 @@ import {
   toFile,
   turnSide,
   wallBetween,
+  VAMPIRE_PIECES,
   type BlockData,
   type BlockMeta,
 } from "./blocks";
@@ -282,5 +283,31 @@ describe("blocks", () => {
     expect(turnSide("s", 1)).toBe("w");
     expect(turnSide("s", 2)).toBe("n");
     expect(turnSide("e", 3)).toBe("n");
+  });
+
+  it("the vampire layer: a block's coffins and blood fridges only when it's the hideout", () => {
+    const b = BLOCKS.map(([, x]) => x).find((x) => x.id === "surgery")!;
+    const vampires = (m: ReturnType<typeof compile>) =>
+      m.furniture.filter((f) => VAMPIRE_PIECES.has(f.kind));
+    const full = compile(b),
+      empty = compile(b, 0, false);
+    expect(vampires(full).length).toBeGreaterThan(0);
+    expect(vampires(empty)).toEqual([]);
+    // Their tiles are bare floor again; the rest of the furniture stays.
+    for (const f of vampires(full)) expect(tileAt(empty, f.x, f.y, f.z)).toBe(T.FLOOR);
+    expect(empty.furniture.length).toBe(full.furniture.length - vampires(full).length);
+    // A piece can say otherwise: a coffin that's always there, a sofa that's the vampires'.
+    const marked: BlockData = {
+      ...b,
+      furniture: b.furniture.map((f) =>
+        VAMPIRE_PIECES.has(f.kind)
+          ? { ...f, layer: "always" as const }
+          : f.kind === "sofa_modern" || f.kind === "chair"
+            ? { ...f, layer: "hideout" as const }
+            : f,
+      ),
+    };
+    expect(vampires(compile(marked, 0, false))).toHaveLength(vampires(full).length);
+    expect(blockJson(fromFile(JSON.parse(blockJson(marked))))).toBe(blockJson(marked));
   });
 });

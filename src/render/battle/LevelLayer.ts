@@ -711,9 +711,9 @@ export class LevelLayer {
 
   /** A window, railing, glass wall or doorway: one tile long, flush with the walls either side. */
   opening(lv: Level, e: GridEdge, along: Along) {
-    const { m, kit } = lv;
+    const { kit } = lv;
     const [cx, cy] = e.at;
-    const framed = !!kit && m.setting !== "lair" && m.setting !== "montsegur";
+    const framed = !!kit;
     if (framed && (e.kind === E.SILL || e.kind === E.WINDOW)) this.windowFrame(lv, e, along);
     if (e.kind === E.SILL || e.kind === E.WINDOW) {
       // A broken window (SILL) keeps the sill and the wall over it; the glass is gone.
@@ -740,8 +740,6 @@ export class LevelLayer {
         DOOR_LINTEL,
         wallColour(e.skin),
       );
-      // A building's door (not a bare gap in a lair).
-      if (m.setting === "lair" || m.setting === "montsegur") return;
       this.door(lv, e, along);
     }
   }
@@ -990,7 +988,6 @@ export class LevelLayer {
    * manholes and drains.
    */
   dressLevel(m: BattleMap, z: number, base: number, kit: PropBatch) {
-    if (m.setting === "lair" || m.setting === "montsegur") return;
     // Below the street: no facade (a cellar's coping would show through the floor over it).
     if (z < m.ground) return;
     const H = LEVEL_H;

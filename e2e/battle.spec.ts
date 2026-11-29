@@ -12,11 +12,11 @@ for (const choices of [
   ["Town", "Night"],
   ["Farm", "Day", "Snow"],
   ["Farm", "Night", "Full"],
-  ["Apartments", "Rain", "A prisoner"],
+  ["Rescue", "Apartments", "Rain"],
   ["Industrial", "Plainclothes"],
-  ["Town", "Hospital"],
-  ["Town", "Supermarket"],
-  ["Balls to the walls"],
+  ["Hospital"],
+  ["Supermarket", "Day"],
+  ["Nest", "Industrial", "Day"],
   ["Lair"],
 ])
   test(`skirmish: ${choices.join(", ")}`, async ({ game, page }) => {
@@ -78,13 +78,13 @@ test("a machine gun's burst plays as a burst: six rounds in well under two secon
   game,
   page,
 }) => {
-  await skirmish(game, page, ["Balls to the walls"]);
+  await skirmish(game, page, ["Town", "Tactical"]);
   const res = await page.evaluate(async () => {
     const h = window.__skirmish;
     const b = h.b;
-    const gunner = b.units.find(
-      (u) => u.side === "agent" && u.alive && (u.weapon === "m249" || u.weapon === "m240b"),
-    )!;
+    // No skirmish loadout carries one: hand the first operative a machine gun.
+    const gunner = b.units.find((u) => u.side === "agent" && u.alive)!;
+    gunner.weapon = "m249";
     const foe = b.units.find((u) => u.side === "enemy" && u.alive)!;
     gunner.tu = gunner.maxTu;
     gunner.ammo = 30;
@@ -178,8 +178,8 @@ test("a campaign battle: withdrawn, debriefed, and the war goes on", async ({ ga
 // kind of shot, death, torpor, fire and enemy turn plays through the view.
 for (const [n, choices] of [
   ["Town", "Den"],
-  ["Balls to the walls", "Haven"],
-  ["Apartments", "A prisoner"],
+  ["Rescue", "Hospital"],
+  ["Rescue", "Apartments"],
   ["Industrial", "Rain"],
   ["Farm", "Day"],
   ["Lair"],

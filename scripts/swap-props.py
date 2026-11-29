@@ -1,6 +1,6 @@
 # Swaps freshly built props (a scratch .blend from ONLY=… build-props.py) into the kit .blend:
 # same names, places and collections, the kit's shared material. A new prop goes into the
-# collection named by the second argument, after the last one there.
+# collection named by the second argument, after the last one there (made if it's new).
 #   Blender -b props.blend --python scripts/swap-props.py -- scratch.blend [collection]
 import sys, bpy
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -15,10 +15,16 @@ for name in names:
     if old is None:
         if not new_group:
             print("NEW (no old object, no group given):", name); continue
-        coll = bpy.data.collections[new_group]
+        coll = bpy.data.collections.get(new_group)
+        if coll is None:
+            # A new group: its own collection, in a row below the others.
+            coll = bpy.data.collections.new(new_group)
+            bpy.context.scene.collection.children.link(coll)
+            low = min((o.location.y for o in bpy.data.objects if o.type == "MESH"), default=0)
+            coll["row_y"] = low - 4.0
         xs = [o.location.x for o in coll.objects]
         ys = [o.location.y for o in coll.objects]
-        loc = (max(xs) + 2.4 if xs else 0, ys[0] if ys else 0, 0)
+        loc = (max(xs) + 2.4 if xs else 0, ys[0] if ys else coll.get("row_y", 0), 0)
         colls = [coll]
     else:
         loc, colls = old.location.copy(), list(old.users_collection)

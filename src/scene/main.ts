@@ -3,7 +3,9 @@
 // them. `npm run shot` screenshots it (scripts/shot.mjs).
 //
 //   blocks=house,shop,storage  bank blocks side by side (blockbank.ts ids)
+//   empty                      the blocks without their vampire layer (as a neighbour, a dud)
 //   map=urban&size=den&seed=3  a generated map instead (&long: the long layout)
+//   map=lair&house=ashgrove    a house's lair (its block in its town; without a house, any)
 //   doors=shut|open|broken     every door so (blocks: shut by default; a map keeps its own)
 //   winter, rain, night        weather and light
 //   level=1                    levels above the street shown
@@ -60,7 +62,7 @@ function fromBlocks(): BattleMap {
   const m = emptyMap(w, h, levels, ground, setting, 1);
   let x = 0;
   for (const b of blocks) {
-    stamp(m, b, x, 0);
+    stamp(m, b, x, 0, 0, !q.has("empty"));
     x += b.w + 1;
   }
   m.lz = [{ x: Math.floor(w / 2), y: Math.floor(h / 2), z: ground }];
@@ -75,6 +77,7 @@ function fromGenerator(): BattleMap {
     thralls: 0,
     vampires: 0,
     layout: q.has("long") ? "long" : "square",
+    bloodline: q.get("house") ?? undefined,
   });
 }
 

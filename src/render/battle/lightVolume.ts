@@ -7,7 +7,8 @@
 // moving units are all lit, and lamps cast shadows (the shader side is
 // shaders/lamps.ts). The level never changes
 // (no destructible terrain), so this is baked, not drawn per frame; fire adds
-// its own light when it starts.
+// its own light when it starts. Firelight flickers: each cell keeps how much
+// of its light is fire, and the shader wobbles that share (shaders/lamps.ts).
 import * as THREE from "three";
 import { E, edgeAt, glassDoor, skinAt, T, tileAt, type BattleMap } from "../../tactical/map/map";
 import {
@@ -38,6 +39,8 @@ export interface PointLight {
   power: number;
   /** Metres; nothing beyond. */
   range: number;
+  /** A fire's: flickers. */
+  flicker?: boolean;
 }
 
 /** The volume's size in cells and its light (RGB, linear). */
@@ -46,13 +49,21 @@ export interface Volume {
   ny: number;
   nz: number;
   rgb: Float32Array;
+  /** Per cell, the part of its light that flickers (summed over r, g, b). */
+  flick: Float32Array;
 }
 
 export function emptyVolume(m: BattleMap): Volume {
   const nx = m.w * PER_TILE,
     nz = m.h * PER_TILE,
     ny = m.levels * PER_LEVEL;
-  return { nx, ny, nz, rgb: new Float32Array(nx * ny * nz * 3) };
+  return {
+    nx,
+    ny,
+    nz,
+    rgb: new Float32Array(nx * ny * nz * 3),
+    flick: new Float32Array(nx * ny * nz),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -213,24 +224,28 @@ export function addLight(m: BattleMap, v: Volume, L: PointLight) {
         v.rgb[i] = v.rgb[i]! + cr * a;
         v.rgb[i + 1] = v.rgb[i + 1]! + cg * a;
         v.rgb[i + 2] = v.rgb[i + 2]! + cb * a;
+        if (L.flicker) v.flick[i / 3] = v.flick[i / 3]! + (cr + cg + cb) * a;
       }
     }
   }
 }
 
-/** The volume as a texture (half floats, filtered); x across, then z, then up. */
+/** The volume as a texture (half floats, filtered); x across, then z, then up. Alpha: the share of the light that flickers. */
 export function volumeTexture(v: Volume, into?: THREE.Data3DTexture): THREE.Data3DTexture {
   const n = v.nx * v.ny * v.nz;
   const data =
     into && (into.image.data as Uint16Array).length === n * 4
       ? (into.image.data as Uint16Array)
       : new Uint16Array(n * 4);
-  const one = THREE.DataUtils.toHalfFloat(1);
   for (let i = 0; i < n; i++) {
-    data[i * 4] = THREE.DataUtils.toHalfFloat(v.rgb[i * 3]!);
-    data[i * 4 + 1] = THREE.DataUtils.toHalfFloat(v.rgb[i * 3 + 1]!);
-    data[i * 4 + 2] = THREE.DataUtils.toHalfFloat(v.rgb[i * 3 + 2]!);
-    data[i * 4 + 3] = one;
+    const r = v.rgb[i * 3]!,
+      g = v.rgb[i * 3 + 1]!,
+      b = v.rgb[i * 3 + 2]!;
+    const all = r + g + b;
+    data[i * 4] = THREE.DataUtils.toHalfFloat(r);
+    data[i * 4 + 1] = THREE.DataUtils.toHalfFloat(g);
+    data[i * 4 + 2] = THREE.DataUtils.toHalfFloat(b);
+    data[i * 4 + 3] = THREE.DataUtils.toHalfFloat(all > 0 ? Math.min(1, v.flick[i]! / all) : 0);
   }
   if (into && into.image.data === data) {
     into.needsUpdate = true;

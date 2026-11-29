@@ -6,7 +6,7 @@ import {
   agents,
   coneOf,
   DEFAULT_OPTIONS,
-  detectRadius,
+  detects,
   enemies,
   oddsAgainst,
   sees,
@@ -17,7 +17,7 @@ import {
 import { commandFinish, commandIncendiary, commandMove, commandShoot } from "./commands";
 import { endTurn } from "./turns";
 import { newSkirmish } from "./setup";
-import { reach } from "./movement";
+import { face, reach } from "./movement";
 
 const P = (x: number, y: number, z = 0): Pt3 => ({ x, y, z });
 
@@ -46,9 +46,10 @@ function setup(
 describe("vampires", () => {
   it("an agent who sees a new enemy stops there and keeps the TU of the rest of the way", () => {
     const m = field();
-    // A wall on the edge between x = 10 and 11, from y = 4 down, hides the thrall at (14, 14) from the west.
+    // A wall on the edge between x = 10 and 11, from y = 4 down, hides the thrall at (14, 6) from the west
+    // (and it comes into the cone ahead once past the wall).
     for (let y = 4; y < 20; y++) setEdge(m, 10, y, 0, 1, 0, E.WALL);
-    const b = setup(m, [P(4, 3)], [{ p: P(14, 14), side: "thrall" }]);
+    const b = setup(m, [P(4, 3)], [{ p: P(14, 6), side: "thrall" }]);
     const a = agents(b)[0]!;
     a.tu = 80;
     const ev = commandMove(b, a, P(16, 3)) as { kind: string; text?: string }[];
@@ -226,6 +227,8 @@ describe("night and concealment", () => {
     const b = setup(m, [P(1, 10)], [{ p: P(13, 10), side: "vampire" }], { night: true });
     const a = agents(b)[0]!;
     const v = enemies(b)[0]!;
+    face(a, v);
+    face(v, a);
     expect(sees(b, a, v)).toBe(false);
     expect(sees(b, v, a)).toBe(true);
     m.lights.push(P(13, 11));
@@ -245,6 +248,8 @@ describe("night and concealment", () => {
       });
       const a = agents(b)[0]!,
         t = enemies(b)[0]!;
+      face(a, t);
+      face(t, a);
       expect(sees(b, a, t)).toBe(true);
       expect(sees(b, t, a)).toBe(true);
       expect(sees(b, a, P(2 + tiles, 10))).toBe(false);
@@ -254,7 +259,7 @@ describe("night and concealment", () => {
     }
   });
 
-  it("a quiet team starts concealed; spotted only up close; the first shot gets the ambush bonus and gives it away", () => {
+  it("a quiet team starts concealed; unseen behind a thrall's back, seen in its cone; the first shot gets the ambush bonus and gives it away", () => {
     const quiet = { kit: "plainclothes" as const, arrival: "jet" as const };
     expect(
       setup(field(), [P(1, 1)], [{ p: P(15, 15), side: "thrall" }], {
@@ -265,13 +270,16 @@ describe("night and concealment", () => {
     const b = setup(field(), [P(2, 10)], [{ p: P(12, 10), side: "thrall" }], quiet);
     expect(b.concealed).toBe(true);
     const a = agents(b)[0]!;
-    a.tradecraft = 55;
     const e = enemies(b)[0]!;
-    // Walk to within sight but outside the spotting radius: still unseen.
+    // Up behind its back (it faces away, +x): still unseen.
+    e.facing = 0;
     commandMove(b, a, P(5, 10));
-    expect(detectRadius(a)).toBeLessThan(7);
     expect(b.concealed).toBe(true);
     expect(e.alerted).toBe(false);
+    // Turned toward the agent, its cone finds it.
+    e.facing = Math.PI;
+    expect(detects(b, e, a)).toBe(true);
+    e.facing = 0;
     // From concealment the cone is tighter.
     expect(coneOf(b, a)).toBeLessThan(coneOf({ ...b, concealed: false }, a));
     commandShoot(b, a, e);

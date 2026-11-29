@@ -1,19 +1,18 @@
 // Battle maps (docs/design/levels.md), seeded: the same request always gives
 // the same map.
 //
-// Every setting but the lairs is assembled from blocks (blockgen.ts): roads
+// Every map is assembled from blocks (blockgen.ts): roads
 // first, as the dividers, then lots along them, each taking a block turned
 // to face its road; the best of twenty candidates by approach, cover,
-// sightlines and height. The lairs and Montségur are built whole (lair.ts).
+// sightlines and height. A lair is its house's own block, the town round it.
 //
-// Every walkable tile must be reachable from the landing zone.
+// Every walkable tile must be reachable from the landing zone (blockgen.ts checks).
 import { rng } from "../../sim/core/rng";
-import { idx, reachable, type BattleMap, type Pt, type Setting } from "./map";
-import { lair, lairSpawns } from "./lair";
-import { blockMap, type Layout } from "./blockgen";
+import { type BattleMap, type Pt, type Setting } from "./map";
+import { blockMap, lairBlock, lairBlocks, type Layout } from "./blockgen";
+import type { BlockData } from "./blocks";
 import { LANDMARKS, U } from "./blockbank";
-import { repair, spawnsFor, lightsFor, shutDoors } from "./spawns";
-import { dropBrokenVehicles, dropBrokenFurniture } from "./dressing";
+import { spawnsFor, nodeSpawns, lightsFor, shutDoors } from "./spawns";
 
 export type SiteSize = "nest" | "den" | "haven" | "lair";
 
@@ -34,15 +33,15 @@ export interface MapRequest {
   landmark?: "hospital" | "store";
   /** "long": the 4 × 7 map of an extraction (a rescue: in at one end, the prisoner at the other). */
   layout?: Layout;
+  /** Whose site it is: a lair is that house's own block (lairBlock). */
+  bloodline?: string;
 }
 
-/** The lairs' side in tiles (built whole). */
-export const MAP_SIZE = { lair: 44 } as const;
-/** Units a side of a square block map: 5 (40 tiles) for a nest, 6 (48) for a den or haven. */
-const UNITS: Record<SiteSize, number> = { nest: 5, den: 6, haven: 6, lair: 6 };
+/** Units a side of a square block map: 5 (40 tiles) for a nest, 6 (48) for a den or haven, 7 (56) round a lair. */
+const UNITS: Record<SiteSize, number> = { nest: 5, den: 6, haven: 6, lair: 7 };
 /** A map's width and height in tiles. */
 export const mapDims = (setting: Setting, size: SiteSize, layout: Layout = "square") => {
-  if (setting === "lair" || setting === "montsegur") return { w: MAP_SIZE.lair, h: MAP_SIZE.lair };
+  if (setting === "lair") return { w: UNITS.lair * U, h: UNITS.lair * U };
   if (layout === "long") return { w: 4 * U, h: 7 * U };
   return { w: UNITS[size] * U, h: UNITS[size] * U };
 };
@@ -84,21 +83,14 @@ export interface Building {
   stair: Pt;
 }
 
-/** Tries a seed until a map comes out fully connected. */
+/** A battle map for the request. */
 export function generateMap(req: MapRequest): BattleMap {
-  if (req.setting !== "lair" && req.setting !== "montsegur") return fromBlocks(req);
-  for (let attempt = 0; attempt < 20; attempt++) {
-    const r = rng({ rng: (req.seed + attempt * 7919) >>> 0 });
-    const m = lair(req, r);
-    if (!repair(m)) continue;
-    dropBrokenVehicles(m);
-    dropBrokenFurniture(m);
-    m.spawns = lairSpawns(m, r, req);
-    m.lights = [...m.lights, ...lightsFor(m, r)];
-    const seen = reachable(m, m.lz[0]!);
-    if (m.spawns.every((s) => seen[idx(m, s.x, s.y, s.z)])) return m;
-  }
-  throw new Error(`No connected map for seed ${req.seed}`);
+  if (req.setting !== "lair") return fromBlocks(req);
+  // The house's lair (any, by the seed, when no house is named: the gallery, tests).
+  const all = lairBlocks();
+  const own = (req.bloodline && lairBlock(req.bloodline)) || all[req.seed % all.length];
+  if (!own) throw new Error(`No lair drawn for ${req.bloodline ?? "any house"}`);
+  return lairFromBlocks(req, own);
 }
 
 const TERRAIN = {
@@ -107,6 +99,26 @@ const TERRAIN = {
   apartments: "dense",
   industrial: "industrial",
 } as const;
+
+/** A house's lair from its block: in a corner of a map of its terrain; the spawns from its nodes. */
+function lairFromBlocks(req: MapRequest, lair: BlockData): BattleMap {
+  const terrain = lair.terrains[0]!;
+  const { m, buildings, nodes } = blockMap({
+    seed: req.seed,
+    terrain,
+    size: UNITS.lair,
+    layout: "lair",
+    target: "lair",
+    lair,
+  });
+  const r = rng({ rng: (req.seed ^ 0x5bd1e995) >>> 0 });
+  m.winter = !!req.winter;
+  m.rain = !m.winter && !!req.rain;
+  m.spawns = nodeSpawns(m, r, req, nodes, buildings);
+  m.lights = [...m.lights, ...lightsFor(m, r)];
+  shutDoors(m, r);
+  return m;
+}
 
 /** A map from blocks. */
 function fromBlocks(req: MapRequest): BattleMap {

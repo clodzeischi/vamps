@@ -13,7 +13,8 @@ block's south row is the pavement.
    names at a glance (a farmhouse, a chapel, a grain yard). Mix sizes: most
    16 × 16, a few 8 × 16 or 16 × 8, at least one 8 × 8 so every lot can be
    filled. Several families are mission targets; at least one has a basement
-   (den and haven targets).
+   (den and haven targets). A house's lair is one 32 × 32 block of its own
+   (drafts in `scripts/blocks/lairs.ts`; [levels.md](levels.md), Lairs).
 2. **Brief each one in a line**: what it is, its tells, who would be there,
    how it plays (ways in, cover, high ground). The brief goes in the block's
    notes.
@@ -131,7 +132,14 @@ block's south row is the pavement.
 * A cellar under a building, reached by a hatch or stair from a back room
   (a tack room, a vestry); it's where they sleep: coffins, a blood fridge,
   candles.
+  Coffins, blood fridges and feeding chairs are the **vampire layer**:
+  shown only when the block is the hideout (check the block "Empty" in the
+  editor's header: what's left should still be a room someone uses). Mark a
+  piece "Always" to keep it, or any piece "Hideout only" to make it theirs.
 * Flat roofs with no stair up are out of reach by design.
+* **Firelight**: a brazier, a wall torch, a burning barrel or a fireplace
+  gives its own warm light (`FIRE_PIECES`), flickering; no lamp needed. Below ground,
+  firelight alone is the dark that makes a lair (Montségur).
 
 ## Outside
 

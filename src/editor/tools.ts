@@ -32,6 +32,7 @@ import { PIECES, pieceLabel } from "../tactical/map/pieces";
 import {
   edgeIndex,
   floorCell,
+  inVampireLayer,
   NODE_ROLES,
   type BlockData,
   type NodeRole,
@@ -445,6 +446,14 @@ function pieceOf(ed: Editor): string {
     v = opt(ed, "props", "piece", "");
   return list.some((c) => c.value === v) ? v : list[0]!.value;
 }
+/** A piece's place in the vampire layer (blocks.ts, inVampireLayer): by its kind, or set. */
+const LAYERS: Choice[] = [
+  { value: "auto", label: "By kind" },
+  { value: "hideout", label: "Hideout only" },
+  { value: "always", label: "Always" },
+];
+const layerOf = (ed: Editor) => opt(ed, "props", "layer", "auto");
+
 const FACINGS: Choice[] = DIRS.map(([v]) => ({
   value: v,
   label: { n: "North ↑", e: "East →", s: "South ↓", w: "West ←" }[v]!,
@@ -474,6 +483,17 @@ const props: Tool = {
     ...(pieceOf(ed).startsWith("s:") || pieceOf(ed) === "d:manhole" || pieceOf(ed) === "d:bollard"
       ? []
       : [{ id: "facing", label: "Faces", choices: FACINGS }]),
+    ...(pieceOf(ed).startsWith("f:")
+      ? [
+          {
+            id: "layer",
+            label: inVampireLayer({ kind: pieceOf(ed).slice(2) as FurnitureKind })
+              ? "Vampire layer (this kind: hideout only)"
+              : "Vampire layer (this kind: always)",
+            choices: LAYERS,
+          },
+        ]
+      : []),
   ],
   ghost(ed, p) {
     const piece = pieceOf(ed),
@@ -585,6 +605,7 @@ const props: Tool = {
         kind: kind as FurnitureKind,
         dx: g.dx,
         dy: g.dy,
+        ...(layerOf(ed) !== "auto" ? { layer: layerOf(ed) as "hideout" | "always" } : {}),
       });
     else if (piece.startsWith("v:")) {
       const v = vehicleAt(kind as VehicleKind, g.x, g.y, g.dx, g.dy);
@@ -617,6 +638,7 @@ const props: Tool = {
     if (f) {
       set(furnitureCover(f.kind), `f:${f.kind}`);
       ed.opt["props.facing"] = face(f.dx, f.dy);
+      ed.opt["props.layer"] = f.layer ?? "auto";
       return;
     }
     const d = ed.data.decor.find(
@@ -779,7 +801,7 @@ const lamps: Tool = {
   id: "lamps",
   name: "Lamps",
   how: "Click: place, or take away the lamp there · T: turn",
-  help: "Lamps: a ceiling fitting, a lamp on a wall (over a door, on the side of the tile nearest the pointer), or a street lamp. A street lamp's head reaches the way chosen (Auto: over a road beside it, else open ground); a ceiling fitting runs the way chosen. T turns the lamp under the pointer, or the way for the next. Click a lamp again to take it away.",
+  help: "Lamps: a ceiling fitting, a lamp on a wall (over a door, on the side of the tile nearest the pointer), or a street lamp (a brazier, a torch, a burning barrel or a fireplace gives its own firelight). A street lamp's head reaches the way chosen (Auto: over a road beside it, else open ground); a ceiling fitting runs the way chosen. T turns the lamp under the pointer, or the way for the next. Click a lamp again to take it away.",
   target: (ed) => (opt(ed, "lamps", "kind", "ceiling") === "wall" ? "edge" : "tile"),
   options: (ed) => {
     const kind = opt(ed, "lamps", "kind", "ceiling");

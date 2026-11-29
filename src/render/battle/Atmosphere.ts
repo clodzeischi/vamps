@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { sfx, type Loop, type SoundId } from "../../audio/sfx";
 import { isTown, LIGHT_RADIUS, T, tileAt, type BattleMap, type Pt3 } from "../../tactical/map/map";
 import { addLight, emptyVolume, volumeTexture, type PointLight } from "./lightVolume";
-import { setVolume } from "../shaders/lamps";
+import { setLampTime, setVolume } from "../shaders/lamps";
 import { setRainMap } from "../shaders/rain";
 import { makeMaterial } from "../shaders/materials";
 import { setRainFrame, setRainReflection } from "../shaders/rain";
@@ -56,8 +56,7 @@ export class Atmosphere {
     if (night !== this.view.night) ((this.view.lampLight = null), (this.view.lightDirty = true));
     this.view.night = night;
     this.moonlit = moon;
-    // A half moon is the middle; nothing of it reaches a lair.
-    const moonlight = this.view.map?.setting === "lair" ? 0.5 : moon;
+    const moonlight = moon;
     const winter = !!this.view.map?.winter,
       rain = !!this.view.map?.rain;
     this.setAmbience();
@@ -107,6 +106,8 @@ export class Atmosphere {
     for (const c of [...this.lampGroup.children]) this.lampGroup.remove(c);
     for (const l of m.lights) {
       const base = l.z * LEVEL_H + SLAB;
+      // Firelight: the brazier or torch piece beside it draws the flame.
+      if (l.fire) continue;
       if (l.ceiling) {
         // A fitting: a flat panel under the ceiling (or a canopy), no post.
         const panel = new THREE.Mesh(this.view.boxGeo, this.view.lampMat);
@@ -208,16 +209,26 @@ export class Atmosphere {
   }
 
   /**
-   * The lights that bake into the light volume: braziers and ceiling
-   * fittings (shops, offices, corridors are lit by day too) always, street
-   * lamps at night. Lit ground (the rules' LIGHT_RADIUS) is where the light
+   * The lights that bake into the light volume: braziers, firelight and
+   * ceiling fittings (shops, offices, corridors are lit by day too) always,
+   * street lamps at night. Lit ground (the rules' LIGHT_RADIUS) is where the light
    * is strong; it fades out a tile beyond.
    */
   lampLights(m: BattleMap): PointLight[] {
     const range = (LIGHT_RADIUS + 1) * TILE;
     return m.lights
-      .filter((l) => l.ceiling || l.z < m.ground || this.view.night)
+      .filter((l) => l.ceiling || l.fire || l.z < m.ground || this.view.night)
       .map((l) => {
+        if (l.fire)
+          return {
+            x: wc(l.x),
+            y: l.z * LEVEL_H + SLAB + 1.2,
+            z: wc(l.y),
+            colour: LAMP_LIGHT.brazier,
+            power: 8,
+            range,
+            flicker: true,
+          };
         const under = l.z < m.ground && !l.ceiling;
         if (l.ceiling)
           return {
@@ -249,6 +260,7 @@ export class Atmosphere {
           colour: under ? LAMP_LIGHT.brazier : LAMP_LIGHT.street,
           power: under ? 9 : 16,
           range,
+          flicker: under,
         };
       });
   }
@@ -264,7 +276,7 @@ export class Atmosphere {
     }
     let v = this.view.lampLight;
     if (this.view.fires.length || this.view.uvTiles.length) {
-      v = { ...v, rgb: v.rgb.slice() };
+      v = { ...v, rgb: v.rgb.slice(), flick: v.flick.slice() };
       for (const f of this.view.uvTiles)
         addLight(m, v, {
           x: wc(f.x),
@@ -282,6 +294,7 @@ export class Atmosphere {
           colour: LAMP_LIGHT.fire,
           power: 5,
           range: 2.5 * TILE,
+          flicker: true,
         });
     }
     const same =
@@ -484,7 +497,7 @@ export class Atmosphere {
   setAmbience() {
     const m = this.view.map;
     const want = new Map<string, { id: SoundId; gain: number }>();
-    if (m && this.view.ambient && m.setting !== "lair" && m.setting !== "montsegur") {
+    if (m && this.view.ambient) {
       const wild = m.setting === "urban" || m.setting === "rural";
       if (wild && !m.rain && (!this.view.night || !m.winter))
         want.set("wildlife", { id: this.view.night ? "crickets" : "birds", gain: 1 });
@@ -516,6 +529,7 @@ export class Atmosphere {
     if (this.snowfall && this.view.map) this.fallSnow(dt, now / 1000);
     if (this.rainfall && this.view.map) this.fallRain(dt);
     if (this.view.lightDirty) this.bakeLight();
+    setLampTime(now / 1000);
   }
 
   dispose() {

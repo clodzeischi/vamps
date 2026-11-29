@@ -14,8 +14,8 @@ own seeded RNG), drawn by `render/battle/`. Numbers live in
 * **Reaction fire** is automatic: an operative left with a loaded gun and
   the TU for a snap shot fires at enemies moving in sight (wider cone, no
   crits). No overwatch or hunker. Enemies react the same way.
-* **Sneak** (free toggle): steps cost 1.5×; while concealed, enemies must
-  come twice as close to spot the operative.
+* **Sneak** (free toggle): steps cost 1.5× and are heard only on the next
+  tile (Senses).
 * **Movement** is any-angle (Theta*), costed by distance. Nobody walks
   through anybody. An operative who spots a new enemy stops there and keeps
   the TU.
@@ -76,11 +76,11 @@ own seeded RNG), drawn by `render/battle/`. Numbers live in
 * **Rescue**: the prisoner is held beside a vampire on guard that never
   leaves its post (it fights whoever comes in reach). Saved if alive at a
   win, or cut loose and got out to the landing zone.
-* **Pods** wake on seeing an operative, being shot at, or gunfire within 12
-  tiles; unaware enemies patrol, alerted ones hunt from turn 4.
+* **Pods** wake on seeing an operative, being shot at, or hearing gunfire
+  or a blast (Senses); unaware enemies patrol, alerted ones hunt from turn 4.
 
 Stats on the map: Combat (aim, TU, melee), Vitality (HP), Faith (resisting
-domination), Tradecraft (concealment), Insight (crits, spotting).
+domination), Tradecraft (quieter steps), Insight (crits).
 
 ## Vampires
 
@@ -108,12 +108,44 @@ domination), Tradecraft (concealment), Insight (crits, spotting).
 
 Strains, weaknesses and researched gear: [research.md](research.md).
 
+## Senses
+
+Stealth works because detection is predictable: what a unit sees is shown,
+and what it hears follows fixed ranges.
+
+* **Sight** is a cone round the unit's facing, plus a ring all round close
+  by. Operatives: 90°, 16 tiles (a scope further where it's light), ring 2.
+  Thralls (and familiars, to come): 45°, 12/16/20 tiles at Novice/
+  Inquisitor/Grand Inquisitor, ring 2. Vampires: 90°, 20 tiles in any
+  light, ring 3. Night and lighting cut the cone's reach as before (Night).
+  An enemy that sees an operative notices it; there is no other roll.
+* **Facing**: a unit faces the way it last stepped, and turns to what it
+  shoots or throws at. An operative can shoot any enemy the team sees
+  within its own range and line (it turns). Turning an operative is free:
+  Shift + right-click; holding Shift shows its sight turned to the cursor.
+  Operatives start facing into the map.
+* **Hearing**: everyone hears sounds within their reach; walls and floors
+  cut it to 60%. A step 4 tiles (an operative's 1 less per 40 Tradecraft; a
+  vampire's 2; sneaking 1); a blow 3; unsuppressed gunfire, a blast or a
+  flashbang 20/25/30 by difficulty. Suppressed guns and crossbows are
+  silent.
+* **What hearing does**: the team is shown a marker where it heard someone
+  it can't see (friend or foe, it can't tell), kept from the start of the
+  enemy's turn through ours. An enemy remembers where it last heard an
+  operative (for how it acts: pass 2). A loud sound wakes every pod that
+  hears it, not the map.
+* **UV flare**: its glare blinds the humans in it (operatives too) through
+  their side's next turn end: they see only the tiles next to them.
+* **Shown**: what each enemy in view sees is filled on the floor, amber if
+  it hasn't noticed the team, red if alerted; a planned path rings the steps
+  one of them would see the operative on.
+
 ## Concealment
 
 Plainclothes arriving by jet or hired flight start concealed; a helicopter
-or tactical kit gives the team away. Concealed, an operative is spotted
-only within 8 − Tradecraft/10 tiles (halved sneaking). Shooting, throwing
-or being spotted ends it, except a suppressed shot that drops its target.
+or tactical kit gives the team away. Concealed, an operative is noticed
+only by an enemy that sees it (Senses). Shooting, throwing or being
+spotted ends it, except a suppressed shot that drops its target.
 
 ## Maps
 
@@ -131,9 +163,8 @@ or being spotted ends it, except a suppressed shot that drops its target.
 * **Vehicles** (2 tiles across: car 3 long and SUV 4 half cover, truck 6
   full) park on straight town roads and come with blocks. Fire burns them
   out; the wreck keeps its cover.
-* **Lairs** (44 × 44, three levels): churchyard and chapel, catacombs, the
-  crypt hall where the eldest stands. **Montségur**: a broken curtain wall
-  on a rocky slope and a bigger hall.
+* **Lairs**: each house's lair is a drawn block in a town of its terrain
+  ([levels.md](levels.md), Lairs); Agnes's is Montségur.
 
 **The look** (all render-only; see the files):
 
@@ -183,14 +214,6 @@ its face), and the view answers by the surface:
   loaded battle keeps only the pools and the soot under fires still
   burning.
 
-## Balls to the walls
-
-A skirmish mode (`MAYHEM`): six operatives in heavy kit (machine guns,
-rockets, a sniper, a semi-auto shotgun); thralls with the same guns and
-×1.5 health; vampires with guns, ×3 health, ×1.75 time. Everyone awake.
-The town already burning: most glass broken, most cars alight, fires on
-the ground (none near anyone).
-
 ## Campaign integration
 
 `tactical/campaign.ts`. A mission's fight posts a **Contact** event: **Take
@@ -228,15 +251,19 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   ribbon. **Aim lines** (Phoenix Point) from a hovered tile to every enemy
   attackable from there. Enemies on a level cut away show as pins;
   off-screen ones as edge arrows.
-* **Mouse**: left selects and attacks (Ctrl: force fire), right moves,
+* **Mouse**: left selects and attacks (Ctrl: force fire), right moves
+  (Shift: turns),
   right-drag pans, middle-drag turns, the wheel steps the level (no zoom).
   The level follows the actor in focus, not shots.
 * **Keys**: 1–8 operatives, Tab next, Enter end turn, T shoot, M fire mode,
   L reload, U backpack, G incendiary, C sneak, I inventory, X evacuate,
   WASD pan, Q/E rotate, R/F levels.
-* **Skirmish** (main menu): ground, landmark, weather, site, bloodline,
-  day or night, moon, kit (plainclothes come by road, tactical by
-  helicopter), rescue, mode.
+* **Skirmish** (main menu): mission type, loadout (plainclothes come by
+  road, tactical by helicopter), environment, time, weather, moon, enemy
+  (the bloodline), difficulty (Senses; a campaign uses its own). The mission type drives the rest: nest, den and lair
+  set the site (a lair its own map), rescue a den's prisoner on the long
+  map; escape, feeding (the horde) and defence (a base held against waves) are listed, to come. The environment is the
+  ground, or a town round the hospital or supermarket the vampires hold.
 
 ## Balance
 

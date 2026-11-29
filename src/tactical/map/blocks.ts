@@ -59,7 +59,40 @@ export const BLOCK_SIZES: readonly (readonly [number, number])[] = [
   [16, 8],
   [8, 16],
   [16, 16],
+  // A lair (docs/design/levels.md, Lairs): one per house, its grounds and all.
+  [32, 32],
 ];
+
+/**
+ * Nodes a lair block must have: an elder, and a place for each of the lair's
+ * other vampires and its thralls (SITE_KINDS.lair, sim/missions/common.ts; a
+ * test keeps them in step). More come, if a house brings extra thralls, by
+ * rule in the lair's rooms.
+ */
+export const LAIR_NODES = { vampires: 5, thralls: 14 } as const;
+
+/**
+ * The vampire layer (docs/design/levels.md, Blocks by mission): pieces that are
+ * there only when the block is the hideout of a raid or a rescue (a dud, a
+ * feeding, a block that's only the neighbourhood has none). By kind, unless the
+ * piece says otherwise.
+ */
+/** Pieces with a fire in them: each gives firelight (compile). */
+export const FIRE_PIECES: ReadonlySet<string> = new Set([
+  "brazier",
+  "wall_torch",
+  "burning_barrel",
+  "fireplace_grand",
+]);
+
+export const VAMPIRE_PIECES: ReadonlySet<string> = new Set([
+  "coffin_antique",
+  "coffin_modern",
+  "blood_fridge",
+  "feeding_chair",
+]);
+export const inVampireLayer = (f: Pick<Furniture, "kind" | "layer">) =>
+  f.layer ? f.layer === "hideout" : VAMPIRE_PIECES.has(f.kind);
 
 export const TERRAINS = ["dense", "light", "rural", "industrial"] as const;
 export type Terrain = (typeof TERRAINS)[number];
@@ -83,7 +116,16 @@ export const BLOCK_TYPE_NAME: Record<BlockType, string> = {
 };
 
 /** Missions a block can be the target of (docs/design/levels.md, "Missions"). */
-export const TARGETS = ["nest", "den", "haven", "rescue", "ambush", "feeding", "recovery"] as const;
+export const TARGETS = [
+  "nest",
+  "den",
+  "haven",
+  "lair",
+  "rescue",
+  "ambush",
+  "feeding",
+  "recovery",
+] as const;
 export type Target = (typeof TARGETS)[number];
 
 /** Sides of a block: its front (south, as drawn) faces the road. */
@@ -138,6 +180,8 @@ export interface BlockMeta {
    * picked, how many times it appears) and takes its versions in turn.
    */
   variantOf?: string;
+  /** A lair's house (data/bloodlines.ts): the one block that is that house's lair. */
+  bloodline?: string;
 }
 
 /**
@@ -298,7 +342,9 @@ const paintFor = (seed: number, x: number, y: number, z: number) =>
  * A block as a map of its own size (to draw, check, preview, or stamp from).
  * `seed` picks what's left to chance: the paint of a car saved without one.
  */
-export function compile(b: BlockData, seed = 0): BattleMap {
+/** A block as a map; `hideout` false leaves out its vampire layer (inVampireLayer). */
+export function compile(b: BlockData, seed = 0, hideout = true): BattleMap {
+  const furniture = hideout ? b.furniture : b.furniture.filter((f) => !inVampireLayer(f));
   const m = emptyMap(b.w, b.h, b.lv.length, b.below, settingFor(b), seed);
   const { w, h } = b;
   b.lv.forEach((L, z) => {
@@ -340,7 +386,7 @@ export function compile(b: BlockData, seed = 0): BattleMap {
       }
   });
   // Furniture: its tiles HIGH or LOW by the cover it gives (a piece with none leaves them as they are).
-  for (const f of b.furniture) {
+  for (const f of furniture) {
     const cover = furnitureCover(f.kind);
     if (cover === "none") continue;
     for (let y = f.y; y < f.y + f.h; y++)
@@ -359,7 +405,7 @@ export function compile(b: BlockData, seed = 0): BattleMap {
         if (tileAt(m, x, y, v.z) !== T.VOID) setTile(m, x, y, v.z, t, skin);
     m.vehicles.push({ ...v, under, paint: v.paint >= 0 ? v.paint : paintFor(seed, v.x, v.y, v.z) });
   }
-  m.furniture = b.furniture.map((f) => ({ ...f }));
+  m.furniture = furniture.map((f) => ({ ...f }));
   // Flights: their tiles on their level, open air over them on the next.
   for (const f of b.flights)
     for (let y = f.y; y < f.y + f.h; y++)
@@ -369,6 +415,13 @@ export function compile(b: BlockData, seed = 0): BattleMap {
       }
   m.flights = b.flights.map((f) => ({ ...f }));
   m.lights = b.lights.map((l) => ({ ...l }));
+  // Pieces with a fire in them give its light (a fire light on their tile).
+  for (const f of furniture)
+    if (
+      FIRE_PIECES.has(f.kind) &&
+      !m.lights.some((l) => l.fire && l.x === f.x && l.y === f.y && l.z === f.z)
+    )
+      m.lights.push({ x: f.x, y: f.y, z: f.z, fire: true });
   m.signs = b.signs.map((s) => ({ ...s }));
   m.canopies = b.canopies.map((c) => ({ ...c }));
   m.decor = b.decor.map((d) => ({ ...d }));
@@ -433,6 +486,7 @@ const metaOf = (b: BlockMeta): BlockMeta => ({
   targets: [...b.targets],
   wallSet: [...(b.wallSet ?? [])],
   ...(b.variantOf ? { variantOf: b.variantOf } : {}),
+  ...(b.bloodline ? { bloodline: b.bloodline } : {}),
 });
 /** A block's family: the block it's a version of, or itself. */
 export const familyOf = (b: Pick<BlockMeta, "id" | "variantOf">) => b.variantOf || b.id;
@@ -643,8 +697,10 @@ export function stamp(
   x0: number,
   y0: number,
   r: Turn = 0,
+  /** False: the block without its vampire layer (it isn't the occupied hideout). */
+  hideout = true,
 ): BlockNode[] {
-  const src = compile(b, m.seed);
+  const src = compile(b, m.seed, hideout);
   const dz = m.ground - b.below;
   if (dz < 0 || dz + b.lv.length > m.levels)
     throw new Error(

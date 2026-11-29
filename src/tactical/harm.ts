@@ -49,7 +49,7 @@ import {
   LANTERN_BURN,
 } from "./battle";
 import { silverRemarkable } from "../data/strains";
-import { face, noise, reveal, alertPod } from "./movement";
+import { face, noise, reveal, alertPod, sound, SOUND, heardEvent } from "./movement";
 import { wreckVehicles } from "./setup";
 import { shatter, glassAround, canonical, doorsAround, smash } from "./doors";
 import { checkEnd } from "./turns";
@@ -426,7 +426,7 @@ export function fire(
   // Being shot at wakes the target's pod (and anyone hit); gunfire wakes those near.
   for (const t of new Set([target, ...struck]))
     if (t && t.side === "enemy" && !silent) events.push(...alertPod(b, t.pod));
-  if (!w.suppressed) events.push(...noise(b, s));
+  if (!w.suppressed) events.push(...noise(b, s, s));
   events.push(...checkEnd(b));
   return events;
 }
@@ -537,6 +537,7 @@ export function attack(
   ];
   if (s.side === "agent") events.push(...reveal(b, s));
   if (t.side === "enemy") events.push(...alertPod(b, t.pod));
+  if (sound(b, s, SOUND.blow, s)) events.push(heardEvent(s));
   events.push(...checkEnd(b));
   return events;
 }

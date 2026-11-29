@@ -24,6 +24,7 @@ import {
   theFall,
 } from "./story";
 import { DAY } from "../core/time";
+import { occupantsAt, quartersOf } from "../people/personnel";
 import type { GameState } from "../core/state";
 
 const quiet = (seed = 1) => {
@@ -121,8 +122,13 @@ describe("the story", () => {
     expect(cell.name).toMatch(/^Cell /);
     expect(s.installations.some((i) => i.kind === "sigint")).toBe(false); // no SIGINT
     expect(s.aircraft.map((a) => a.id)).toEqual([heli.id]); // only the one in the air
-    expect(s.fallen).toHaveLength(0); // those at Padua got out by the roof (the battle isn't built)
-    expect(s.agents.filter((a) => !team.includes(a.id))).toHaveLength(agents - 2 + CELL_AGENTS);
+    // Those at Padua held the stairs (the horde, auto-resolved): the fallen are remembered, the rest got out.
+    expect(s.fallen.length).toBeGreaterThan(0);
+    expect(s.fallen.every((f) => f.where === "Base Padua")).toBe(true);
+    expect(fall.casualties!.dead).toHaveLength(s.fallen.length);
+    expect(s.agents.filter((a) => !team.includes(a.id))).toHaveLength(
+      agents - 2 - s.fallen.length + CELL_AGENTS,
+    );
     expect(s.agents.every((a) => a.baseId === cell.id)).toBe(true);
     expect(s.gameOver).toBeNull();
     // Hostage rules: a trickle of a stipend, Europe closed.
@@ -168,7 +174,27 @@ describe("the story", () => {
     playTo(s, FALL_DAYS[1] + 1);
     expect(s.story.act).toBe(2);
     expect(s.story.fellAt! - s.story.fallAt).toBeLessThanOrEqual(3_600_000); // the team was home
-    expect(s.agents).toHaveLength(4 + CELL_AGENTS); // all four out by the roof, and the cell's rookies
+    expect(s.agents).toHaveLength(4 - s.fallen.length + CELL_AGENTS); // the living out by the roof, and the cell's rookies
+  });
+
+  it("the defence of Padua is a horde: each wave held gets a share of the staff out, as the refuge has beds", () => {
+    let heldAny = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const s = quiet(seed);
+      s.events = [];
+      const staff = s.staff.length;
+      theFall(s);
+      const fall = s.events.find((e) => /fallen/.test(e.title))!;
+      const out = s.staff.filter((p) => s.installations.some((i) => i.id === p.baseId)).length;
+      const cell = s.installations.find((i) => i.kind === "base")!;
+      expect(out).toBeLessThanOrEqual(staff);
+      expect(occupantsAt(s, cell.id)).toBeLessThanOrEqual(quartersOf(cell));
+      if (/held the stairs against/.test(fall.body)) heldAny++;
+      else expect(out).toBe(0);
+      expect(fall.body).not.toMatch(/every wave/);
+    }
+    // Hopeless, not hopeless at once: a wave is usually held, never all three.
+    expect(heldAny).toBeGreaterThan(10);
   });
 
   it("waits while fewer than three operators are home, and strikes the hour they are", () => {

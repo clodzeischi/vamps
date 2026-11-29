@@ -83,7 +83,7 @@ export class CameraControl {
     const p = this.pickTile(e);
     if (!p) return;
     if (e.button === 0) this.view.onPick?.(p);
-    else this.view.onCommand?.(p);
+    else this.view.onCommand?.(p, e.shiftKey);
   };
 
   /**

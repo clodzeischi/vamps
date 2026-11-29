@@ -15,7 +15,6 @@ import {
   shotCost,
 } from "../../../tactical/commands";
 import {
-  detectRadius,
   modesOf,
   SNEAK,
   TU_COST,
@@ -25,6 +24,7 @@ import {
   type Unit,
 } from "../../../tactical/battle";
 import { setMode } from "../../../tactical/inventory";
+import { SOUND, stepSound } from "../../../tactical/movement";
 import type { IconName } from "../../components/Icon";
 import type { BindingId } from "../../keys";
 import { MODE_NAME } from "./shotTip";
@@ -123,7 +123,7 @@ export function agentCommands(c: CommandContext): Command[] {
     blocker: null,
     tip: [
       me.sneak ? "Sneaking: on." : "Sneaking: off.",
-      `Each step costs ${SNEAK.move}× the time; while the team is concealed, an enemy must come twice as close to spot this operative (now within ${detectRadius(me)} tiles).`,
+      `Each step costs ${SNEAK.move}× the time, and is heard ${SOUND.sneak} tile away instead of ${stepSound({ ...me, sneak: false })}.`,
       "Stack up on a door before a breach, by day, while they sleep inside.",
     ],
     run: () => {

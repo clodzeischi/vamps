@@ -124,7 +124,8 @@ export class BattleView {
   onPick?: (p: Pt3) => void;
 
   /** A right click (not a drag) on a tile: the command, i.e. move there. */
-  onCommand?: (p: Pt3) => void;
+  /** A right-click on a tile (`shift`: held with Shift). */
+  onCommand?: (p: Pt3, shift: boolean) => void;
 
   /** The wheel: +1 a level up, −1 down. */
   onLevelStep?: (dir: number) => void;
@@ -313,6 +314,7 @@ export class BattleView {
       this.aboveGroup,
       this.overlays.aimGroup,
       this.overlays.cepGroup,
+      this.overlays.heardGroup,
     );
 
     this.lz = new THREE.Mesh(
@@ -416,6 +418,8 @@ export class BattleView {
     this.overlays.setMoveRange([]);
     this.overlays.setPath(null);
     this.overlays.setAimLines(null);
+    this.overlays.setSight([]);
+    this.overlays.setHeard([]);
     this.geometry.rebuild();
     if (keepView && this.viewSet) return;
     this.viewSet = true;
@@ -611,9 +615,24 @@ export class BattleView {
     return this.overlays.setMoveRange(tiles, tint);
   }
 
-  /** The path a move would take (its straight legs; drawn with the corners rounded), and the cover waiting at its end (index: +x, −x, +y, −y). */
-  setPath(path: Pt3[] | null, dash = false, cover: number[] = []) {
-    return this.overlays.setPath(path, dash, cover);
+  /** The path a move would take (its straight legs; drawn with the corners rounded), the cover waiting at its end (index: +x, −x, +y, −y), and the steps an enemy in view would see. */
+  setPath(path: Pt3[] | null, dash = false, cover: number[] = [], exposed: Pt3[] = []) {
+    return this.overlays.setPath(path, dash, cover, exposed);
+  }
+
+  /** What the enemies in view see (amber unaware, red alerted), or with `tint` an agent's own sight. */
+  setSight(tiles: (Pt3 & { alert: boolean })[], tint?: number) {
+    return this.overlays.setSight(tiles, tint);
+  }
+
+  /** Where the team heard someone it can't see. */
+  setHeard(points: Pt3[]) {
+    return this.overlays.setHeard(points);
+  }
+
+  /** A sound heard as it's played back. */
+  addHeard(p: Pt3) {
+    return this.overlays.addHeard(p);
   }
 
   /** Bring the units in line with the battle (positions, health, who's seen). Call after any playback. */

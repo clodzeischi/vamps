@@ -76,9 +76,7 @@ export function battleForMission(
     pending.hostage && roll < 14 ? (roll % 2 ? "hospital" : "store") : undefined;
   const setting: Setting =
     size === "lair"
-      ? m.bloodline === "carcassonne"
-        ? "montsegur"
-        : "lair"
+      ? "lair"
       : landmark
         ? "urban"
         : roll < 11
@@ -99,8 +97,9 @@ export function battleForMission(
     landmark,
     // A rescue is an extraction: the long map, in at one end, the prisoner at the other.
     layout: pending.hostage && size !== "lair" ? "long" : "square",
-    winter: size !== "lair" && snowy(s.time, m.pos.lat, seed),
-    rain: size !== "lair" && rainy(m.pos.lat, seed),
+    winter: snowy(s.time, m.pos.lat, seed),
+    rain: rainy(m.pos.lat, seed),
+    bloodline: m.bloodline,
   });
   const mods = combatMods(s, m.kit, m.bloodline);
   const people = missionAgents(s, m);
@@ -132,6 +131,7 @@ export function battleForMission(
     moon: moonPhase(s.time).lit,
     kit: m.kit,
     arrival: craft?.kind === "helicopter" ? "helicopter" : "jet",
+    difficulty: s.difficulty,
     squad,
     loot: pending.site ? LOOT_CRATES[pending.site] : 0,
     hostage: !!pending.hostage,

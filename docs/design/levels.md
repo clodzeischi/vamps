@@ -1,7 +1,6 @@
 # Levels: terrains, missions, the block generator
 
-Every battle map but the lairs and Montségur (built whole, `lair.ts`) is
-assembled from **blocks** by `tactical/map/blockgen.ts`. The bank
+Every battle map, the lairs included, is assembled from **blocks** by `tactical/map/blockgen.ts`. The bank
 (`tactical/map/blockbank.ts`) is the blocks drawn in the block editor
 (`src/data/blocks/`) and the first ones, drawn in code, until each is
 redrawn; a drawn block replaces the code one with its id. Every terrain
@@ -34,27 +33,90 @@ is.
 | Dense urban | `apartments` | drawn: tower block, hotel over its cellars, tenement over a shop, office block, nightclub, pub over its cellar, corner shop, lock-ups, back court, pocket plaza, each in three versions (the lock-ups and the court serve industrial too); the car park. Tall, after X-COM 2's city maps: buildings of 1 to 4 storeys (more is a chore), a stair at each end up to the roof, so rooftops at different heights reward position and recon |
 | Industrial | `industrial` | drawn: warehouse, container yard, tank farm, works, scrapyard, timber yard, cold store over the blood bank, workshop units, each in three versions; dense urban's lock-ups and back court; the car park. Yards fenced on the street (the generator fences each lot from the next): open ground to cross fast, sheds and offices to fight through, upper offices and walkable shed roofs for the high ground |
 
+## Lairs
+
+One lair per house, drawn as a **32 × 32 block** (targets `lair`, its
+`bloodline` set; drafts in `scripts/blocks/lairs.ts`), its grounds and the
+levels below (where the elder lies) all in it. A lair map is 56 × 56
+(`layout: "lair"`, `blockgen.ts`): the lair in a corner, a road along its
+front and one down its side, the house's terrain round it in ordinary
+blocks, the landing in the far corner. Its spawns come from the block's
+nodes (`nodeSpawns`): the elder at the elder node, the rest at vampire,
+thrall and patrol nodes; the editor checks a lair has one elder, five
+vampire and fourteen thrall or patrol nodes. A lair map's setting is its
+terrain's (the request's `lair` asks for one), so a lair has weather, light
+and facades like any map.
+
+| House | Lair | Terrain | Elder |
+|---|---|---|---|
+| Ashgrove | Ashgrove House: a stone mansion, its cellar of coffins, the crypt below; a mausoleum in the garden with a tunnel to the cellar | rural | the crypt |
+| Carcassonne (Agnes) | Montségur: the castle ruins on the rock over the village (the gateway and its portcullis, the breached curtain wall, the keep, braziers and banners), then three levels down, each crossed end to end: the undercroft (cells, guardroom), the catacombs (ossuary galleries, a crypt of sarcophagi, the charnel house), her sanctum (the hall lit only by fire, a runner to her throne). A postern cleft comes down into the catacombs | rural | the sanctum, three down |
+| Huaca | Hacienda Potosí: a colonial house round its courtyard, a stair from the sacristy into the silver workings, the Silver Widow's hall below them; the mine head the second way in | rural | the hall, two down |
+| Sahel | The Taoudenni Salt Company: a fenced salt depot (shed, office, tanks, lorries), the Salt Queen's hall cut under the shed; a tunnel up to the pump house | industrial | the hall |
+| Jade | Jade Court Holdings: a glass tower on a plaza, open-plan floors, the executive floor; the car park and the feeding room below | dense urban | the top floor: the fight climbs |
+| Nullarbor | Vos Pearling Station: the master's house, the shell shed, the bunkhouse; the Wreck-Lord's hall in the limestone caves, a sinkhole the second way down. The jetty and the sea wait for water on the map | rural | the caves |
+
+Missing to make them read: pitched roofs (the mansion and the hacienda are
+flat-roofed boxes until then), a better column than a plain box, water.
+
 **Landmarks** (hospital, supermarket) are used only as a chosen hideout.
 Open industrial yards are wanted: getting a team across open ground fast is
 a mechanic of its own.
 
 ## Gameplays
 
-Killing everyone wins only a deathmatch; the others give a quiet,
+Killing everyone wins only a raid; the others give a quiet,
 high-Tradecraft operative missions where they're the right pick.
 
 | Gameplay | Win | Missions | Built |
 |---|---|---|---|
-| Deathmatch | kill or take every enemy | nest, den, haven | yes |
-| Extraction | across the map, or there and back | rescuing a hostage (built, on the long map); evading capture (the double agent's ambush) | rescue only |
-| Theft | take the item and get out | a recovery lead | no |
-| Horde | survive the waves | defending a church or monastery (3/4/5 waves by difficulty); the battle for Padua (Act I: doomed, the roof is the way out, each wave held gets more staff out) | no |
-| Feeding | save the civilians | stopping a feeding: the team starts anywhere | no |
+| Raid | kill or take every enemy | nest, den, haven | yes |
+| Dud | search the hideout, then withdraw | a raid on a hideout that has moved on: civilians only, no vampire layer | no |
+| Extraction | there and back | rescuing one or more hostages (below); evading capture (the double agent's ambush: auto-resolved, never offered to command, until it is built) | rescue, without the waves |
+| Horde | survive the waves, save the civilians | stopping a feeding (below) | no |
+| Defence | hold the base | a found lair's assault on a base (can be won); the battle for Padua (Act I: doomed, the roof is the way out, each wave held gets more staff out, [story.md](story.md)). Both auto-resolved until built | no |
+
+* **Dud**: the team commits to a raid and finds the hideout empty of
+  them: the block without its vampire layer, civilians at its civilian
+  nodes, nobody hostile. Searching the rooms turns up what was left
+  behind (a clue to where they went); then the team withdraws. Harming
+  civilians costs support and secrecy. In the campaign, a raid on a nest
+  that moved on before the team landed is a dud (today the team just
+  finds it empty and flies home, `sim/missions/arrival.ts`).
+* **Rescue**: one or more hostages held in the hideout at the far end of
+  the long map. Once the team links up with them (stands next to them),
+  it becomes a horde: waves come in from the edges until the team and
+  the hostages are back at the landing zone.
+* **Horde** is the feeding: the team is dropped into a town, light or
+  dense urban, where a house is feeding, and must hold out against waves
+  spawning from the edges (3/4/5 by difficulty) while saving the
+  civilians. No hideout: any block can stand in it. (A church or
+  monastery to defend is dropped.)
 
 Reinforcements and waves come from **entry points on the map's edges**
 (Phoenix Point), placed by the generator on the rim, roads first; blocks
-don't author them. A lesser house's assault on a base, once its lair is
-found, is a defence that can be won, not a horde.
+don't author them. A fight whose gameplay isn't built never offers
+**Take command**: the team fights it out (`settle`'s `commandable`,
+`sim/missions/plays.ts`).
+
+### Blocks by mission
+
+One drawing per block serves every mission; the mission configures it:
+
+* **The vampire layer** (built): coffins, blood fridges and feeding chairs
+  (`VAMPIRE_PIECES`, `blocks.ts`) are there only when the block is the
+  occupied hideout: the generator stamps every other block without them, so
+  a surgery next door is just a surgery. A piece can say otherwise (`layer`:
+  hideout only, or always), set with the props tool. The editor's header
+  shows the block as the hideout or empty; `scene.html?blocks=…&empty` too.
+  The vampire, elder, thrall and patrol nodes are read only for the hideout
+  anyway. A dud will stamp its target empty.
+* **Nodes say what a block can hold**: prisoner nodes how many hostages
+  it can be a rescue for, civilian nodes who is about in a dud or a
+  feeding.
+* **Targets** stay the missions a block can be the hideout for (raid,
+  rescue); a dud uses any block a raid could, a feeding any light or
+  dense urban block.
 
 ## The generator
 
@@ -165,6 +227,8 @@ The prop kit covers every terrain and the lairs. Missing:
 2. Blocks record more than the generator reads yet: **nodes** (spawns come
    from the target's rooms, vampires in its basement or top storey) and
    **wall sets** (the exterior skin is never swapped).
-3. Gameplays on the long map (extraction, theft, evading capture), entry
-   points for reinforcements, then horde.
-4. Open: a choice of insertion points (front or back, roof or street).
+3. The vampire layer (blocks by mission), then the dud.
+4. Entry points for waves; the rescue's waves, then the horde (feeding);
+   then evading capture on the long map. (Theft is dropped for now: a
+   recovery lead stays skill checks.)
+5. Open: a choice of insertion points (front or back, roof or street).

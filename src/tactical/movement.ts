@@ -33,6 +33,8 @@ import {
   asleep,
   notice,
 } from "./battle";
+import type { DifficultyId } from "../data/difficulty";
+import { lineOfSight } from "./rules";
 import { openDoor } from "./doors";
 import { attack } from "./harm";
 
@@ -194,7 +196,7 @@ export const tuTo = (b: Battle, r: Reach, p: Pt3): number | undefined => {
 };
 
 /** Every tile a walk along these legs enters, in order, each marked if it's a corner of the path. */
-function tilesAlong(from: Pt3, path: Pt3[]): { p: Pt3; corner: boolean }[] {
+export function tilesAlong(from: Pt3, path: Pt3[]): { p: Pt3; corner: boolean }[] {
   const out: { p: Pt3; corner: boolean }[] = [];
   let prev = from;
   for (const q of path) {
@@ -257,6 +259,8 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
     shown: Pt3 = start,
     doors = 0;
   const same = (a: Pt3, c: Pt3) => a.x === c.x && a.y === c.y && a.z === c.z;
+  // Where the team last heard this unit's steps (unseen), for one marker at the end.
+  let heardAt: Pt3 | null = null;
   for (const { p, corner } of tilesAlong(u, path)) {
     // A closed door on the way: walk up to it, open it, go on.
     if (shutBetween(b.map, at, p)) {
@@ -289,6 +293,7 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
       if (!active(u)) return events;
     }
     if (u.side === "agent") events.push(...wakeWhoSpots(b, u));
+    if (sound(b, p, stepSound(u), u)) heardAt = p;
     // An agent with free hands picks up a crate on the way.
     if (u.kind === "agent" && !u.carrying) {
       const crate = b.loot.find((l) => !l.by && l.x === p.x && l.y === p.y && l.z === p.z);
@@ -323,6 +328,7 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
     }
   }
   flush();
+  if (heardAt) events.push(heardEvent(heardAt));
   return events;
 }
 
@@ -353,11 +359,72 @@ export function alertPod(b: Battle, pod: number): BattleEvent[] {
   return events;
 }
 
-/** Gunfire and fire wake every pod within earshot. */
-export function noise(b: Battle, at: Pt3): BattleEvent[] {
+// ---------------------------------------------------------------------------
+// Sounds: everyone hears what's made within its reach (muffled where there's
+// no line to it). The team is shown where it heard someone it can't see, not
+// who; an enemy remembers where it last heard one of the team; a loud sound
+// (unsuppressed gunfire, a blast) wakes every pod that hears it.
+
+/** How far sounds carry, in tiles. Gunfire and blasts carry as far as the difficulty says (LOUD). */
+export const SOUND = {
+  /** A step: a thrall's, an agent's (less with Tradecraft: −1 a 40); a vampire's is soft. */
+  step: 4,
+  vampireStep: 2,
+  /** Sneaking: heard only next to the agent. */
+  sneak: 1,
+  /** A blow, a door. */
+  blow: 3,
+  door: 3,
+  /** Through walls and floors, a sound carries this share as far. */
+  muffled: 0.6,
+};
+export const LOUD: Record<DifficultyId, number> = { novice: 20, inquisitor: 25, grand: 30 };
+export const loudness = (b: Battle) => LOUD[b.difficulty ?? "inquisitor"];
+
+/** How far a unit's step is heard. */
+export function stepSound(u: Unit): number {
+  if (u.sneak) return SOUND.sneak;
+  if (u.kind === "vampire") return SOUND.vampireStep;
+  if (u.kind === "agent") return SOUND.step - Math.floor(Math.max(0, u.tradecraft) / 40);
+  return SOUND.step;
+}
+
+/** Whether a sound of `radius` made at `at` reaches `p`. */
+export const hears = (b: Battle, p: Pt3, at: Pt3, radius: number) => {
+  const d = distance(p, at);
+  return d <= radius * SOUND.muffled || (d <= radius && lineOfSight(b.map, p, at));
+};
+
+/**
+ * A sound made at `at` (by `by`, if anyone in particular). The team marks
+ * where it heard someone it doesn't see (b.heard); enemies note where they
+ * heard one of the team (Unit.heard). True if the team heard `by` unseen.
+ */
+export function sound(b: Battle, at: Pt3, radius: number, by?: Unit): boolean {
+  if (radius <= 0) return false;
+  let marked = false;
+  if (by && by.side !== "agent" && !seenByAgents(b, by, by))
+    if (agents(b).some((a) => hears(b, a, at, radius))) {
+      (b.heard ??= {})[by.id] = { x: at.x, y: at.y, z: at.z };
+      marked = true;
+    }
+  if (by?.side === "agent")
+    for (const e of enemies(b))
+      if (active(e) && hears(b, e, at, radius))
+        e.heard = { x: at.x, y: at.y, z: at.z, turn: b.turn };
+  return marked;
+}
+
+/** The marker for a sound the team heard (where, not who). */
+export const heardEvent = (at: Pt3): BattleEvent => ({ kind: "heard", at: { ...at } });
+
+/** A loud sound (unsuppressed gunfire, a blast, a flashbang): heard far, and every pod that hears it wakes. */
+export function noise(b: Battle, at: Pt3, by?: Unit): BattleEvent[] {
   const events: BattleEvent[] = [];
+  const radius = loudness(b);
+  if (sound(b, at, radius, by)) events.push(heardEvent(at));
   for (const e of enemies(b))
-    if (!e.alerted && distance(e, at) <= 12) {
+    if (!e.alerted && hears(b, e, at, radius)) {
       if (asleep(b, e)) events.push(...notice(b, "circadian", e, "Sleeps through it"));
       events.push(...alertPod(b, e.pod));
     }

@@ -15,7 +15,7 @@ lair, the intelligence section's Find and Fix, dispatch, missions,
 cover-ups, research, base building, transfers, equipment, the dark web),
 the campaign spine (Act I, the fall of Padua, the hostage years, the
 return, Montségur), and the battlescape (skirmish and campaign; every map
-from the block generator but the lairs, every terrain's blocks drawn in
+from the block generator, each house its own drawn lair, every terrain's blocks drawn in
 the block editor; destructible doors and glass;
 blood, impacts, blasts and fire).
 
@@ -75,7 +75,7 @@ src/
     campaign/  new campaign, story and objectives, secrecy, media, cover-ups
     bots/      automated players and headless batch games
   tactical/  battle rules (state, setup, movement, harm, doors, commands, turns), AI, ballistics
-    map/       the grid; mapgen.ts → blockgen.ts + blockbank.ts (lair.ts for lairs); blocks, pieces, paths
+    map/       the grid; mapgen.ts → blockgen.ts + blockbank.ts; blocks (the lairs too), pieces, paths
   data/      content tables (regions, bloodlines, research, equipment, names…)
   save/      slots, autosave, export/import, validation
   render/    Three.js: globe/, battle/ (BattleView and its layers), shaders/

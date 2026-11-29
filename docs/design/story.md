@@ -53,12 +53,15 @@ research to start, operators to rest, and then the assault, with heavy
 weapons.
 
 **The battle for Padua** is a doomed horde battle against Agnes's elites
-([levels.md](levels.md), Horde), not one that can be won: the extraction
+([levels.md](levels.md), Defence), not one that can be won: the extraction
 zone is on the roof, and each wave held gets more staff out before the
 team escapes. Research progress is the Order's, not Padua's, so it
 survives the fall; Padua's workshop orders and stores do not. Until the
-battle is built, the operators at the base bail out by the roof at once:
-they live, the staff are lost. The random day comes from the seed
+battle is built it is auto-resolved (`holdPadua`, `sim/campaign/story.ts`):
+the operators at home fight three growing waves in the auto-combat, a share
+of the staff (as the refuge has beds) gets out for each wave held, the dead
+are mourned and the living leave by the roof. Tuned to be a slaughter: one
+wave held at most, now and then none. The random day comes from the seed
 (`fallDay`); a raid on a Perfecti den sets `fallAt` to now.
 
 Every installation in Europe is lost; operatives in the field and aircraft in

@@ -31,6 +31,7 @@ import {
   stamp,
   turnSide,
   type BlockData,
+  type BlockNode,
   type Side,
   type Target,
   type Terrain,
@@ -40,7 +41,10 @@ import { BANK, LANDMARKS, U } from "./blockbank";
 import { landingZone, vehicle } from "./dressing";
 import type { Building } from "./mapgen";
 
-export type Layout = "square" | "long";
+/** "lair": a house's lair (a 4 × 4-unit block) in a corner, the town round it. */
+export type Layout = "square" | "long" | "lair";
+/** A lair's side in units. */
+const LAIR_UNITS = 4;
 
 const SIDES: Side[] = ["n", "e", "s", "w"];
 const DIR: Record<Side, [number, number]> = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
@@ -54,9 +58,16 @@ interface Kind {
 }
 const kindOf = (b: BlockData): Kind => ({ b, wide: b.w / U, deep: b.h / U });
 const LANDMARK_IDS = new Set<string>(Object.values(LANDMARKS));
-/** A terrain's blocks, landmarks aside (those come only as a chosen target). */
+/** A terrain's blocks, landmarks and lairs aside (those come only as a chosen target). */
 const kinds = (t: Terrain): Kind[] =>
-  BANK.filter((b) => b.terrains.includes(t) && !LANDMARK_IDS.has(b.id)).map(kindOf);
+  BANK.filter(
+    (b) => b.terrains.includes(t) && !LANDMARK_IDS.has(b.id) && !b.targets.includes("lair"),
+  ).map(kindOf);
+/** Every house's lair block (docs/design/levels.md, Lairs). */
+export const lairBlocks = (): BlockData[] => BANK.filter((b) => b.targets.includes("lair"));
+/** A house's lair block. */
+export const lairBlock = (bloodline: string): BlockData | undefined =>
+  BANK.find((b) => b.targets.includes("lair") && b.bloodline === bloodline);
 
 /** What the mission asks of the target. */
 interface TargetWish {
@@ -65,6 +76,8 @@ interface TargetWish {
   id?: string;
   /** Prefer a target with a basement (true) or without (false), where the terrain has one. */
   basement?: boolean;
+  /** A lair map's lair (layout "lair"). */
+  lair?: BlockData;
 }
 
 // ---------------------------------------------------------------------------
@@ -84,7 +97,7 @@ export interface Lot {
   block: BlockData | null;
 }
 
-function roadNet(W: number, H: number, r: Rng, layout: Layout): Cell[][] {
+function roadNet(W: number, H: number, r: Rng, layout: Layout, corner?: Corner): Cell[][] {
   const g: Cell[][] = Array.from({ length: H }, () =>
     Array.from({ length: W }, (): Cell => ({ kind: "empty" })),
   );
@@ -113,6 +126,15 @@ function roadNet(W: number, H: number, r: Rng, layout: Layout): Cell[][] {
     if (a === 0) lay(x, 0, "n");
     if (b === H - 1) lay(x, H - 1, "s");
   };
+  if (layout === "lair" && corner) {
+    // The lair in its corner: a road along its front, edge to edge, and one down its side.
+    const { east, south } = corner;
+    const ry = south ? H - LAIR_UNITS - 1 : LAIR_UNITS;
+    const cx = east ? W - LAIR_UNITS - 1 : LAIR_UNITS;
+    row(ry, 0, W - 1);
+    col(cx, south ? H - 1 : 0, ry);
+    return g;
+  }
   if (layout === "long") {
     // A road the length of the map (the fast way), now and then a cross street (a choke point).
     const c = r.int(1, W - 2);
@@ -174,6 +196,22 @@ function roadNet(W: number, H: number, r: Rng, layout: Layout): Cell[][] {
   return r.chance(0.5) ? transpose(g) : g;
 }
 
+/** Which corner of a lair map the lair stands in. */
+interface Corner {
+  east: boolean;
+  south: boolean;
+}
+/** The lair's lot: the corner, fronting the road along it. */
+const lairLot = (W: number, H: number, { east, south }: Corner): Lot => ({
+  x: east ? W - LAIR_UNITS : 0,
+  y: south ? H - LAIR_UNITS : LAIR_UNITS - 1,
+  front: south ? "n" : "s",
+  along: "e",
+  wide: LAIR_UNITS,
+  deep: LAIR_UNITS,
+  block: null,
+});
+
 function transpose(g: Cell[][]): Cell[][] {
   const swap: Record<Side, Side> = { n: "w", w: "n", s: "e", e: "s" };
   return g[0]!.map((_, x) =>
@@ -194,7 +232,7 @@ const roadSides = (g: Cell[][], x: number, y: number) =>
 function covered(g: Cell[][]): boolean {
   for (let y = 0; y < g.length; y++)
     for (let x = 0; x < g[0]!.length; x++) {
-      if (isRoad(g, x, y)) continue;
+      if (isRoad(g, x, y) || g[y]![x]!.kind === "lot") continue;
       const ok = SIDES.some((s) => {
         const [dx, dy] = DIR[s];
         return isRoad(g, x + dx, y + dy) || isRoad(g, x + 2 * dx, y + 2 * dy);
@@ -241,15 +279,20 @@ function plan(
   r: Rng,
 ): BlockMapPlan | null {
   let cells: Cell[][] | null = null;
+  let corner: Corner | undefined;
   for (let k = 0; k < 60 && !cells; k++) {
-    const g = roadNet(W, H, r, layout);
+    corner = layout === "lair" ? { east: r.chance(0.5), south: r.chance(0.5) } : undefined;
+    const g = roadNet(W, H, r, layout, corner);
+    // The lair's corner is taken before anything else (lot 0).
+    if (corner)
+      for (const p of lotCells(lairLot(W, H, corner))) g[p.y]![p.x] = { kind: "lot", lot: 0 };
     let roads = 0;
     for (const row of g) for (const c of row) if (c.kind === "road") roads++;
     if (covered(g) && roads <= W * H * 0.45) cells = g;
   }
   if (!cells) return null;
   const g = cells;
-  const lots: Lot[] = [];
+  const lots: Lot[] = corner && wish.lair ? [{ ...lairLot(W, H, corner), block: wish.lair }] : [];
   const bank = kinds(terrain);
   const free = (p: Pt) =>
     p.x >= 0 && p.y >= 0 && p.x < W && p.y < H && g[p.y]![p.x]!.kind === "empty";
@@ -263,10 +306,18 @@ function plan(
     }
     return false;
   };
-  const place = (x: number, y: number, front: Side, choices: (Kind | null)[]): number | null => {
+  /** Open ground's size in units (the landing): one, or on a lair map two by two (its strips are two deep). */
+  const ground = corner ? 2 : 1;
+  const place = (
+    x: number,
+    y: number,
+    front: Side,
+    choices: (Kind | null)[],
+    open: [number, number] = [ground, ground],
+  ): number | null => {
     for (const k of choices) {
-      const wide = k?.wide ?? 1,
-        deep = k?.deep ?? 1;
+      const wide = k?.wide ?? open[0],
+        deep = k?.deep ?? open[1];
       for (const along of r.shuffle(alongs(front))) {
         const l: Lot = { x, y, front, along, wide, deep, block: k?.b ?? null };
         if (!lotCells(l).every(free)) continue;
@@ -282,12 +333,18 @@ function plan(
   for (let y = 0; y < H; y++)
     for (let x = 0; x < W; x++)
       if (free({ x, y }) && roadSides(g, x, y).length) edgeCells.push({ x, y });
-  // The landing: a lot of open ground on the map's edge (a long map's start: its south end).
-  const start = r
-    .shuffle(edgeCells)
-    .filter((p) =>
-      layout === "long" ? p.y === H - 1 : p.x === 0 || p.y === 0 || p.x === W - 1 || p.y === H - 1,
-    );
+  // The landing: a lot of open ground on the map's edge (a long map's start: its south end; a
+  // lair map's: the corner farthest from the lair).
+  const onEdge = (p: Pt) => p.x === 0 || p.y === 0 || p.x === W - 1 || p.y === H - 1;
+  const lairAt = corner && { x: corner.east ? W - 1 : 0, y: corner.south ? H - 1 : 0 };
+  const start = lairAt
+    ? edgeCells
+        .filter(onEdge)
+        .sort(
+          (a, b) =>
+            Math.hypot(b.x - lairAt.x, b.y - lairAt.y) - Math.hypot(a.x - lairAt.x, a.y - lairAt.y),
+        )
+    : r.shuffle(edgeCells).filter((p) => (layout === "long" ? p.y === H - 1 : onEdge(p)));
   let landing: number | null = null;
   for (const p of start) {
     landing = place(p.x, p.y, r.pick(roadSides(g, p.x, p.y)), [null]);
@@ -309,8 +366,8 @@ function plan(
     const pref = targets.filter((k) => k.b.below > 0 === wish.basement);
     if (pref.length) targets = pref;
   }
-  let tl: number | null = null;
-  for (const p of r.shuffle(edgeCells.filter((p) => free(p) && far(p)))) {
+  let tl: number | null = lots[0]?.block && corner ? 0 : null;
+  for (const p of tl === null ? r.shuffle(edgeCells.filter((p) => free(p) && far(p))) : []) {
     for (const s of r.shuffle(roadSides(g, p.x, p.y))) {
       tl = place(p.x, p.y, s, r.shuffle(targets));
       if (tl !== null) break;
@@ -347,6 +404,14 @@ function plan(
       }
     }
   }
+  // A lair map's strips are two units deep: where no block of the terrain fits what's left (a
+  // gap one unit wide), open ground (a yard, a green) takes it.
+  if (corner)
+    for (const p of edgeCells)
+      for (const s of free(p) ? roadSides(g, p.x, p.y) : []) {
+        if (!free(p)) break;
+        place(p.x, p.y, s, [null], [1, 2]) ?? place(p.x, p.y, s, [null], [1, 1]);
+      }
   // Every cell must be a road or in a lot.
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (free({ x, y })) return null;
   return { W, H, terrain, cells: g, lots, target: tl, landing };
@@ -425,6 +490,8 @@ function realise(p: BlockMapPlan, seed: number, r: Rng) {
       if (town(p.terrain)) parkCars(m, r, cx, cy, c.arms);
     }
   const buildings: Building[] = [];
+  /** The target's nodes, on the map (a lair's spawns come from them). */
+  let nodes: BlockNode[] = [];
   p.lots.forEach((l, i) => {
     const R = lotRect(l);
     if (!l.block) {
@@ -439,7 +506,9 @@ function realise(p: BlockMapPlan, seed: number, r: Rng) {
         }
       return;
     }
-    stamp(m, l.block, R.x0, R.y0, turnFor(l.front));
+    // Only the hideout has its vampire layer (coffins, blood fridges); the neighbours are just houses.
+    const placed = stamp(m, l.block, R.x0, R.y0, turnFor(l.front), i === p.target);
+    if (i === p.target) nodes = placed;
     if (l.block.type !== "structure") return;
     const tiles: Pt3[] = [];
     for (let z = 0; z < m.levels; z++)
@@ -496,7 +565,7 @@ function realise(p: BlockMapPlan, seed: number, r: Rng) {
       if (out && (!exit || d(at) > d(exit))) exit = at;
     }
   m.lz = exit ? landingZone(m, exit) : m.airLz;
-  return { m, buildings };
+  return { m, buildings, nodes };
 }
 
 function fenceBoundaries(m: BattleMap, p: BlockMapPlan) {
@@ -688,6 +757,8 @@ function score(m: BattleMap, p: BlockMapPlan, target: Building): Score {
 export interface BlockMap {
   m: BattleMap;
   buildings: Building[];
+  /** The target block's nodes, on the map. */
+  nodes: BlockNode[];
   plan: BlockMapPlan;
   score: Score;
 }
@@ -703,6 +774,8 @@ export interface BlockMapRequest {
   targetId?: string;
   /** Prefer a target with a basement, or without. */
   basement?: boolean;
+  /** A lair map's lair block (layout "lair"). */
+  lair?: BlockData;
   candidates?: number;
 }
 
@@ -719,11 +792,11 @@ export function blockMap(req: BlockMapRequest): BlockMap {
       W,
       H,
       layout,
-      { kind: req.target ?? "nest", id: req.targetId, basement: req.basement },
+      { kind: req.target ?? "nest", id: req.targetId, basement: req.basement, lair: req.lair },
       r,
     );
     if (!p) continue;
-    const { m, buildings } = realise(p, req.seed, r);
+    const { m, buildings, nodes } = realise(p, req.seed, r);
     const seen = reachable(m, m.lz[0]!);
     // No ground cut off from the landing, at street level or below.
     let pockets = 0;
@@ -732,7 +805,7 @@ export function blockMap(req: BlockMapRequest): BlockMap {
         for (let x = 0; x < m.w; x++) if (walkable(m, x, y, z) && !seen[idx(m, x, y, z)]) pockets++;
     if (pockets) continue;
     const sc = score(m, p, buildings[0]!);
-    if (!best || sc.total > best.score.total) best = { m, buildings, plan: p, score: sc };
+    if (!best || sc.total > best.score.total) best = { m, buildings, nodes, plan: p, score: sc };
   }
   // A landmark that fits nowhere on this seed's roads: any target instead.
   if (!best && req.targetId) return blockMap({ ...req, targetId: undefined });

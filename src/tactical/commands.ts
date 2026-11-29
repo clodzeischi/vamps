@@ -17,7 +17,7 @@ import {
   type BattleEvent,
   tuCost,
   fireMode,
-  sees,
+  visibleFoes,
   inReach,
   active,
   aimFrom,
@@ -46,7 +46,18 @@ import {
   canReact,
   seenByAgents,
 } from "./battle";
-import { canStand, reach, tuTo, pathTo, walk, face, reveal, noise, alertPod } from "./movement";
+import {
+  canStand,
+  reach,
+  tuTo,
+  pathTo,
+  walk,
+  face,
+  reveal,
+  noise,
+  alertPod,
+  wakeWhoSpots,
+} from "./movement";
 import { attack, burst, fire, burn, dropItem, uvBurn } from "./harm";
 import { checkEnd } from "./turns";
 import { wreckVehicles } from "./setup";
@@ -92,7 +103,8 @@ export function commandShoot(
   const need = shotCost(u, mode);
   const tired = short(u, need);
   if (tired) return tired;
-  if (!sees(b, u, t, t)) return "Can't see it";
+  // In its sight once it turns to it, and seen by the team.
+  if (!visibleFoes(b, u).includes(t)) return "Can't see it";
   if (!inReach(b, u, t)) return WEAPONS[u.weapon].melee ? "Not within reach" : "Out of range";
   u.tu -= need;
   if (mode !== "burst" || !WEAPONS[u.weapon].burst)
@@ -303,10 +315,18 @@ export function commandThrow(
   if (plan.grenade.item === "uv-flare") {
     const tiles = flareTiles(b, p);
     for (const q of tiles) (b.uv ??= {})[tileIndex(b, q)] = 1;
-    return [
+    const events: BattleEvent[] = [
       { kind: "throw", unit: u.id, at: p, tiles, lean: leanFor(b, u, p), item: "uv-flare" },
       ...reveal(b, u),
     ];
+    // Its glare blinds the humans in it (friend or foe) through their side's next turn end.
+    for (const q of tiles) {
+      const v = unitAt(b, q);
+      if (!v || !active(v) || v.kind === "vampire") continue;
+      v.blind = v.side === b.side ? 2 : 1;
+      events.push({ kind: "status", unit: v.id, text: "Blinded", seen: seenByAgents(b, v, v) });
+    }
+    return events;
   }
   if (plan.grenade.item === "flashbang") return flashbang(b, u, p);
   if (plan.grenade.item === "strobe") return strobe(b, u, p);
@@ -445,9 +465,19 @@ export function holdForReactions(b: Battle) {
   for (const a of agents(b)) a.overwatch = canReact(a);
 }
 
-/** Sneaking on or off: slower steps, and harder to spot while the team is concealed. Free. */
+/** Sneaking on or off: slower steps, heard only next to the agent. Free. */
 export function setSneak(u: Unit, on: boolean) {
   u.sneak = on;
+}
+
+/** Turns an agent to face a tile (what it watches through the enemy's turn). Free. */
+export function commandFace(b: Battle, u: Unit, p: Pt3): BattleEvent[] | CommandError {
+  if (b.result) return "The battle is over";
+  if (b.side !== "agent" || u.side !== "agent" || !active(u)) return "Not now";
+  if (p.x === u.x && p.y === u.y) return "Already there";
+  face(u, p);
+  // Turning can bring an enemy into view, and it may see the agent back (close by).
+  return wakeWhoSpots(b, u);
 }
 
 /** The magazine this unit would load (pockets first), and what reloading costs with it. */

@@ -1,7 +1,6 @@
 // Outdoor dressing: vehicles, props, the kerb line, landing zones.
 import { type Rng } from "../../sim/core/rng";
 import {
-  furnitureSkin,
   setTile,
   skinAt,
   T,
@@ -67,46 +66,6 @@ export function vehicle(
     for (let dx = 0; dx < w; dx++) setTile(m, x + dx, y + dy, m.ground, t, skin);
   m.vehicles.push({ x, y, z: m.ground, w, h, kind, front, under, paint: r.int(0, 999) });
   return true;
-}
-
-/** Vehicles the repair had to break into (a tile cleared): gone, every tile back to the floor under it. */
-export function dropBrokenVehicles(m: BattleMap) {
-  m.vehicles = m.vehicles.filter((v) => {
-    const skin = vehicleSkin(v.kind);
-    let whole = true;
-    for (let dy = 0; dy < v.h; dy++)
-      for (let dx = 0; dx < v.w; dx++)
-        if (
-          skinAt(m, v.x + dx, v.y + dy, v.z) !== skin ||
-          tileAt(m, v.x + dx, v.y + dy, v.z) === T.FLOOR
-        )
-          whole = false;
-    if (whole) return true;
-    for (let dy = 0; dy < v.h; dy++)
-      for (let dx = 0; dx < v.w; dx++) setTile(m, v.x + dx, v.y + dy, v.z, T.FLOOR, v.under);
-    return false;
-  });
-}
-
-/** Furniture the repair had to break into: gone, its tiles back to bare floor. */
-export function dropBrokenFurniture(m: BattleMap) {
-  m.furniture = m.furniture.filter((f) => {
-    const skin = furnitureSkin(f.kind);
-    let whole = true;
-    for (let dy = 0; dy < f.h; dy++)
-      for (let dx = 0; dx < f.w; dx++)
-        if (
-          tileAt(m, f.x + dx, f.y + dy, f.z) !== T.LOW ||
-          skinAt(m, f.x + dx, f.y + dy, f.z) !== skin
-        )
-          whole = false;
-    if (whole) return true;
-    for (let dy = 0; dy < f.h; dy++)
-      for (let dx = 0; dx < f.w; dx++)
-        if (tileAt(m, f.x + dx, f.y + dy, f.z) === T.LOW)
-          setTile(m, f.x + dx, f.y + dy, f.z, T.FLOOR, "indoor");
-    return false;
-  });
 }
 
 // Lot sides: 0 north (y0), 1 south (y1), 2 west (x0), 3 east (x1).

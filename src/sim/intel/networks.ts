@@ -18,7 +18,7 @@ import {
   isDormant,
   lairLocked,
 } from "../campaign/bloodlines";
-import { fight, type Threat } from "../missions/combat";
+import { fight, type FightResult, type Threat } from "../missions/combat";
 import { distanceNm } from "../core/geo";
 import { scaled, SITE_KINDS } from "../missions/common";
 import { healPerDay, loseBase } from "../people/personnel";
@@ -31,6 +31,7 @@ import {
   isReady,
   post,
   train,
+  type Agent,
   type GameState,
   type HouseNetwork,
   type Installation,
@@ -61,7 +62,7 @@ const ASSAULT_RESPITE_DAYS = 20;
 const ASSAULT_REACH_NM = 3000;
 /** What a house sends against a base (scaled like any site), and the defenders' edge at home. */
 const ASSAULT_THREAT: Threat = { thralls: 8, vampires: 3 };
-const HOME_ADVANTAGE = 0.15;
+export const HOME_ADVANTAGE = 0.15;
 /** Secrecy a battle at one of our bases costs. */
 const ASSAULT_SECRECY = 1.5;
 /** A lair (and a den) stays put until it is hit (far future, JSON-safe). */
@@ -495,6 +496,39 @@ export function dailyNetworks(s: GameState) {
 }
 
 /**
+ * After a fight at one of our bases (an assault, the fall of Padua): the dead
+ * are remembered and struck off, the living learn from it and nurse their
+ * wounds. Returns the names for the debrief.
+ */
+export function afterDefence(
+  s: GameState,
+  r: Rng,
+  defenders: readonly Agent[],
+  res: FightResult,
+  where: string,
+): { dead: string[]; wounded: string[]; improved: string[] } {
+  const label = (id: string) => agentName(agentById(s, id)!);
+  const dead = res.dead.map(label);
+  const wounded = res.wounded.filter((id) => !res.dead.includes(id)).map(label);
+  const improved: string[] = [];
+  for (const a of defenders) {
+    if (res.dead.includes(a.id)) {
+      s.fallen.push({ name: a.name, female: a.female, died: s.time, where });
+      continue;
+    }
+    const line = improvementLine(a, {
+      combat: train(a, "combat", res.won ? r.int(1, 3) : r.int(0, 1)),
+      faith: train(a, "faith", r.int(0, 1)),
+    });
+    if (line) improved.push(line);
+    if (a.hp < a.vitality * 0.75)
+      a.woundedUntil = s.time + Math.ceil((a.vitality - a.hp) / healPerDay(s)) * DAY;
+  }
+  s.agents = s.agents.filter((a) => !res.dead.includes(a.id));
+  return { dead, wounded, improved };
+}
+
+/**
  * A house assaults one of our bases. Until base defence maps exist it is
  * fought by the auto-combat: everyone at the base, in full kit, with the edge
  * of fighting at home. Held: the house regroups. Lost: the base is lost; the
@@ -510,27 +544,7 @@ export function assaultBase(s: GameState, bloodline: string, base: Installation)
   const res = defenders.length
     ? fight(r, defenders, "tactical", threat, HOME_ADVANTAGE, combatMods(s, "tactical", bloodline))
     : { won: false, rounds: 0, dead: [], wounded: [], thrallsKilled: 0, vampiresKilled: 0 };
-  const label = (id: string) => {
-    const a = agentById(s, id)!;
-    return `${agentName(a)}`;
-  };
-  const dead = res.dead.map(label);
-  const wounded = res.wounded.filter((id) => !res.dead.includes(id)).map(label);
-  const improved: string[] = [];
-  for (const a of defenders) {
-    if (res.dead.includes(a.id)) {
-      s.fallen.push({ name: a.name, female: a.female, died: s.time, where: base.name });
-      continue;
-    }
-    const line = improvementLine(a, {
-      combat: train(a, "combat", res.won ? r.int(1, 3) : r.int(0, 1)),
-      faith: train(a, "faith", r.int(0, 1)),
-    });
-    if (line) improved.push(line);
-    if (a.hp < a.vitality * 0.75)
-      a.woundedUntil = s.time + Math.ceil((a.vitality - a.hp) / healPerDay(s)) * DAY;
-  }
-  s.agents = s.agents.filter((a) => !res.dead.includes(a.id));
+  const { dead, wounded, improved } = afterDefence(s, r, defenders, res, base.name);
   changeSecrecy(s, -ASSAULT_SECRECY, `a battle at ${base.name}`, {
     regionId: base.regionId,
     city: base.name,

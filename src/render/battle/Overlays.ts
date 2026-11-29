@@ -1,4 +1,4 @@
-// What the player is shown on the map: the move range (blue: time for a shot; yellow: the TU run out), the path and the cover at its end, aim lines, the CEP circle, the landing zone.
+// What the player is shown on the map: the move range (blue: time for a shot; yellow: the TU run out), the path and the cover at its end, aim lines, the CEP circle, the landing zone, what enemies see, and where someone unseen was heard.
 import * as THREE from "three";
 import { type Pt3 } from "../../tactical/map/map";
 import { chaikin, chaikinLoop, type V3 } from "../../tactical/map/path";
@@ -9,11 +9,15 @@ import {
   BLUE,
   YELLOW,
   outlines,
+  heardTexture,
   insetLoop,
   ribbon,
   yellowRuns,
 } from "./overlayShapes";
 import { BattleView, type M3 } from "./BattleView";
+
+/** The heard marker's size, metres. */
+const HEARD_SIZE = 2.4;
 
 /** What the player is shown on the map: the move range (blue: time for a shot; yellow: the TU run out), the path and the cover at its end, aim lines, the CEP circle, the landing zone. */
 export class Overlays {
@@ -99,6 +103,23 @@ export class Overlays {
   });
 
   range: THREE.InstancedMesh | null = null;
+  /** What the enemies in view see (setSight): tiles filled amber (unaware) or red (alerted). */
+  sight: THREE.InstancedMesh | null = null;
+  readonly sightMat = new THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0.2,
+    depthWrite: false,
+  });
+  /** Where someone unseen was heard (setHeard): a marker floating over the tile, seen through walls. */
+  readonly heardGroup = new THREE.Group();
+  readonly heardMat = new THREE.SpriteMaterial({
+    map: heardTexture(),
+    depthTest: false,
+    depthWrite: false,
+    transparent: true,
+  });
+  /** Steps of a path an enemy in view would see the agent on. */
+  readonly exposedMat = glowMaterial(RED);
   readonly rangeLines = new THREE.Group();
   pathLine: THREE.Object3D | null = null;
   shields: THREE.Mesh[] = [];
@@ -190,8 +211,55 @@ export class Overlays {
     }
   }
 
-  /** The path a move would take (its straight legs; drawn with the corners rounded), and the cover waiting at its end (index: +x, −x, +y, −y). */
-  setPath(path: Pt3[] | null, dash = false, cover: number[] = []) {
+  /**
+   * What the enemies in view see, filled under the move range: amber where one
+   * that hasn't noticed the team looks, red where an alerted one does. With
+   * `tint`, all one colour (an agent's own sight, turning).
+   */
+  setSight(tiles: (Pt3 & { alert: boolean })[], tint?: number) {
+    if (this.sight) {
+      this.view.scene.remove(this.sight);
+      this.sight.dispose();
+      this.sight = null;
+    }
+    const shown = tiles.filter((t) => t.z <= this.view.level);
+    if (!shown.length) return;
+    const mesh = new THREE.InstancedMesh(this.quadGeo, this.sightMat, shown.length);
+    const mtx = new THREE.Matrix4();
+    const col = new THREE.Color();
+    shown.forEach((t, i) => {
+      mtx.makeTranslation(wc(t.x), t.z * LEVEL_H + SLAB + 0.008, wc(t.y));
+      mesh.setMatrixAt(i, mtx);
+      mesh.setColorAt(i, col.setHex(tint ?? (t.alert ? 0xff3a2a : 0xffa020)));
+    });
+    mesh.renderOrder = 1;
+    this.sight = mesh;
+    this.view.scene.add(mesh);
+  }
+
+  /** Where the team heard someone it can't see (on levels shown). */
+  setHeard(points: Pt3[]) {
+    this.heardGroup.clear();
+    for (const p of points) this.addHeard(p);
+  }
+
+  /** One more heard marker (as a sound is played back). */
+  addHeard(p: Pt3) {
+    if (p.z > this.view.level) return;
+    const same = this.heardGroup.children.find(
+      (c) => c.userData.x === p.x && c.userData.y === p.y && c.userData.z === p.z,
+    );
+    if (same) return;
+    const s = new THREE.Sprite(this.heardMat);
+    s.position.set(wc(p.x), p.z * LEVEL_H + SLAB + 1.1, wc(p.y));
+    s.scale.setScalar(HEARD_SIZE);
+    s.renderOrder = 11;
+    s.userData = { x: p.x, y: p.y, z: p.z };
+    this.heardGroup.add(s);
+  }
+
+  /** The path a move would take (its straight legs; drawn with the corners rounded), the cover waiting at its end (index: +x, −x, +y, −y), and red rings on the steps an enemy in view would see. */
+  setPath(path: Pt3[] | null, dash = false, cover: number[] = [], exposed: Pt3[] = []) {
     if (this.pathLine) {
       this.view.scene.remove(this.pathLine);
       this.pathLine.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
@@ -222,6 +290,22 @@ export class Overlays {
     );
     mark.renderOrder = 5;
     group.add(line, mark);
+    for (const p of exposed) {
+      const r: THREE.Vector3[] = [];
+      for (let k = 0; k < 4; k++) {
+        const a = (k / 4) * Math.PI * 2;
+        r.push(
+          new THREE.Vector3(
+            wc(p.x) + Math.cos(a) * 0.5,
+            p.z * LEVEL_H + lift + 0.01,
+            wc(p.y) + Math.sin(a) * 0.5,
+          ),
+        );
+      }
+      const eye = new THREE.Mesh(ribbon(r, 0.24, true), this.exposedMat);
+      eye.renderOrder = 7;
+      group.add(eye);
+    }
     this.pathLine = group;
     this.view.scene.add(group);
     const dirs = [
@@ -318,6 +402,9 @@ export class Overlays {
       this.aimMat,
     ];
     for (const m of ribbons) m.uniforms.time!.value = now / 1000;
+    // The heard markers breathe.
+    const k = HEARD_SIZE * (1 + 0.1 * Math.sin(now / 260));
+    for (const s of this.heardGroup.children) s.scale.setScalar(k);
   }
 
   /** The CEP circles always face the camera. */
@@ -330,6 +417,12 @@ export class Overlays {
     this.setPath(null);
     this.setAimLines(null);
     this.setCep(null);
+    this.setSight([]);
+    this.setHeard([]);
+    this.heardMat.map?.dispose();
+    this.heardMat.dispose();
+    this.sightMat.dispose();
+    this.exposedMat.dispose();
     for (const m of this.ghosts.values()) m.dispose();
     for (const m of [
       this.rangeMat,

@@ -29,7 +29,7 @@ interface State {
   ov: Overlays;
 }
 
-const SETTINGS: Setting[] = ["urban", "rural", "apartments", "industrial", "lair", "montsegur"];
+const SETTINGS: Setting[] = ["urban", "rural", "apartments", "industrial", "lair"];
 const SIZES: SiteSize[] = ["nest", "den", "haven", "lair"];
 const COUNTS = [12, 24, 48, 96];
 const ENEMIES: Record<SiteSize, [number, number]> = {
@@ -41,7 +41,7 @@ const ENEMIES: Record<SiteSize, [number, number]> = {
 /** `gallery.html?long`: the long maps of an extraction. */
 const LONG = new URLSearchParams(location.search).has("long");
 const WINTER = new URLSearchParams(location.search).has("winter");
-const deep = (s: Setting) => s === "lair" || s === "montsegur";
+const deep = (s: Setting) => s === "lair";
 
 // ---------------------------------------------------------------------------
 // State and the URL

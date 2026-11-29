@@ -12,7 +12,7 @@ import { isDestroyed } from "./bloodlines";
 import { changeSupport } from "../economy/economy";
 import { distanceNm } from "../core/geo";
 import { reachOf } from "../../data/aircraft";
-import { enlist } from "../people/personnel";
+import { enlist, occupantsAt, quartersOf } from "../people/personnel";
 import { furnish } from "../base/building";
 import { RATLINE_SPEEDUP, RATLINE_USE_FEE } from "../intel/humint";
 import { isHired } from "../missions/dispatch";
@@ -22,6 +22,7 @@ import {
   addLog,
   post,
   type GameState,
+  type Agent,
   type Installation,
   type Site,
   isCraftDeployed,
@@ -29,7 +30,10 @@ import {
   agentName,
   craftById,
 } from "../core/state";
-import { networkOf, revealSite } from "../intel/networks";
+import { afterDefence, HOME_ADVANTAGE, networkOf, revealSite } from "../intel/networks";
+import { fight, type FightResult, type Threat } from "../missions/combat";
+import { scaled } from "../missions/common";
+import { combatMods } from "../base/research";
 import { surfaceLead } from "../intel/operations";
 import { DAY, formatDate } from "../core/time";
 
@@ -74,6 +78,69 @@ const FALL_SALT = 0x6c8e9cf5;
 export const CELL_AGENTS = 4;
 /** A parish basement costs little to keep (a built base is $500k a month). */
 export const CELL_MONTHLY_COST = 60_000;
+/**
+ * The horde that takes Padua, wave by wave (scaled like any fight). Until the
+ * horde battle is built it is the auto-combat: the operators at home hold the
+ * stairs as long as they can, each wave held gets a share of the staff out,
+ * and whoever is standing leaves by the roof. Meant to be hopeless.
+ */
+export const FALL_WAVES: Threat[] = [
+  { thralls: 8, vampires: 3 },
+  { thralls: 10, vampires: 4 },
+  { thralls: 12, vampires: 5 },
+];
+
+/** The defence of Padua, fought out: how many waves were held, and the whole night as one fight. */
+function holdPadua(s: GameState, defenders: Agent[]): { held: number; res: FightResult } {
+  const r = rng(s);
+  const res: FightResult = {
+    won: false,
+    rounds: 0,
+    dead: [],
+    wounded: [],
+    thrallsKilled: 0,
+    vampiresKilled: 0,
+  };
+  let held = 0;
+  for (const wave of FALL_WAVES) {
+    const standing = defenders.filter((a) => a.hp > 0 && !res.dead.includes(a.id));
+    if (!standing.length) break;
+    const w = fight(
+      r,
+      standing,
+      "tactical",
+      scaled(s, wave),
+      HOME_ADVANTAGE,
+      combatMods(s, "tactical", AGNES),
+    );
+    res.rounds += w.rounds;
+    res.dead.push(...w.dead);
+    res.wounded.push(...w.wounded.filter((id) => !res.wounded.includes(id)));
+    res.thrallsKilled += w.thrallsKilled;
+    res.vampiresKilled += w.vampiresKilled;
+    if (!w.won) break;
+    held++;
+  }
+  res.won = held === FALL_WAVES.length;
+  return { held, res };
+}
+
+/** How the night at Padua went, for the story. */
+function fallStand(defenders: number, held: number, saved: number, staff: number): string {
+  if (!defenders) return "There was nobody home to hold the stairs, and none of the staff got out.";
+  const stand = held
+    ? `Our operators held the stairs against ${held === 1 ? "the first wave" : held === FALL_WAVES.length ? "every wave" : `${held} waves`}`
+    : "They were through the first floor before our operators could hold it";
+  const out = !staff
+    ? ""
+    : saved === staff
+      ? ", and every one of the staff got out ahead of them"
+      : saved
+        ? `, long enough for ${saved} of the staff to get out ahead of them`
+        : ", and none of the staff got out";
+  return `${stand}${out}.`;
+}
+
 /** Support every European region loses when Padua falls. */
 const FALL_SUPPORT_HIT = 2.5;
 /** Lesser sigils to break before Europe reopens. */
@@ -199,14 +266,30 @@ export function theFall(s: GameState) {
   const refuge = haven(s, padua);
 
   // Those in the field live, and find their way to the refuge. The operators at the
-  // base get out by the roof (the defence of Padua, a horde battle, is not built:
-  // for now they bail at once, so the staff are lost; research is the Order's and is kept).
-  const dead: string[] = [];
-  const roof: string[] = [];
-  for (const a of [...s.agents]) {
-    if (!fallenIds.has(a.baseId)) continue;
-    if (!isDeployed(s, a)) roof.push(`${agentName(a)}`);
-    a.baseId = refuge.id;
+  // base hold the stairs (the horde, auto-resolved: holdPadua); each wave held gets a
+  // share of the staff out, and the living go by the roof. Research is the Order's and is kept.
+  const defenders = s.agents.filter(
+    (a) => fallenIds.has(a.baseId) && !isDeployed(s, a) && a.hp > 0,
+  );
+  const { held, res } = holdPadua(s, defenders);
+  const { dead, wounded, improved } = afterDefence(
+    s,
+    rng(s),
+    defenders,
+    res,
+    padua?.name ?? "Base Padua",
+  );
+  const roof = defenders.filter((a) => !res.dead.includes(a.id)).map((a) => agentName(a));
+  for (const a of s.agents) if (fallenIds.has(a.baseId)) a.baseId = refuge.id;
+  // The staff got out ahead of the fighting, a share for every wave held, as the refuge has beds.
+  const staff = s.staff.filter((p) => fallenIds.has(p.baseId));
+  const beds = Math.max(0, quartersOf(refuge) - occupantsAt(s, refuge.id));
+  const saved = rng(s)
+    .shuffle(staff)
+    .slice(0, Math.min(beds, Math.round((staff.length * held) / FALL_WAVES.length)));
+  for (const p of saved) {
+    p.baseId = refuge.id;
+    delete p.arriveAt;
   }
   const burned: string[] = [];
   for (const a of [...s.aircraft]) {
@@ -240,9 +323,9 @@ export function theFall(s: GameState) {
     title: `${padua?.name ?? "Base Padua"} has fallen`,
     body:
       `They came at dusk, more of them than we knew existed, under the Serpenta Sigil. ${padua?.name ?? "The base"} burned until morning.` +
-      (roof.length
-        ? ` ${roof.join(", ")} held the stairs long enough to get out by the roof. Nobody else did.`
-        : "") +
+      ` ${fallStand(defenders.length, held, saved.length, staff.length)}` +
+      (roof.length ? ` ${roof.join(", ")} got out by the roof.` : "") +
+      (dead.length ? ` ${dead.join(", ")} died on the stairs.` : "") +
       (stations
         ? ` Our ${stations === 1 ? "station" : `${stations} stations`} in Europe went dark the same night.`
         : "") +
@@ -254,7 +337,8 @@ export function theFall(s: GameState) {
     regionId: refuge.regionId,
     pos: refuge.pos,
     refId: refuge.id,
-    casualties: { dead, wounded: [] },
+    casualties: { dead, wounded },
+    improved,
     effects: [
       burned.length ? `Lost: ${burned.join(", ")}` : null,
       `Support in Europe −${FALL_SUPPORT_HIT}`,

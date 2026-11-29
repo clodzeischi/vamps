@@ -17,7 +17,7 @@ import {
   type BattleMap,
 } from "../tactical/map/map";
 import { pieceLabel } from "../tactical/map/pieces";
-import { type BlockMeta, type BlockNode, type Side } from "../tactical/map/blocks";
+import { LAIR_NODES, type BlockMeta, type BlockNode, type Side } from "../tactical/map/blocks";
 
 export interface BlockIssue {
   text: string;
@@ -147,6 +147,15 @@ export function blockIssues(m: BattleMap, meta: BlockMeta, nodes: BlockNode[]): 
     out.push({ text: `A ${strikes[0]} target needs a vampire node` });
   if (meta.targets.includes("haven") && !nodes.some((n) => n.role === "elder"))
     out.push({ text: "A haven needs an elder node" });
+  if (meta.targets.includes("lair")) {
+    const count = (role: string) => nodes.filter((n) => n.role === role).length;
+    if (count("elder") !== 1) out.push({ text: "A lair needs one elder node, in its hall" });
+    if (count("vampire") < LAIR_NODES.vampires)
+      out.push({ text: `A lair needs ${LAIR_NODES.vampires} vampire nodes` });
+    if (count("thrall") + count("patrol") < LAIR_NODES.thralls)
+      out.push({ text: `A lair needs ${LAIR_NODES.thralls} thrall or patrol nodes` });
+    if (!meta.bloodline) out.push({ text: "A lair needs its house (bloodline)" });
+  }
   if (meta.targets.includes("rescue") && !nodes.some((n) => n.role === "prisoner"))
     out.push({ text: "A rescue target needs a prisoner node" });
   if (meta.targets.length && !nodes.some((n) => n.role === "thrall"))

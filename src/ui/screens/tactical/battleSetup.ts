@@ -1,7 +1,7 @@
 // Plain functions behind the battlescape screen: building a skirmish from the
 // menu's setup, what the view should draw for each unit, and the damage an
 // event does (so health bars drop as each hit lands during playback).
-import { generateMap } from "../../../tactical/map/mapgen";
+import { generateMap, type SiteSize } from "../../../tactical/map/mapgen";
 import { COVER_HALF, type Setting } from "../../../tactical/map/map";
 import { coverAround } from "../../../tactical/rules";
 import { traitsOf } from "../../../tactical/traits";
@@ -12,26 +12,28 @@ import type { UnitSpec } from "../../../render/battle/BattleView";
 import { MOONLIGHT, type SkirmishSetup } from "../../settings";
 import { ITEMS } from "../../../data/equipment";
 
-/** A fresh skirmish from the main menu's setup. */
+/** A fresh skirmish from the main menu's setup: the mission type picks the site and the map. */
 export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
-  const { setting, size, bloodline, winter, rain, landmark } = setup;
+  const { mission, environment, bloodline } = setup;
+  const lair = mission === "lair";
+  // A rescue is an extraction: the long map, in at one end, the prisoner (held at a den) at the other.
+  const rescue = mission === "rescue";
+  const size: SiteSize = lair ? "lair" : mission === "nest" ? "nest" : "den";
   const site = SITE_KINDS[size];
-  let where: Setting = setting;
-  if (size === "lair") where = bloodline === "carcassonne" ? "montsegur" : "lair";
-
+  const landmark = environment === "hospital" || environment === "store" ? environment : undefined;
+  const where: Setting = lair ? "lair" : landmark ? "urban" : (environment as Setting);
   const map = generateMap({
     setting: where,
     size,
     seed,
     thralls: site.thralls + traitsOf(bloodline).extraThralls,
     vampires: site.vampires,
-    civilians: size === "lair" ? 0 : 2,
-    winter,
-    rain,
-    landmark:
-      (where === "urban" || where === "apartments") && landmark !== "none" ? landmark : undefined,
-    // A rescue is an extraction: the long map, in at one end, the prisoner at the other.
-    layout: setup.hostage && size !== "lair" ? "long" : "square",
+    civilians: lair ? 0 : 2,
+    winter: setup.winter,
+    rain: setup.rain,
+    landmark,
+    layout: rescue ? "long" : "square",
+    bloodline,
   });
 
   return newSkirmish(map, seed, {
@@ -42,8 +44,8 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
     // Plainclothes come by road, quietly; tactical kit by helicopter.
     arrival: setup.kit === "plainclothes" ? "jet" : "helicopter",
     loot: 3,
-    hostage: setup.hostage,
-    mayhem: setup.mayhem,
+    hostage: rescue,
+    difficulty: setup.difficulty,
   });
 }
 

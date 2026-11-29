@@ -38,7 +38,7 @@ import {
 import { commandOpenDoor, doorsInReach } from "./doors";
 import { endTurn } from "./turns";
 import { newSkirmish } from "./setup";
-import { pathTo, reach, tuTo } from "./movement";
+import { face, pathTo, reach, tuTo } from "./movement";
 import { chaikin } from "./map/path";
 import { coverAround } from "./rules";
 import { edgeAt, idx } from "./map/map";
@@ -285,6 +285,7 @@ describe("battle", () => {
     expect(doorsInReach(b, a)).toEqual([]);
     // Open: seen through from in front of it, and the walk through is a plain step.
     a.y = 5;
+    face(a, e);
     expect(visibleFoes(b, a)).toContain(e);
     expect(tuTo(b, reach(b, a), P(6, 5))).toBe(TU_PER_TILE);
     // Walking through a closed door opens it on the way: up to it, open, on; the enemy behind it stops the walk (contact).
@@ -444,11 +445,12 @@ describe("battle", () => {
     let ended = 0;
     for (let seed = 1; seed <= 3; seed++) {
       const map = generateMap({
-        setting: seed === 3 ? "montsegur" : "lair",
+        setting: "lair",
         size: "lair",
         seed,
         thralls: 14,
         vampires: 6,
+        bloodline: seed === 3 ? "carcassonne" : "jade",
       });
       const b = newSkirmish(map, seed, {
         ...DEFAULT_OPTIONS,

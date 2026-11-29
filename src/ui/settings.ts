@@ -1,43 +1,50 @@
 // Per-browser preferences. Storage can be unavailable (private mode, blocked
 // site data), so every access is guarded and defaults always work.
+import type { DifficultyId } from "../data/difficulty";
 import { BLOODLINES } from "../data/bloodlines";
-import type { SiteSize } from "../tactical/map/mapgen";
 import type { KeyBindings } from "./keys";
+
+/** What a skirmish is: the mission type drives the map, the site and the win. */
+export type SkirmishMission = "nest" | "den" | "lair" | "escape" | "rescue" | "feeding" | "defence";
+/** The missions a skirmish can be yet (escape, feeding and defence are to come: docs/design/levels.md). */
+export const SKIRMISH_MISSIONS_BUILT: readonly SkirmishMission[] = [
+  "nest",
+  "den",
+  "lair",
+  "rescue",
+];
 
 /** The skirmish set up in the main menu; fixed once the battle starts. */
 export interface SkirmishSetup {
-  setting: "urban" | "rural" | "apartments" | "industrial";
-  /** A town's recognisable building, where the vampires are (and any prisoner). */
-  landmark: "none" | "hospital" | "store";
+  mission: SkirmishMission;
+  /** Also how the team comes: plainclothes by road, quietly; tactical by helicopter. */
+  kit: "plainclothes" | "tactical";
+  /** The ground; a hospital or a supermarket is a town's, the vampires holding it. Not for a lair. */
+  environment: "urban" | "rural" | "apartments" | "industrial" | "hospital" | "store";
+  night: boolean;
   winter: boolean;
   /** Drizzle and puddles (never with winter). */
   rain: boolean;
-  size: SiteSize;
-  bloodline: string;
-  night: boolean;
   /** At night. */
   moon: "new" | "half" | "full";
-  /** Also how the team comes: plainclothes by road, quietly; tactical by helicopter. */
-  kit: "plainclothes" | "tactical";
-  hostage: boolean;
-  /** "Balls to the walls": all-out war (tactical/battle.ts MAYHEM). Missing in older settings: off. */
-  mayhem?: boolean;
+  bloodline: string;
+  /** How far thralls see, how far gunfire carries (the campaign's difficulties). */
+  difficulty: DifficultyId;
 }
 
 /** The lit share of each moon. */
 export const MOONLIGHT = { new: 0, half: 0.5, full: 1 };
 
 const DEFAULT_SKIRMISH: SkirmishSetup = {
-  setting: "urban",
-  landmark: "none",
+  mission: "den",
+  kit: "tactical",
+  environment: "urban",
+  night: true,
   winter: false,
   rain: false,
-  size: "den",
-  bloodline: "carcassonne",
-  night: true,
   moon: "half",
-  kit: "tactical",
-  hostage: false,
+  bloodline: "carcassonne",
+  difficulty: "inquisitor",
 };
 
 export interface Settings {
@@ -69,19 +76,22 @@ const DEFAULTS: Settings = {
 
 /** The choices still on offer; anything else (an older version's) goes back to the default. */
 const CHOICES = {
-  setting: ["urban", "rural", "apartments", "industrial"],
-  landmark: ["none", "hospital", "store"],
-  size: ["nest", "den", "haven", "lair"],
+  mission: SKIRMISH_MISSIONS_BUILT,
+  environment: ["urban", "rural", "apartments", "industrial", "hospital", "store"],
   bloodline: BLOODLINES.map((b) => b.id),
   kit: ["plainclothes", "tactical"],
   moon: ["new", "half", "full"],
+  difficulty: ["novice", "inquisitor", "grand"],
 } as const;
 function skirmishFrom(x: Partial<SkirmishSetup> | null | undefined): SkirmishSetup {
-  const out: SkirmishSetup = { ...DEFAULT_SKIRMISH, ...x };
+  // Only the fields still in the setup: an older version's others are dropped.
+  const out = { ...DEFAULT_SKIRMISH };
+  for (const k of Object.keys(out) as (keyof SkirmishSetup)[])
+    if (x && x[k] !== undefined) Object.assign(out, { [k]: x[k] });
   for (const k of Object.keys(CHOICES) as (keyof typeof CHOICES)[])
     if (!(CHOICES[k] as readonly string[]).includes(out[k]))
       Object.assign(out, { [k]: DEFAULT_SKIRMISH[k] });
-  for (const k of ["winter", "rain", "night", "hostage"] as const) out[k] = !!out[k];
+  for (const k of ["winter", "rain", "night"] as const) out[k] = !!out[k];
   return out;
 }
 

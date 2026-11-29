@@ -8,6 +8,10 @@
 // strip), with fire modes, reload, sneak and the inventory. Squad cards top
 // left: small (name, HP, TU), the selected one grown. Over each unit's head
 // a bar; a seen enemy's shows the chance to hit and grows into its card.
+// What the enemies in view see is filled on the floor (amber: unaware; red:
+// alerted); Shift with right click turns the selected agent (its sight shown
+// while Shift is held); a path marks the steps they'd see it on; a marker
+// shows where someone unseen was heard.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bloodlineById } from "../../../data/bloodlines";
 import { sfx } from "../../../audio/sfx";
@@ -34,6 +38,8 @@ import {
   inReach,
   leanFor,
   aimFrom,
+  sees,
+  seenTiles,
   type Battle,
   type BattleEvent,
   type Unit,
@@ -55,6 +61,7 @@ import {
   flareTiles,
   type Throwable,
   commandMove,
+  commandFace,
   commandShoot,
   throwBlocker,
   commandHeal,
@@ -62,7 +69,7 @@ import {
   commandShootAt,
 } from "../../../tactical/commands";
 import { endTurn } from "../../../tactical/turns";
-import { fromIdx, pathTo, reach } from "../../../tactical/movement";
+import { fromIdx, pathTo, reach, tilesAlong } from "../../../tactical/movement";
 import { setMode } from "../../../tactical/inventory";
 import { doorsInReach } from "../../../tactical/doors";
 import { ITEMS } from "../../../data/equipment";
@@ -103,11 +110,11 @@ interface CampaignBattleProps {
   onSave: () => void;
 }
 
-/** True while Ctrl is held: force fire (the next click shoots at the spot, not a unit). */
-function useCtrlHeld(): boolean {
+/** True while a key is held: Ctrl, force fire (the next click shoots at the spot, not a unit); Shift, turning. */
+function useKeyHeld(key: "Control" | "Shift"): boolean {
   const [held, setHeld] = useState(false);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Control" && setHeld(e.type === "keydown");
+    const onKey = (e: KeyboardEvent) => e.key === key && setHeld(e.type === "keydown");
     const onBlur = () => setHeld(false);
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKey);
@@ -135,7 +142,8 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
   const savedKeys = useStore((s) => s.settings.keys);
   const keys = useMemo(() => bindingsOf(savedKeys), [savedKeys]);
   const keyOf = (id: BindingId) => keyLabel(keys[id]);
-  const force = useCtrlHeld();
+  const force = useKeyHeld("Control");
+  const turning = useKeyHeld("Shift");
 
   const [level, setLevel] = useState(0);
   const [hover, setHover] = useState<Pt3 | null>(null);
@@ -280,6 +288,15 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     v.setUnits(specs());
     v.setFire(Object.keys(b.fire).map((i) => fromIdx(map, +i)));
     v.setUv(Object.keys(b.uv ?? {}).map((i) => fromIdx(map, +i)));
+    // Where someone unseen was heard (not once they're in view).
+    v.setHeard(
+      Object.entries(b.heard ?? {})
+        .filter(([id]) => {
+          const u = unitById(b, id);
+          return !u || !onMap(u) || !seenByAgents(b, u, u);
+        })
+        .map(([, p]) => p),
+    );
     v.setLoot(b.loot.filter((l) => !l.by));
     v.setFloor(
       b.floor.map((f) => ({
@@ -337,22 +354,54 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       v.setPath(null);
       v.setAimLines(null);
     };
-    if (!hover || !r || !me || busy || force || unitAt(b, hover)) return clear();
+    if (!hover || !r || !me || busy || force || turning || unitAt(b, hover)) return clear();
     const cost = r.cost.get(idx(map, hover.x, hover.y, hover.z));
     if (cost === undefined) return clear();
     const dashing = cost > me.tu - attackCost(me) + 1e-6;
-    v.setPath(
-      [{ x: me.x, y: me.y, z: me.z }, ...(pathTo(b, r, hover) ?? [])],
-      dashing,
-      coverAround(map, hover),
+    const path = pathTo(b, r, hover) ?? [];
+    // The steps an enemy in view would see the agent on (it would stop at the first new one it sees).
+    const watching = b.units.filter(
+      (e) => e.side === "enemy" && active(e) && seenByAgents(b, e, e),
     );
+    const exposed = tilesAlong(me, path)
+      .map((s) => s.p)
+      .filter((p) => watching.some((e) => sees(b, e, p, { ...me, ...p })));
+    v.setPath([{ x: me.x, y: me.y, z: me.z }, ...path], dashing, coverAround(map, hover), exposed);
     // Aim lines: every enemy the team sees that could be attacked from there,
     // leaning out of full cover round its end where only that sees it.
     const targets = visibleFoes(b, me, hover)
       .filter((f) => f.side === "enemy" && seenByAgents(b, f, f) && inReach(b, me, f, hover))
       .map((f) => ({ at: { x: f.x, y: f.y, z: f.z }, lean: leanFor(b, me, f, hover) }));
     v.setAimLines(hover, targets);
-  }, [hover, r, me, busy, b, map, force]);
+  }, [hover, r, me, busy, b, map, force, turning]);
+
+  // What the enemies in view see (amber: unaware; red: alerted); holding
+  // Shift, what the selected agent would see turned toward the cursor.
+  useEffect(() => {
+    const v = view.current;
+    if (!v) return;
+    if (busy || !myTurn) return v.setSight([]);
+    if (turning && me && hover && (hover.x !== me.x || hover.y !== me.y)) {
+      const facing = Math.atan2(hover.y - me.y, hover.x - me.x);
+      return v.setSight(
+        seenTiles(b, { ...me, facing }).map((p) => ({ ...p, alert: false })),
+        0x4aa8ff,
+      );
+    }
+    const tiles = new Map<string, Pt3 & { alert: boolean }>();
+    for (const e of b.units) {
+      if (e.side !== "enemy" || !active(e) || !seenByAgents(b, e, e)) continue;
+      const levels = e.z === level ? [e.z] : [e.z, level];
+      for (const z of levels)
+        for (const p of seenTiles(b, e, z)) {
+          const k = `${p.x},${p.y},${p.z}`;
+          const had = tiles.get(k);
+          if (!had || (!had.alert && e.alerted)) tiles.set(k, { ...p, alert: e.alerted });
+        }
+    }
+    v.setSight([...tiles.values()]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [b, busy, myTurn, level, rev, turning, turning ? hover : null, me]);
 
   // The CEP: round an enemy hovered (where a click shoots), or, holding Ctrl,
   // round the spot a forced shot would aim at.
@@ -453,6 +502,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       for (const piece of playbackPieces(events)) {
         for (const e of piece) {
           actor = followEnemy(e, actor);
+          if (e.kind === "heard") v.addHeard(e.at);
           if (e.kind === "turn") {
             stamp.current = { turn: e.turn, side: e.side };
             setBanner(e.side === "enemy" ? "Enemy activity" : `Turn ${e.turn}`);
@@ -532,8 +582,14 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       if (bodies.includes(who)) return void act(commandFinish(b, me, who));
       if (foes.includes(who)) return void act(commandShoot(b, me, who, me.mode));
     };
-    v.onCommand = (p) => {
+    v.onCommand = (p, shift) => {
       if (!myTurn) return;
+      // Turning is free and keeps the agent selected (even out of TU).
+      if (shift && me) {
+        const res = commandFace(b, me, p);
+        if (typeof res === "string") return useStore.getState().notify(res, "bad");
+        return void run(res);
+      }
       if (activeItem) return setActive(undefined);
       if (me && !unitAt(b, p)) void act(commandMove(b, me, p));
     };

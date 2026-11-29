@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { E, idx, reachable, skinAt, T, unreachableTiles, walkable } from "./map";
 import { generateMap, mapDims, mapSize, type MapRequest } from "./mapgen";
+import { lairBlock } from "./blockgen";
+import { LAIR_NODES } from "./blocks";
+import { SITE_KINDS } from "../../sim/missions/common";
 
 const req = (
   setting: MapRequest["setting"],
@@ -110,23 +113,6 @@ describe("map generator", () => {
       }
   });
 
-  for (const setting of ["lair", "montsegur"] as const)
-    it(`makes ${setting} maps: three levels down, every tile reachable, the eldest in the crypt`, () => {
-      for (let seed = 1; seed <= 20; seed++) {
-        const m = generateMap({ setting, size: "lair", seed, thralls: 14, vampires: 6 });
-        expect(unreachableTiles(m)).toEqual([]);
-        expect(m.ground).toBe(2);
-        const elders = m.spawns.filter((s) => s.elder);
-        expect(elders).toHaveLength(1);
-        expect(elders[0]!.z).toBe(0);
-        expect(m.spawns.filter((s) => s.side === "vampire")).toHaveLength(6);
-        expect(m.spawns.filter((s) => s.side === "thrall").length).toBeGreaterThanOrEqual(12);
-        const seen = reachable(m, m.lz[0]!);
-        for (const s of m.spawns) expect(seen[idx(m, s.x, s.y, s.z)]).toBe(1);
-        // Lit below: braziers in the catacombs and the crypt.
-        expect(m.lights.some((l) => l.z === 0)).toBe(true);
-      }
-    });
   it("doors mostly start closed; shopfronts are glass", { timeout: 60000 }, () => {
     let shut = 0,
       open = 0,
@@ -140,5 +126,45 @@ describe("map generator", () => {
     expect(shut).toBeGreaterThan(open * 2);
     expect(open).toBeGreaterThan(0);
     expect(glass).toBeGreaterThan(0);
+  });
+
+  it("a house's drawn lair: its block in a corner of its own terrain, the spawns on its nodes", () => {
+    const terrainSetting = {
+      rural: "rural",
+      light: "urban",
+      dense: "apartments",
+      industrial: "industrial",
+    };
+    for (const house of ["ashgrove", "huaca", "carcassonne", "sahel", "jade", "nullarbor"]) {
+      const lair = lairBlock(house)!;
+      expect(lair, house).toBeDefined();
+      for (const seed of [1, 2]) {
+        const m = generateMap({
+          setting: "lair",
+          size: "lair",
+          seed,
+          thralls: SITE_KINDS.lair.thralls + 2,
+          vampires: SITE_KINDS.lair.vampires,
+          bloodline: house,
+        });
+        expect(m.setting).toBe(terrainSetting[lair.terrains[0]!]);
+        expect(m.w).toBe(56);
+        expect(m.spawns.filter((s) => s.side === "vampire")).toHaveLength(SITE_KINDS.lair.vampires);
+        expect(m.spawns.filter((s) => s.side === "thrall")).toHaveLength(
+          SITE_KINDS.lair.thralls + 2,
+        );
+        expect(m.spawns.filter((s) => s.elder)).toHaveLength(1);
+        const seen = reachable(m, m.lz[0]!);
+        for (const s of m.spawns) expect(seen[idx(m, s.x, s.y, s.z)], `${house} ${seed}`).toBe(1);
+        expect(new Set(m.spawns.map((s) => idx(m, s.x, s.y, s.z))).size).toBe(m.spawns.length);
+      }
+    }
+    // No house named (the gallery): a lair all the same.
+    expect(generateMap(req("lair", 1, "lair")).w).toBe(56);
+  });
+
+  it("a lair block has a node for each of the lair's vampires and thralls", () => {
+    expect(LAIR_NODES.vampires).toBe(SITE_KINDS.lair.vampires - 1); // and the elder
+    expect(LAIR_NODES.thralls).toBe(SITE_KINDS.lair.thralls);
   });
 });

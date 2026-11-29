@@ -402,6 +402,7 @@ describe("ferals", () => {
     wound(b, a, vamp(b), 5, false);
     expect(isFeral(vamp(b))).toBe(true);
     expect(vamp(b).will).toBe(0);
+    a.ammo = 0; // no reaction bolt to make it feral again
     for (let i = 0; i < 3; i++) endTurn(b);
     expect(isFeral(vamp(b))).toBe(false);
   });

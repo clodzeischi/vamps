@@ -11,7 +11,9 @@ kitchens and bathrooms, run-down tenement dressing (fire escapes,
 graffiti, junk), petrol station and convenience store, coffee shop, fast
 food, car park and park, church and graveyard, suburban house and
 backyard, small clinic, warehouse, works, data centre, container yard,
-farm and machinery, both lair tastes (old money, modern), and four vehicle
+farm and machinery, both lair tastes (old money, modern), the castle and
+catacombs (gateway, braziers, torches, banners, weapon racks, fallen
+masonry, sarcophagi, ossuary niches, bone piles, a throne), and four vehicle
 models with wrecks. Doors are built in code (`render/battle/doors.ts`).
 
 ## Still to model
@@ -25,7 +27,7 @@ Cover classes: **full** (walls, cars, counters, vending machines), **half**
 | Engine pieces | decals (graffiti, stains, road paint, blood pools and smears, drag marks), pitched roofs, interior skins (wallpaper, tile, carpet, lino), balcony railings | P1 |
 | Morgue | autopsy table, body drawers, sheet-covered corpse, instrument trays | P1 |
 | Police station | front desk behind glass, cells, interrogation room with one-way mirror, evidence shelves, patrol cars | P2 |
-| Crypt | sarcophagi, ossuary niches, iron gate, sconces | P2 |
+| Crypt | an iron gate (sarcophagi, ossuary niches, torches, bones built: the castle kit) | P2 |
 | Blood farm | chained cots, IV rigs, bags on racks, cages, tarp walls (in a barn or warehouse) | P2 |
 | Lab | benches, fume hood, centrifuge, freezers, a glass containment cell | P2 |
 | Hotel, airport, station, convent, school, mine | as the gameplays need them | P3 |

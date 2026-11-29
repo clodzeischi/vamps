@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ascii, blockMap, type Layout } from "./blockgen";
 import { BANK } from "./blockbank";
-import { compile, type Terrain } from "./blocks";
+import { compile, VAMPIRE_PIECES, type Terrain } from "./blocks";
 import { generateMap } from "./mapgen";
 import {
   doorStyleAt,
@@ -107,5 +107,20 @@ describe("block maps (proof of concept)", () => {
           if (seed <= Number(process.env.BLOCKGEN_ASCII ?? 0)) rows.push(ascii(bm), "");
         }
     console.log(rows.join("\n"));
+  });
+
+  it("only the hideout keeps its vampire layer: the neighbours are just houses", () => {
+    let kept = 0;
+    for (const terrain of ["light", "rural", "dense", "industrial"] as Terrain[])
+      for (let seed = 1; seed <= 4; seed++) {
+        const bm = blockMap({ seed, terrain, size: 6, target: "den", candidates: 6 });
+        const t = bm.buildings[0]!.rect;
+        for (const f of bm.m.furniture.filter((f) => VAMPIRE_PIECES.has(f.kind))) {
+          const inside = f.x >= t.x0 && f.x <= t.x1 && f.y >= t.y0 && f.y <= t.y1;
+          expect(inside, `${terrain} ${seed} ${f.kind} at ${f.x},${f.y}`).toBe(true);
+          kept++;
+        }
+      }
+    expect(kept).toBeGreaterThan(0); // and the hideouts have theirs
   });
 });

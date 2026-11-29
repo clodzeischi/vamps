@@ -6,7 +6,6 @@ import {
   enemies,
   INV_TU,
   modesOf,
-  detectRadius,
   SNEAK,
   RUMMAGE_TU,
   tuCost,
@@ -25,7 +24,7 @@ import {
   shotCost,
 } from "./commands";
 import { commandInventory, floorNear, inventoryBlocker, setMode } from "./inventory";
-import { reach, tuTo } from "./movement";
+import { reach, stepSound, tuTo } from "./movement";
 import { newSkirmish } from "./setup";
 import { WEAPONS } from "./rules";
 import { countOf, findSpot, fits, moveWithin, packGear, stowedAt } from "../sim/people/inventory";
@@ -231,15 +230,15 @@ describe("the inventory on the battlescape", () => {
 });
 
 describe("sneaking and reaction fire", () => {
-  it("sneaking costs half again per step and halves how close an enemy must come", () => {
+  it("sneaking costs half again per step and quietens it to the next tile", () => {
     const b = duel(P(15, 15));
     const a = agents(b)[0]!;
-    a.tradecraft = 40; // spotted within 4
+    a.tradecraft = 40; // a step heard 3 tiles off
     const walk = tuTo(b, reach(b, a), P(2, 6))!;
-    expect(detectRadius(a)).toBe(4);
+    expect(stepSound(a)).toBe(3);
     setSneak(a, true);
     expect(tuTo(b, reach(b, a), P(2, 6))).toBe(walk * SNEAK.move);
-    expect(detectRadius(a)).toBe(2);
+    expect(stepSound(a)).toBe(1);
   });
 
   it("at the end of the turn, agents with time and rounds hold them for reaction fire; not without rounds", () => {

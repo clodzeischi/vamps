@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { emptyMap, setTile, T, type BattleMap, type Pt3 } from "./map/map";
-import { agents, DEFAULT_OPTIONS, enemies, ENEMY_TU, MAYHEM, VAMPIRE, type Battle } from "./battle";
+import { agents, DEFAULT_OPTIONS, enemies, type Battle } from "./battle";
 import { blastArea } from "./harm";
 import { commandShoot } from "./commands";
 import { endTurn } from "./turns";
 import { newSkirmish, wreckVehicles } from "./setup";
 import { generateMap } from "./map/mapgen";
-import { WEAPONS } from "./rules";
+import { WEAPONS, type WeaponId } from "./rules";
+import { ITEMS, type ItemId } from "../data/equipment";
 
 const P = (x: number, y: number, z = 0): Pt3 => ({ x, y, z });
 
@@ -90,43 +91,23 @@ describe("vehicles", () => {
   });
 });
 
-describe("balls to the walls", () => {
-  it("arms both sides heavily, wakes everyone, and starts with the town burning", () => {
-    const m = generateMap({
-      setting: "urban",
-      size: "den",
-      seed: 7,
-      thralls: 4,
-      vampires: 2,
-      civilians: 2,
+/** Every enemy armed with a heavy weapon (none carries one in play yet) and awake. */
+function armHeavy(b: Battle) {
+  const heavy: WeaponId[] = ["m249", "m240b", "rpg", "shotgun-semi", "m110"];
+  enemies(b).forEach((e, i) => {
+    const w = heavy[i % heavy.length]!;
+    const item = (Object.keys(ITEMS) as ItemId[]).find((x) => ITEMS[x].weapon === w)!;
+    Object.assign(e, {
+      weapon: w,
+      ammo: WEAPONS[w].clip,
+      gear: { weapon: item, stowed: [] },
+      alerted: true,
     });
-    const b = newSkirmish(m, 7, {
-      ...DEFAULT_OPTIONS,
-      night: true,
-      kit: "plainclothes",
-      arrival: "helicopter",
-      mayhem: true,
-    });
-    expect(agents(b).map((a) => a.weapon)).toEqual(MAYHEM.squad);
-    for (const e of enemies(b)) {
-      expect(e.alerted).toBe(true);
-      expect(WEAPONS[e.weapon].melee).toBe(false);
-    }
-    const vamps = enemies(b).filter((e) => e.kind === "vampire" && !e.elder);
-    expect(vamps.length).toBeGreaterThan(0);
-    for (const v of vamps) {
-      expect(v.maxHp).toBe(VAMPIRE.hp * MAYHEM.vampireHp);
-      expect(v.maxTu).toBe(Math.round(ENEMY_TU.vampire * MAYHEM.vampireTu));
-    }
-    expect(Object.keys(b.fire).length).toBeGreaterThan(5);
-    // Every car set alight starts out burnt out.
-    for (const v of b.map.vehicles ?? [])
-      if (b.fire[(v.z * m.h + v.y) * m.w + v.x]) expect(v.wrecked).toBe(true);
-    // Nobody starts in the fire.
-    for (const u of b.units) expect(b.fire[(u.z * m.h + u.y) * m.w + u.x]).toBeUndefined();
   });
+}
 
-  it("runs turn after turn on every ground, the enemy firing machine guns and rockets", () => {
+describe("heavy weapons in the enemy's hands", () => {
+  it("are fired turn after turn on every ground: machine guns and rockets", () => {
     let blasts = 0,
       shots = 0;
     for (const setting of ["urban", "rural", "apartments", "industrial"] as const)
@@ -143,8 +124,8 @@ describe("balls to the walls", () => {
           ...DEFAULT_OPTIONS,
           night: seed % 2 === 0,
           arrival: "helicopter",
-          mayhem: true,
         });
+        armHeavy(b);
         for (let t = 0; t < 6 && !b.result; t++) {
           const ev = endTurn(b);
           blasts += ev.filter((e) => e.kind === "blast").length;

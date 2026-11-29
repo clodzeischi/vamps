@@ -165,7 +165,8 @@ const SKIN: Record<Skin, number> = Object.fromEntries(SKINS.map((s, i) => [s, i]
   number
 >;
 
-export type Setting = "urban" | "rural" | "apartments" | "industrial" | "lair" | "montsegur";
+/** "lair" asks for a house's lair; the map it gives has its terrain's setting. */
+export type Setting = "urban" | "rural" | "apartments" | "industrial" | "lair";
 /** Settings with town streets: roads with kerbs, pavements, street lamps. */
 export const isTown = (s: Setting) => s === "urban" || s === "apartments" || s === "industrial";
 
@@ -200,6 +201,8 @@ export const vehicleSkin = (k: VehicleKind): "car" | "truck" =>
 /** A lamp. Street lamps and braziers by default; a ceiling light is a fitting indoors or under a canopy, no post. */
 export interface Light extends Pt3 {
   ceiling?: boolean;
+  /** Firelight: a brazier's or a torch's (the piece draws the flame; this is only its warm light), day and night. */
+  fire?: boolean;
   /** A ceiling light's height above its floor (metres; default just under the ceiling). */
   h?: number;
   /** A lamp on a wall, over a door: the way from its tile to that wall (the light is drawn there, above the doorway). */
@@ -327,6 +330,12 @@ export interface Furniture {
   kind: FurnitureKind;
   dx: number;
   dy: number;
+  /**
+   * In a block: whether the piece is the vampires' (shown only when the block
+   * is an occupied hideout) or always there. Unset: by its kind (blocks.ts,
+   * inVampireLayer).
+   */
+  layer?: "hideout" | "always";
 }
 
 /**
@@ -758,8 +767,6 @@ export function unreachableTiles(m: BattleMap): Pt3[] {
 
 /** "Ground floor", "Basement", "Floor 2", "Roof" (a level's name for the HUD). */
 export function levelName(m: BattleMap, z: number): string {
-  if ((m.setting === "lair" || m.setting === "montsegur") && z < m.ground)
-    return z === m.ground - 1 ? "Catacombs" : "Crypt";
   if (z < m.ground) return z === m.ground - 1 ? "Basement" : `Basement ${m.ground - z}`;
   if (z === m.ground) return "Ground floor";
   return `Floor ${z - m.ground + 1}`;

@@ -451,11 +451,6 @@
   ],
   "decor": [],
   "lights": [
-    {"x":7,"y":8,"z":1,"ceiling":true},
-    {"x":7,"y":8,"z":2,"ceiling":true},
-    {"x":7,"y":9,"z":0,"ceiling":true},
-    {"x":2,"y":9,"z":0,"ceiling":true},
-    {"x":12,"y":9,"z":0,"ceiling":true},
     {"x":7,"y":1,"z":0,"wall":[0,1]},
     {"x":2,"y":14,"z":0},
     {"x":13,"y":14,"z":0}

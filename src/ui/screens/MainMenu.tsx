@@ -19,8 +19,15 @@ import {
   type BindingId,
   type BindingScope,
 } from "../keys";
-import { MOONLIGHT, type SkirmishSetup } from "../settings";
+import {
+  MOONLIGHT,
+  SKIRMISH_MISSIONS_BUILT,
+  type SkirmishMission,
+  type SkirmishSetup,
+} from "../settings";
 import { nightSight } from "../../tactical/rules";
+import { THRALL_SIGHT } from "../../tactical/battle";
+import { LOUD } from "../../tactical/movement";
 import { useStore } from "../store";
 import { Emblem } from "../components/Emblem";
 import "./mainMenu.css";
@@ -194,7 +201,8 @@ function Choice<T extends string | boolean>({
 }: {
   label: string;
   value: T;
-  options: { id: T; label: string; tip?: string }[];
+  /** `soon`: listed, but not built yet (it can't be picked). */
+  options: { id: T; label: string; tip?: string; soon?: boolean }[];
   onPick: (v: T) => void;
   off?: boolean;
 }) {
@@ -212,8 +220,8 @@ function Choice<T extends string | boolean>({
           <option value="">—</option>
         ) : (
           options.map((o, i) => (
-            <option key={i} value={i}>
-              {o.label}
+            <option key={i} value={i} disabled={o.soon}>
+              {o.soon ? `${o.label} (to come)` : o.label}
             </option>
           ))
         )}
@@ -221,6 +229,37 @@ function Choice<T extends string | boolean>({
     </label>
   );
 }
+
+type MissionChoice = { id: SkirmishMission; label: string; tip: string; soon?: boolean };
+const siteChoice = (s: "nest" | "den" | "lair"): MissionChoice => ({
+  id: s,
+  label: SITE_KINDS[s].name,
+  tip: `${SITE_KINDS[s].description} ${SITE_KINDS[s].thralls} thralls, ${SITE_KINDS[s].vampires} vampires: kill or take them all`,
+});
+/** The mission types, which drive the site, the map and the win (docs/design/levels.md, Gameplays). */
+const MISSION_CHOICES: MissionChoice[] = (
+  [
+    siteChoice("nest"),
+    siteChoice("den"),
+    siteChoice("lair"),
+    { id: "escape", label: "Escape", tip: "Ambushed: get across the map alive" },
+    {
+      id: "rescue",
+      label: "Rescue",
+      tip: "Someone is held at a den at the far end of a long map: free them (stand next to them), and get them out alive",
+    },
+    {
+      id: "feeding",
+      label: "Feeding",
+      tip: "A house is feeding on a town: hold out against wave after wave, and save the civilians",
+    },
+    {
+      id: "defence",
+      label: "Defence",
+      tip: "They come for one of our bases: hold it against wave after wave",
+    },
+  ] satisfies MissionChoice[]
+).map((o) => ({ ...o, soon: !SKIRMISH_MISSIONS_BUILT.includes(o.id) }));
 
 function SkirmishTab() {
   const setup = useStore((s) => s.settings.skirmish);
@@ -232,21 +271,13 @@ function SkirmishTab() {
       <p className="mm-prose">Configure a custom combat scenario.</p>
       <div className="mm-choices">
         <Choice
-          label="Mode"
-          value={!!setup.mayhem}
-          onPick={(v) => set({ mayhem: v })}
-          options={[
-            { id: false, label: "Normal" },
-            {
-              id: true,
-              label: "Balls to the walls",
-              tip: "All-out war: machine guns, a sniper rifle and rocket launchers for six operatives; thralls as well armed; vampires with guns, three times the health and much faster; everyone awake, the town already burning",
-            },
-          ]}
+          label="Mission type"
+          value={setup.mission}
+          onPick={(v) => set({ mission: v })}
+          options={MISSION_CHOICES}
         />
         <Choice
-          label="Kit"
-          off={!!setup.mayhem}
+          label="Loadout"
           value={setup.kit}
           onPick={(v) => set({ kit: v })}
           options={[
@@ -263,9 +294,10 @@ function SkirmishTab() {
           ]}
         />
         <Choice
-          label="Ground"
-          value={setup.setting}
-          onPick={(v) => set({ setting: v })}
+          label="Environment"
+          off={setup.mission === "lair"}
+          value={setup.environment}
+          onPick={(v) => set({ environment: v })}
           options={[
             { id: "urban", label: "Town" },
             { id: "rural", label: "Farm" },
@@ -279,17 +311,8 @@ function SkirmishTab() {
               label: "Industrial",
               tip: "Works of every kind, fenced from each other, open yards between",
             },
-          ]}
-        />
-        <Choice
-          label="Landmark"
-          off={setup.setting !== "urban" && setup.setting !== "apartments"}
-          value={setup.landmark}
-          onPick={(v) => set({ landmark: v })}
-          options={[
-            { id: "none", label: "None" },
-            { id: "hospital", label: "Hospital", tip: "The vampires hold the hospital" },
-            { id: "store", label: "Supermarket", tip: "The vampires hold the supermarket" },
+            { id: "hospital", label: "Hospital", tip: "A town; the vampires hold its hospital" },
+            { id: "store", label: "Supermarket", tip: "A town; the vampires hold its supermarket" },
           ]}
         />
         <Choice
@@ -310,6 +333,17 @@ function SkirmishTab() {
           ]}
         />
         <Choice
+          label="Weather"
+          off={setup.mission === "lair"}
+          value={setup.winter ? "snow" : setup.rain ? "rain" : "clear"}
+          onPick={(v) => set({ winter: v === "snow", rain: v === "rain" })}
+          options={[
+            { id: "clear", label: "Clear" },
+            { id: "rain", label: "Rain", tip: "A drizzle; the streets wet, puddles in the road" },
+            { id: "snow", label: "Snow", tip: "Snow on the ground" },
+          ]}
+        />
+        <Choice
           label="Moon"
           off={!setup.night}
           value={setup.moon}
@@ -321,43 +355,20 @@ function SkirmishTab() {
           }))}
         />
         <Choice
-          label="Weather"
-          value={setup.winter ? "snow" : setup.rain ? "rain" : "clear"}
-          onPick={(v) => set({ winter: v === "snow", rain: v === "rain" })}
-          options={[
-            { id: "clear", label: "Clear" },
-            { id: "rain", label: "Rain", tip: "A drizzle; the streets wet, puddles in the road" },
-            { id: "snow", label: "Snow", tip: "Snow on the ground" },
-          ]}
-        />
-        <Choice
-          label="Site"
-          value={setup.size}
-          onPick={(v) => set({ size: v })}
-          options={(["nest", "den", "haven", "lair"] as const).map((s) => ({
-            id: s,
-            label: SITE_KINDS[s].name,
-            tip: `${SITE_KINDS[s].thralls} thralls, ${SITE_KINDS[s].vampires} vampires`,
-          }))}
-        />
-        <Choice
-          label="Bloodline"
+          label="Enemy"
           value={setup.bloodline}
           onPick={(v) => set({ bloodline: v })}
           options={BLOODLINES.map((x) => ({ id: x.id, label: x.short, tip: traitsOf(x.id).note }))}
         />
         <Choice
-          label="Rescue"
-          value={setup.hostage}
-          onPick={(v) => set({ hostage: v })}
-          options={[
-            { id: false, label: "None" },
-            {
-              id: true,
-              label: "A prisoner",
-              tip: "Someone is held near the vampires, at the far end of a long map: free them (stand next to them), and get them out alive",
-            },
-          ]}
+          label="Difficulty"
+          value={setup.difficulty}
+          onPick={(v) => set({ difficulty: v })}
+          options={DIFFICULTIES.map((d) => ({
+            id: d.id,
+            label: d.name,
+            tip: `Thralls see ${THRALL_SIGHT[d.id]} tiles; gunfire is heard ${LOUD[d.id]} tiles off`,
+          }))}
         />
       </div>
       <div className="mm-actions">

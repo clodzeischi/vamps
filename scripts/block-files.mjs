@@ -39,6 +39,7 @@ export function blockFiles() {
                   terrains: b.terrains,
                   type: b.type,
                   entrances: b.entrances,
+                  targets: b.targets ?? [],
                   w: b.w,
                   h: b.h,
                 };

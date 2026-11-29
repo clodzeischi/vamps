@@ -70,11 +70,21 @@ function startOfTurn(b: Battle, side: "agent" | "enemy"): BattleEvent[] {
 }
 
 /** The player is done: the enemy moves, then a new turn begins. */
+/** The end of a side's turn: its blinded units are a turn nearer seeing again. */
+function unblind(b: Battle, side: "agent" | "enemy") {
+  for (const u of b.units)
+    if (u.blind && (side === "agent" ? u.side === "agent" : u.side !== "agent") && --u.blind <= 0)
+      delete u.blind;
+}
+
 export function endTurn(b: Battle): BattleEvent[] {
   if (b.result) return [];
   const events: BattleEvent[] = [];
   holdForReactions(b);
+  unblind(b, "agent");
   b.side = "enemy";
+  // What the team heard last time is old news: the markers start again.
+  b.heard = {};
   events.push({ kind: "turn", side: "enemy", turn: b.turn });
   for (const e of enemies(b)) {
     e.tu = e.torpor ? 0 : e.maxTu;
@@ -85,6 +95,7 @@ export function endTurn(b: Battle): BattleEvent[] {
   events.push(...startOfTurn(b, "enemy"));
   if (!b.result) events.push(...enemyTurn(b));
   if (b.result) return events;
+  unblind(b, "enemy");
   b.side = "agent";
   b.turn++;
   events.push({ kind: "turn", side: "agent", turn: b.turn });

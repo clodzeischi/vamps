@@ -37,6 +37,7 @@ export function logLine(b: Battle, e: BattleEvent): Omit<BattleLogEntry, "turn" 
     case "move":
       return null;
     case "turn":
+    case "heard":
       return null;
     case "shot": {
       if (!e.seen) return null;

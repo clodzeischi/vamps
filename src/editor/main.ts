@@ -11,6 +11,7 @@
 // Expanding it: tools and pages live in ./tools.ts; the menus for terrains,
 // block kinds, fronts, missions and node roles come from
 // tactical/map/blocks.ts, skins and furniture from tactical/map/map.ts.
+import { BLOODLINES } from "../data/bloodlines";
 import * as THREE from "three";
 import { BattleView } from "../render/battle/BattleView";
 import { LEVEL_H, SLAB, TILE } from "../render/battle/scale";
@@ -66,7 +67,17 @@ interface State extends Editor {
   hover: Pick | null;
   night: boolean;
   weather: "clear" | "rain" | "snow";
-  list: { id: string; name: string; terrains: string[]; type: BlockType; w: number; h: number }[];
+  /** The view without the vampire layer: the block as a neighbour or a dud would show it. */
+  empty: boolean;
+  list: {
+    id: string;
+    name: string;
+    terrains: string[];
+    type: BlockType;
+    targets?: string[];
+    w: number;
+    h: number;
+  }[];
 }
 
 const DEFAULT_META = (): BlockMeta => ({
@@ -114,6 +125,7 @@ const st: State = {
   hover: null,
   night: false,
   weather: "clear",
+  empty: false,
   list: [],
 };
 
@@ -135,6 +147,7 @@ app.innerHTML = `
   <button id="redo" title="Ctrl+Shift+Z">Redo</button>
   <span class="seg" id="time"></span>
   <span class="seg" id="weather"></span>
+  <span class="seg" id="layer" title="The vampire layer (coffins, blood fridges): shown only when the block is the occupied hideout"></span>
 </header>
 <div class="body">
   <aside class="left" id="left"></aside>
@@ -278,13 +291,17 @@ async function fetchList() {
   }
   const sel = $<HTMLSelectElement>("open");
   sel.innerHTML = `<option value="">Open a block… (${st.list.length})</option>`;
-  for (const t of [...TERRAINS, ""] as (Terrain | "")[]) {
+  // The houses' lairs in a group of their own; the rest by terrain.
+  const isLair = (b: (typeof st.list)[number]) => !!b.targets?.includes("lair");
+  for (const t of ["lair", ...TERRAINS, ""] as (Terrain | "lair" | "")[]) {
     const items = st.list.filter((b) =>
-      t ? b.terrains?.[0] === t : !TERRAINS.includes(b.terrains?.[0] as never),
+      t === "lair"
+        ? isLair(b)
+        : !isLair(b) && (t ? b.terrains?.[0] === t : !TERRAINS.includes(b.terrains?.[0] as never)),
     );
     if (!items.length) continue;
     const g = document.createElement("optgroup");
-    g.label = t ? TERRAIN_NAME[t] : "No terrain";
+    g.label = t === "lair" ? "Lairs" : t ? TERRAIN_NAME[t] : "No terrain";
     for (const b of items) g.append(new Option(`${b.name} (${b.id}, ${b.w}×${b.h})`, b.id));
     sel.append(g);
   }
@@ -594,6 +611,19 @@ function blockForm(): HTMLElement {
     };
     field("Variant of (a block's id)", i);
   }
+  {
+    // A lair's house: the one block that is its lair (targets: lair).
+    const s = document.createElement("select");
+    s.append(new Option("none: not a lair", ""));
+    for (const b of BLOODLINES)
+      s.append(new Option(b.name, b.id, false, b.id === st.data.bloodline));
+    s.onchange = () => {
+      st.data.bloodline = s.value || undefined;
+      st.dirty = true;
+      refreshTitle();
+    };
+    field("Lair of (a house)", s);
+  }
   const size = document.createElement("select");
   for (const [w, h] of BLOCK_SIZES)
     size.append(
@@ -808,7 +838,8 @@ function show(d: BlockData) {
     const b = pending!;
     pending = null;
     shown = b;
-    const m: BattleMap = b === st.data ? st.map : compile(b);
+    // The checks keep the whole block (st.map); the view may leave out the vampire layer.
+    const m: BattleMap = st.empty ? compile(b, 0, false) : b === st.data ? st.map : compile(b);
     // The battle view looks at a landing zone: the middle of the street level, not drawn.
     m.lz = [{ x: Math.floor(m.w / 2), y: Math.floor(m.h / 2), z: m.ground }];
     m.rain = st.weather === "rain";
@@ -1157,6 +1188,19 @@ function buildLookBar() {
     st.weather,
     (v) => {
       st.weather = v as State["weather"];
+      shown = null;
+      show(proposed());
+    },
+  );
+  seg(
+    "layer",
+    [
+      ["hideout", "Hideout"],
+      ["empty", "Empty"],
+    ],
+    st.empty ? "empty" : "hideout",
+    (v) => {
+      st.empty = v === "empty";
       shown = null;
       show(proposed());
     },

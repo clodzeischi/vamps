@@ -1,6 +1,7 @@
 // The inventory window in battle: moving things costs TU, and the ground is the tile underfoot.
 import { useEffect } from "react";
-import { detectRadius, INV_TU, type Battle, type Unit } from "../../../tactical/battle";
+import { INV_TU, type Battle, type Unit } from "../../../tactical/battle";
+import { stepSound } from "../../../tactical/movement";
 import {
   commandInventory,
   floorNear,
@@ -84,7 +85,7 @@ export function BattleInventory({
               ["Faith", `${me.faith}`],
               ["Tradecraft", `${me.tradecraft}`],
               ["Insight", `${me.insight}`],
-              ["Spotted at", `${detectRadius(me)} tiles`],
+              ["Footsteps heard", `${stepSound(me)} tiles`],
             ]}
           />
         }

@@ -4237,6 +4237,171 @@ def feeding_chair(k):
         k.box("chrome", .53 + i * .08, .12, .82, .55 + i * .08, .3, .83)
 
 
+# ----- Castle and catacombs (Montségur): the stone of a ruin, iron and fire, the dead
+# stacked in the walls. Wall pieces stand against the wall behind (+Y), like the portrait.
+def stone_block(k, sw, cx, cy, sx, sy, z0, h, turn):
+    """A cut stone, `sx` x `sy` across and `h` high, turned `turn` radians about Z."""
+    c, s = math.cos(turn), math.sin(turn)
+    ring = [(-sx / 2, -sy / 2), (sx / 2, -sy / 2), (sx / 2, sy / 2), (-sx / 2, sy / 2)]
+    pts = [(cx + x * c - y * s, cy + x * s + y * c) for x, y in ring]
+    k.hull(sw, [(x, y, z0) for x, y in pts] + [(x, y, z0 + h) for x, y in pts])
+
+
+@prop("castle")
+def brazier(k):
+    """An iron fire basket on three splayed legs, burning: 1 tile."""
+    for i in range(3):
+        a = i * 2 * math.pi / 3
+        x, y = .3 * math.cos(a), .3 * math.sin(a)
+        k.cyl("iron", (x, y, 0), (x * .4, y * .4, .72), .025, segs=4, smooth=False)
+    k.cyl("iron", (0, 0, .68), (0, 0, .92), .16, .32, segs=8, smooth=False)
+    k.cyl("soil", (0, 0, .9), (0, 0, .93), .3, segs=8, smooth=False)
+    k.cyl("fire", (0, 0, .92), (0, 0, 1.3), .24, .02, segs=6, smooth=False)
+    k.cyl("lamp_warm", (0, 0, .92), (0, 0, 1.08), .17, .06, segs=5, smooth=False, rot=.5)
+
+
+@prop("castle")
+def wall_torch(k):
+    """An iron sconce on the wall behind (+Y) holding a burning torch: 1 tile."""
+    y = BACK
+    k.box("iron", -.07, y - .03, 1.5, .07, y, 1.78)
+    k.box("iron", -.02, y - .26, 1.58, .02, y - .03, 1.62)
+    k.ring("iron", (0, y - .28, 1.62), (0, 0, 1), .06, .045, .04, segs=6)
+    k.cyl("wood_dark", (0, y - .28, 1.42), (0, y - .3, 1.92), .03, segs=5, smooth=False)
+    k.cyl("fire", (0, y - .3, 1.9), (0, y - .31, 2.2), .07, .01, segs=5, smooth=False)
+
+
+@prop("castle")
+def banner_serpent(k):
+    """The Serpenta Sigil's banner on the wall behind (+Y): black cloth cut to a point, a red serpent coiled in an S, a gilt rod: 1 tile."""
+    y = BACK - .01
+    k.cyl("brass", (-.52, y - .03, 2.25), (.52, y - .03, 2.25), .025, segs=5, smooth=False)
+    k.box("leather_black", -.42, y - .02, .75, .42, y, 2.22)
+    k.hull("leather_black", [(-.42, y - .02, .75), (.42, y - .02, .75), (.42, y, .75), (-.42, y, .75),
+                             (0, y - .02, .42), (0, y - .02, .42), (0, y, .42), (0, y, .42)])
+    f = y - .025
+    for x0, z0, x1, z1 in ((-.22, 1.78, .22, 1.86), (-.22, 1.5, -.14, 1.86), (-.22, 1.46, .22, 1.54),
+                           (.14, 1.14, .22, 1.54), (-.22, 1.1, .22, 1.18)):
+        k.box("fabric_red", x0, f, z0, x1, y - .02, z1)
+    k.wall_blob("signal_red", .26, 1.84, .07, .05, f + .002, .006, n=6)
+    k.box("brass", -.42, f - .002, 2.12, .42, y - .02, 2.18)
+
+
+@prop("castle")
+def weapon_rack(k):
+    """A rack against the wall behind (+Y): four spears, a sword, a round shield: 1 tile."""
+    y = BACK
+    for x in (-.6, .55):
+        k.box("wood_dark", x, y - .3, 0, x + .05, y, 1.55)
+    k.box("wood_dark", -.6, y - .3, .28, .6, y - .24, .34)
+    k.box("wood_dark", -.6, y - .08, 1.5, .6, y, 1.56)
+    for x in (-.42, -.24, -.06, .12):
+        k.cyl("wood_dark", (x, y - .26, .3), (x, y - .1, 2.05), .02, segs=4, smooth=False)
+        k.cyl("steel", (x, y - .1, 2.05), (x, y - .09, 2.28), .035, .004, segs=4, smooth=False)
+    k.box("steel", .34, y - .2, .34, .38, y - .17, 1.25)
+    k.box("brass", .27, y - .21, 1.25, .45, y - .16, 1.29)
+    k.cyl("canvas_red", (.3, y - .32, .95), (.3, y - .27, .95), .26, segs=8, smooth=False)
+    k.cyl("iron", (.3, y - .34, .95), (.3, y - .32, .95), .06, segs=6, smooth=False)
+
+
+@prop("castle")
+def masonry_fallen(k):
+    """Cut stones tumbled from the wall above, one fallen across the others: 2 x 1 tiles."""
+    for sw, cx, cy, sx, sy, z0, h, turn in (
+        ("limestone", -.95, -.1, .7, .5, 0, .42, .3),
+        ("sandstone", -.3, -.35, .6, .45, 0, .38, -.2),
+        ("weathered", -.25, .25, .75, .5, 0, .5, .1),
+        ("limestone", .5, -.2, .8, .5, 0, .45, -.4),
+        ("weathered", 1.1, .25, .55, .45, 0, .36, .5),
+        ("sandstone", -.6, .05, .9, .4, .42, .3, .15),
+        ("limestone", .7, 0, .6, .4, .45, .28, -.6),
+    ):
+        stone_block(k, sw, cx, cy, sx, sy, z0, h, turn)
+
+
+@prop("castle")
+def sarcophagus_stone(k):
+    """A carved stone sarcophagus along X, the effigy of a knight on its lid, hands together: 2 x 1 tiles."""
+    k.box("weathered", -1.3, -.5, 0, 1.3, .5, .12)
+    k.box("limestone", -1.2, -.42, .12, 1.2, .42, .7)
+    k.box("sandstone", -1.25, -.46, .7, 1.25, .46, .8)
+    for x in (-.8, 0, .8):
+        k.box("weathered", x - .25, -.425, .25, x + .25, -.42, .6)
+    k.box("limestone", -.9, -.2, .8, .75, .2, .95)
+    k.box("limestone", .75, -.13, .8, 1.0, .13, 1.0)
+    k.box("limestone", -.2, -.06, .95, .1, .06, 1.02)
+    k.box("weathered", -.95, -.16, .8, -1.1, .16, .9)
+
+
+def skull(k, x, y, z, s=1.0, turn=0.0):
+    """A skull facing -Y: the rounded cranium, two dark eye sockets. 44 tris."""
+    k.blob("paper", (x, y, z + .11 * s), .12 * s, sz=.85, sx=.9, sy=1.0, turn=turn)
+    for e in (-1, 1):
+        ex = x + e * .045 * s
+        k.box("leather_black", ex - .028 * s, y - .115 * s, z + .1 * s, ex + .028 * s, y - .09 * s, z + .145 * s)
+
+
+@prop("castle")
+def ossuary_niche(k):
+    """Stone shelves in the wall behind (+Y): skulls in rows over bundles of long bones: 1 tile."""
+    y = BACK
+    for x in (-.7, .62):
+        k.box("weathered", x, y - .4, 0, x + .08, y, 2.3)
+    for z in (0, .8, 1.6):
+        k.box("limestone", -.62, y - .4, z, .62, y, z + .06)
+    for z in (.06, .86):
+        k.box("linen", -.58, y - .3, z, .58, y - .05, z + .22)
+    for z in (.86, 1.66):
+        for x in (-.38, 0, .38):
+            skull(k, x, y - .22, z + (.22 if z < 1.6 else 0))
+
+
+@prop("castle")
+def bone_pile(k):
+    """Long bones heaped criss-cross against the wall behind (+Y), skulls among them: 1 tile."""
+    y = BACK
+    k.hull("soil", [(-.62, y - .55, 0), (.62, y - .5, 0), (.62, y, 0), (-.62, y, 0),
+                    (-.5, y - .45, .03), (.5, y - .42, .03), (.55, y, .03), (-.55, y, .03)])
+    for i, (cx, cy, z, turn) in enumerate(((-.3, -.35, .03, .4), (.25, -.3, .03, -.5), (0, -.2, .09, .1),
+                                           (-.35, -.15, .12, -.8), (.35, -.12, .1, .9), (0, -.4, .14, -.2),
+                                           (-.15, -.1, .2, .6), (.2, -.25, .2, -.3), (.05, -.08, .27, 1.3))):
+        stone_block(k, "paper" if i % 2 else "linen", cx, y + cy, .55, .06, z, .06, turn)
+    skull(k, -.25, y - .28, .18, turn=.3)
+    skull(k, .2, y - .38, .15, turn=-.4)
+    skull(k, .02, y - .15, .3, s=.9)
+
+
+@prop("castle")
+def throne_stone(k):
+    """A throne cut from one stone on a step, a tall back crowned with two coiled serpents, a red cushion: 1 tile, facing -Y."""
+    k.box("weathered", -.7, -.7, 0, .7, .7, .15)
+    k.box("limestone", -.55, -.35, .15, .55, .45, .6)
+    k.box("fabric_red", -.42, -.32, .6, .42, .3, .68)
+    for s in (-1, 1):
+        a, b = sorted((s * .42, s * .58))
+        k.box("limestone", a, -.4, .6, b, .4, 1.0)
+    k.box("limestone", -.58, .3, .6, .58, .5, 2.4)
+    k.box("canvas_red", -.4, .29, .9, .4, .3, 2.1)
+    for x in (-.45, .45):
+        k.cyl("signal_red", (x, .4, 2.4), (x, .4, 2.6), .1, .06, segs=6, smooth=False)
+        k.cyl("signal_red", (x, .4, 2.6), (x, .3, 2.7), .05, .02, segs=5, smooth=False)
+
+
+@prop("castle")
+def castle_gate(k):
+    """A gateway in the wall along the front (-Y) edge, 2 tiles wide: stone jambs, the lintel, the portcullis raised into it, its iron teeth showing: 2 x 1 tiles."""
+    y = -BACK
+    for x in (-1.6, 1.45):
+        k.box("limestone", x, y - .25, 0, x + .15, y + .25, 2.5)
+    k.box("limestone", -1.6, y - .25, 2.05, 1.6, y + .25, 2.5)
+    k.box("weathered", -1.65, y - .3, 2.4, 1.65, y + .3, 2.55)
+    for i in range(9):
+        x = -1.3 + i * .325
+        k.box("iron", x - .03, y - .03, 1.75, x + .03, y + .03, 2.05)
+        k.cyl("iron", (x, y, 1.75), (x, y, 1.6), .03, .005, segs=4, smooth=False)
+    k.box("iron", -1.35, y - .035, 1.85, 1.35, y + .035, 1.9)
+
+
 # ----- Vehicles: origin on the floor at the footprint's middle, the length
 # along Y, the FRONT toward -Y. Body panels are on the "enamel_white" swatch,
 # which the game splits off and tints with each vehicle's paint (render/

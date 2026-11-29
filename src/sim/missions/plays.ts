@@ -124,10 +124,14 @@ export class BattleNeeded {
   ) {}
 }
 
-/** A fight: the auto-combat, or the battle the player fought. */
-function settle(c: Ctx, threat: Threat, advantage: number): FightResult {
-  if (c.mode === "probe") throw new BattleNeeded(threat, advantage);
-  if (c.mode === "auto")
+/**
+ * A fight: the auto-combat, or the battle the player fought. A fight whose
+ * gameplay the battlescape doesn't have yet (`commandable` false: an escape)
+ * is never offered to the player: it is always the auto-combat.
+ */
+function settle(c: Ctx, threat: Threat, advantage: number, commandable = true): FightResult {
+  if (c.mode === "probe" && commandable) throw new BattleNeeded(threat, advantage);
+  if (c.mode === "auto" || c.mode === "probe")
     return fight(
       c.r,
       c.agents,
@@ -184,10 +188,10 @@ function check(c: Ctx, w: Weights, difficulty: number): Exclude<Result, "abort">
 const odds = (w: Weights, difficulty: number) => (_s: GameState, m: Mission, agents: Agent[]) =>
   checkChance(agents, m.kit, m.intel, w, difficulty);
 
-/** A fight. Gunfire is loud; how loud depends on how long it lasts. */
-function brawl(c: Ctx, threat: Threat, advantage: number): boolean {
+/** A fight. Gunfire is loud; how loud depends on how long it lasts. `commandable`: see settle. */
+function brawl(c: Ctx, threat: Threat, advantage: number, commandable = true): boolean {
   const t = scaled(c.s, threat);
-  const res = settle(c, t, advantage);
+  const res = settle(c, t, advantage, commandable);
   c.fought = res;
   c.used.add("combat");
   if (t.vampires) c.used.add("faith");
@@ -253,7 +257,7 @@ function interrogate(c: Ctx, bonus = 0) {
  * A double agent springs its trap (docs/design/covert.md): the meeting is
  * compromised. Unarmed, the agent at the table is taken (unless a ratline in
  * the region gets them out); armed, the team fights its way out, an escape
- * mission (auto-resolved until the tactical layer), with better odds if a
+ * mission (always auto-resolved until the battlescape has one), with better odds if a
  * ratline is waiting. Winning takes the double alive.
  */
 function compromised(c: Ctx, advantage: number, bonus = 5): Result {
@@ -281,10 +285,12 @@ function compromised(c: Ctx, advantage: number, bonus = 5): Result {
     c.text.push("Our ratline had a car waiting two streets over.");
     c.s.funds -= RATLINE_USE_FEE;
   }
+  // An escape: the battlescape has no such gameplay yet (docs/design/levels.md), so the team fights it out.
   const won = brawl(
     c,
     { thralls: 3, vampires: 1 },
     advantage + (ratline ? RATLINE_FIGHT_BONUS : 0),
+    false,
   );
   if (won) {
     c.text.push("We took the 'source' alive, which they did not plan for.");

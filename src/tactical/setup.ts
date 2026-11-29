@@ -1,21 +1,8 @@
-// Setting up a battle: the squad and its kit, enemy pods, the war zone, units placed on the map.
+// Setting up a battle: the squad and its kit, enemy pods, units placed on the map.
 import { VITALITY_RANGE } from "../data/agents";
 import { APTITUDE_ROLL } from "../data/aptitudes";
-import { rng, type Rng } from "../sim/core/rng";
-import {
-  breakable,
-  E,
-  edgeAt,
-  edgeSkinAt,
-  idx,
-  indoors,
-  setEdge,
-  T,
-  tileAt,
-  walkable,
-  type BattleMap,
-  type Pt3,
-} from "./map/map";
+import { rng } from "../sim/core/rng";
+import { T, tileAt, walkable, type BattleMap, type Pt3 } from "./map/map";
 import { distance, WEAPONS, type WeaponId } from "./rules";
 import { traitsOf } from "./traits";
 import { ELDERS } from "../data/people";
@@ -27,7 +14,6 @@ import {
   type Battle,
   type Unit,
   type SquadMember,
-  MAYHEM,
   agentAim,
   agentTu,
   ELDER,
@@ -86,12 +72,8 @@ export function newSkirmish(
     r.int(...(k === "vitality" ? VITALITY_RANGE : APTITUDE_ROLL));
   const squad: SquadMember[] =
     opts.squad ??
-    (opts.mayhem ? MAYHEM.squad : loadout(opts.kit)).map((weapon, i) => {
-      const kit = kitGear(
-        opts.mayhem ? "tactical" : opts.kit,
-        weapon,
-        opts.mayhem ? MAYHEM.incendiaries : 0,
-      );
+    loadout(opts.kit).map((weapon, i) => {
+      const kit = kitGear(opts.kit, weapon);
       const vitality = stat("vitality");
       // An agent's HP is their Vitality.
       const hp = vitality;
@@ -130,6 +112,8 @@ export function newSkirmish(
         ...p,
         maxTu: tu,
         alerted: true,
+        // Looking into the map, toward its middle.
+        facing: Math.atan2(map.h / 2 - p.y, map.w / 2 - p.x),
       }),
     );
   });
@@ -141,15 +125,10 @@ export function newSkirmish(
     const elder = vampire && !!s.elder;
     // A starving house's vampires come feral: half of them, or all but the elder.
     const feral = vampire && !elder && !!opts.feral && (opts.feral >= 1 || vampires++ % 2 === 1);
-    const weapon: WeaponId = opts.mayhem
-      ? r.pick(vampire ? MAYHEM.vampires : MAYHEM.thralls)
-      : vampire
-        ? "claws"
-        : r.pick<WeaponId>(["pistol", "pistol", "rifle", "shotgun"]);
-    const hp = Math.round(
-      (elder ? ELDER.hp : vampire ? VAMPIRE.hp : r.int(24, 30) + tr.thrallHp) *
-        (opts.mayhem ? (vampire ? MAYHEM.vampireHp : MAYHEM.thrallHp) : 1),
-    );
+    const weapon: WeaponId = vampire
+      ? "claws"
+      : r.pick<WeaponId>(["pistol", "pistol", "rifle", "shotgun"]);
+    const hp = elder ? ELDER.hp : vampire ? VAMPIRE.hp : r.int(24, 30) + tr.thrallHp;
     const tu = elder ? ENEMY_TU.elder : vampire ? ENEMY_TU.vampire : ENEMY_TU.thrall;
     units.push(
       unit({
@@ -170,19 +149,18 @@ export function newSkirmish(
         maxHp: hp,
         aim: (elder ? ELDER.aim : vampire ? VAMPIRE.aim : 55) - (vampire ? mods.vampireAim : 0),
         will: vampire && !feral ? VAMPIRE_WILL + tr.will + (elder ? ELDER.will : 0) : 0,
-        maxTu:
-          Math.round(tu * (opts.mayhem && vampire ? MAYHEM.vampireTu : 1)) + (feral ? FERAL_TU : 0),
+        maxTu: tu + (feral ? FERAL_TU : 0),
         ...(feral ? { feral: true } : {}),
         armour: elder ? ELDER.armour : 0,
         weapon,
         pod: pod[i]!,
-        alerted: !!opts.mayhem,
+        alerted: false,
         facing: r.real(0, Math.PI * 2),
         hidden: tr.hidden,
         elder,
         ...(elder && opts.agnes ? { agnes: true, name: "Agnes of Toulouse" } : {}),
         // A thrall's gun is a real one: it can be picked up when they fall (and a spare magazine, now and then).
-        gear: vampire && !opts.mayhem ? emptyGear() : thrallGear(weapon, r.chance(0.5)),
+        gear: vampire ? emptyGear() : thrallGear(weapon, r.chance(0.5)),
       }),
     );
   });
@@ -256,7 +234,6 @@ export function newSkirmish(
         }),
       );
     });
-  const fire = opts.mayhem ? warZone(map, r, units) : {};
   return {
     map,
     units,
@@ -267,8 +244,10 @@ export function newSkirmish(
     night: opts.night,
     moon: opts.moon ?? 0.5,
     bloodline: opts.bloodline,
-    fire,
+    fire: {},
     uv: {},
+    heard: {},
+    ...(opts.difficulty ? { difficulty: opts.difficulty } : {}),
     ...(opts.strain ? { strain: opts.strain } : {}),
     mods,
     loot,
@@ -278,56 +257,6 @@ export function newSkirmish(
     // A helicopter overhead or a squad in tactical kit gives the game away at once.
     concealed: opts.kit !== "tactical" && opts.arrival === "jet",
   };
-}
-
-/**
- * The town already burning (MAYHEM): most glass broken, cars alight, fires
- * about the open ground, clear of where anyone stands and of the landing
- * zone. Returns the fire (tile → turns).
- */
-function warZone(map: BattleMap, r: Rng, units: Unit[]): Record<number, number> {
-  for (let z = 0; z < map.levels; z++)
-    for (let y = 0; y < map.h; y++)
-      for (let x = 0; x < map.w; x++)
-        for (const [dx, dy] of [
-          [1, 0],
-          [0, 1],
-        ] as const) {
-          const e = edgeAt(map, x, y, z, dx, dy);
-          if (breakable(e) && r.chance(MAYHEM.glass))
-            setEdge(
-              map,
-              x,
-              y,
-              z,
-              dx,
-              dy,
-              e === E.WINDOW ? E.SILL : E.NONE,
-              edgeSkinAt(map, x, y, z, dx, dy),
-            );
-        }
-  const fire: Record<number, number> = {};
-  const clear = (x: number, y: number, z: number) =>
-    units.every((u) => Math.max(Math.abs(u.x - x), Math.abs(u.y - y)) > 1 || u.z !== z) &&
-    map.lz.every((p) => Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) > 3 || p.z !== z);
-  const set = (x: number, y: number, z: number) => (fire[idx(map, x, y, z)] = MAYHEM.burns);
-  for (const v of map.vehicles ?? [])
-    if (r.chance(MAYHEM.cars) && clear(v.x, v.y, map.ground)) {
-      for (let dy = 0; dy < v.h; dy++)
-        for (let dx = 0; dx < v.w; dx++) set(v.x + dx, v.y + dy, map.ground);
-      v.wrecked = true;
-    }
-  const z = map.ground;
-  for (let y = 0; y < map.h; y++)
-    for (let x = 0; x < map.w; x++)
-      if (
-        walkable(map, x, y, z) &&
-        !indoors(map, { x, y, z }) &&
-        clear(x, y, z) &&
-        r.chance(MAYHEM.fires)
-      )
-        set(x, y, z);
-  return fire;
 }
 
 /** Vehicles that fire reaches burn out (the look: their tiles' cover stays). */
@@ -354,24 +283,13 @@ export function loadout(kit: SkirmishOptions["kit"], n = 4): WeaponId[] {
 }
 
 /** A skirmish agent's loadout for a kit and a weapon: magazines, armour, and with tactical kit a helmet, an incendiary and a trauma kit. */
-export function kitGear(
-  kit: SkirmishOptions["kit"],
-  weapon: WeaponId,
-  extraIncendiaries = 0,
-): Gear {
+export function kitGear(kit: SkirmishOptions["kit"], weapon: WeaponId): Gear {
   const item = (Object.keys(ITEMS) as ItemId[]).find(
     (x) => x !== "knife" && ITEMS[x].weapon === weapon,
   );
   const mag = item ? ITEMS[item].mag : undefined;
   const items: ItemId[] = [...(item ? [item] : []), ...(mag ? [mag, mag, mag] : [])];
-  if (kit === "tactical")
-    items.push(
-      "tactical-vest",
-      "helmet",
-      "incendiary",
-      "medkit",
-      ...Array<ItemId>(extraIncendiaries).fill("incendiary"),
-    );
+  if (kit === "tactical") items.push("tactical-vest", "helmet", "incendiary", "medkit");
   if (kit === "plainclothes") items.push("soft-vest", "medkit");
   return packGear(items).gear;
 }

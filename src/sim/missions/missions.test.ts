@@ -9,6 +9,7 @@ import { fight, winChance } from "./combat";
 import { CHARTER, COMMERCIAL } from "../../data/aircraft";
 import { acquireAircraft } from "../people/personnel";
 import { decide } from "./arrival";
+import { tactical } from "./plays";
 import { dispatch, dispatchBlocker, dispatchCost, type DispatchPlan } from "./dispatch";
 import { hoursUntilLocal } from "./common";
 import { rng } from "../core/rng";
@@ -231,6 +232,32 @@ describe("a mission, end to end", () => {
         };
       };
       expect(ids("double")).toEqual(ids("source"));
+    }
+  });
+
+  it("an armed team in a double agent's trap fights its way out by itself: the battlescape has no escape yet", () => {
+    tactical.on = true;
+    try {
+      let fought = 0;
+      for (let seed = 1; seed <= 10; seed++) {
+        const s = withLead("double", seed);
+        dispatch(s, plan(s, 2, "plainclothes"));
+        until(s, "arrival");
+        decide(s, s.missions[0]!.id, "meet");
+        // On to whichever comes first: a fight held for the player, or the debrief.
+        let e = s.events[0];
+        for (let i = 0; i < 200 && e?.kind !== "battle" && e?.kind !== "debrief"; i++) {
+          if (e) dismissEvent(s);
+          else advance(s, HOUR);
+          e = s.events[0];
+        }
+        expect(e?.kind).toBe("debrief");
+        expect(s.missions.every((m) => !m.battle)).toBe(true);
+        if (/fought their way out/.test(e?.body ?? "")) fought++;
+      }
+      expect(fought).toBeGreaterThan(0);
+    } finally {
+      tactical.on = false;
     }
   });
 

@@ -221,6 +221,43 @@ export function yellowRuns(
   return runs;
 }
 
+/** Where the team heard someone it can't see: sound rings round a question mark (friend or foe, it can't tell). */
+export function heardTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const x = c.getContext("2d")!;
+  x.lineCap = "round";
+  // Sound arcs either side.
+  for (const [r, a] of [
+    [34, 0.9],
+    [48, 0.6],
+  ] as const) {
+    x.strokeStyle = `rgba(255, 214, 140, ${a})`;
+    x.lineWidth = 6;
+    for (const side of [0, Math.PI]) {
+      x.beginPath();
+      x.arc(64, 64, r, side - 0.6, side + 0.6);
+      x.stroke();
+    }
+  }
+  // The disc and its question mark.
+  x.beginPath();
+  x.arc(64, 64, 22, 0, Math.PI * 2);
+  x.fillStyle = "#2a1c0c";
+  x.fill();
+  x.lineWidth = 4;
+  x.strokeStyle = "#ffd68c";
+  x.stroke();
+  x.fillStyle = "#ffe8bc";
+  x.font = "bold 32px monospace";
+  x.textAlign = "center";
+  x.textBaseline = "middle";
+  x.fillText("?", 64, 66);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 /** The pin for an enemy above the level shown: red, with a white up arrow. */
 export function abovePinTexture(): THREE.CanvasTexture {
   const c = document.createElement("canvas");

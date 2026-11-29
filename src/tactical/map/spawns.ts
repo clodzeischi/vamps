@@ -9,11 +9,9 @@ import {
   isDoor,
   isTown,
   setEdge,
-  setTile,
   skinAt,
   T,
   tileAt,
-  unreachableTiles,
   walkable,
   type BattleMap,
   type Light,
@@ -23,13 +21,55 @@ import {
 } from "./map";
 import { type MapRequest, type Building, type Rect, dist, centre } from "./mapgen";
 import { ORTHO } from "./buildings";
+import type { BlockNode } from "./blocks";
 import { kerbSlot, kerbFree, OUT, sideTiles } from "./dressing";
 
 // ---------------------------------------------------------------------------
 // Spawns and validation
 
-export function spawnsFor(m: BattleMap, r: Rng, req: MapRequest, buildings: Building[]): Spawn[] {
-  const used = new Set<number>(m.lz.map((p) => idx(m, p.x, p.y, p.z)));
+/**
+ * Spawns from the target block's nodes (a lair's): the elder at the elder node,
+ * vampires at vampire nodes, thralls at thrall and patrol nodes, each node
+ * once, in a shuffled order. Whoever is left over (a house that brings extra
+ * thralls) is placed by rule (spawnsFor).
+ */
+export function nodeSpawns(
+  m: BattleMap,
+  r: Rng,
+  req: MapRequest,
+  nodes: readonly BlockNode[],
+  buildings: Building[],
+): Spawn[] {
+  const out: Spawn[] = [];
+  const taken = new Set<number>();
+  const at = (roles: BlockNode["role"][]) =>
+    r.shuffle(nodes.filter((n) => roles.includes(n.role) && tileAt(m, n.x, n.y, n.z) === T.FLOOR));
+  const put = (n: BlockNode, side: Spawn["side"], elder = false) => {
+    taken.add(idx(m, n.x, n.y, n.z));
+    out.push({ x: n.x, y: n.y, z: n.z, side, ...(elder ? { elder: true } : {}) });
+  };
+  const elder = at(["elder"])[0];
+  if (elder && req.vampires > 0) put(elder, "vampire", true);
+  const vampires = at(["vampire"]).slice(0, Math.max(0, req.vampires - out.length));
+  for (const n of vampires) put(n, "vampire");
+  const thralls = at(["thrall", "patrol"]).slice(0, req.thralls);
+  for (const n of thralls) put(n, "thrall");
+  const rest = {
+    ...req,
+    vampires: req.vampires - out.filter((s) => s.side === "vampire").length,
+    thralls: req.thralls - thralls.length,
+  };
+  return [...out, ...spawnsFor(m, r, rest, buildings, taken)];
+}
+
+export function spawnsFor(
+  m: BattleMap,
+  r: Rng,
+  req: MapRequest,
+  buildings: Building[],
+  taken: Iterable<number> = [],
+): Spawn[] {
+  const used = new Set<number>([...m.lz.map((p) => idx(m, p.x, p.y, p.z)), ...taken]);
   const lz = m.lz[4] ?? m.lz[0]!;
   // Bare floor, not taken, and not out under the sky above the street (a roof).
   const free = (p: Pt3) =>
@@ -99,30 +139,6 @@ export function spawnsFor(m: BattleMap, r: Rng, req: MapRequest, buildings: Buil
     for (let x = 0; x < m.w; x++) if (dist({ x, y }, lz) > 6) anywhere.push({ x, y, z: m.ground });
   for (let k = 0; k < (req.civilians ?? 0); k++) take(anywhere, "civilian");
   return out;
-}
-
-/** Clears props walling off unreachable pockets, a few passes. True if the map ends fully connected. */
-export function repair(m: BattleMap): boolean {
-  for (let pass = 0; pass < 6; pass++) {
-    const lost = unreachableTiles(m);
-    if (!lost.length) return true;
-    for (const p of lost)
-      for (const [dx, dy] of ORTHO) {
-        const t = tileAt(m, p.x + dx, p.y + dy, p.z);
-        if (t === T.LOW || t === T.HIGH) {
-          const under = skinAt(m, p.x, p.y, p.z);
-          setTile(m, p.x + dx, p.y + dy, p.z, T.FLOOR, under === "none" ? "grass" : under);
-        }
-        // Still shut in after a couple of passes: knock a doorway through.
-        if (
-          pass >= 2 &&
-          edgeAt(m, p.x, p.y, p.z, dx, dy) === E.WALL &&
-          walkable(m, p.x + dx, p.y + dy, p.z)
-        )
-          setEdge(m, p.x, p.y, p.z, dx, dy, E.DOOR, "stone");
-      }
-  }
-  return !unreachableTiles(m).length;
 }
 
 /** Street lamps along the roads (town); a lamp over every outside door. */
