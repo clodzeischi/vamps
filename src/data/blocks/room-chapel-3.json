@@ -1,0 +1,112 @@
+{
+  "format": 2,
+  "id": "room-chapel-3",
+  "name": "Chapel (3 cells)",
+  "notes": "A room of our base (tactical/map/basegen.ts): chapel, a line of 3 cells. The inside only: the builder walls it, doors it and turns it; the outer wall is the north side. Keep the middle cross of every cell (row 3, column 3) clear.",
+  "terrains": ["light"],
+  "type": "open",
+  "entrances": ["s"],
+  "targets": [],
+  "wallSet": [],
+  "room": "chapel",
+  "w": 24,
+  "h": 8,
+  "below": 0,
+  "levels": 1,
+  "legend": {
+    "floor": {
+      "a": "wood"
+    },
+    "obj": {
+
+    },
+    "edge": {
+
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaaaaaaaaaa"
+      ],
+      "obj": [
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................"
+      ],
+      "ew": [
+        ".........................",
+        ".........................",
+        ".........................",
+        ".........................",
+        ".........................",
+        ".........................",
+        ".........................",
+        "........................."
+      ],
+      "ns": [
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................",
+        "........................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":0,"z":0,"w":1,"h":1,"kind":"candle_stand","dx":0,"dy":1},
+    {"x":7,"y":0,"z":0,"w":1,"h":1,"kind":"candle_stand","dx":0,"dy":1},
+    {"x":0,"y":5,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":4,"y":5,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":6,"y":5,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":0,"y":7,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":4,"y":7,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":6,"y":7,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":12,"y":0,"z":0,"w":2,"h":1,"kind":"altar","dx":0,"dy":1},
+    {"x":10,"y":1,"z":0,"w":1,"h":1,"kind":"lectern","dx":0,"dy":1},
+    {"x":8,"y":0,"z":0,"w":1,"h":1,"kind":"candle_stand","dx":0,"dy":1},
+    {"x":15,"y":0,"z":0,"w":1,"h":1,"kind":"candle_stand","dx":0,"dy":1},
+    {"x":8,"y":5,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":12,"y":5,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":14,"y":5,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":8,"y":7,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":12,"y":7,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":14,"y":7,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":16,"y":0,"z":0,"w":1,"h":1,"kind":"candle_stand","dx":0,"dy":1},
+    {"x":23,"y":0,"z":0,"w":1,"h":1,"kind":"candle_stand","dx":0,"dy":1},
+    {"x":16,"y":5,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":20,"y":5,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":22,"y":5,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":16,"y":7,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":20,"y":7,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1},
+    {"x":22,"y":7,"z":0,"w":2,"h":1,"kind":"pew","dx":0,"dy":-1}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":3,"y":3,"z":0,"ceiling":true},
+    {"x":11,"y":3,"z":0,"ceiling":true},
+    {"x":19,"y":3,"z":0,"ceiling":true}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": []
+}

@@ -18,7 +18,7 @@ import { type KitId } from "../../data/kit";
 import { fight, winChance, type FightResult, type Threat } from "./combat";
 import { skillChance, teamSkill } from "../people/skill";
 import { type Rng } from "../core/rng";
-import { addClues, addPage, revealFromLead } from "../intel/networks";
+import { addClues, addPage, findNetSite, revealFromLead, revealSite } from "../intel/networks";
 import {
   TRAP_BONUS,
   ASSET_KINDS,
@@ -76,15 +76,8 @@ export interface Ctx {
   mode: "auto" | "probe" | TacticalOutcome;
 }
 
-/**
- * The tactical layer (docs/design/tactical.md). When it's on, a play that
- * comes to a fight stops there: the mission holds a PendingBattle and posts
- * a "battle" event. The player commands the fight, or auto-resolves it; then
- * the play is run again from the same random state, with the fight's result
- * in place of the auto-combat, so the rest (debrief, intel, captives) follows
- * as before. Off in tests and the batch simulator.
- */
-export const tactical = { on: false };
+// The tactical layer's switch (tactical.ts): re-exported, where it has always been found.
+export { tactical } from "./tactical";
 
 /** What a fought battle hands back to the mission. */
 export interface TacticalOutcome {
@@ -110,6 +103,14 @@ export interface TacticalOutcome {
   recovered?: ItemId[];
   /** The house's weaknesses the team saw at work (sim/campaign/strains.ts). */
   noticed?: Suspicion[];
+  /** A dud: what was left behind, and how much of it the team found. */
+  evidence?: { found: number; of: number };
+  /** A dud: civilians who saw the team. */
+  witnesses?: number;
+  /** Civilians killed. */
+  civiliansKilled?: number;
+  /** A horde: the town's people alive at the end, of how many. */
+  civilians?: { alive: number; of: number };
 }
 
 /** A rescue's prisoner, if the player fought it: true saved, false lost, null (auto-combat) unknown. */
@@ -121,17 +122,21 @@ export class BattleNeeded {
   constructor(
     readonly threat: Threat,
     readonly advantage: number,
+    /** The gameplay, if not a raid: a dud (the empty hideout, searched), an escape (evading capture). */
+    readonly gameplay: Gameplay = null,
   ) {}
 }
 
+/** A fight's gameplay on the battlescape when it isn't a raid (docs/design/levels.md, Gameplays). */
+export type Gameplay = "dud" | "escape" | "horde" | null;
+
 /**
- * A fight: the auto-combat, or the battle the player fought. A fight whose
- * gameplay the battlescape doesn't have yet (`commandable` false: an escape)
- * is never offered to the player: it is always the auto-combat.
+ * A fight: the auto-combat, or the battle the player fought. `gameplay`: an
+ * escape (ambushed, fighting its way out), a horde (holding a town), else a raid.
  */
-function settle(c: Ctx, threat: Threat, advantage: number, commandable = true): FightResult {
-  if (c.mode === "probe" && commandable) throw new BattleNeeded(threat, advantage);
-  if (c.mode === "auto" || c.mode === "probe")
+function settle(c: Ctx, threat: Threat, advantage: number, gameplay: Gameplay = null): FightResult {
+  if (c.mode === "probe") throw new BattleNeeded(threat, advantage, gameplay);
+  if (c.mode === "auto")
     return fight(
       c.r,
       c.agents,
@@ -188,10 +193,10 @@ function check(c: Ctx, w: Weights, difficulty: number): Exclude<Result, "abort">
 const odds = (w: Weights, difficulty: number) => (_s: GameState, m: Mission, agents: Agent[]) =>
   checkChance(agents, m.kit, m.intel, w, difficulty);
 
-/** A fight. Gunfire is loud; how loud depends on how long it lasts. `commandable`: see settle. */
-function brawl(c: Ctx, threat: Threat, advantage: number, commandable = true): boolean {
+/** A fight. Gunfire is loud; how loud depends on how long it lasts. `gameplay`: see settle. */
+function brawl(c: Ctx, threat: Threat, advantage: number, gameplay: Gameplay = null): boolean {
   const t = scaled(c.s, threat);
-  const res = settle(c, t, advantage, commandable);
+  const res = settle(c, t, advantage, gameplay);
   c.fought = res;
   c.used.add("combat");
   if (t.vampires) c.used.add("faith");
@@ -285,13 +290,18 @@ function compromised(c: Ctx, advantage: number, bonus = 5): Result {
     c.text.push("Our ratline had a car waiting two streets over.");
     c.s.funds -= RATLINE_USE_FEE;
   }
-  // An escape: the battlescape has no such gameplay yet (docs/design/levels.md), so the team fights it out.
+  // An escape (docs/design/levels.md, Extraction): the team fights its way out across the map.
   const won = brawl(
     c,
     { thralls: 3, vampires: 1 },
     advantage + (ratline ? RATLINE_FIGHT_BONUS : 0),
-    false,
+    "escape",
   );
+  if (won && typeof c.mode === "object") {
+    // Fought by hand: out, but the 'source' slipped away in it.
+    c.text.push("The team got out through the streets. The 'source' was gone by then.");
+    return "partial";
+  }
   if (won) {
     c.text.push("We took the 'source' alive, which they did not plan for.");
     interrogate(c, bonus);
@@ -299,6 +309,13 @@ function compromised(c: Ctx, advantage: number, bonus = 5): Result {
   }
   return "fail";
 }
+
+/** A feeding party, all its waves as one fight (the auto-combat's measure; the battlescape sends waves). */
+const HORDE_THREAT: Threat = { thralls: 4, vampires: 1 };
+/** The team knew they were coming and chose its ground. */
+const HORDE_EDGE = 0.15;
+/** Support in the region for each of the town's people alive at the end, or dead. */
+const HORDE_CIVILIAN = { saved: 0.05, lost: 0.1 } as const;
 
 /** Recruiting a source as an asset: a tradecraft pitch. */
 const RECRUIT_DIFFICULTY = 45;
@@ -669,6 +686,49 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
     ABORT,
   ],
 
+  feeding: [
+    {
+      id: "hold",
+      label: "Hold the town tonight",
+      detail:
+        "Be there when they come: hold the streets against them, wave after wave, and keep the people alive. Combat and faith; tactical kit.",
+      hours: (s, m) => hoursUntilLocal(s.time, m.pos.lon, 22),
+      odds: fightOdds(HORDE_THREAT, HORDE_EDGE),
+      run(c) {
+        const won = brawl(c, HORDE_THREAT, HORDE_EDGE, "horde");
+        const o = c.mode;
+        const saved = typeof o === "object" ? o.civilians : undefined;
+        if (saved) {
+          const dead = saved.of - saved.alive;
+          c.support += saved.alive * HORDE_CIVILIAN.saved - dead * HORDE_CIVILIAN.lost;
+          c.text.push(
+            !dead
+              ? "Every one of the people on those streets saw the morning."
+              : saved.alive
+                ? `${saved.alive} of the ${saved.of} people on those streets saw the morning.`
+                : "None of the people on those streets saw the morning.",
+          );
+        }
+        if (won) {
+          if (!saved) c.support += 0.3;
+          c.secrecy -= 1;
+          c.text.push(
+            "They came at midnight and kept coming. The team held. By dawn the streets were quiet, and the house went hungry.",
+          );
+          reveal(c, 0.4);
+          return "success";
+        }
+        c.secrecy -= 2;
+        c.support -= 0.3;
+        c.text.push(
+          "The team could not hold the streets. The feeding went on around them until dawn.",
+        );
+        return "fail";
+      },
+    },
+    ABORT,
+  ],
+
   site: [
     {
       id: "midday",
@@ -734,6 +794,102 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
     ABORT,
   ],
 };
+
+/**
+ * A dud (docs/design/levels.md): the site moved on before the team landed.
+ * Searching what they left behind can say where they went; being seen by the
+ * neighbours, or worse, costs secrecy and support.
+ */
+const DUD: Play[] = [
+  {
+    id: "search",
+    label: "Search the place",
+    detail:
+      "Go through the rooms for what they left behind: papers, a phone, a forwarding address. Insight and tradecraft; keep out of the neighbours' sight.",
+    odds: odds({ insight: 0.6, tradecraft: 0.4 }, 40),
+    run(c) {
+      // The battlescape plays it as a dud; the auto-resolution is a check.
+      const found = search(c);
+      if (found >= 2 / 3) {
+        followTrail(c);
+        return "success";
+      }
+      if (found > 0) {
+        c.text.push(
+          "They found a little: receipts, a name scratched on a doorframe. Not where they went, but something about who they are.",
+        );
+        addPage(c.s, c.m.bloodline);
+        return "partial";
+      }
+      c.text.push("They had cleaned the place well. The team found nothing worth taking.");
+      return "fail";
+    },
+  },
+  {
+    id: "leave",
+    label: "Leave it",
+    detail: "Nothing to fight here. Head home before anyone notices strangers on the street.",
+    run: () => "abort",
+  },
+];
+
+/** What a dud's search turned up, as a share of what was there to find (0..1). */
+function search(c: Ctx): number {
+  const o = c.mode;
+  c.used.add("insight");
+  c.used.add("tradecraft");
+  if (o === "probe") throw new BattleNeeded({ thralls: 0, vampires: 0 }, 0, "dud");
+  if (typeof o === "object") {
+    // The neighbours: each who saw an armed stranger is a story; a dead one is a scandal.
+    const seen = o.witnesses ?? 0;
+    const dead = o.civiliansKilled ?? 0;
+    if (seen) {
+      c.secrecy -= seen * (c.m.kit === "tactical" ? DUD_WITNESS.tactical : DUD_WITNESS.quiet);
+      c.text.push(
+        seen === 1
+          ? "A neighbour saw the team come and go."
+          : `${seen} neighbours saw the team come and go.`,
+      );
+    }
+    if (dead) {
+      c.secrecy -= dead * DUD_CIVILIAN.secrecy;
+      c.support -= dead * DUD_CIVILIAN.support;
+      c.text.push(
+        dead === 1 ? "A civilian died in the search." : `${dead} civilians died in the search.`,
+      );
+    }
+    return o.evidence && o.evidence.of ? o.evidence.found / o.evidence.of : 0;
+  }
+  const res = check(c, { insight: 0.6, tradecraft: 0.4 }, 40);
+  return res === "success" ? 1 : res === "partial" ? 1 / 3 : 0;
+}
+
+/** Secrecy each civilian who saw the team costs: more for a team in tactical kit. */
+const DUD_WITNESS = { quiet: 0.25, tactical: 0.6 } as const;
+/** A civilian killed in a dud. */
+const DUD_CIVILIAN = { secrecy: 1.5, support: 0.3 } as const;
+
+/** Where they went: the moved site, back on the map at its new place (or what we know of it). */
+function followTrail(c: Ctx) {
+  const { s, m } = c;
+  const ns = findNetSite(s, c.site?.netId)?.site;
+  addPage(s, m.bloodline);
+  if (!ns || ns.raided) {
+    c.clues.push(...addClues(s, m.bloodline, 1));
+    c.text.push(
+      "In a drawer, a page of a ledger they missed: names further up the line. Another piece toward a den.",
+    );
+    return;
+  }
+  // The stale place first, or the new one would be taken for it.
+  s.sites = s.sites.filter((x) => x !== c.site);
+  const site = revealSite(s, ns, m.bloodline);
+  c.revealed = site;
+  c.text.push(
+    `Under the floor of the back room, a box they forgot: a lease, keys, an address in ${ns.city}. That is where they went.`,
+  );
+  c.clues.push(`The ${SITE_KINDS[ns.kind].name.toLowerCase()} found again in ${ns.city}`);
+}
 
 /** A site's numbers were scaled when it was revealed. */
 const siteOdds = (s: GameState, m: Mission, agents: Agent[], threat: Threat, advantage: number) =>
@@ -836,6 +992,7 @@ function strike(c: Ctx, threat: Threat, advantage: number): Result {
 
 /** The plays on offer: the lead kind the player sees decides it, never the true kind. */
 export function playsFor(m: Mission): Play[] {
+  if (m.dud) return DUD;
   if (m.target.kind === "site") return PLAYS.site;
   const shown = m.leadKind === "double" ? "source" : (m.leadKind ?? "source");
   return PLAYS[shown];

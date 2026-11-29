@@ -17,6 +17,7 @@ const KINDS = [
   "monthly",
   "debt",
   "game-over",
+  "defence",
 ];
 
 for (const kind of KINDS)
@@ -33,6 +34,13 @@ for (const kind of KINDS)
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(900);
     if (kind === "battle") return;
+    if (kind === "defence") {
+      // Taking command opens the base on the battlescape.
+      await modal.getByRole("button", { name: "Take command" }).click();
+      return void (await expect(page.getByRole("button", { name: "End turn" })).toBeVisible({
+        timeout: 90_000,
+      }));
+    }
     if (kind === "game-over") {
       await page.getByRole("button", { name: "Return to the main menu" }).click();
       return void (await expect(page.getByRole("heading", { name: "VAMPS" })).toBeVisible());

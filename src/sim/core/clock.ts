@@ -15,6 +15,7 @@ import {
 } from "../economy/economy";
 import { dailyMedia } from "../campaign/media";
 import { autoResolveBattle } from "../missions/battles";
+import { autoResolveDefence } from "../campaign/defence";
 import { decide } from "../missions/arrival";
 import { finishHaul } from "../missions/haul";
 import { hourlyMissions } from "../missions/missions";
@@ -142,6 +143,7 @@ export function dismissEvent(s: GameState) {
   const e = s.events[0];
   if (e?.kind === "arrival" && e.refId && !decide(s, e.refId, "abort")) return;
   if (e?.kind === "battle" && e.refId && !autoResolveBattle(s, e.refId)) return;
+  if (e?.kind === "defence" && s.defence && !autoResolveDefence(s)) return;
   if (e?.kind === "haul" && e.refId && !finishHaul(s, e.refId)) return; // the team's own split stands
   s.events.shift();
 }

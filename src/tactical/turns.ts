@@ -19,12 +19,36 @@ import {
 import { burn, dropLoot } from "./harm";
 import { holdForReactions } from "./commands";
 import { rehide } from "./movement";
+import { sendWave, wavesDone } from "./waves";
+import { staffTurn } from "./defence";
 
-/** Won when every enemy is gone (a body in torpor still counts); lost when every agent is; aborted when the survivors have all left. */
+/**
+ * Won when every enemy is gone (a body in torpor still counts); lost when every agent is; aborted
+ * when the survivors have all left. A dud has no enemies: it's done (won) when the survivors have left.
+ */
 export function checkEnd(b: Battle): BattleEvent[] {
   if (b.result) return [];
   const live = b.units.filter((u) => u.kind === "agent" && u.alive && !isDown(u));
-  if (!enemies(b).length) b.result = "won";
+  if (b.dud || b.escape) {
+    // Nothing to win by fighting: it's over when the team is out.
+    if (!live.length) b.result = "lost";
+    else if (live.every((u) => u.evacuated)) b.result = "won";
+  } else if (b.defence) {
+    // Held when the last wave is beaten (never, if they don't stop); out by the roof is the base given up.
+    if (!live.length) b.result = "lost";
+    else if (!b.defence.doomed && wavesDone(b) && !enemies(b).length) b.result = "won";
+    else if (live.every((u) => u.evacuated)) b.result = "aborted";
+  } else if (b.horde) {
+    // Held when the last wave is beaten; out early is a withdrawal.
+    if (!live.length) b.result = "lost";
+    else if (wavesDone(b) && !enemies(b).length) b.result = "won";
+    else if (live.every((u) => u.evacuated)) b.result = "aborted";
+  } else if (b.rescue) {
+    // Over when the team is out: won if a prisoner got out with it.
+    const out = b.units.some((u) => u.kind === "hostage" && u.alive && u.evacuated);
+    if (!live.length) b.result = "lost";
+    else if (live.every((u) => u.evacuated)) b.result = out ? "won" : "aborted";
+  } else if (!enemies(b).length) b.result = "won";
   else if (!live.length) b.result = "lost";
   else if (live.every((u) => u.evacuated)) b.result = "aborted";
   // A pod wiped out takes what it knew of the team with it.
@@ -85,10 +109,14 @@ export function endTurn(b: Battle): BattleEvent[] {
   const events: BattleEvent[] = [];
   holdForReactions(b);
   unblind(b, "agent");
+  // A defence: the staff run for the roof before the enemy moves.
+  events.push(...staffTurn(b));
   b.side = "enemy";
   // What the team heard last time is old news: the markers start again.
   b.heard = {};
   events.push({ kind: "turn", side: "enemy", turn: b.turn });
+  // More of them, from the edges, if a wave is due.
+  events.push(...sendWave(b));
   for (const e of enemies(b)) {
     e.tu = e.torpor ? 0 : e.maxTu;
     e.overwatch = false;

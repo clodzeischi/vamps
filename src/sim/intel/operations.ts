@@ -50,10 +50,11 @@ const OP_KINDS: { kind: OperationKind; weight: number; damage: number }[] = [
 /** What kind of lead each operation tends to produce. */
 const LEADS_BY_OP: Record<OperationKind, [LeadKind, number][]> = {
   feeding: [
-    ["rescue", 0.3],
-    ["recovery", 0.3],
+    ["rescue", 0.25],
+    ["feeding", 0.2],
+    ["recovery", 0.2],
     ["capture", 0.2],
-    ["source", 0.2],
+    ["source", 0.15],
   ],
   recruitment: [
     ["source", 0.4],
@@ -74,6 +75,7 @@ export const LEAD_KIND_NAMES: Record<LeadKind, string> = {
   surveillance: "Surveillance",
   recovery: "Recovery",
   rescue: "Rescue",
+  feeding: "Feeding",
 };
 
 /** A lead's story. A source story either names a fixed person (`who`: role, asset and sex,
@@ -159,6 +161,24 @@ const TEMPLATES: Record<Exclude<LeadKind, "double">, LeadTemplate[]> = {
     {
       title: "The basement, {city}",
       text: "Neighbours in {city} report screaming from a basement that, according to the deeds, doesn't exist.",
+    },
+    {
+      title: "Ignored by the police, {city}",
+      text: "A parishioner in {city} reported her mother missing to the police, and was sent home. The parish priest took it more seriously: the mother's last call came from a building that changed hands last month, for cash.",
+    },
+  ],
+  feeding: [
+    {
+      title: "The parish asks for help, {city}",
+      text: "The parish priest in {city} writes that something big is about to happen there: strangers renting every empty flat on two streets, the homeless gone from the park. The parish is asking for security. If it's a feeding, it will be soon, and it will be at night.",
+    },
+    {
+      title: "A spike in missing persons, {city}",
+      text: "Missing-person reports in a {city} suburb have tripled in a fortnight, and almost none of them made the news. It has the shape of a feeding party gathering. The next night they hunt, a team there could stop it.",
+    },
+    {
+      title: "The block party, {city}",
+      text: "Intercepts out of {city} talk about a party in the old quarter, everyone invited, no guest list. The last time a house threw one of those, a street was emptied in a night.",
     },
   ],
 };

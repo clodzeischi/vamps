@@ -434,6 +434,12 @@ export interface BattleMap {
   airLz?: Pt3[];
   signs: Sign[];
   canopies: Canopy[];
+  /** A dud: what was left behind in the empty hideout, to be searched (spawns.ts). */
+  evidence?: Pt3[];
+  /** An escape: where the team starts (an alley by the meeting place); a defence: in the base's core and lobby. */
+  start?: Pt3[];
+  /** A defence: the base's rooms, by kind (tactical/map/basegen.ts), on the map. */
+  baseRooms?: { kind: string; z: number; x0: number; y0: number; x1: number; y1: number }[];
   /** Doorways with a style of their own (the rest are plain doors). */
   doorStyles?: StyledDoor[];
   /** Doors broken (blown in, shot out): open doorways for good, their door gone. Named from the west or north tile. */

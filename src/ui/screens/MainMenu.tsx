@@ -242,21 +242,30 @@ const MISSION_CHOICES: MissionChoice[] = (
     siteChoice("nest"),
     siteChoice("den"),
     siteChoice("lair"),
-    { id: "escape", label: "Escape", tip: "Ambushed: get across the map alive" },
+    {
+      id: "dud",
+      label: "Dud",
+      tip: "They moved on before we came: search the empty hideout for what they left behind, out of the neighbours' sight, and withdraw",
+    },
+    {
+      id: "escape",
+      label: "Escape",
+      tip: "Ambushed at a meeting: get across the town to the road out, alive, while more of them come in from the edges",
+    },
     {
       id: "rescue",
       label: "Rescue",
-      tip: "Someone is held at a den at the far end of a long map: free them (stand next to them), and get them out alive",
+      tip: "One to three people held at a den at the far end of a long map: free them (stand next to them) and get them out. Once one is cut loose, more of them come in from the edges",
     },
     {
       id: "feeding",
       label: "Feeding",
-      tip: "A house is feeding on a town: hold out against wave after wave, and save the civilians",
+      tip: "A house is feeding on a town: hold the streets against wave after wave, more each time, and keep its people alive",
     },
     {
       id: "defence",
       label: "Defence",
-      tip: "They come for one of our bases: hold it against wave after wave",
+      tip: "They come for one of our bases: hold it against wave after wave while the staff get out by the roof",
     },
   ] satisfies MissionChoice[]
 ).map((o) => ({ ...o, soon: !SKIRMISH_MISSIONS_BUILT.includes(o.id) }));

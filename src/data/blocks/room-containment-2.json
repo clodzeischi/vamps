@@ -1,0 +1,100 @@
+{
+  "format": 2,
+  "id": "room-containment-2",
+  "name": "Containment (2 cells)",
+  "notes": "A room of our base (tactical/map/basegen.ts): containment, a line of 2 cells. The inside only: the builder walls it, doors it and turns it; the outer wall is the north side. Keep the middle cross of every cell (row 3, column 3) clear.",
+  "terrains": ["light"],
+  "type": "open",
+  "entrances": ["s"],
+  "targets": [],
+  "wallSet": [],
+  "room": "containment",
+  "w": 16,
+  "h": 8,
+  "below": 0,
+  "levels": 1,
+  "legend": {
+    "floor": {
+      "a": "concrete"
+    },
+    "obj": {
+
+    },
+    "edge": {
+      "a": "wall",
+      "b": "door"
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa"
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        "...aa......aa....",
+        "...aa......aa....",
+        "...aa......aa....",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "aba.abaaaba.abaa",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":0,"z":0,"w":1,"h":2,"kind":"bed_single","dx":0,"dy":1},
+    {"x":2,"y":0,"z":0,"w":1,"h":1,"kind":"toilet_clean","dx":0,"dy":1},
+    {"x":7,"y":0,"z":0,"w":1,"h":2,"kind":"bed_single","dx":0,"dy":1},
+    {"x":4,"y":0,"z":0,"w":1,"h":1,"kind":"toilet_clean","dx":0,"dy":1},
+    {"x":0,"y":6,"z":0,"w":1,"h":1,"kind":"desk_set_computer","dx":0,"dy":-1},
+    {"x":7,"y":7,"z":0,"w":1,"h":1,"kind":"medicine_cabinet","dx":-1,"dy":0},
+    {"x":5,"y":7,"z":0,"w":1,"h":1,"kind":"filing_cabinet","dx":0,"dy":-1},
+    {"x":8,"y":0,"z":0,"w":1,"h":2,"kind":"bed_single","dx":0,"dy":1},
+    {"x":10,"y":0,"z":0,"w":1,"h":1,"kind":"toilet_clean","dx":0,"dy":1},
+    {"x":15,"y":0,"z":0,"w":1,"h":2,"kind":"bed_single","dx":0,"dy":1},
+    {"x":12,"y":0,"z":0,"w":1,"h":1,"kind":"toilet_clean","dx":0,"dy":1},
+    {"x":8,"y":6,"z":0,"w":1,"h":1,"kind":"desk_set_computer","dx":0,"dy":-1},
+    {"x":15,"y":7,"z":0,"w":1,"h":1,"kind":"medicine_cabinet","dx":-1,"dy":0},
+    {"x":13,"y":7,"z":0,"w":1,"h":1,"kind":"filing_cabinet","dx":0,"dy":-1}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":3,"y":3,"z":0,"ceiling":true},
+    {"x":11,"y":3,"z":0,"ceiling":true}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": []
+}

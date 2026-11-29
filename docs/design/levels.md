@@ -71,27 +71,105 @@ high-Tradecraft operative missions where they're the right pick.
 | Gameplay | Win | Missions | Built |
 |---|---|---|---|
 | Raid | kill or take every enemy | nest, den, haven | yes |
-| Dud | search the hideout, then withdraw | a raid on a hideout that has moved on: civilians only, no vampire layer | no |
-| Extraction | there and back | rescuing one or more hostages (below); evading capture (the double agent's ambush: auto-resolved, never offered to command, until it is built) | rescue, without the waves |
-| Horde | survive the waves, save the civilians | stopping a feeding (below) | no |
-| Defence | hold the base | a found lair's assault on a base (can be won); the battle for Padua (Act I: doomed, the roof is the way out, each wave held gets more staff out, [story.md](story.md)). Both auto-resolved until built | no |
+| Dud | search the hideout, then withdraw | a raid on a hideout that has moved on: civilians only, no vampire layer | yes |
+| Extraction | there and back | rescuing one or more hostages (below); evading capture (the double agent's ambush, below) | yes |
+| Horde | survive the waves, save the civilians | stopping a feeding (below) | yes |
+| Defence | hold the base | a found lair's assault on a base (can be won); the battle for Padua (Act I: doomed, the roof is the way out, [story.md](story.md)) | yes |
 
-* **Dud**: the team commits to a raid and finds the hideout empty of
-  them: the block without its vampire layer, civilians at its civilian
-  nodes, nobody hostile. Searching the rooms turns up what was left
-  behind (a clue to where they went); then the team withdraws. Harming
-  civilians costs support and secrecy. In the campaign, a raid on a nest
-  that moved on before the team landed is a dud (today the team just
-  finds it empty and flies home, `sim/missions/arrival.ts`).
-* **Rescue**: one or more hostages held in the hideout at the far end of
-  the long map. Once the team links up with them (stands next to them),
-  it becomes a horde: waves come in from the edges until the team and
-  the hostages are back at the landing zone.
-* **Horde** is the feeding: the team is dropped into a town, light or
-  dense urban, where a house is feeding, and must hold out against waves
-  spawning from the edges (3/4/5 by difficulty) while saving the
-  civilians. No hideout: any block can stand in it. (A church or
-  monastery to defend is dropped.)
+* **Dud**: a nest or den that moves on (or lapses) while a team is flying
+  to it stays on the map for that team, marked moved; the team lands to an
+  empty place and chooses: **search it**, or **leave it** (home, nothing
+  lost). The search is a battle with nobody hostile: the hideout stamped
+  without its vampire layer, neighbours about (four in town, two in the
+  country), and three things left behind in its rooms, one a floor, the
+  cellar or the top storey first. They show once one of ours has seen the
+  spot; walking onto one finds it. Every civilian who sees one of ours is a
+  witness (secrecy: 0.25 each, 0.6 in tactical kit); a dead one costs 1.5
+  secrecy and 0.3 support. It ends when the team has evacuated. Two of
+  three found says where they went: the moved site back on the map at its
+  new place (or, if it's gone, a den clue), and a page of the chronicle;
+  less, a page; none, nothing. Left to the team, the search is an Insight
+  and Tradecraft check (`DUD`, `sim/missions/plays.ts`). In skirmish:
+  "Dud".
+* **Rescue**: one to three prisoners (one in the campaign) held in the
+  hideout at the far end of the long map, a vampire standing guard. Once
+  the team cuts one loose (stands next to them), waves come in from the
+  edges until the team is out. Killing everyone doesn't end it: the battle
+  is over when the team has evacuated, won if a prisoner got out with it
+  (else a withdrawal).
+* **Escape** (evading capture): a double agent's trap sprung on an armed
+  team, burned at a source meet. The long map in town, the team starting
+  **concealed** in an alley by the meeting place (outdoors, against a wall,
+  beside the hideout) at the far end, nobody else there: the ambushers all
+  come as waves, the first on the enemy's first move. They don't know where
+  the team is: each sweeps a spot on the way from the meeting place to the
+  road out until it finds someone (then hunts as usual). Over when the team
+  is out at the road (won). Fought by hand, the
+  'source' gets away (a partial success); left to the team, the
+  auto-combat as before, which may take them.
+* **Waves** (`tactical/waves.ts`): from up to three **entry points** on
+  the map's edges (street level, roads first, at least 12 tiles from the
+  landing zone, the prisoners and an escape's start, spread apart), one
+  every other turn, in turn from each entry: 2/3/4 people by difficulty
+  (thralls and familiars), one of them a vampire every other wave at night.
+  A wave makes for the nearest of the team or a freed prisoner and never
+  stands down. A banner and the log say when one comes in; the objectives
+  say when the next is due.
+* **Horde** is the feeding: a credible tip (intel, or a parish asking for
+  security: the **feeding** lead, from a house's feeding operations) and
+  the play "Hold the town tonight" (at 10 p.m. local). The team is dropped
+  into a town (mostly light urban, now and then the flats) where a house is
+  feeding: no hideout (every block stamped without its vampire layer), six
+  of the town's people about, and waves from the edges, 3/4/5 by
+  difficulty, every other turn from the second: each a person bigger than
+  the last, a vampire with it from the second wave at night, two in the
+  last. The feeding party goes for the people too (they're its **prey**:
+  the enemy shoots them as it would us). Held (won) when the last wave is
+  beaten; out early is a withdrawal. Each person alive at the end is +0.05
+  support in the region, each dead −0.1; a hold foils the feeding (the
+  house goes hungrier). Left to the team: the auto-combat against
+  4 thralls and a vampire, scaled, with an edge for choosing the ground
+  (+0.15); it's at night, so a strike team in tactical kit sees fair odds. (A church or monastery to defend is
+  dropped.)
+
+* **Defence**: one of our bases attacked: a house with a found lair
+  (`assaultBase`), or the fall of Padua (`theFall`). With the battlescape on
+  and anyone at home, the attack waits as a **defence** event: take command,
+  or leave it to the defenders (the auto-combat, as before);
+  `sim/campaign/defence.ts` settles either from the same random state.
+  * **The map** (`tactical/map/basegen.ts`): the base as built, from its
+    floor plan, in a corner of a light-urban town. One 32 × 32 block: a
+    barbed chain-link fence with lights, a military checkpoint at the front
+    gate (the guard's booth, a boom barrier, a chicane of concrete blocks),
+    a back gate, a few cars. The building, 24 × 24, a basement and two
+    floors, each a 3 × 3 grid of 8 × 8 cells: the core in the middle (the
+    stairs, basement to roof), a ring of eight rooms round it, each the
+    **room template** of its kind (`src/data/blocks/room-*.json`, drafted in
+    `scripts/blocks/base.ts`; an unbuilt room is an office, the ground
+    floor's front middle the lobby) turned to face out. A line of two or
+    three of a kind along a side (synergy) is one long room, its own
+    template (16 or 24 wide). Templates are the inside only, the outer wall
+    their north side; they keep the cross through each cell (row 3, column
+    3) clear, and windows go at columns 1, 5 and 6. The builder walls the
+    cells, puts a door between neighbours round the ring and into the core
+    (wherever both sides are clear, nearest the middle), windows in the
+    outer walls, and four ways in at street level: the lobby's sliding
+    doors, and a door at the back and each side. On the roof the stair
+    house, plant, and the **helipad**: the extraction zone. No hangars.
+  * **The battle**: everyone at home in tactical kit, starting in the core
+    and the lobby; waves from the edges (an assault 3/4/5 by difficulty,
+    growing as a horde's; the fall of Padua never stops). The **fusion
+    centre and the SIGINT room burn** from the first turn (imminent capture
+    procedures). The **staff** (scientists, engineers, analysts, each in
+    their own kind of room) aren't commanded: each turn, before the enemy
+    moves, each runs cover to cover for the stairs, up to the roof and onto
+    the helipad, and is out; the enemy goes for them too. A **vampire held
+    in containment** stays there, unarmed, no part of the fight, and can't
+    be taken out. Held (an assault) when the last wave is beaten; out by
+    the roof is the base given up; the fall is over only when the team is
+    out. After: the dead are gone; held, the staff killed are lost; given
+    up (or fallen), those who got out go to the refuge and the rest burn
+    with it.
 
 Reinforcements and waves come from **entry points on the map's edges**
 (Phoenix Point), placed by the generator on the rim, roads first; blocks
@@ -227,8 +305,8 @@ The prop kit covers every terrain and the lairs. Missing:
 2. Blocks record more than the generator reads yet: **nodes** (spawns come
    from the target's rooms, vampires in its basement or top storey) and
    **wall sets** (the exterior skin is never swapped).
-3. The vampire layer (blocks by mission), then the dud.
-4. Entry points for waves; the rescue's waves, then the horde (feeding);
-   then evading capture on the long map. (Theft is dropped for now: a
+3. The vampire layer (blocks by mission), then the dud (both done).
+4. Entry points for waves; the rescue's waves, evading capture and the
+   horde, and defence (done). (Theft is dropped for now: a
    recovery lead stays skill checks.)
 5. Open: a choice of insertion points (front or back, roof or street).

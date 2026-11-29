@@ -601,7 +601,7 @@ export class BattleView {
   }
 
   /** Loot crates lying on the map. */
-  setLoot(items: Pt3[]) {
+  setLoot(items: (Pt3 & { evidence?: boolean })[]) {
     return this.figures.setLoot(items);
   }
 

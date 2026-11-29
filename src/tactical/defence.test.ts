@@ -1,0 +1,93 @@
+// A defence on the battlescape (docs/design/levels.md, Defence): our base,
+// its staff running for the roof, the purge fires lit, a captive that stays.
+import { describe, expect, it } from "vitest";
+import { agents, DEFAULT_OPTIONS, enemies, type Battle } from "./battle";
+import { newSkirmish } from "./setup";
+import { generateMap } from "./map/mapgen";
+import { checkEnd, endTurn } from "./turns";
+import { staffOut } from "./defence";
+import { idx } from "./map/map";
+
+const ROOMS = [
+  { kind: "storage", floor: -1, slot: 0 },
+  { kind: "fusion", floor: -1, slot: 1 },
+  { kind: "containment", floor: -1, slot: 4 },
+  { kind: "sigint", floor: 1, slot: 3 },
+  { kind: "quarters", floor: 0, slot: 3 },
+  { kind: "lab", floor: 0, slot: 5 },
+  { kind: "workshop", floor: 1, slot: 5 },
+];
+
+function base(waves?: number): Battle {
+  const map = generateMap({
+    setting: "urban",
+    size: "den",
+    seed: 3,
+    thralls: 0,
+    vampires: 0,
+    base: { rooms: ROOMS },
+  });
+  return newSkirmish(map, 3, {
+    ...DEFAULT_OPTIONS,
+    arrival: "jet",
+    night: true,
+    defence: {
+      staff: [
+        { name: "Dr Rossi", role: "scientist" },
+        { name: "Ing. Bassi", role: "engineer" },
+        { name: "Sr. Paola", role: "analyst" },
+      ],
+      captive: true,
+      ...(waves ? { waves } : {}),
+    },
+  });
+}
+
+describe("a defence", () => {
+  it("the team in the core and lobby; the staff in their rooms; a captive in containment; the purge alight", () => {
+    const b = base(3);
+    const lab = b.map.baseRooms!.find((r) => r.kind === "lab")!;
+    const sci = b.units.find((u) => u.name === "Dr Rossi")!;
+    expect(sci).toMatchObject({ kind: "staff", side: "neutral", prey: true, z: lab.z });
+    expect(sci.x >= lab.x0 && sci.x <= lab.x1 && sci.y >= lab.y0 && sci.y <= lab.y1).toBe(true);
+    const cap = b.units.find((u) => u.held)!;
+    expect(cap).toMatchObject({ kind: "vampire", side: "neutral" });
+    expect(enemies(b)).not.toContain(cap);
+    for (const kind of ["fusion", "sigint"]) {
+      const r = b.map.baseRooms!.find((x) => x.kind === kind)!;
+      let burning = 0;
+      for (let y = r.y0; y <= r.y1; y++)
+        for (let x = r.x0; x <= r.x1; x++) if (b.fire[idx(b.map, x, y, r.z)]) burning++;
+      expect(burning, kind).toBeGreaterThan(0);
+    }
+    expect(agents(b).every((a) => !a.concealed)).toBe(true);
+    expect(b.map.lz.every((p) => p.z > b.map.ground)).toBe(true); // the helipad, on the roof
+  });
+
+  it("the staff run for the roof and get out by the helipad", () => {
+    const b = base(30);
+    // Nobody comes for them in this test.
+    b.waves!.entries = [];
+    for (let t = 0; t < 16 && staffOut(b).out < staffOut(b).of; t++) {
+      endTurn(b);
+      for (const a of agents(b)) a.hp = a.maxHp; // the fires
+    }
+    expect(staffOut(b)).toMatchObject({ out: 3, of: 3 });
+  });
+
+  it("held when the last wave is beaten; doomed, only the roof ends it", () => {
+    const b = base(2);
+    b.waves!.sent = 2;
+    for (const e of enemies(b)) e.alive = false;
+    checkEnd(b);
+    expect(b.result).toBe("won");
+    const doomed = base();
+    expect(doomed.defence!.doomed).toBe(true);
+    doomed.waves!.sent = 50;
+    checkEnd(doomed);
+    expect(doomed.result).toBeNull();
+    for (const a of agents(doomed)) a.evacuated = true;
+    checkEnd(doomed);
+    expect(doomed.result).toBe("aborted");
+  });
+});

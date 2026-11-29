@@ -81,7 +81,9 @@ recruitment) in their homelands (`sim/intel/operations.ts`). Found ones become
 ignored real ones complete and cost support.
 
 * Lead kinds: capture and interrogate, volunteer source, double agent (an
-  ambush posing as a source), surveillance, recovery, rescue.
+  ambush posing as a source), surveillance, recovery, rescue (often a
+  parish's tip: someone missing the police won't look for), feeding (a
+  feeding party gathering: intel, or a parish asking for security).
 * **Dispatch** (`sim/missions/missions.ts`): the player picks operatives, kit (civilian,
   plainclothes, tactical; `data/kit.ts`) and aircraft. Size, kit and aircraft
   set the secrecy cost; one or two operatives in civilian clothes travel unseen.

@@ -10,6 +10,10 @@ import { CHARTER, COMMERCIAL } from "../../data/aircraft";
 import { acquireAircraft } from "../people/personnel";
 import { decide } from "./arrival";
 import { tactical } from "./plays";
+import { finishBattle } from "./battles";
+import { battleForMission, battleOutcome } from "../../tactical/campaign";
+import { agents, enemies } from "../../tactical/battle";
+import { checkEnd } from "../../tactical/turns";
 import { dispatch, dispatchBlocker, dispatchCost, type DispatchPlan } from "./dispatch";
 import { hoursUntilLocal } from "./common";
 import { rng } from "../core/rng";
@@ -235,10 +239,10 @@ describe("a mission, end to end", () => {
     }
   });
 
-  it("an armed team in a double agent's trap fights its way out by itself: the battlescape has no escape yet", () => {
+  it("an armed team in a double agent's trap fights its way out: an escape on the battlescape", () => {
     tactical.on = true;
     try {
-      let fought = 0;
+      let escapes = 0;
       for (let seed = 1; seed <= 10; seed++) {
         const s = withLead("double", seed);
         dispatch(s, plan(s, 2, "plainclothes"));
@@ -251,11 +255,66 @@ describe("a mission, end to end", () => {
           else advance(s, HOUR);
           e = s.events[0];
         }
-        expect(e?.kind).toBe("debrief");
-        expect(s.missions.every((m) => !m.battle)).toBe(true);
-        if (/fought their way out/.test(e?.body ?? "")) fought++;
+        const m = s.missions[0]!;
+        if (e?.kind !== "battle") continue;
+        expect(m.battle!.escape).toBe(true);
+        expect(e.body).toMatch(/setup/);
+        const { battle: b } = battleForMission(s, m);
+        expect(b.escape).toBe(true);
+        expect(enemies(b)).toHaveLength(0); // they all come from the edges
+        expect(b.waves!.next).toBe(1);
+        // Burned, but out the back unseen: concealed.
+        expect(agents(b).every((a) => a.concealed)).toBe(true);
+        // Out through the far end.
+        for (const a of agents(b)) a.evacuated = true;
+        checkEnd(b);
+        expect(finishBattle(s, m.id, battleOutcome(b))).toBeNull();
+        const d = until(s, "debrief", 1)!;
+        expect(d.body).toMatch(/got out/);
+        escapes++;
       }
-      expect(fought).toBeGreaterThan(0);
+      expect(escapes).toBeGreaterThan(0);
+    } finally {
+      tactical.on = false;
+    }
+  });
+
+  it("a feeding: the team holds the town at night, a horde on the battlescape; the people kept alive count", () => {
+    tactical.on = true;
+    try {
+      const s = withLead("feeding");
+      dispatch(s, plan(s, 4, "tactical"));
+      until(s, "arrival");
+      const m = s.missions[0]!;
+      expect(m.decision!.options.map((o) => o.id)).toEqual(["hold", "abort"]);
+      decide(s, m.id, "hold");
+      let e = s.events[0];
+      for (let i = 0; i < 100 && e?.kind !== "battle"; i++) {
+        if (e) dismissEvent(s);
+        else advance(s, HOUR);
+        e = s.events[0];
+      }
+      expect(e?.kind).toBe("battle");
+      expect(m.battle!.horde).toBe(true);
+      const { battle: b, night } = battleForMission(s, m);
+      expect(night).toBe(true);
+      expect(b.horde).toBe(true);
+      expect(enemies(b)).toHaveLength(0);
+      const people = b.units.filter((u) => u.kind === "civilian");
+      expect(people.length).toBeGreaterThan(2);
+      expect(people.every((u) => u.prey)).toBe(true);
+      // Held, one of the people lost.
+      b.waves!.sent = b.waves!.total!;
+      people[0]!.alive = false;
+      checkEnd(b);
+      expect(b.result).toBe("won");
+      const support = s.regions.italy!.support;
+      expect(finishBattle(s, m.id, battleOutcome(b))).toBeNull();
+      const d = until(s, "debrief", 1)!;
+      expect(d.title).toMatch(/^Success/);
+      expect(d.body).toMatch(new RegExp(`${people.length - 1} of the ${people.length} people`));
+      expect(s.operations.some((o) => o.id === "op-t")).toBe(false); // foiled
+      expect(s.regions.italy!.support).toBeGreaterThan(support);
     } finally {
       tactical.on = false;
     }

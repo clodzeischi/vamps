@@ -1,0 +1,67 @@
+{
+  "format": 2,
+  "id": "room-workshop",
+  "name": "Workshop",
+  "notes": "A room of our base (tactical/map/basegen.ts): workshop, one cell. The inside only: the builder walls it, doors it and turns it; the outer wall is the north side. Keep the middle cross of every cell (row 3, column 3) clear.",
+  "terrains": ["light"],
+  "type": "open",
+  "entrances": ["s"],
+  "targets": [],
+  "wallSet": [],
+  "room": "workshop",
+  "w": 8,
+  "h": 8,
+  "below": 0,
+  "levels": 1,
+  "legend": {
+    "floor": {
+      "a": "concrete"
+    },
+    "obj": {
+
+    },
+    "edge": {
+
+    }
+  },
+  "floors": [
+    {
+      "floor": ["aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa"],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":0,"z":0,"w":1,"h":1,"kind":"workbench","dx":0,"dy":1},
+    {"x":1,"y":0,"z":0,"w":1,"h":1,"kind":"workbench","dx":0,"dy":1},
+    {"x":2,"y":0,"z":0,"w":1,"h":1,"kind":"workbench","dx":0,"dy":1},
+    {"x":5,"y":0,"z":0,"w":1,"h":1,"kind":"cnc_machine","dx":0,"dy":1},
+    {"x":7,"y":0,"z":0,"w":1,"h":1,"kind":"cnc_machine","dx":0,"dy":1},
+    {"x":0,"y":7,"z":0,"w":1,"h":1,"kind":"tool_chest","dx":0,"dy":-1},
+    {"x":0,"y":5,"z":0,"w":1,"h":1,"kind":"chemical_drums","dx":1,"dy":0},
+    {"x":5,"y":6,"z":0,"w":1,"h":1,"kind":"workbench","dx":0,"dy":-1},
+    {"x":6,"y":6,"z":0,"w":1,"h":1,"kind":"workbench","dx":0,"dy":-1},
+    {"x":7,"y":7,"z":0,"w":1,"h":1,"kind":"gas_cylinders","dx":-1,"dy":0}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":3,"y":3,"z":0,"ceiling":true}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": []
+}

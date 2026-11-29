@@ -14,6 +14,12 @@ import { genealogyLead } from "../intel/intel";
 /** What the team is walking into, for the battle event. */
 export function battleBrief(s: GameState, m: Mission): string {
   const b = m.battle!;
+  if (b.horde)
+    return `Night in ${m.city}, and the feeding party is coming in from every side. ${missionAgents(s, m).length} of ours to hold the streets and keep the people alive. Take command, or leave it to the team.`;
+  if (b.escape)
+    return `It was a setup. The team got out the back of the meeting in ${m.city} into an alley, unseen for now, and the streets are filling with them. ${missionAgents(s, m).length} of ours must get across the town to the car. Take command, or leave it to the team.`;
+  if (b.dud)
+    return `The ${b.site ? SITE_KINDS[b.site].name.toLowerCase() : "place"} in ${m.city} stands empty. ${missionAgents(s, m).length} of ours go through it. Take command, or leave it to the team.`;
   const foes = `${b.thralls} thrall${b.thralls === 1 ? "" : "s"}${b.vampires ? ` and ${b.vampires === 1 ? "one of them" : `${b.vampires} of them`}` : ""}`;
   const where = b.site
     ? `The ${SITE_KINDS[b.site].name.toLowerCase()} in ${m.city}`
@@ -80,6 +86,8 @@ export function finishBattle(
 export function battleOdds(s: GameState, m: Mission): number {
   const b = m.battle;
   if (!b) return 0;
+  // A dud: nothing to fight; the odds are the search's.
+  if (b.dud) return battlePlay(m)?.odds?.(s, m, missionAgents(s, m)) ?? 0;
   return winChance(
     missionAgents(s, m),
     m.kit,

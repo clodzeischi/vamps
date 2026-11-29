@@ -6,7 +6,13 @@ import { craftById, installationById, leadById, missionById, siteById } from "..
 import { redirectFerry } from "../sim/base/transfers";
 import { create } from "zustand";
 import type { Battle } from "../tactical/battle";
-import { battleForMission, battleOutcome } from "../tactical/campaign";
+import {
+  battleForDefence,
+  battleForMission,
+  battleOutcome,
+  defenceOutcome,
+} from "../tactical/campaign";
+import { autoResolveDefence, finishDefence } from "../sim/campaign/defence";
 import { packBattle, unpackBattle } from "../tactical/save";
 import type { DifficultyId } from "../data/difficulty";
 import type { InstallationKind } from "../data/installations";
@@ -231,7 +237,9 @@ interface Store {
   openSkirmish(): void;
   /** A mission's battle under the player's command (tactical/campaign.ts). */
   battle: {
+    /** The mission whose fight it is ("" for a defence: one of our bases attacked). */
     missionId: string;
+    defence?: boolean;
     battle: Battle;
     title: string;
     /** Told apart from an earlier load of the same battle. */ key: number;
@@ -241,6 +249,10 @@ interface Store {
   /** Saves the battle under way into the campaign, and the campaign to the autosave slot. */
   saveBattle(): string | null;
   autoResolve(missionId: string): void;
+  /** Take command of the defence of a base under attack (the one under way, if the save has it). */
+  commandDefence(): void;
+  /** Leave the defence of a base to whoever is at home. */
+  autoDefence(): void;
   /** The battle is over: back to the geoscape, and the mission carries on. */
   endBattle(): void;
 }
@@ -306,6 +318,7 @@ export const useStore = create<Store>((set, get) => {
       // A save made mid-battle goes straight back into the battle.
       const fighting = game.missions.find((m) => m.battle?.live);
       if (fighting) get().commandBattle(fighting.id);
+      else if (game.defence?.live) get().commandDefence();
     },
     openSkirmish() {
       set({ screen: "skirmish", paused: true, skirmishSeed: Math.floor(Math.random() * 1e6) });
@@ -333,8 +346,43 @@ export const useStore = create<Store>((set, get) => {
       });
       if (!resumed) get().saveBattle();
     },
+    commandDefence() {
+      const g = get().game;
+      if (!g?.defence) return;
+      let resumed: { battle: Battle; title: string } | null = null;
+      if (g.defence.live) {
+        try {
+          resumed = {
+            battle: unpackBattle(g.defence.live.battle),
+            title: g.defence.live.title,
+          };
+        } catch {
+          delete g.defence.live;
+        }
+      }
+      const { battle, title } = resumed ?? battleForDefence(g);
+      set({
+        battle: { missionId: "", defence: true, battle, title, key: (battleKey += 1) },
+        screen: "battle",
+        paused: true,
+        focus: null,
+        selection: null,
+      });
+      if (!resumed) get().saveBattle();
+    },
+    autoDefence() {
+      const g = get().game;
+      if (!g) return;
+      const err = autoResolveDefence(g);
+      if (err) get().notify(err, "bad");
+      touch();
+    },
     saveBattle() {
       const { game, battle } = get();
+      if (game && battle?.defence && game.defence) {
+        game.defence.live = { title: battle.title, battle: packBattle(battle.battle) };
+        return saveToSlot(game, "auto");
+      }
       const m = battle && game?.missions.find((x) => x.id === battle.missionId);
       if (!game || !battle || !m?.battle) return null;
       m.battle.live = { title: battle.title, battle: packBattle(battle.battle) };
@@ -350,7 +398,9 @@ export const useStore = create<Store>((set, get) => {
     endBattle() {
       const { game, battle } = get();
       if (game && battle) {
-        const err = finishBattle(game, battle.missionId, battleOutcome(battle.battle));
+        const err = battle.defence
+          ? finishDefence(game, defenceOutcome(battle.battle))
+          : finishBattle(game, battle.missionId, battleOutcome(battle.battle));
         if (err) get().notify(err, "bad");
         // The autosave mustn't keep the battle that's just been settled.
         else if (!game.gameOver) saveToSlot(game, "auto");

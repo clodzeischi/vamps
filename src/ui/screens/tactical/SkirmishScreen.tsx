@@ -298,7 +298,12 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
         })
         .map(([, p]) => p),
     );
-    v.setLoot(b.loot.filter((l) => !l.by));
+    v.setLoot([
+      ...b.loot.filter((l) => !l.by),
+      ...(b.evidence ?? [])
+        .filter((e) => e.seen && !e.found)
+        .map((e) => ({ ...e, evidence: true })),
+    ]);
     v.setFloor(
       b.floor.map((f) => ({
         x: f.x,
@@ -511,6 +516,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
             if (e.side === "agent") v.setUnits(specs());
           }
           if (e.kind === "status" && e.text === "Spotted!") setBanner("Spotted!");
+          if (e.kind === "status" && e.text === "Reinforcements") setBanner("Reinforcements");
           if (e.kind === "end") ended = true;
           const line = logLine(b, e);
           if (line) setLog((l) => [...l, { ...stamp.current, ...line }]);

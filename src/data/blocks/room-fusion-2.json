@@ -1,0 +1,99 @@
+{
+  "format": 2,
+  "id": "room-fusion-2",
+  "name": "Fusion centre (2 cells)",
+  "notes": "A room of our base (tactical/map/basegen.ts): fusion centre, a line of 2 cells. The inside only: the builder walls it, doors it and turns it; the outer wall is the north side. Keep the middle cross of every cell (row 3, column 3) clear.",
+  "terrains": ["light"],
+  "type": "open",
+  "entrances": ["s"],
+  "targets": [],
+  "wallSet": [],
+  "room": "fusion",
+  "w": 16,
+  "h": 8,
+  "below": 0,
+  "levels": 1,
+  "legend": {
+    "floor": {
+      "a": "indoor"
+    },
+    "obj": {
+
+    },
+    "edge": {
+
+    }
+  },
+  "floors": [
+    {
+      "floor": [
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa",
+        "aaaaaaaaaaaaaaaa"
+      ],
+      "obj": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ],
+      "ew": [
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        ".................",
+        "................."
+      ],
+      "ns": [
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":0,"z":0,"w":2,"h":1,"kind":"server_row","dx":0,"dy":1},
+    {"x":5,"y":0,"z":0,"w":2,"h":1,"kind":"server_row","dx":0,"dy":1},
+    {"x":7,"y":0,"z":0,"w":1,"h":1,"kind":"cooling_unit","dx":0,"dy":1},
+    {"x":0,"y":5,"z":0,"w":2,"h":1,"kind":"ops_console","dx":0,"dy":-1},
+    {"x":5,"y":5,"z":0,"w":2,"h":1,"kind":"ops_console","dx":0,"dy":-1},
+    {"x":7,"y":7,"z":0,"w":1,"h":1,"kind":"control_panel","dx":-1,"dy":0},
+    {"x":1,"y":7,"z":0,"w":1,"h":1,"kind":"desk_set_computer","dx":0,"dy":-1},
+    {"x":8,"y":0,"z":0,"w":2,"h":1,"kind":"server_row","dx":0,"dy":1},
+    {"x":13,"y":0,"z":0,"w":2,"h":1,"kind":"server_row","dx":0,"dy":1},
+    {"x":15,"y":0,"z":0,"w":1,"h":1,"kind":"cooling_unit","dx":0,"dy":1},
+    {"x":8,"y":5,"z":0,"w":2,"h":1,"kind":"ops_console","dx":0,"dy":-1},
+    {"x":13,"y":5,"z":0,"w":2,"h":1,"kind":"ops_console","dx":0,"dy":-1},
+    {"x":15,"y":7,"z":0,"w":1,"h":1,"kind":"filing_cabinet","dx":-1,"dy":0},
+    {"x":9,"y":7,"z":0,"w":1,"h":1,"kind":"desk_set_computer","dx":0,"dy":-1}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":3,"y":3,"z":0,"ceiling":true},
+    {"x":11,"y":3,"z":0,"ceiling":true}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": []
+}

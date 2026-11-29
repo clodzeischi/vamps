@@ -103,7 +103,10 @@ sight.
 * Clearing a room refunds nothing and is blocked while in use.
 * **Padua starts** with storage and a fusion centre in the basement, a
   SIGINT centre upstairs, quarters, lab and workshop.
-* **Not built**: the 3D cutaway view and raid maps (ASSET_LIST.md).
+* **On the battlescape** (a defence): the building as built, from its
+  room templates, lines of a kind one long room ([levels.md](levels.md),
+  Defence).
+* **Not built**: the 3D cutaway view (ASSET_LIST.md).
 
 ## People, aircraft and cargo
 

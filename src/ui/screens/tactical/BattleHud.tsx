@@ -1,7 +1,8 @@
 // Smaller parts of the battlescape's screen: the level picker on the right,
 // and the result card once the battle is over.
 import { levelName, type BattleMap } from "../../../tactical/map/map";
-import { hostageFate, lootShare } from "../../../tactical/campaign";
+import { hostageFate, hostagesOut, lootShare } from "../../../tactical/campaign";
+import { staffOut } from "../../../tactical/defence";
 import type { Battle, BattleResult } from "../../../tactical/battle";
 
 export function LevelPicker({
@@ -62,17 +63,50 @@ export function ResultCard({
   const hostage = b.units.find((u) => u.kind === "hostage");
   const won = b.result === "won";
   const hostageSafe = hostageFate(b) === "saved";
+  const hostages = hostagesOut(b);
   return (
     <div className="battle-result panel">
-      <h2>{b.result && RESULT_TITLE[b.result]}</h2>
-      <p className="small">
-        {killed} enemies destroyed{taken ? ` · ${taken} taken alive` : ""} · {lost} operative
-        {lost === 1 ? "" : "s"} lost · {b.turn} turns
-      </p>
+      <h2>
+        {b.result &&
+          (b.dud && won
+            ? "Searched"
+            : b.escape && won
+              ? "Escaped"
+              : b.defence && won
+                ? "Held"
+                : b.defence && b.result === "aborted"
+                  ? "Out by the roof"
+                  : RESULT_TITLE[b.result])}
+      </h2>
+      {b.dud ? (
+        <p className="small">
+          Found {(b.evidence ?? []).filter((e) => e.found).length} of {(b.evidence ?? []).length} ·
+          seen by {(b.witnesses ?? []).length} · {lost} operative{lost === 1 ? "" : "s"} lost ·{" "}
+          {b.turn} turns
+        </p>
+      ) : (
+        <p className="small">
+          {killed} enemies destroyed{taken ? ` · ${taken} taken alive` : ""} · {lost} operative
+          {lost === 1 ? "" : "s"} lost · {b.turn} turns
+        </p>
+      )}
       {hostage && (
         <p className="small">
-          {hostageSafe ? "The prisoner is safe." : "We could not save the prisoner."}
+          {hostages.of > 1
+            ? `Prisoners out: ${hostages.out} of ${hostages.of}.`
+            : hostageSafe
+              ? "The prisoner is safe."
+              : "We could not save the prisoner."}
         </p>
+      )}
+      {b.defence && (
+        <p className="small">
+          Staff out: {staffOut(b).out} of {staffOut(b).of}
+          {staffOut(b).dead ? ` · ${staffOut(b).dead} dead` : ""}
+        </p>
+      )}
+      {b.escape && (
+        <p className="small">{won ? "The team got out." : "The team didn't get out."}</p>
       )}
       {b.loot.length > 0 && (
         <p className="small">

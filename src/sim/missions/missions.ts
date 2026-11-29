@@ -11,7 +11,7 @@
 // This file moves them along: the hourly tick, raids on nothing, wings
 // splitting off and coming back, and where a team is on its flight.
 import { changeSupport, creditRegion, PLEDGE } from "../economy/economy";
-import { siteLapsed } from "../intel/networks";
+import { NEVER, siteLapsed } from "../intel/networks";
 import { storySiteLapsed } from "../campaign/story";
 import { changeSecrecy } from "../campaign/secrecy";
 import {
@@ -67,7 +67,12 @@ export function hourlyMissions(s: GameState) {
     if (site.expiresAt > s.time) continue;
     const m = missionById(s, site.missionId);
     if (m?.phase === "on-site" && !m.waiting) continue; // a team at work holds it; one only waiting doesn't
-    s.sites = s.sites.filter((x) => x !== site);
+    if (site.moved) continue;
+    // A team on its way finds it empty (a dud); otherwise it's gone from the map.
+    if (m?.phase === "outbound") {
+      site.moved = true;
+      site.expiresAt = NEVER;
+    } else s.sites = s.sites.filter((x) => x !== site);
     siteLapsed(s, site);
     addLog(
       s,

@@ -18,7 +18,20 @@ import { AGNES } from "../data/bloodlines";
 import { feedingOf, feralShare } from "../sim/campaign/feeding";
 import type { GameState, Mission } from "../sim/core/state";
 import { isNight, moonPhase } from "../sim/core/time";
-import { agentAim, agentTu, isDown, type Battle, type SquadMember } from "./battle";
+import { roomsOf } from "../sim/base/building";
+import { defendersOf, type DefenceOutcome } from "../sim/campaign/defence";
+import { HORDE_WAVES } from "./waves";
+import {
+  onMap,
+  type Unit,
+  agentAim,
+  agentTu,
+  DUD_EVIDENCE,
+  HORDE_CIVILIANS,
+  isDown,
+  type Battle,
+  type SquadMember,
+} from "./battle";
 import { kitArmour, newSkirmish } from "./setup";
 import type { Setting } from "./map/map";
 import { generateMap, type SiteSize } from "./map/mapgen";
@@ -55,6 +68,105 @@ function rainy(lat: number, seed: number): boolean {
   return ((seed >>> 16) % 100) / 100 < chance;
 }
 
+/**
+ * The battle an attack on a base becomes (sim/campaign/defence.ts): the base
+ * as built (its floor plan), everyone at home in tactical kit, the staff in
+ * their rooms, a vampire held in containment if there is one; the house's
+ * waves, so many (an assault) or never-ending (the fall of Padua).
+ */
+export function battleForDefence(s: GameState): { battle: Battle; title: string; night: boolean } {
+  const d = s.defence!;
+  const base = s.installations.find((i) => i.id === d.baseId)!;
+  const seed = hash(`${base.id}:${d.rng}`);
+  const map = generateMap({
+    setting: "urban",
+    size: "den",
+    seed,
+    thralls: 0,
+    vampires: 0,
+    winter: snowy(s.time, base.pos.lat, seed),
+    rain: rainy(base.pos.lat, seed),
+    base: { rooms: roomsOf(base).map((r) => ({ kind: r.kind, floor: r.floor, slot: r.slot })) },
+  });
+  const mods = combatMods(s, "tactical", d.bloodline);
+  const squad: SquadMember[] = defendersOf(s, base).map((a) => {
+    const { gear } = carried(a, "tactical");
+    return {
+      id: a.id,
+      name: agentName(a),
+      aim: agentAim(a.aptitudes.combat),
+      maxHp: a.vitality,
+      hp: Math.max(1, Math.min(a.vitality, Math.round(a.hp))),
+      faith: a.aptitudes.faith,
+      tradecraft: a.aptitudes.tradecraft,
+      insight: a.aptitudes.insight,
+      gear,
+      armour: kitArmour(gear),
+      tu: agentTu(a.aptitudes.combat),
+    };
+  });
+  const night = isNight(s.time, base.pos.lon);
+  const strain = s.bloodlines[d.bloodline]?.strain;
+  const battle = newSkirmish(map, seed, {
+    bloodline: d.bloodline,
+    night,
+    moon: moonPhase(s.time).lit,
+    kit: "tactical",
+    arrival: "jet",
+    difficulty: s.difficulty,
+    guards: Object.values(s.bloodlines).some((x) => x.destroyedAt !== null) ? 0.34 : 0,
+    squad,
+    mods: {
+      vampireDamage: mods.vampireDamage ?? 1,
+      vampireAim: Math.round((mods.vampireHit ?? 0) * 100),
+      ...(researched(s, "domination-neurology") ? { will: RESEARCH_EFFECTS.will } : {}),
+      ...(researched(s, "discernment") ? { discern: true } : {}),
+      ...(researched(s, "torpor-metabolism") ? { finishLess: RESEARCH_EFFECTS.finishLess } : {}),
+    },
+    ...(strain
+      ? { strain: { silver: strain.silver, band: strain.band, weaknesses: [...strain.weaknesses] } }
+      : {}),
+    feral: feralShare(feedingOf(s, d.bloodline)),
+    defence: {
+      staff: s.staff
+        .filter((p) => p.baseId === base.id && !p.arriveAt)
+        .map((p) => ({ id: p.id, name: p.name, role: p.role })),
+      captive: (base.captives ?? []).some((c) => c.kind === "vampire"),
+      // An assault comes in waves until it's beaten; the Serpenta Sigil doesn't stop.
+      ...(d.kind === "assault" ? { waves: HORDE_WAVES[s.difficulty] } : {}),
+    },
+  });
+  const title = d.kind === "fall" ? `The fall of ${base.name}` : `${base.name} under attack`;
+  return { battle, title, night };
+}
+
+/** What a fought defence hands back (sim/campaign/defence.ts). */
+export function defenceOutcome(b: Battle): DefenceOutcome {
+  const ours = b.units.filter((u) => u.kind === "agent");
+  // Out by the roof, or standing at a win: alive. Down and left behind, or dead: lost.
+  const lost = (a: Unit) => !a.alive || (isDown(a) && !(a.evacuated || b.result === "won"));
+  const health: Record<string, number> = {};
+  for (const a of ours) if (!lost(a)) health[a.id] = isDown(a) ? 0.1 : a.hp / a.maxHp;
+  const staff = b.units.filter((u) => u.kind === "staff");
+  const w = b.waves;
+  return {
+    won: b.result === "won",
+    turns: b.turn,
+    dead: ours.filter(lost).map((a) => a.id),
+    health,
+    waves: w ? Math.max(0, w.sent - (b.units.some((u) => u.wave && onMap(u)) ? 1 : 0)) : 0,
+    staffOut: staff.filter((u) => u.alive && u.evacuated).map((u) => u.id),
+    // At a win the staff still inside live; otherwise only those out do.
+    staffDead: staff
+      .filter((u) => !u.alive || (b.result !== "won" && !u.evacuated))
+      .map((u) => u.id),
+    thrallsKilled: b.units.filter((u) => u.kind === "thrall" && u.side === "enemy" && !u.alive)
+      .length,
+    vampiresKilled: b.units.filter((u) => u.kind === "vampire" && u.side === "enemy" && !u.alive)
+      .length,
+  };
+}
+
 /** The battle a mission's pending fight becomes. */
 export function battleForMission(
   s: GameState,
@@ -75,29 +187,49 @@ export function battleForMission(
   const roll = seed % 20;
   const landmark: "hospital" | "store" | undefined =
     pending.hostage && roll < 14 ? (roll % 2 ? "hospital" : "store") : undefined;
+  // An escape is from a meeting in town (a café, a flat): mostly the town, now and then the flats.
   const setting: Setting =
     size === "lair"
       ? "lair"
-      : landmark
-        ? "urban"
-        : roll < 11
+      : pending.escape || pending.horde
+        ? roll < 15
           ? "urban"
-          : roll < 13
-            ? "apartments"
-            : roll < 15
-              ? "industrial"
-              : "rural";
+          : "apartments"
+        : landmark
+          ? "urban"
+          : roll < 11
+            ? "urban"
+            : roll < 13
+              ? "apartments"
+              : roll < 15
+                ? "industrial"
+                : "rural";
+  // A dud: they've gone; neighbours about (more in town), and what they left behind in the hideout.
+  // A horde: the town's people, out on the streets, the ones the team is there to keep alive.
+  const civilians = pending.horde
+    ? HORDE_CIVILIANS
+    : pending.dud
+      ? setting === "urban" || setting === "apartments"
+        ? 4
+        : 2
+      : setting === "urban" || setting === "apartments"
+        ? 2
+        : 0;
   const map = generateMap({
     setting,
     size,
     seed,
-    thralls: pending.thralls,
-    vampires: pending.vampires,
-    civilians: setting === "urban" || setting === "apartments" ? 2 : 0,
+    // An escape's ambushers and a horde all come as waves, from the edges.
+    thralls: pending.escape || pending.horde ? 0 : pending.thralls,
+    vampires: pending.escape || pending.horde ? 0 : pending.vampires,
+    civilians,
+    ...(pending.dud ? { evidence: DUD_EVIDENCE } : {}),
+    ...(pending.escape ? { start: missionAgents(s, m).length } : {}),
+    ...(pending.horde ? { horde: true } : {}),
     basement: pending.site ? pending.site !== "nest" || seed % 2 === 0 : false,
     landmark,
-    // A rescue is an extraction: the long map, in at one end, the prisoner at the other.
-    layout: pending.hostage && size !== "lair" ? "long" : "square",
+    // A rescue or an escape is an extraction: the long map, in (or ambushed) at one end, out at the other.
+    layout: (pending.hostage || pending.escape) && size !== "lair" ? "long" : "square",
     winter: snowy(s.time, m.pos.lat, seed),
     rain: rainy(m.pos.lat, seed),
     bloodline: m.bloodline,
@@ -131,13 +263,17 @@ export function battleForMission(
     night,
     moon: moonPhase(s.time).lit,
     kit: m.kit,
-    arrival: craft?.kind === "helicopter" ? "helicopter" : "jet",
+    // An escape ends at the road out (the car), however the team came.
+    arrival: craft?.kind === "helicopter" && !pending.escape ? "helicopter" : "jet",
     difficulty: s.difficulty,
     // Elite guards show up once the first elder has fallen.
     guards: Object.values(s.bloodlines).some((x) => x.destroyedAt !== null) ? 0.34 : 0,
     squad,
-    loot: pending.site ? LOOT_CRATES[pending.site] : 0,
+    loot: pending.site && !pending.dud ? LOOT_CRATES[pending.site] : 0,
     hostage: !!pending.hostage,
+    ...(pending.dud ? { dud: true } : {}),
+    ...(pending.escape ? { escape: true } : {}),
+    ...(pending.horde ? { horde: true } : {}),
     mods: {
       vampireDamage: mods.vampireDamage ?? 1,
       vampireAim: Math.round((mods.vampireHit ?? 0) * 100),
@@ -174,11 +310,20 @@ export function lootShare(b: Battle): number {
   return out / b.loot.length;
 }
 
-/** A rescue: alive at the win (nobody's left to hold them), or freed and got out. */
+/** A rescue's prisoners: how many got out (freed, and out with the team), of how many. */
+export function hostagesOut(b: Battle): { out: number; of: number } {
+  const hs = b.units.filter((u) => u.kind === "hostage");
+  return {
+    out: hs.filter((h) => h.alive && h.side === "agent" && h.evacuated).length,
+    of: hs.length,
+  };
+}
+
+/** A rescue: saved if any prisoner got out with the team. */
 export function hostageFate(b: Battle): "saved" | "lost" | null {
-  const h = b.units.find((u) => u.kind === "hostage");
-  if (!h) return null;
-  return h.alive && (b.result === "won" || (h.side === "agent" && h.evacuated)) ? "saved" : "lost";
+  const { out, of } = hostagesOut(b);
+  if (!of) return null;
+  return out > 0 ? "saved" : "lost";
 }
 
 /** What a finished battle hands back to the mission. */
@@ -212,5 +357,23 @@ export function battleOutcome(b: Battle): TacticalOutcome {
           ]
         : [],
     noticed: [...(b.noticed ?? [])],
+    ...(b.dud
+      ? {
+          evidence: {
+            found: (b.evidence ?? []).filter((e) => e.found).length,
+            of: (b.evidence ?? []).length,
+          },
+          witnesses: (b.witnesses ?? []).length,
+        }
+      : {}),
+    civiliansKilled: b.units.filter((u) => u.kind === "civilian" && !u.alive).length,
+    ...(b.horde
+      ? {
+          civilians: {
+            alive: b.units.filter((u) => u.kind === "civilian" && u.alive).length,
+            of: b.units.filter((u) => u.kind === "civilian").length,
+          },
+        }
+      : {}),
   };
 }

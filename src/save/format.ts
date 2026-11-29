@@ -506,6 +506,16 @@ function settle(s: GameState) {
   s.events = s.events.filter(
     (e) =>
       (e.kind !== "arrival" || s.missions.some((m) => m.id === e.refId && m.decision)) &&
-      (e.kind !== "battle" || s.missions.some((m) => m.id === e.refId && m.battle)),
+      (e.kind !== "battle" || s.missions.some((m) => m.id === e.refId && m.battle)) &&
+      (e.kind !== "defence" || !!s.defence),
   );
+  // An attack on a base without its base (or its event) can't be settled; one under way that
+  // doesn't unpack starts over from its event.
+  if (s.defence && !s.installations.some((i) => i.id === s.defence!.baseId)) delete s.defence;
+  if (s.defence?.live)
+    try {
+      unpackBattle(s.defence.live.battle);
+    } catch {
+      delete s.defence.live;
+    }
 }

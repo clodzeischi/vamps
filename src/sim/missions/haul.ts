@@ -154,6 +154,8 @@ export function recallTeam(s: GameState, missionId: string, wingId?: string): st
   } else {
     const x = siteById(s, m.target.id);
     if (x) x.missionId = null;
+    // A site that moved on was only kept for this team.
+    if (x?.moved) s.sites = s.sites.filter((y) => y !== x);
   }
   const base = homeBase(s, m);
   m.phase = "returning";

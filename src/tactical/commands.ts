@@ -1,4 +1,5 @@
 // Commands, the player's and the AI's: each checks what blocks it, then returns the events it caused for the view to play back.
+import { startWaves } from "./waves";
 import { T, tileAt, type Pt3 } from "./map/map";
 import { adjacent, distance, fireOf, lineOfSight, sightPoint, weaponReach, WEAPONS } from "./rules";
 import { aimPoint, pointAim, type ShotMode } from "./ballistics";
@@ -209,6 +210,8 @@ export function commandFree(b: Battle, u: Unit, h: Unit): BattleEvent[] | Comman
   h.side = "agent";
   h.tu = 0;
   h.alerted = true;
+  // The house knows: it sends more of its own, from the edges (waves.ts).
+  startWaves(b);
   return [{ kind: "status", unit: h.id, text: "Freed", seen: true }];
 }
 

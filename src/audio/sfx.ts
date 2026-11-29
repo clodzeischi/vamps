@@ -60,6 +60,7 @@ const LOOPS: ReadonlySet<SoundId> = new Set(["birds", "crickets", "rain", "traff
 const EVENT_SOUNDS: Record<EventKind, SoundId | null> = {
   lead: "lead",
   battle: "vampire",
+  defence: "vampire",
   coverup: "coverup",
   monthly: "monthly",
   vampire: "vampire",

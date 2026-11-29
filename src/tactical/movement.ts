@@ -33,6 +33,7 @@ import {
   asleep,
   notice,
   friendInLine,
+  spotEvidence,
 } from "./battle";
 import type { DifficultyId } from "../data/difficulty";
 import { openDoor } from "./doors";
@@ -298,6 +299,18 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
     if (u.side === "agent") events.push(...wakeWhoSpots(b, u));
     else events.push(...look(b, u));
     if (sound(b, p, stepSound(u), u)) heardAt = p;
+    // A dud: an agent stepping on what was left behind searches it (no time: it's found as they pass).
+    if (u.kind === "agent" && b.evidence) {
+      spotEvidence(b, u);
+      const ev = b.evidence?.find((e) => !e.found && e.x === p.x && e.y === p.y && e.z === p.z);
+      if (ev) {
+        if (!corner) seg.push({ ...p });
+        shown = p;
+        flush();
+        ev.found = true;
+        events.push({ kind: "status", unit: u.id, text: "Found something", seen: true });
+      }
+    }
     // An agent with free hands picks up a crate on the way.
     if (u.kind === "agent" && !u.carrying) {
       const crate = b.loot.find((l) => !l.by && l.x === p.x && l.y === p.y && l.z === p.z);
@@ -339,6 +352,13 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
 /** Enemies who see this agent find it (out of concealment); an unaware one wakes its pod. */
 export function wakeWhoSpots(b: Battle, a: Unit): BattleEvent[] {
   const events: BattleEvent[] = [];
+  // A dud: a civilian who sees one of ours is a witness (secrecy, after).
+  if (b.witnesses)
+    for (const c of b.units) {
+      if (c.kind !== "civilian" || b.witnesses.includes(c.id) || !detects(b, c, a)) continue;
+      b.witnesses.push(c.id);
+      events.push({ kind: "status", unit: a.id, text: "Seen by a civilian", seen: true });
+    }
   for (const e of enemies(b)) {
     if (!detects(b, e, a)) continue;
     events.push(...reveal(b, a, [e.pod]));

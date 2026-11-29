@@ -61,6 +61,8 @@ export const BLOCK_SIZES: readonly (readonly [number, number])[] = [
   [16, 16],
   // A lair (docs/design/levels.md, Lairs): one per house, its grounds and all.
   [32, 32],
+  // A base room three cells long (a line of three, merged: tactical/map/basegen.ts).
+  [24, 8],
 ];
 
 /**
@@ -182,6 +184,11 @@ export interface BlockMeta {
   variantOf?: string;
   /** A lair's house (data/bloodlines.ts): the one block that is that house's lair. */
   bloodline?: string;
+  /**
+   * A room template for our base (tactical/map/basegen.ts): the room kind it
+   * furnishes. Only the base's builder uses it, never a map's generator.
+   */
+  room?: string;
 }
 
 /**
@@ -487,6 +494,7 @@ const metaOf = (b: BlockMeta): BlockMeta => ({
   wallSet: [...(b.wallSet ?? [])],
   ...(b.variantOf ? { variantOf: b.variantOf } : {}),
   ...(b.bloodline ? { bloodline: b.bloodline } : {}),
+  ...(b.room ? { room: b.room } : {}),
 });
 /** A block's family: the block it's a version of, or itself. */
 export const familyOf = (b: Pick<BlockMeta, "id" | "variantOf">) => b.variantOf || b.id;
@@ -638,7 +646,13 @@ export function blockJson(b: BlockData): string {
 export type Turn = 0 | 1 | 2 | 3;
 
 /** Where block tile (x, y) lands once the block (w × h) is turned. */
-function turnPt(x: number, y: number, w: number, h: number, r: Turn): { x: number; y: number } {
+export function turnPt(
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: Turn,
+): { x: number; y: number } {
   return r === 0
     ? { x, y }
     : r === 1
@@ -648,7 +662,7 @@ function turnPt(x: number, y: number, w: number, h: number, r: Turn): { x: numbe
         : { x: y, y: w - 1 - x };
 }
 /** A direction turned the same way. */
-function turnDir(dx: number, dy: number, r: Turn): { x: number; y: number } {
+export function turnDir(dx: number, dy: number, r: Turn): { x: number; y: number } {
   return r === 0
     ? { x: dx, y: dy }
     : r === 1
@@ -674,7 +688,15 @@ function turnXY(x: number, y: number, w: number, h: number, r: Turn): { x: numbe
         : { x: y, y: w - x };
 }
 
-function turnRect(x: number, y: number, rw: number, rh: number, w: number, h: number, r: Turn) {
+export function turnRect(
+  x: number,
+  y: number,
+  rw: number,
+  rh: number,
+  w: number,
+  h: number,
+  r: Turn,
+) {
   const a = turnPt(x, y, w, h, r),
     b = turnPt(x + rw - 1, y + rh - 1, w, h, r);
   return {

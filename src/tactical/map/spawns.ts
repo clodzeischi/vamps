@@ -138,6 +138,83 @@ export function spawnsFor(
   for (let y = 0; y < m.h; y++)
     for (let x = 0; x < m.w; x++) if (dist({ x, y }, lz) > 6) anywhere.push({ x, y, z: m.ground });
   for (let k = 0; k < (req.civilians ?? 0); k++) take(anywhere, "civilian");
+  // An escape: the team, burned at the meeting, slipped out into an alley beside it: outdoors at
+  // street level, close by the meeting place (the hideout), against a wall.
+  if (req.start && hideout) {
+    const st: Pt3[] = [];
+    const c = centre(hideout.rect);
+    const g = m.ground;
+    const walled = (p: Pt3) => ORTHO.some(([dx, dy]) => edgeAt(m, p.x, p.y, g, dx, dy) !== E.NONE);
+    const near: Pt3[] = [];
+    for (let y = hideout.rect.y0 - 4; y <= hideout.rect.y1 + 4; y++)
+      for (let x = hideout.rect.x0 - 4; x <= hideout.rect.x1 + 4; x++) {
+        const p = { x, y, z: g };
+        if (x < 0 || y < 0 || x >= m.w || y >= m.h || indoors(m, p) || !free(p)) continue;
+        near.push(p);
+      }
+    const alley = near.filter(walled);
+    const pool = (alley.length >= req.start ? alley : near).sort((a, b) => dist(a, c) - dist(b, c));
+    for (let k = 0; k < req.start; k++) {
+      const ok = pool.filter(free);
+      if (!ok.length) break;
+      // Together: each next to the last where it can be.
+      const last = st.at(-1);
+      const p = last ? ok.reduce((a, c) => (dist(c, last) < dist(a, last) ? c : a)) : ok[0]!;
+      used.add(idx(m, p.x, p.y, p.z));
+      st.push(p);
+    }
+    m.start = st;
+  }
+  // A dud: what they left behind, one thing a floor of the hideout, the deepest first (the basement,
+  // or the top storey), so the team has to go through the place.
+  if (req.evidence && hideout) {
+    const floors = [
+      ...(hideout.basement !== null && hideout.basement < m.ground
+        ? [inRooms(hideout.basementRooms, hideout.basement)]
+        : []),
+      ...[...hideout.storeys].reverse().map((z) => inRooms(hideout.rooms, z)),
+    ].filter((f) => f.length);
+    const ev: Pt3[] = [];
+    for (let k = 0; k < req.evidence && floors.length; k++) {
+      const pool = floors[k % floors.length]!.filter(free);
+      if (!pool.length) continue;
+      const p = r.pick(pool);
+      used.add(idx(m, p.x, p.y, p.z));
+      ev.push(p);
+    }
+    m.evidence = ev;
+  }
+  return out;
+}
+
+/**
+ * Where waves come in (waves.ts): up to n places on the map's edges at street
+ * level, roads first, none within `clear` tiles of what's to be avoided (the
+ * landing zone, the team's start), as far from each other as they can be.
+ */
+export function entryPoints(m: BattleMap, avoid: Pt3[], n = 3, clear = 12): Pt3[] {
+  const g = m.ground;
+  const edge: Pt3[] = [];
+  for (let y = 0; y < m.h; y++)
+    for (let x = 0; x < m.w; x++)
+      if ((x === 0 || y === 0 || x === m.w - 1 || y === m.h - 1) && walkable(m, x, y, g))
+        edge.push({ x, y, z: g });
+  const away = (p: Pt3) => avoid.every((q) => dist(p, q) >= clear);
+  let pool = edge.filter(away);
+  if (!pool.length) pool = edge;
+  const roads = pool.filter((p) => skinAt(m, p.x, p.y, g) === "road");
+  if (roads.length) pool = roads;
+  const out: Pt3[] = [];
+  const far = (p: Pt3, from: Pt3[]) => Math.min(...from.map((q) => dist(p, q)));
+  while (out.length < n && pool.length) {
+    const from = out.length ? out : avoid;
+    const best = from.length
+      ? pool.reduce((a, c) => (far(c, from) > far(a, from) ? c : a))
+      : pool[0]!;
+    if (out.length && far(best, out) < 8) break;
+    out.push(best);
+    pool = pool.filter((p) => p !== best);
+  }
   return out;
 }
 

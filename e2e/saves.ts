@@ -8,6 +8,7 @@ import { PROJECTS } from "../src/data/research";
 import { deserialize, serialize } from "../src/save/format";
 import { decideArrivals, playTurn, type BotStats } from "../src/sim/bots/bot";
 import { newCampaign } from "../src/sim/campaign/campaign";
+import { destroyBloodline } from "../src/sim/campaign/bloodlines";
 import { countRooms, setRooms } from "../src/sim/base/building";
 import { advance, dismissEvent } from "../src/sim/core/clock";
 import { autoResolveBattle } from "../src/sim/missions/battles";
@@ -70,6 +71,13 @@ if (!saves.has("with-captive")) {
     } as never,
   ];
   saves.set("with-captive", serialize(s));
+}
+// Bots seldom burn a lair in a year: if none did, a house destroyed in a later save (the sigil broken).
+if (!saves.has("event-sigil")) {
+  const s = deserialize(saves.get("day-100-1")!);
+  s.events = [];
+  destroyBloodline(s, BLOODLINES.find((b) => !s.bloodlines[b.id]?.destroyedAt)!.id);
+  saves.set("event-sigil", serialize(s));
 }
 // Bots fly one aircraft at a time, so the haul is made by hand: a team on the ground with two aircraft and a captive.
 {

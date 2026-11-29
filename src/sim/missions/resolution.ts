@@ -89,6 +89,9 @@ function holdBattle(s: GameState, m: Mission, play: Play, fight: BattleNeeded) {
     advantage: fight.advantage,
     site: m.target.kind === "site" ? (siteById(s, m.target.id)?.kind ?? null) : null,
     hostage: m.leadKind === "rescue",
+    ...(fight.gameplay === "dud" ? { dud: true } : {}),
+    ...(fight.gameplay === "escape" ? { escape: true } : {}),
+    ...(fight.gameplay === "horde" ? { horde: true } : {}),
   };
   post(s, {
     kind: "battle",
@@ -201,7 +204,10 @@ function settleTarget(s: GameState, c: Ctx, result: Result) {
       } else if (op) op.handled = true;
     }
   }
-  if (c.site) {
+  if (c.site?.moved) {
+    // They'd gone: it was only on the map for this team. The network site is wherever it went.
+    s.sites = s.sites.filter((x) => x !== c.site);
+  } else if (c.site) {
     // A lair that holds stays where it is, waiting for the next assault.
     const holds = c.site.kind === "lair" && result !== "success";
     if (result === "abort" || holds) c.site.missionId = null;

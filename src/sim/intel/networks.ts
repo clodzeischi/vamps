@@ -43,6 +43,13 @@ import {
   missionById,
 } from "../core/state";
 import { agnesProvoked } from "../campaign/story";
+import {
+  foughtResult,
+  holdDefence,
+  settleStaff,
+  settlers,
+  type DefenceOutcome,
+} from "../campaign/defence";
 import { DAY, type LatLon } from "../core/time";
 
 export const DENS = 3;
@@ -66,7 +73,7 @@ export const HOME_ADVANTAGE = 0.15;
 /** Secrecy a battle at one of our bases costs. */
 const ASSAULT_SECRECY = 1.5;
 /** A lair (and a den) stays put until it is hit (far future, JSON-safe). */
-const NEVER = 8.64e15;
+export const NEVER = 8.64e15;
 /** The networks have a random stream of their own, so placing them doesn't move the campaign's. */
 const NETWORK_SALT = 0x2545f491;
 
@@ -246,7 +253,9 @@ export function moveSite(s: GameState, ns: NetSite, bloodline: string) {
   const r = rng(s);
   Object.assign(ns, placeIn(r, nearRegion(r, b, ns.regionId)));
   ns.known = false;
-  // Whatever we had on the map is stale now (a team already flying there finds it empty).
+  // Whatever we had on the map is stale now: gone, unless a team is on its way, which finds the
+  // place empty (a dud: docs/design/levels.md).
+  for (const x of s.sites) if (x.netId === ns.id && x.missionId) x.moved = true;
   s.sites = s.sites.filter((x) => x.netId !== ns.id || !!x.missionId);
 }
 
@@ -460,6 +469,7 @@ function dailyMoves(s: GameState, r: Rng) {
     if (
       site.kind === "lair" ||
       site.kind === "haven" ||
+      site.moved ||
       site.expiresAt < NEVER ||
       !r.chance(moveChance(s, site.kind))
     )
@@ -534,24 +544,53 @@ export function afterDefence(
  * of fighting at home. Held: the house regroups. Lost: the base is lost; the
  * survivors get out to our nearest other base. Losing the last base loses the war.
  */
-export function assaultBase(s: GameState, bloodline: string, base: Installation) {
+export function assaultBase(
+  s: GameState,
+  bloodline: string,
+  base: Installation,
+  /** The battle the player fought (null: left to the defenders; left out: not yet asked). */
+  fought?: DefenceOutcome | null,
+) {
+  const name = nameOf(bloodline);
+  // One attack at a time waits for the player; another house's comes another day.
+  if (fought === undefined && s.defence) return;
+  // With the battlescape on, it waits for the player (sim/campaign/defence.ts).
+  if (
+    fought === undefined &&
+    holdDefence(s, "assault", bloodline, base, {
+      title: `${base.name} under attack`,
+      body: `${name.charAt(0).toUpperCase() + name.slice(1)} ${name.startsWith("the ") ? "are" : "is"} at the gate of ${base.name}, in force, in the small hours. The fusion centre and the SIGINT room are being burned as the drill says. Hold the base while the staff get out by the roof, or leave it to the defenders.`,
+    })
+  )
+    return;
   const r = rng(s);
   const net = networkOf(s, bloodline);
   net.nextAssaultAt = s.time + ASSAULT_RESPITE_DAYS * DAY;
-  const name = nameOf(bloodline);
   const defenders = s.agents.filter((a) => a.baseId === base.id && !isDeployed(s, a) && a.hp > 0);
   const threat = scaled(s, ASSAULT_THREAT);
-  const res = defenders.length
-    ? fight(r, defenders, "tactical", threat, HOME_ADVANTAGE, combatMods(s, "tactical", bloodline))
-    : { won: false, rounds: 0, dead: [], wounded: [], thrallsKilled: 0, vampiresKilled: 0 };
+  const res = fought
+    ? foughtResult(s, fought)
+    : defenders.length
+      ? fight(
+          r,
+          defenders,
+          "tactical",
+          threat,
+          HOME_ADVANTAGE,
+          combatMods(s, "tactical", bloodline),
+        )
+      : { won: false, rounds: 0, dead: [], wounded: [], thrallsKilled: 0, vampiresKilled: 0 };
   const { dead, wounded, improved } = afterDefence(s, r, defenders, res, base.name);
   changeSecrecy(s, -ASSAULT_SECRECY, `a battle at ${base.name}`, {
     regionId: base.regionId,
     city: base.name,
     pos: base.pos,
   });
-  const foes = `${threat.thralls} thralls and ${threat.vampires} of them`;
+  const foes = fought
+    ? `wave after wave of them, ${fought.thrallsKilled + fought.vampiresKilled} dead in the yard and the halls`
+    : `${threat.thralls} thralls and ${threat.vampires} of them`;
   if (res.won) {
+    const staff = fought ? settleStaff(s, base, fought, false, null) : null;
     addLog(s, `${base.name} held against ${name}.`, "good");
     post(s, {
       kind: "debrief",
@@ -559,6 +598,9 @@ export function assaultBase(s: GameState, bloodline: string, base: Installation)
       body:
         `${name.charAt(0).toUpperCase() + name.slice(1)} came for ${base.name} in the small hours: ${foes}, over the wall and through the hangar doors. ` +
         `They were thrown back. ${res.vampiresKilled ? `${res.vampiresKilled} of them burned in the yard. ` : ""}` +
+        (staff && fought!.staffDead.length
+          ? `${fought!.staffDead.length === 1 ? "One of the staff" : `${fought!.staffDead.length} of the staff`} didn't live to see it. `
+          : "") +
         `They will come again when they have regrouped. The lair is still there to be hit.`,
       regionId: base.regionId,
       pos: base.pos,
@@ -570,6 +612,7 @@ export function assaultBase(s: GameState, bloodline: string, base: Installation)
     return;
   }
   const refuge = loseBase(s, base);
+  const staff = fought ? settleStaff(s, base, fought, true, refuge) : null;
   addLog(s, `${base.name} fell to ${name}.`, "bad");
   post(s, {
     kind: "evicted",
@@ -577,7 +620,13 @@ export function assaultBase(s: GameState, bloodline: string, base: Installation)
     body:
       `${name.charAt(0).toUpperCase() + name.slice(1)} came for ${base.name} in the small hours: ${foes}. ` +
       (defenders.length ? "The defenders couldn't hold. " : "There was nobody there to hold it. ") +
-      `The base burned, and the staff with it.` +
+      (staff
+        ? staff.out === staff.of
+          ? `The base burned; every one of the staff got out by the roof.`
+          : staff.out
+            ? `The base burned; ${staff.out} of the staff got out by the roof, the rest burned with it.`
+            : `The base burned, and the staff with it.`
+        : `The base burned, and the staff with it.`) +
       (refuge ? ` Whoever got out is making for ${refuge.name}.` : ""),
     regionId: base.regionId,
     pos: base.pos,
@@ -585,3 +634,6 @@ export function assaultBase(s: GameState, bloodline: string, base: Installation)
     effects: `${base.name} lost · Secrecy −${ASSAULT_SECRECY}`,
   });
 }
+
+// A held attack on a base is settled here (sim/campaign/defence.ts).
+settlers.assault = (s, bloodline, base, o) => assaultBase(s, bloodline, base, o);

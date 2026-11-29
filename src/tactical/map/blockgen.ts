@@ -61,7 +61,8 @@ const LANDMARK_IDS = new Set<string>(Object.values(LANDMARKS));
 /** A terrain's blocks, landmarks and lairs aside (those come only as a chosen target). */
 const kinds = (t: Terrain): Kind[] =>
   BANK.filter(
-    (b) => b.terrains.includes(t) && !LANDMARK_IDS.has(b.id) && !b.targets.includes("lair"),
+    (b) =>
+      b.terrains.includes(t) && !LANDMARK_IDS.has(b.id) && !b.targets.includes("lair") && !b.room,
   ).map(kindOf);
 /** Every house's lair block (docs/design/levels.md, Lairs). */
 export const lairBlocks = (): BlockData[] => BANK.filter((b) => b.targets.includes("lair"));
@@ -477,7 +478,7 @@ function lotRect(l: Lot) {
 const indoor = (m: BattleMap, x: number, y: number, z: number) =>
   walkable(m, x, y, z) && z + 1 < m.levels && tileAt(m, x, y, z + 1) !== T.VOID;
 
-function realise(p: BlockMapPlan, seed: number, r: Rng) {
+function realise(p: BlockMapPlan, seed: number, r: Rng, empty = false) {
   const blocks = p.lots.flatMap((l) => (l.block ? [l.block] : []));
   const below = Math.max(0, ...blocks.map((b) => b.below));
   const above = Math.max(1, ...blocks.map((b) => b.lv.length - b.below));
@@ -507,7 +508,8 @@ function realise(p: BlockMapPlan, seed: number, r: Rng) {
       return;
     }
     // Only the hideout has its vampire layer (coffins, blood fridges); the neighbours are just houses.
-    const placed = stamp(m, l.block, R.x0, R.y0, turnFor(l.front), i === p.target);
+    // A dud's hideout has been cleared out: no layer there either.
+    const placed = stamp(m, l.block, R.x0, R.y0, turnFor(l.front), i === p.target && !empty);
     if (i === p.target) nodes = placed;
     if (l.block.type !== "structure") return;
     const tiles: Pt3[] = [];
@@ -754,6 +756,13 @@ function score(m: BattleMap, p: BlockMapPlan, target: Building): Score {
 // ---------------------------------------------------------------------------
 // The generator
 
+/** Where a map put its target block: its corner on the map, and how far it was turned. */
+export function targetPlacement(bm: BlockMap): { x0: number; y0: number; r: Turn } {
+  const l = bm.plan.lots[bm.plan.target]!;
+  const R = lotRect(l);
+  return { x0: R.x0, y0: R.y0, r: turnFor(l.front) };
+}
+
 export interface BlockMap {
   m: BattleMap;
   buildings: Building[];
@@ -776,6 +785,8 @@ export interface BlockMapRequest {
   basement?: boolean;
   /** A lair map's lair block (layout "lair"). */
   lair?: BlockData;
+  /** The hideout is empty (a dud): stamped without its vampire layer. */
+  empty?: boolean;
   candidates?: number;
 }
 
@@ -796,7 +807,7 @@ export function blockMap(req: BlockMapRequest): BlockMap {
       r,
     );
     if (!p) continue;
-    const { m, buildings, nodes } = realise(p, req.seed, r);
+    const { m, buildings, nodes } = realise(p, req.seed, r, req.empty);
     const seen = reachable(m, m.lz[0]!);
     // No ground cut off from the landing, at street level or below.
     let pockets = 0;

@@ -18,6 +18,8 @@
 // inventory.ts and turns.ts.
 import { rng, type Rng } from "../sim/core/rng";
 import type { DifficultyId } from "../data/difficulty";
+import type { Waves } from "./waves";
+import type { StaffRole } from "./defence";
 import { idx, indoors, isLit, walkable, type BattleMap, type Pt3 } from "./map/map";
 import {
   adjacent,
@@ -45,7 +47,7 @@ import type { Suspicion } from "../sim/core/state";
 import { type ItemId } from "../data/equipment";
 import { CONTAINERS, type Gear } from "../sim/people/inventory";
 
-type UnitKind = "agent" | "thrall" | "vampire" | "civilian" | "hostage";
+type UnitKind = "agent" | "thrall" | "vampire" | "civilian" | "hostage" | "staff";
 export type Side = "agent" | "enemy" | "neutral";
 
 export interface Unit extends Pt3 {
@@ -149,6 +151,12 @@ export interface Unit extends Pt3 {
   alertTurn?: number;
   /** A rescue's guard: the tile it never strays more than a step from (beside the prisoner). */
   post?: Pt3;
+  /** Came in with a wave (waves.ts): it hunts the team, and never stands down. */
+  wave?: boolean;
+  /** A civilian in a feeding (the horde), our staff in a defence: the enemy goes for them too. */
+  prey?: boolean;
+  /** A defence: a captive in our containment, unarmed, no part of the fight; it can't be taken out. */
+  held?: boolean;
   /** Enemies that start together and wake together. */
   pod: number;
   /** Radians; 0 faces +x (toward +x tiles). What it sees is a cone round this (sensesOf). */
@@ -260,6 +268,32 @@ export interface Battle {
   drones?: (Pt3 & { until: number })[];
   /** What the bloodline kept here: crates to carry out. */
   loot: Loot[];
+  /**
+   * A dud (docs/design/levels.md): the hideout is empty of them. The team
+   * searches it for what was left behind and withdraws; there's nobody to fight.
+   */
+  dud?: boolean;
+  /** Waves from the map's edges (a rescue once a prisoner is freed; an escape from the start). */
+  waves?: Waves;
+  /** A rescue (docs/design/levels.md): over when the team is out; won if a prisoner got out with it. */
+  rescue?: boolean;
+  /** An escape (evading capture): the team starts ambushed at the far end; over when it's out. */
+  escape?: boolean;
+  /**
+   * A horde (stopping a feeding): hold the town against a set number of waves
+   * while the civilians live; won when the last wave is beaten.
+   */
+  horde?: boolean;
+  /**
+   * A defence (our base attacked): hold it against its waves (won when the
+   * last is beaten) while the staff get out by the roof; `doomed` (the fall
+   * of Padua): they never stop coming, and the only way out is the roof.
+   */
+  defence?: { doomed: boolean };
+  /** A dud's things left behind, found by walking onto them. */
+  evidence?: Evidence[];
+  /** Civilians who have seen one of ours (a dud: each costs secrecy). */
+  witnesses?: string[];
   /** A helicopter dropped the team and left; it comes back for a win, and lifts every crate. */
   airlift: boolean;
   /** Items lying on the ground: dropped, or fallen with whoever carried them. */
@@ -277,6 +311,13 @@ interface FloorItem extends Pt3 {
   count?: number;
   /** Ours: an agent's (recovered with a win). */
   ours: boolean;
+}
+
+export interface Evidence extends Pt3 {
+  id: string;
+  found: boolean;
+  /** One of ours has seen where it lies: it's shown from then on. */
+  seen?: boolean;
 }
 
 export interface Loot extends Pt3 {
@@ -322,6 +363,23 @@ export interface SkirmishOptions {
   loot?: number;
   /** A rescue: someone held near the vampires, to free and get out. */
   hostage?: boolean;
+  /** A rescue's prisoners (1 if left out). */
+  hostages?: number;
+  /** An escape (evading capture): the team starts concealed at the map's `start` (an alley); waves from the start, searching. */
+  escape?: boolean;
+  /** A horde (a feeding): no hideout; the town's people about; waves from the edges, a set number. */
+  horde?: boolean;
+  /**
+   * A defence: our base (generateMap's `base`). The staff to get out, a captive in containment, the
+   * waves (a number, or none: they never stop, the base is lost).
+   */
+  defence?: {
+    staff: { id?: string; name: string; role: StaffRole }[];
+    captive?: boolean;
+    waves?: number;
+  };
+  /** A dud: nobody hostile; the map's evidence to search for (generateMap's `evidence`). */
+  dud?: boolean;
   /** The share of human spawns that are familiars, not thralls (half if left out). */
   familiars?: number;
   /** The share of (non-elder, non-feral) vampires that are elite guards (the campaign's, once an elder has fallen). */
@@ -339,6 +397,10 @@ export const DEFAULT_OPTIONS: SkirmishOptions = {
 
 /** Turns a vampire lies in torpor (one less for the Huaca Line). */
 export const TORPOR_TURNS = { night: 2, day: 3 };
+/** Things left behind in a dud's empty hideout, to be searched for. */
+export const DUD_EVIDENCE = 3;
+/** A horde's town: people out on its streets. */
+export const HORDE_CIVILIANS = 6;
 /** Health a vampire rises with. */
 export const RISE_HEALTH = 0.4;
 /** A vampire's will, before its line's bonus. */
@@ -423,7 +485,14 @@ export const agentTu = (combat: number) => 40 + Math.round(combat / 2);
 /** An agent's aim, from Combat: 62–77 for a recruit. */
 export const agentAim = (combat: number) => 50 + Math.round(combat / 2);
 /** Thralls, vampires (fast), the eldest, civilians, a prisoner. */
-export const ENEMY_TU = { thrall: 50, vampire: 72, elder: 80, civilian: 40, hostage: 48 };
+export const ENEMY_TU = {
+  thrall: 50,
+  vampire: 72,
+  elder: 80,
+  civilian: 40,
+  hostage: 48,
+  staff: 44,
+};
 /** Weapon actions cost a share of the unit's whole allowance (as in X-COM). */
 const TU_SHARE = { snap: 0.35, aimed: 0.6, burst: 0.5, melee: 0.35, throw: 0.35 };
 /** Everything else costs a fixed few. */
@@ -531,7 +600,9 @@ export const enemies = (b: Battle) => b.units.filter((u) => u.side === "enemy" &
 export const unitAt = (b: Battle, p: Pt3) =>
   b.units.find((u) => onMap(u) && u.x === p.x && u.y === p.y && u.z === p.z);
 export const hostile = (a: Unit, c: Unit) =>
-  a.side !== "neutral" && c.side !== "neutral" && a.side !== c.side;
+  (a.side !== "neutral" && c.side !== "neutral" && a.side !== c.side) ||
+  // A feeding (the horde): the people of the town are its prey.
+  (a.side === "enemy" && !!c.prey);
 export const tileIndex = (b: Battle, p: Pt3) => idx(b.map, p.x, p.y, p.z);
 export const burning = (b: Battle, p: Pt3) => (b.fire[tileIndex(b, p)] ?? 0) > 0;
 
@@ -753,6 +824,11 @@ export function seenTiles(b: Battle, u: Unit, z = u.z): Pt3[] {
 }
 
 /** What the player is shown: anything an agent sees, and what a motion tracker or a drone shows. */
+/** A dud: what this agent can see of what was left behind is marked seen (shown from then on). */
+export function spotEvidence(b: Battle, a: Unit) {
+  for (const e of b.evidence ?? []) if (!e.seen && sees(b, a, e)) e.seen = true;
+}
+
 export function seenByAgents(b: Battle, p: Pt3, target?: Unit): boolean {
   if (target && (b.tracked?.[target.id] ?? -1) >= b.turn) return true;
   if (

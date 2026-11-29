@@ -57,6 +57,7 @@ export class UnitLayer {
   });
 
   readonly crateMat = glowing(makeMaterial("modelWood", 0xc9a040), 0x6a4a10, 0.4);
+  readonly evidenceMat = glowing(makeMaterial("modelWood", 0xe8e0c8), 0x6a6040, 0.5);
 
   /** Bring the units in line with the battle (positions, health, who's seen). Call after any playback. */
   setUnits(units: UnitSpec[]) {
@@ -217,15 +218,17 @@ export class UnitLayer {
     this.setFloor(this.floorItems);
   }
 
-  /** Loot crates lying on the map. */
-  setLoot(items: Pt3[]) {
+  /** Loot crates lying on the map; a dud's evidence (what was left behind): a low pale box of papers. */
+  setLoot(items: (Pt3 & { evidence?: boolean })[]) {
     this.view.atmosphere.shadowsMoved();
     for (const c of [...this.lootGroup.children]) this.lootGroup.remove(c);
     for (const p of items) {
       if (p.z > this.view.level) continue;
-      const c = new THREE.Mesh(this.view.boxGeo, this.crateMat);
-      c.scale.set(0.6, 0.48, 0.6);
-      c.position.set(wc(p.x), p.z * LEVEL_H + SLAB + 0.24, wc(p.y));
+      const c = new THREE.Mesh(this.view.boxGeo, p.evidence ? this.evidenceMat : this.crateMat);
+      const [w, h] = p.evidence ? [0.5, 0.22] : [0.6, 0.48];
+      c.scale.set(w, h, w * 0.75);
+      c.rotation.y = p.evidence ? ((p.x * 7 + p.y * 3) % 5) * 0.5 : 0;
+      c.position.set(wc(p.x), p.z * LEVEL_H + SLAB + h / 2, wc(p.y));
       c.castShadow = true;
       this.lootGroup.add(c);
     }

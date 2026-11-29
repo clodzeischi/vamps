@@ -8,8 +8,10 @@
 //
 // Every walkable tile must be reachable from the landing zone (blockgen.ts checks).
 import { rng } from "../../sim/core/rng";
-import { type BattleMap, type Pt, type Setting } from "./map";
-import { blockMap, lairBlock, lairBlocks, type Layout } from "./blockgen";
+import { type BattleMap, type Pt, type Pt3, type Setting } from "./map";
+import { blockMap, lairBlock, lairBlocks, targetPlacement, type Layout } from "./blockgen";
+import { baseBlock, type BaseLayout } from "./basegen";
+import { turnPt } from "./blocks";
 import type { BlockData } from "./blocks";
 import { LANDMARKS, U } from "./blockbank";
 import { spawnsFor, nodeSpawns, lightsFor, shutDoors } from "./spawns";
@@ -35,6 +37,17 @@ export interface MapRequest {
   layout?: Layout;
   /** Whose site it is: a lair is that house's own block (lairBlock). */
   bloodline?: string;
+  /**
+   * A dud (docs/design/levels.md): the hideout stands empty, its vampire layer
+   * gone, and this many things left behind lie in its rooms to be searched.
+   */
+  evidence?: number;
+  /** An escape: this many places for the team to start, in an alley by the meeting place (the hideout). */
+  start?: number;
+  /** A horde (a feeding): no hideout; any block stands in the town (stamped without its vampire layer). */
+  horde?: boolean;
+  /** A defence: our base, built from its floor plan (basegen.ts), in a corner of a town. */
+  base?: BaseLayout;
 }
 
 /** Units a side of a square block map: 5 (40 tiles) for a nest, 6 (48) for a den or haven, 7 (56) round a lair. */
@@ -85,6 +98,7 @@ export interface Building {
 
 /** A battle map for the request. */
 export function generateMap(req: MapRequest): BattleMap {
+  if (req.base) return baseMap(req, req.base);
   if (req.setting !== "lair") return fromBlocks(req);
   // The house's lair (any, by the seed, when no house is named: the gallery, tests).
   const all = lairBlocks();
@@ -120,6 +134,51 @@ function lairFromBlocks(req: MapRequest, lair: BlockData): BattleMap {
   return m;
 }
 
+/**
+ * Our base in a corner of a town, as a lair is (its front on the road): the
+ * extraction zone the helipad on its roof, the team in its core and lobby,
+ * its rooms (by kind) for the battle; nobody else there (they come as waves).
+ */
+function baseMap(req: MapRequest, layout: BaseLayout): BattleMap {
+  const { block, info } = baseBlock(layout);
+  const bm = blockMap({
+    seed: req.seed,
+    terrain: "light",
+    size: UNITS.lair,
+    layout: "lair",
+    target: "lair",
+    lair: block,
+  });
+  const { m } = bm;
+  const at = targetPlacement(bm);
+  const dz = m.ground - block.below;
+  const P = (p: Pt3): Pt3 => {
+    const q = turnPt(p.x, p.y, block.w, block.h, at.r);
+    return { x: at.x0 + q.x, y: at.y0 + q.y, z: p.z + dz };
+  };
+  const r = rng({ rng: (req.seed ^ 0x5bd1e995) >>> 0 });
+  m.winter = !!req.winter;
+  m.rain = !m.winter && !!req.rain;
+  m.spawns = [];
+  m.lz = info.lz.map(P);
+  m.start = info.start.map(P);
+  m.baseRooms = info.rooms.map((room) => {
+    const a = P({ x: room.x0, y: room.y0, z: room.z }),
+      b = P({ x: room.x1, y: room.y1, z: room.z });
+    return {
+      kind: room.kind,
+      z: a.z,
+      x0: Math.min(a.x, b.x),
+      y0: Math.min(a.y, b.y),
+      x1: Math.max(a.x, b.x),
+      y1: Math.max(a.y, b.y),
+    };
+  });
+  m.lights = [...m.lights, ...lightsFor(m, r)];
+  shutDoors(m, r);
+  return m;
+}
+
 /** A map from blocks. */
 function fromBlocks(req: MapRequest): BattleMap {
   const terrain = TERRAIN[req.setting as keyof typeof TERRAIN];
@@ -134,6 +193,7 @@ function fromBlocks(req: MapRequest): BattleMap {
         ? LANDMARKS[req.landmark]
         : undefined,
     basement: req.basement,
+    empty: req.evidence !== undefined || !!req.horde,
   });
   const r = rng({ rng: (req.seed ^ 0x5bd1e995) >>> 0 });
   m.winter = !!req.winter;

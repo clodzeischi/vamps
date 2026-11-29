@@ -37,6 +37,7 @@ const HEADINGS: Partial<Record<string, string>> = {
   site: "Lair found",
   sigil: "A sigil is broken",
   story: "The Serpenta Sigil",
+  defence: "Under attack",
 };
 
 const ODDS_WORDS = { good: "Good odds", fair: "Fair odds", poor: "Poor odds" } as const;
@@ -89,7 +90,11 @@ function BattleOrders({ missionId }: { missionId: string }) {
         className="action order primary"
         onClick={() => command(m.id)}
         autoFocus
-        data-tip="Fight it on the battlescape: our operatives as they are, what they carry, the place and the hour."
+        data-tip={
+          m.battle.dud
+            ? "Search it on the battlescape: our operatives as they are, what they carry, the place and the hour."
+            : "Fight it on the battlescape: our operatives as they are, what they carry, the place and the hour."
+        }
       >
         <span className="order-head">
           <span className="action-title">Take command</span>
@@ -98,11 +103,46 @@ function BattleOrders({ missionId }: { missionId: string }) {
       <button
         className="action order"
         onClick={() => auto(m.id)}
-        data-tip="The team fights it out without you; the outcome comes in the debrief."
+        data-tip={
+          m.battle.dud
+            ? "The team searches the place without you; what they find comes in the debrief."
+            : "The team fights it out without you; the outcome comes in the debrief."
+        }
       >
         <span className="order-head">
           <span className="action-title">Leave it to the team</span>
           <span className={`odds odds-${word}`}>{ODDS_WORDS[word]}</span>
+        </span>
+      </button>
+    </div>
+  );
+}
+
+/** One of our bases attacked: command its defence, or leave it to whoever is at home. */
+function DefenceOrders() {
+  const g = useGame();
+  const command = useStore((s) => s.commandDefence);
+  const auto = useStore((s) => s.autoDefence);
+  if (!g.defence) return null;
+  return (
+    <div className="orders">
+      <button
+        className="action order primary"
+        onClick={command}
+        autoFocus
+        data-tip="Fight it on the battlescape: everyone at home in tactical kit, the base as it's built, the staff making for the roof."
+      >
+        <span className="order-head">
+          <span className="action-title">Take command</span>
+        </span>
+      </button>
+      <button
+        className="action order"
+        onClick={auto}
+        data-tip="The defenders fight it out without you; what happened comes in the report."
+      >
+        <span className="order-head">
+          <span className="action-title">Leave it to the defenders</span>
         </span>
       </button>
     </div>
@@ -449,6 +489,7 @@ function EventActions({ e, show }: { e: Event; show: () => void }) {
   if (e.refId && e.kind === "arrival") return <ArrivalOrders missionId={e.refId} />;
   if (e.refId && e.kind === "battle") return <BattleOrders missionId={e.refId} />;
   if (e.refId && e.kind === "haul") return <HaulOrders missionId={e.refId} />;
+  if (e.kind === "defence") return <DefenceOrders />;
   if (e.kind === "game-over")
     return (
       <div className="modal-row">

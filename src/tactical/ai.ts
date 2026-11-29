@@ -45,6 +45,7 @@ import { canStand, face, fromIdx, look, pathTo, reach, walk, tuTo } from "./move
 import { attack, burst } from "./harm";
 import { commandHeal, commandReload, healPlan } from "./commands";
 import { ITEMS } from "../data/equipment";
+import { hunt } from "./waves";
 import { adjacent, coverAgainst, COVER_PENALTY, distance, WEAPONS } from "./rules";
 
 /** How far a vampire's will reaches. */
@@ -64,6 +65,8 @@ export function enemyTurn(b: Battle): BattleEvent[] {
     // What it sees as it starts (a concealed agent in its sight is found), and what it heard.
     events.push(...look(b, e));
     takeIn(b, e);
+    // A wave knows where it's going: the nearest of the team, or a freed prisoner.
+    if (e.wave) hunt(b, e);
     if (!e.alerted) {
       events.push(...unaware(b, e));
       continue;
@@ -101,6 +104,7 @@ function calm(b: Battle): BattleEvent[] {
   );
   for (const pod of pods) {
     const all = b.units.filter((u) => u.side === "enemy" && u.pod === pod);
+    if (all.some((u) => u.wave)) continue; // a wave never stands down
     if (agents(b).some((a) => a.knownBy?.includes(pod))) continue;
     const last = Math.max(...all.map((u) => u.alertTurn ?? 0));
     if (b.turn - last < CALM_AFTER - 1) continue;

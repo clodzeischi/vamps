@@ -3,6 +3,9 @@ import { VITALITY_RANGE } from "../data/agents";
 import { APTITUDE_ROLL } from "../data/aptitudes";
 import { rng } from "../sim/core/rng";
 import { T, tileAt, walkable, type BattleMap, type Pt3 } from "./map/map";
+import { entryPoints } from "./map/spawns";
+import { HORDE_WAVES, newWaves } from "./waves";
+import { captiveSpot, purge, staffSpot } from "./defence";
 import { distance, WEAPONS, type WeaponId } from "./rules";
 import { traitsOf } from "./traits";
 import { ELDERS } from "../data/people";
@@ -104,8 +107,12 @@ export function newSkirmish(
     });
   // A helicopter drops the team where the map says it can (a block's roof, a works yard), when that isn't the street.
   if (opts.arrival === "helicopter" && map.airLz?.length) map.lz = map.airLz;
-  // The team lines up on the landing zone, centre first (a big team spills round it).
-  const spots = [4, 0, 2, 6, 8, 1, 3, 5, 7].map((i) => map.lz[i]!).filter(Boolean);
+  // The team lines up on the landing zone, centre first (a big team spills round it); an escape's
+  // starts where it was ambushed, at the far end.
+  const spots =
+    (opts.escape || opts.defence) && map.start?.length
+      ? map.start
+      : [4, 0, 2, 6, 8, 1, 3, 5, 7].map((i) => map.lz[i]!).filter(Boolean);
   squad.forEach((a, i) => {
     const p = spots[i] ?? nearFree(map, spots[0]!, units);
     const { tu, gear, ...rest } = a;
@@ -128,8 +135,9 @@ export function newSkirmish(
         ...p,
         maxTu: tu,
         alerted: true,
-        // Everyone goes in concealed, however they come.
-        concealed: true,
+        // Everyone goes in concealed, however they come (a burned team too: it slipped out first);
+        // not at home, with the enemy at the gate.
+        concealed: !opts.defence,
         // Looking into the map, toward its middle.
         facing: Math.atan2(map.h / 2 - p.y, map.w / 2 - p.x),
       }),
@@ -213,19 +221,20 @@ export function newSkirmish(
     return out;
   };
   if (opts.hostage) {
-    const p = near(1)[0];
-    // The enemy the prisoner is held beside stands guard: it never leaves them.
+    const n = Math.max(1, opts.hostages ?? 1);
+    const held = near(n);
+    // The enemy the prisoners are held beside stands guard: it never leaves them.
     const guard = units.find(
       (u) => u.side === "enemy" && lair && u.x === lair.x && u.y === lair.y && u.z === lair.z,
     );
-    if (p && guard) guard.post = { x: guard.x, y: guard.y, z: guard.z };
-    if (p)
+    if (held.length && guard) guard.post = { x: guard.x, y: guard.y, z: guard.z };
+    held.forEach((p, i) =>
       units.push(
         unit({
-          id: "h0",
+          id: `h${i}`,
           kind: "hostage",
           side: "neutral",
-          name: "The prisoner",
+          name: n === 1 ? "The prisoner" : `Prisoner ${i + 1}`,
           ...p,
           hp: 18,
           maxHp: 18,
@@ -234,7 +243,8 @@ export function newSkirmish(
           armour: 0,
           weapon: "knife",
         }),
-      );
+      ),
+    );
   }
   const loot: Loot[] = near(opts.loot ?? 0).map((p, i) => ({ id: `l${i}`, ...p, by: null }));
   map.spawns
@@ -256,6 +266,8 @@ export function newSkirmish(
           armour: 0,
           weapon: "pistol",
           ammo: 0,
+          // A feeding: the town's people are what they came for.
+          ...(opts.horde ? { prey: true } : {}),
         }),
       );
     });
@@ -264,7 +276,7 @@ export function newSkirmish(
   if (opts.arrival === "helicopter")
     for (const u of units)
       if (u.side === "enemy") Object.assign(u, { alerted: true, alertTurn: 1 });
-  return {
+  const b: Battle = {
     map,
     units,
     turn: 1,
@@ -281,10 +293,93 @@ export function newSkirmish(
     ...(opts.strain ? { strain: opts.strain } : {}),
     mods,
     loot,
+    // Waves from the edges (waves.ts): a rescue's once a prisoner is cut loose; an escape's at once;
+    // a horde's, a set number, from the second turn.
+    ...(opts.defence
+      ? {
+          defence: { doomed: opts.defence.waves === undefined },
+          waves: newWaves(
+            entryPoints(map, [...map.lz, ...(map.start ?? [])]),
+            1,
+            opts.defence.waves,
+          ),
+        }
+      : {}),
+    ...(opts.hostage || opts.escape || opts.horde
+      ? {
+          waves: newWaves(
+            entryPoints(map, [
+              ...map.lz,
+              ...(opts.escape ? (map.start ?? []) : []),
+              ...units.filter((u) => u.kind === "hostage"),
+            ]),
+            opts.escape ? 1 : opts.horde ? 2 : null,
+            opts.horde ? HORDE_WAVES[opts.difficulty ?? "inquisitor"] : undefined,
+          ),
+          ...(opts.hostage ? { rescue: true } : opts.escape ? { escape: true } : { horde: true }),
+        }
+      : {}),
+    ...(opts.dud
+      ? {
+          dud: true,
+          evidence: (map.evidence ?? []).map((p, i) => ({
+            id: `e${i}`,
+            ...p,
+            found: false,
+            seen: false,
+          })),
+          witnesses: [],
+        }
+      : {}),
     airlift: opts.arrival === "helicopter",
     floor: [],
     nextItem: 0,
   };
+  if (opts.defence) furnishDefence(b, opts.defence);
+  return b;
+}
+
+/** A defence: the staff in their rooms, a captive in containment, the purge fires lit. */
+function furnishDefence(b: Battle, d: NonNullable<SkirmishOptions["defence"]>) {
+  purge(b);
+  d.staff.forEach((s, i) => {
+    const p = staffSpot(b, s.role);
+    if (!p) return;
+    b.units.push(
+      unit({
+        id: s.id ?? `s${i}`,
+        kind: "staff",
+        side: "neutral",
+        name: s.name,
+        ...p,
+        hp: 16,
+        maxHp: 16,
+        aim: 0,
+        maxTu: ENEMY_TU.staff,
+        armour: 0,
+        weapon: "knife",
+        prey: true,
+      }),
+    );
+  });
+  const c = d.captive ? captiveSpot(b) : null;
+  if (c)
+    b.units.push(
+      unit({
+        id: "captive",
+        kind: "vampire",
+        side: "neutral",
+        name: "The captive",
+        ...c,
+        hp: 40,
+        maxHp: 40,
+        aim: 0,
+        maxTu: 0,
+        armour: 0,
+        weapon: "claws",
+        held: true,
+      }),
+    );
 }
 
 /** Vehicles that fire reaches burn out (the look: their tiles' cover stays). */
@@ -338,7 +433,7 @@ export function kitArmour(g: Gear): number {
 }
 
 /** An enemy's gear and the rounds in its gun. */
-function enemyGear(weapon: WeaponId, spare: boolean, ifak: boolean) {
+export function enemyGear(weapon: WeaponId, spare: boolean, ifak: boolean) {
   const gear = weapon === "claws" ? emptyGear() : thrallGear(weapon, spare);
   if (ifak) stowAnywhere(gear, "medkit");
   return gear.loaded

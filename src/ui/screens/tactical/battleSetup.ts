@@ -6,7 +6,16 @@ import { COVER_HALF, type Setting } from "../../../tactical/map/map";
 import { coverAround } from "../../../tactical/rules";
 import { traitsOf } from "../../../tactical/traits";
 import { newSkirmish } from "../../../tactical/setup";
-import { seenByAgents, type Battle, type BattleEvent, type Unit } from "../../../tactical/battle";
+import { HORDE_WAVES } from "../../../tactical/waves";
+import type { BaseRoom } from "../../../tactical/map/basegen";
+import {
+  DUD_EVIDENCE,
+  HORDE_CIVILIANS,
+  seenByAgents,
+  type Battle,
+  type BattleEvent,
+  type Unit,
+} from "../../../tactical/battle";
 import { SITE_KINDS } from "../../../sim/missions/common";
 import type { UnitSpec } from "../../../render/battle/BattleView";
 import { MOONLIGHT, type SkirmishSetup } from "../../settings";
@@ -18,6 +27,14 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
   const lair = mission === "lair";
   // A rescue is an extraction: the long map, in at one end, the prisoner (held at a den) at the other.
   const rescue = mission === "rescue";
+  // A dud: the hideout they left, nobody hostile; neighbours about, things left behind to find.
+  const dud = mission === "dud";
+  // An escape: ambushed at a meeting in the hideout at the far end; everyone else comes as waves.
+  const escape = mission === "escape";
+  // A feeding (the horde): a town, no hideout; its people out; waves from the edges.
+  const horde = mission === "feeding";
+  // A defence: our base, a sample floor plan (by the seed), its staff, waves from the edges.
+  if (mission === "defence") return defenceSkirmish(setup, seed);
   const size: SiteSize = lair ? "lair" : mission === "nest" ? "nest" : "den";
   const site = SITE_KINDS[size];
   const landmark = environment === "hospital" || environment === "store" ? environment : undefined;
@@ -26,13 +43,16 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
     setting: where,
     size,
     seed,
-    thralls: site.thralls + traitsOf(bloodline).extraThralls,
-    vampires: site.vampires,
-    civilians: lair ? 0 : 2,
+    thralls: dud || escape || horde ? 0 : site.thralls + traitsOf(bloodline).extraThralls,
+    vampires: dud || escape || horde ? 0 : site.vampires,
+    civilians: lair ? 0 : horde ? HORDE_CIVILIANS : dud ? 4 : 2,
+    ...(horde ? { horde: true } : {}),
+    ...(dud ? { evidence: DUD_EVIDENCE } : {}),
+    ...(escape ? { start: 4 } : {}),
     winter: setup.winter,
     rain: setup.rain,
     landmark,
-    layout: rescue ? "long" : "square",
+    layout: rescue || escape ? "long" : "square",
     bloodline,
   });
 
@@ -41,13 +61,81 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
     night: setup.night,
     moon: MOONLIGHT[setup.moon],
     kit: setup.kit,
-    // Plainclothes come by road, quietly; tactical kit by helicopter.
-    arrival: setup.kit === "plainclothes" ? "jet" : "helicopter",
-    loot: 3,
+    // Plainclothes come by road, quietly; tactical kit by helicopter (an escape ends at the road out).
+    arrival: setup.kit === "plainclothes" || escape ? "jet" : "helicopter",
+    loot: dud || escape || horde ? 0 : 3,
     hostage: rescue,
+    // One to three prisoners, by the seed.
+    ...(rescue ? { hostages: 1 + (seed % 3) } : {}),
+    ...(escape ? { escape: true } : {}),
+    ...(horde ? { horde: true } : {}),
+    ...(dud ? { dud: true } : {}),
     difficulty: setup.difficulty,
     // A lair keeps elite guards round its elder.
     guards: lair ? 0.5 : 0,
+  });
+}
+
+/** Rooms a skirmish base may have: Padua's as it starts, and more by the seed (lines of a kind among them). */
+function sampleBase(seed: number): BaseRoom[] {
+  const rooms: BaseRoom[] = [
+    { kind: "storage", floor: -1, slot: 0 },
+    { kind: "fusion", floor: -1, slot: 1 },
+    { kind: "sigint", floor: 1, slot: 1 },
+    { kind: "quarters", floor: 0, slot: 3 },
+    { kind: "quarters", floor: 0, slot: 4 },
+    { kind: "lab", floor: 1, slot: 4 },
+    { kind: "lab", floor: 1, slot: 5 },
+    { kind: "workshop", floor: 0, slot: 7 },
+  ];
+  if (seed % 2) rooms.push({ kind: "containment", floor: -1, slot: 4 });
+  if (seed % 3 === 0) rooms.push({ kind: "lab", floor: 1, slot: 6 });
+  if (seed % 4 === 1) rooms.push({ kind: "chapel", floor: 0, slot: 5 });
+  if (seed % 5 === 2) rooms.push({ kind: "bsl4", floor: -1, slot: 3 });
+  return rooms;
+}
+
+const STAFF_NAMES = [
+  "Dr Rossi",
+  "Dr Okafor",
+  "Ing. Bassi",
+  "Sr. Paola",
+  "Br. Matteo",
+  "Dr Lindqvist",
+];
+const STAFF_ROLES = [
+  "scientist",
+  "scientist",
+  "engineer",
+  "analyst",
+  "analyst",
+  "engineer",
+] as const;
+
+function defenceSkirmish(setup: SkirmishSetup, seed: number): Battle {
+  const rooms = sampleBase(seed);
+  const map = generateMap({
+    setting: "urban",
+    size: "den",
+    seed,
+    thralls: 0,
+    vampires: 0,
+    winter: setup.winter,
+    rain: setup.rain,
+    base: { rooms },
+  });
+  return newSkirmish(map, seed, {
+    bloodline: setup.bloodline,
+    night: setup.night,
+    moon: MOONLIGHT[setup.moon],
+    kit: setup.kit,
+    arrival: "jet",
+    difficulty: setup.difficulty,
+    defence: {
+      staff: STAFF_NAMES.map((name, i) => ({ name, role: STAFF_ROLES[i]! })),
+      captive: rooms.some((r) => r.kind === "containment"),
+      waves: HORDE_WAVES[setup.difficulty],
+    },
   });
 }
 
@@ -79,7 +167,8 @@ export function unitSpecs(
       facing: u.facing,
       hp: u.hp,
       maxHp: u.maxHp,
-      side: u.kind,
+      // Our staff look like anyone in the street (until they have figures of their own).
+      side: u.kind === "staff" ? "civilian" : u.kind,
       carrying: u.carrying,
       bleeding: u.bleeding,
       stable: u.stable,
@@ -92,7 +181,8 @@ export function unitSpecs(
       crouched,
       selected: u.id === me?.id && myTurn,
       targeted: myTurn && targets.has(u.id),
-      visible: u.side === "agent" || !u.alive || seenByAgents(b, u, u),
+      // Ours (and our staff) are always seen.
+      visible: u.side === "agent" || u.kind === "staff" || !u.alive || seenByAgents(b, u, u),
     };
   });
 }

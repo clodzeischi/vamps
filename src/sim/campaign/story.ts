@@ -6,6 +6,7 @@
 //          stipend, Europe closed, and if secrecy breaks Agnes exposes the
 //          Order. A cell outside Europe fights the five lesser bloodlines.
 //   Act 3  Three sigils broken: Europe reopens, and the road ends at Montségur.
+import { foughtResult, holdDefence, settlers, type DefenceOutcome } from "./defence";
 import { AGNES, BLOODLINES, bloodlineById } from "../../data/bloodlines";
 import { REGIONS, regionById } from "../../data/regions";
 import { isDestroyed } from "./bloodlines";
@@ -254,12 +255,27 @@ const home = (s: GameState, baseIds: Set<string>) =>
 
 /** Act 1 ends: the Serpenta Sigil destroys Base Padua and everything the Order has in Europe.
  *  Only those in the field live, and those in Europe must get out. */
-export function theFall(s: GameState) {
+export function theFall(
+  s: GameState,
+  /** The battle the player fought at Padua (null: left to the defenders; left out: not yet asked). */
+  fought?: DefenceOutcome | null,
+) {
   const st = s.story;
   if (st.act !== 1) return;
   const padua =
     s.installations.find((i) => i.id === "ob-padua") ??
     s.installations.find((i) => i.kind === "base" && isEurope(i.regionId));
+  // With the battlescape on, the night at Padua waits for the player (sim/campaign/defence.ts).
+  if (fought === undefined && s.defence) return;
+  if (
+    fought === undefined &&
+    padua &&
+    holdDefence(s, "fall", AGNES, padua, {
+      title: `${padua.name}: the Serpenta Sigil`,
+      body: `They are coming over the wall at dusk, more of them than we knew existed. ${padua.name} cannot be held: hold it as long as you can, while the staff get up to the roof, and then go. The fusion centre and the SIGINT room are already burning.`,
+    })
+  )
+    return;
   const fallenBases = s.installations.filter((i) => i.kind === "base" && isEurope(i.regionId));
   const fallenIds = new Set(fallenBases.map((b) => b.id));
   const lost = s.installations.filter((i) => isEurope(i.regionId));
@@ -271,7 +287,9 @@ export function theFall(s: GameState) {
   const defenders = s.agents.filter(
     (a) => fallenIds.has(a.baseId) && !isDeployed(s, a) && a.hp > 0,
   );
-  const { held, res } = holdPadua(s, defenders);
+  const { held, res } = fought
+    ? { held: Math.min(FALL_WAVES.length, fought.waves), res: foughtResult(s, fought) }
+    : holdPadua(s, defenders);
   const { dead, wounded, improved } = afterDefence(
     s,
     rng(s),
@@ -284,9 +302,12 @@ export function theFall(s: GameState) {
   // The staff got out ahead of the fighting, a share for every wave held, as the refuge has beds.
   const staff = s.staff.filter((p) => fallenIds.has(p.baseId));
   const beds = Math.max(0, quartersOf(refuge) - occupantsAt(s, refuge.id));
-  const saved = rng(s)
-    .shuffle(staff)
-    .slice(0, Math.min(beds, Math.round((staff.length * held) / FALL_WAVES.length)));
+  // Fought: those who made it to the roof (as the refuge has beds).
+  const saved = fought
+    ? staff.filter((p) => fought.staffOut.includes(p.id)).slice(0, beds)
+    : rng(s)
+        .shuffle(staff)
+        .slice(0, Math.min(beds, Math.round((staff.length * held) / FALL_WAVES.length)));
   for (const p of saved) {
     p.baseId = refuge.id;
     delete p.arriveAt;
@@ -737,3 +758,6 @@ export function hourlyStory(s: GameState) {
     playDispatch(s);
   if (!st.won && !s.gameOver && isDestroyed(s, AGNES)) victory(s);
 }
+
+// The night at Padua, held for the player, is settled here (sim/campaign/defence.ts).
+settlers.fall = (s, _bloodline, _base, o) => theFall(s, o);

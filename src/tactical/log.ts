@@ -117,6 +117,10 @@ export function logLine(b: Battle, e: BattleEvent): Omit<BattleLogEntry, "turn" 
       if (e.text === "Contact")
         return { text: `${who(u, true)} sees an enemy and stops`, tone: "neutral" };
       if (e.text === "Alerted") return { text: `${who(u, true)} is alerted`, tone: "neutral" };
+      if (e.text === "Got out")
+        return { text: `${who(u, true)} got out by the roof`, tone: "good" };
+      if (e.text === "Reinforcements")
+        return { text: "Reinforcements come in from the edge of the map", tone: "bad" };
       if (e.text === "Rises!") return { text: `${who(u, true)} rises from torpor`, tone: "bad" };
       if (e.text === "Down, bleeding")
         return { text: `${who(u, true)} is down and bleeding`, tone: "bad" };

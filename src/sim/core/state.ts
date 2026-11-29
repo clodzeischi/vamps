@@ -198,7 +198,8 @@ interface Shipment {
 }
 
 export type OperationKind = "feeding" | "recruitment" | "infiltration";
-export type LeadKind = "capture" | "source" | "double" | "surveillance" | "recovery" | "rescue";
+export type LeadKind =
+  "capture" | "source" | "double" | "surveillance" | "recovery" | "rescue" | "feeding";
 
 /** Something a bloodline is doing somewhere. Seen only through SIGINT leads. */
 export interface Operation {
@@ -344,6 +345,11 @@ export interface Site {
   revealedAt: number;
   /** Disinformation has drawn it into a trap: a strike on it has better odds. */
   trapped?: boolean;
+  /**
+   * They moved on while a team was on its way (or the site lapsed under it):
+   * kept on the map for that team, which finds the place empty (a dud).
+   */
+  moved?: boolean;
   /** A site placed by the story (sim/campaign/story.ts), which reacts when it lapses. */
   story?: string;
   /** The bloodline abandons the site at this time. */
@@ -418,6 +424,8 @@ export interface Mission {
   waiting?: boolean;
   /** After the fight: the haul is aboard and the player may move it between aircraft before take-off. */
   haul?: boolean;
+  /** The site had moved on when the team landed: its plays are the dud's (search it, or go). */
+  dud?: boolean;
 }
 
 /** A team flying to join a mission. On landing its agents join the team on the
@@ -449,10 +457,27 @@ interface PendingBattle {
   site: SiteKind | null;
   /** A rescue: the prisoner is on the map. */
   hostage?: boolean;
+  /** A dud: the hideout they left, to search (docs/design/levels.md). */
+  dud?: boolean;
+  /** An escape (evading capture): the team ambushed at the meeting, fighting its way out. */
+  escape?: boolean;
+  /** A horde (a feeding): the team holds a town against waves. */
+  horde?: boolean;
   /**
    * The battle under way, when the player took command (saved after every
    * action, tactical/save.ts): loading the save goes straight back into it.
    */
+  live?: { title: string; battle: PackedBattle };
+}
+
+/** A defence waiting for the player: a house's assault on a base, or the fall of Padua. */
+export interface PendingDefence {
+  kind: "assault" | "fall";
+  baseId: string;
+  bloodline: string;
+  /** The random state when it began, so settling it takes the same path. */
+  rng: number;
+  /** The battle under way, when the player took command (as a mission's). */
   live?: { title: string; battle: PackedBattle };
 }
 
@@ -576,7 +601,8 @@ export type EventKind =
   | "research"
   | "debt"
   | "sigil"
-  | "story";
+  | "story"
+  | "defence";
 
 /** A message that pauses the clock until the player dismisses it. */
 /** A dispatch picture: how a lead came in, or how a team reached the target. */
@@ -694,6 +720,11 @@ export interface GameState {
   operations: Operation[];
   leads: Lead[];
   missions: Mission[];
+  /**
+   * One of our bases under attack, waiting for the player (docs/design/levels.md,
+   * Defence): command it on the battlescape, or leave it to the defenders.
+   */
+  defence?: PendingDefence;
   sites: Site[];
   /** Each house's network: lair, dens, nests, and the clues we hold (sim/intel/networks.ts). */
   networks: Record<string, HouseNetwork>;

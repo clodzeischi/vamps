@@ -1,0 +1,67 @@
+{
+  "format": 2,
+  "id": "room-storage",
+  "name": "Storage and armoury",
+  "notes": "A room of our base (tactical/map/basegen.ts): storage and armoury, one cell. The inside only: the builder walls it, doors it and turns it; the outer wall is the north side. Keep the middle cross of every cell (row 3, column 3) clear.",
+  "terrains": ["light"],
+  "type": "open",
+  "entrances": ["s"],
+  "targets": [],
+  "wallSet": [],
+  "room": "storage",
+  "w": 8,
+  "h": 8,
+  "below": 0,
+  "levels": 1,
+  "legend": {
+    "floor": {
+      "a": "concrete"
+    },
+    "obj": {
+
+    },
+    "edge": {
+
+    }
+  },
+  "floors": [
+    {
+      "floor": ["aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa"],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":0,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_racking","dx":0,"dy":1},
+    {"x":1,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_racking","dx":0,"dy":1},
+    {"x":2,"y":0,"z":0,"w":1,"h":1,"kind":"pallet_racking","dx":0,"dy":1},
+    {"x":4,"y":0,"z":0,"w":1,"h":1,"kind":"weapon_rack","dx":0,"dy":1},
+    {"x":5,"y":0,"z":0,"w":1,"h":1,"kind":"weapon_rack","dx":0,"dy":1},
+    {"x":7,"y":0,"z":0,"w":1,"h":1,"kind":"shelf_wall","dx":0,"dy":1},
+    {"x":0,"y":6,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":-1},
+    {"x":1,"y":6,"z":0,"w":1,"h":1,"kind":"pallet_boxes","dx":0,"dy":-1},
+    {"x":5,"y":7,"z":0,"w":1,"h":1,"kind":"weapon_rack","dx":0,"dy":-1},
+    {"x":6,"y":7,"z":0,"w":1,"h":1,"kind":"weapon_rack","dx":0,"dy":-1}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":3,"y":3,"z":0,"ceiling":true}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": []
+}

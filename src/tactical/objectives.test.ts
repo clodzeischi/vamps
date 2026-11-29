@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyMap, setTile, T, type BattleMap, type Pt3 } from "./map/map";
 import { agents, DEFAULT_OPTIONS, enemies, type SkirmishOptions } from "./battle";
-import { endTurn } from "./turns";
+import { checkEnd, endTurn } from "./turns";
+import { HORDE_WAVES, WAVE_SIZE } from "./waves";
 import { commandEvacuate, commandFree, commandMove, prisonerInReach } from "./commands";
 import { newSkirmish } from "./setup";
 import { battleOutcome, lootShare } from "./campaign";
@@ -74,7 +75,7 @@ describe("objectives", () => {
     expect(battleOutcome(b).hostage).toBe("saved");
   });
 
-  it("a rescue: a guard never leaves the prisoner; win with them alive and they're saved, freed or not", () => {
+  it("a rescue: a guard never leaves the prisoner; killing everyone doesn't end it: getting them out does", () => {
     const b = make({ arrival: "jet", hostage: true, night: true });
     const h = b.units.find((u) => u.kind === "hostage")!;
     const guard = b.units.find((u) => u.post)!;
@@ -86,10 +87,92 @@ describe("objectives", () => {
     for (let t = 0; t < 4; t++) endTurn(b);
     expect(h.alive).toBe(true); // it won't shoot through its own prisoner
     expect(Math.max(Math.abs(guard.x - at.x), Math.abs(guard.y - at.y))).toBeLessThanOrEqual(1);
-    // Every enemy dead, the prisoner still bound: saved all the same.
+    // Every enemy dead, the prisoner still bound: not over, and not saved.
     for (const e of enemies(b)) e.alive = false;
-    b.result = "won";
-    expect(h.side).toBe("neutral");
-    expect(battleOutcome(b).hostage).toBe("saved");
+    checkEnd(b);
+    expect(b.result).toBeNull();
+    // The team leaves without them: they're lost, and it's a withdrawal.
+    for (const a of agents(b)) a.evacuated = true;
+    checkEnd(b);
+    expect(b.result).toBe("aborted");
+    expect(battleOutcome(b).hostage).toBe("lost");
+  });
+
+  it("a rescue's waves: from the edges once a prisoner is cut loose, every other turn, hunting the team", () => {
+    const b = make({ arrival: "jet", hostage: true, hostages: 2, night: true });
+    expect(b.units.filter((u) => u.kind === "hostage")).toHaveLength(2);
+    expect(b.waves!.entries.length).toBeGreaterThan(0);
+    for (const e of b.waves!.entries)
+      expect(e.x === 0 || e.y === 0 || e.x === 19 || e.y === 19).toBe(true);
+    // Nothing comes before.
+    const before = b.units.length;
+    endTurn(b);
+    expect(b.units.length).toBe(before);
+    const h = b.units.find((u) => u.kind === "hostage")!;
+    const a = agents(b)[0]!;
+    Object.assign(a, { x: h.x - 1, y: h.y, z: h.z, tu: 100 });
+    if (prisonerInReach(b, a) !== h) Object.assign(a, { x: h.x, y: h.y - 1 });
+    commandFree(b, a, h);
+    const ev = endTurn(b);
+    expect(ev.some((e) => e.kind === "status" && e.text === "Reinforcements")).toBe(true);
+    const wave = b.units.filter((u) => u.wave);
+    expect(wave.length).toBe(WAVE_SIZE.inquisitor);
+    expect(wave.every((u) => u.alerted)).toBe(true);
+    // The next comes two turns after.
+    const n = b.units.length;
+    endTurn(b);
+    expect(b.units.length).toBe(n);
+    endTurn(b);
+    expect(b.units.filter((u) => u.wave).length).toBeGreaterThan(wave.length);
+  });
+
+  it("an escape: the team starts concealed in the alley; the waves sweep the way out; out is a win", () => {
+    const m = field();
+    m.spawns = [];
+    m.start = [P(16, 16), P(16, 15)];
+    const b = newSkirmish(m, 4, { ...DEFAULT_OPTIONS, arrival: "jet", escape: true });
+    const team = agents(b);
+    expect(team[0]).toMatchObject({ x: 16, y: 16, concealed: true });
+    expect(b.escape).toBe(true);
+    const ev = endTurn(b);
+    expect(ev.some((e) => e.kind === "status" && e.text === "Reinforcements")).toBe(true);
+    // They don't know where the team is: none makes straight for it.
+    for (const w of b.units.filter((u) => u.wave))
+      if (w.suspect)
+        expect(team.some((a) => a.x === w.suspect!.x && a.y === w.suspect!.y)).toBe(false);
+    expect(b.result).toBeNull();
+    for (const a of agents(b)) a.evacuated = true;
+    checkEnd(b);
+    expect(b.result).toBe("won");
+  });
+
+  it("a horde: a set number of growing waves, the town's people their prey; held when the last is beaten", () => {
+    const m = field();
+    m.spawns = [{ ...P(10, 10), side: "civilian" }];
+    const b = newSkirmish(m, 4, {
+      ...DEFAULT_OPTIONS,
+      arrival: "jet",
+      horde: true,
+      night: true,
+      difficulty: "novice",
+    });
+    expect(b.horde).toBe(true);
+    const civ = b.units.find((u) => u.kind === "civilian")!;
+    expect(civ.prey).toBe(true);
+    expect(b.waves!.total).toBe(HORDE_WAVES.novice);
+    const sizes: number[] = [];
+    for (let t = 0; t < 12 && !b.result; t++) {
+      const before = b.units.filter((u) => u.wave).length;
+      endTurn(b);
+      const now = b.units.filter((u) => u.wave).length;
+      if (now > before) sizes.push(now - before);
+      // Our side holds: whatever came in falls at once (the test isn't about the fight).
+      for (const e of enemies(b)) e.alive = false;
+      for (const a of agents(b)) Object.assign(a, { hp: a.maxHp });
+      checkEnd(b);
+    }
+    expect(sizes).toHaveLength(HORDE_WAVES.novice);
+    expect(sizes.at(-1)!).toBeGreaterThan(sizes[0]!);
+    expect(b.result).toBe("won");
   });
 });

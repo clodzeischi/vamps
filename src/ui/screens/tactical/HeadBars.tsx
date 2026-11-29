@@ -50,6 +50,7 @@ const KIND_NAMES: Record<Unit["kind"], string> = {
   agent: "Operative",
   civilian: "Civilian",
   hostage: "Prisoner",
+  staff: "Staff",
 };
 
 /** The bars to draw: every unit the team sees, not civilians, the dead or those gone. */

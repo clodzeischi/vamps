@@ -31,6 +31,8 @@ const SITUATIONS: Record<Exclude<LeadKind, "double">, string> = {
   surveillance:
     "The building is quiet. Lights on the top floor, blinds down, and a man smoking by the side door who never seems to leave.",
   recovery: "The material is still where it was. For now.",
+  feeding:
+    "The streets are quiet for now. Too quiet: no one walking a dog, every curtain drawn. Whatever is coming, it comes after dark.",
   rescue:
     "The signal still pings from the same block every night. If she is alive, she is in there.",
 };
@@ -53,7 +55,10 @@ function makeDecision(s: GameState, m: Mission): Decision {
   const agents = missionAgents(s, m);
   let situation: string;
   let warning: string | null = null;
-  if (m.target.kind === "site") {
+  if (m.dud) {
+    const site = siteById(s, m.target.id)!;
+    situation = `The ${SITE_KINDS[site.kind].name.toLowerCase()} is dark. No guard at the door, no cars, curtains open on empty rooms: they have moved on, and not long ago. Whatever they left behind may say where.`;
+  } else if (m.target.kind === "site") {
     const site = siteById(s, m.target.id)!;
     situation = `${SITE_KINDS[site.kind].description} SIGINT counts about ${site.thralls} thralls and ${site.vampires === 1 ? "one of them" : `${site.vampires} of them`}.`;
   } else {
@@ -165,6 +170,8 @@ export function arrive(s: GameState, m: Mission) {
     return;
   }
   m.phase = "on-site";
+  // They moved on while the team was on its way: the place stands empty (a dud).
+  if (m.target.kind === "site" && siteById(s, m.target.id)?.moved) m.dud = true;
   m.decision = makeDecision(s, m);
   postArrival(s, m, m.aircraftId);
 }

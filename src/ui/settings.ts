@@ -5,13 +5,18 @@ import { BLOODLINES } from "../data/bloodlines";
 import type { KeyBindings } from "./keys";
 
 /** What a skirmish is: the mission type drives the map, the site and the win. */
-export type SkirmishMission = "nest" | "den" | "lair" | "escape" | "rescue" | "feeding" | "defence";
-/** The missions a skirmish can be yet (escape, feeding and defence are to come: docs/design/levels.md). */
+export type SkirmishMission =
+  "nest" | "den" | "lair" | "dud" | "escape" | "rescue" | "feeding" | "defence";
+/** The missions a skirmish can be (docs/design/levels.md, Gameplays). */
 export const SKIRMISH_MISSIONS_BUILT: readonly SkirmishMission[] = [
   "nest",
   "den",
   "lair",
+  "dud",
+  "escape",
   "rescue",
+  "feeding",
+  "defence",
 ];
 
 /** The skirmish set up in the main menu; fixed once the battle starts. */

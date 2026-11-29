@@ -1,0 +1,62 @@
+{
+  "format": 2,
+  "id": "room-lobby",
+  "name": "Lobby",
+  "notes": "A room of our base (tactical/map/basegen.ts): lobby, one cell. The inside only: the builder walls it, doors it and turns it; the outer wall is the north side. Keep the middle cross of every cell (row 3, column 3) clear.",
+  "terrains": ["light"],
+  "type": "open",
+  "entrances": ["s"],
+  "targets": [],
+  "wallSet": [],
+  "room": "lobby",
+  "w": 8,
+  "h": 8,
+  "below": 0,
+  "levels": 1,
+  "legend": {
+    "floor": {
+      "a": "tile"
+    },
+    "obj": {
+
+    },
+    "edge": {
+
+    }
+  },
+  "floors": [
+    {
+      "floor": ["aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa","aaaaaaaa"],
+      "obj": ["........","........","........","........","........","........","........","........"],
+      "ew": [".........",".........",".........",".........",".........",".........",".........","........."],
+      "ns": [
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........",
+        "........"
+      ]
+    }
+  ],
+  "furniture": [
+    {"x":4,"y":5,"z":0,"w":2,"h":1,"kind":"clinic_reception","dx":0,"dy":-1},
+    {"x":0,"y":1,"z":0,"w":2,"h":1,"kind":"waiting_chairs","dx":0,"dy":1},
+    {"x":5,"y":1,"z":0,"w":2,"h":1,"kind":"waiting_chairs","dx":0,"dy":1},
+    {"x":7,"y":7,"z":0,"w":1,"h":1,"kind":"filing_cabinet","dx":-1,"dy":0},
+    {"x":0,"y":6,"z":0,"w":1,"h":1,"kind":"mailboxes","dx":1,"dy":0}
+  ],
+  "flights": [],
+  "decor": [],
+  "lights": [
+    {"x":3,"y":3,"z":0,"ceiling":true}
+  ],
+  "signs": [],
+  "canopies": [],
+  "vehicles": [],
+  "bayLines": [],
+  "nodes": []
+}

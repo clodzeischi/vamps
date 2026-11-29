@@ -13,6 +13,10 @@ for (const choices of [
   ["Farm", "Day", "Snow"],
   ["Farm", "Night", "Full"],
   ["Rescue", "Apartments", "Rain"],
+  ["Dud", "Town"],
+  ["Escape", "Town"],
+  ["Feeding", "Apartments"],
+  ["Defence", "Day"],
   ["Industrial", "Plainclothes"],
   ["Hospital"],
   ["Supermarket", "Day"],
@@ -48,6 +52,23 @@ for (const choices of [
       "true",
     );
   });
+
+test("a dud: nobody to fight; search the hideout, out of sight, and withdraw", async ({
+  game,
+  page,
+}) => {
+  await skirmish(game, page, ["Dud", "Town"]);
+  const obj = page.locator(".battle-objectives");
+  await expect(obj).toContainText(/Search the hideout: 0 of \d found/);
+  await expect(obj).toContainText("Keep out of the neighbours' sight");
+  await expect(obj).toContainText("Withdraw: everyone evacuates");
+  await expect(obj).not.toContainText("Destroy every thrall");
+  // An enemy turn with nobody there passes, and the battle goes on.
+  await page.keyboard.press("Enter");
+  await myTurn(page);
+  await expect(page.locator(".battle-result")).toHaveCount(0);
+  game.ok("a dud");
+});
 
 test("grenades, the backpack strip and force fire", async ({ game, page }) => {
   await skirmish(game, page, ["Town", "Tactical"]);

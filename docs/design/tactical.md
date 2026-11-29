@@ -75,10 +75,12 @@ own seeded RNG), drawn by `render/battle/`. Numbers live in
   win; left behind after a loss or withdrawal, they're lost.
 * **Win** when every enemy is dead (torpor doesn't count); **lose** when
   every operative is down; **withdraw** when every survivor evacuates from
-  the landing zone.
-* **Rescue**: the prisoner is held beside a vampire on guard that never
-  leaves its post (it fights whoever comes in reach). Saved if alive at a
-  win, or cut loose and got out to the landing zone.
+  the landing zone. A rescue, an escape and a dud are over only when the
+  team is out ([levels.md](levels.md), Gameplays).
+* **Rescue**: the prisoners are held beside a vampire on guard that never
+  leaves its post (it fights whoever comes in reach). Cut loose, they move
+  with the team; saved only if got out through the landing zone. Freeing
+  one brings waves in from the edges.
 * **Pods** wake on seeing an operative, being shot at, or hearing gunfire
   or a blast (Senses); unaware enemies patrol, alerted ones hunt from turn 4.
 
@@ -333,8 +335,8 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
 * **Skirmish** (main menu): mission type, loadout (plainclothes come by
   road, tactical by helicopter), environment, time, weather, moon, enemy
   (the bloodline), difficulty (Senses; a campaign uses its own). The mission type drives the rest: nest, den and lair
-  set the site (a lair its own map), rescue a den's prisoner on the long
-  map; escape, feeding (the horde) and defence (a base held against waves) are listed, to come. The environment is the
+  set the site (a lair its own map), rescue a den's prisoners on the long
+  map, escape an ambush across it, search a dud; feeding (the horde) and defence (a base held against waves) are listed, to come. The environment is the
   ground, or a town round the hospital or supermarket the vampires hold.
 
 ## Balance

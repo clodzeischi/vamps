@@ -116,6 +116,15 @@ export function decideArrivals(s: GameState, st: BotStats, thrifty = false) {
   const best =
     [...opts].sort((a, b) => (b.odds ? rank[b.odds] : 2) - (a.odds ? rank[a.odds] : 2))[0] ??
     m.decision.options[0]!;
+  // Holding a town at night against a feeding party at poor odds: a sensible player stands down.
+  if (best.id === "hold" && best.odds === "poor") {
+    const lead = m.target.id;
+    decide(s, m.id, "abort");
+    // ...and lets the lead go, rather than fly out to it again.
+    if (!discardLead(s, lead)) bump(st, "dropped_lead");
+    bump(st, "opt_abort");
+    return;
+  }
   decide(s, m.id, best.id);
   bump(st, `opt_${best.id}`);
 }
@@ -280,7 +289,7 @@ function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
           : AIRCRAFT[a.kind].noise - AIRCRAFT[c.kind].noise,
       )[0];
     if (!air || !agents.length) continue;
-    const strike = t.kind === "site" || t.lk === "rescue";
+    const strike = t.kind === "site" || t.lk === "rescue" || t.lk === "feeding";
     const lair = "lair" in t && t.lair;
     // A lair takes everyone: wait until there are at least 8 fit agents.
     if (lair && agents.length < 8) continue;
