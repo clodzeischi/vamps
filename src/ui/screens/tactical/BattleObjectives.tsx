@@ -1,6 +1,12 @@
 // The battle's objectives, top right.
 import { nightSight, SIGHT, VAMPIRE_SIGHT } from "../../../tactical/rules";
-import { enemies, seenByAgents, type Battle } from "../../../tactical/battle";
+import {
+  agents,
+  concealedAgents,
+  enemies,
+  seenByAgents,
+  type Battle,
+} from "../../../tactical/battle";
 import { ObjectivesText, type ObjectiveLine } from "../../components/Objectives";
 
 /**
@@ -67,13 +73,13 @@ export function Objectives({ b, title, lineName }: { b: Battle; title: string; l
               "Day"
             )}{" "}
             · Turn {b.turn} · {b.side === "agent" ? "our move" : "enemy activity"}
-            {b.concealed && (
+            {concealedAgents(b).length > 0 && (
               <span
                 className="concealed"
-                data-tip="Unseen. Enemies notice an operative only this close (Tradecraft): the first shot gets +15 aim. Shooting or throwing gives us away; finishing a body doesn't."
+                data-tip="Operatives the enemy knows nothing of: it neither hunts nor aims at them, their shots are steadier, and a knife from concealment kills a thrall outright. Each is found by an enemy that sees it, or that hears or is hit by what it does; a suppressed shot or a blow that drops its target is silent. A found operative hides again once the pods that knew of it are dead, or after two turns unseen."
               >
                 {" "}
-                · Concealed
+                · Concealed {concealedAgents(b).length} of {agents(b).length}
               </span>
             )}
           </>

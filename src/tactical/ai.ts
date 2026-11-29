@@ -1,27 +1,38 @@
-// The enemy's turn (docs/design/tactical.md). Crude, readable rules:
-// * Asleep: an enemy that hasn't noticed the team stays put, unless it spots
-//   an agent now (then its whole pod wakes, and concealment is over).
-// * A thrall with a gun: if it sees an agent, it moves to the spot nearby
-//   that best mixes a good shot with good cover, then shoots (or watches,
-//   if no shot is worth taking). If it sees nobody, it closes in.
-// * A vampire: claws. If an agent is in reach, it closes and strikes. If not,
-//   and it hasn't yet, it tries to dominate one it can see. Otherwise it runs
-//   (and climbs) at the nearest. By day it keeps out of the sun.
+// The enemy's turn (docs/design/tactical.md, Enemies). Each enemy, by its
+// tier (battle.ts TIERS), on what it knows: the agents its pod has seen or
+// heard (knownAgents, hunted where they were last seen: seenAt), a place to
+// look (Unit.suspect: a sound, a comrade fallen), or nothing.
+// * Unaware: it looks about; goes to see what it heard (quietly, without
+//   waking anyone); else wanders a little. A guard at a post stays put.
+// * Alerted, with an agent in sight: a gunner (familiar, thrall, vampire,
+//   elite guard, elder) moves to a spot that mixes a shot with cover (not a
+//   familiar: it shoots from where it is), then shoots, or holds for
+//   reactions. A feral closes from cover to cover out of the guns' sight,
+//   and claws. Hurt past its tier's line (a familiar at half, a feral at
+//   30%) it pulls back out of sight instead. A vampire with a will may bend
+//   a mind when it has no good shot (the elder every turn, others once).
+// * Alerted, nobody in sight: it closes on where they were last seen (a
+//   familiar won't: it holds), else goes to look where it was sent, else
+//   holds its ground and looks about.
+// * A pod stands down after CALM_AFTER turns with nothing seen or heard, if
+//   it knows of no agent and the house hasn't lost anyone.
 import type { Pt3 } from "./map/map";
 import {
   active,
   agents,
+  knownAgents,
   attackCost,
   battleRng,
-  detects,
   enemies,
   oddsAgainst,
   sees,
   seenByAgents,
   visibleFoes,
   tuCost,
-  TU_COST,
   TU_PER_TILE,
+  TIERS,
+  CALM_AFTER,
+  friendInLine,
   type Battle,
   type BattleEvent,
   type Unit,
@@ -30,13 +41,18 @@ import {
   notice,
   isFeral,
 } from "./battle";
-import { alertPod, canStand, fromIdx, pathTo, reach, reveal, walk, tuTo } from "./movement";
+import { canStand, face, fromIdx, look, pathTo, reach, walk, tuTo } from "./movement";
 import { attack, burst } from "./harm";
+import { commandHeal, commandReload, healPlan } from "./commands";
 import { ITEMS } from "../data/equipment";
 import { adjacent, coverAgainst, COVER_PENALTY, distance, WEAPONS } from "./rules";
 
 /** How far a vampire's will reaches. */
 const DOMINATE_RANGE = 10;
+/** Turns a place to look stays worth looking at. */
+const SUSPECT_TURNS = 4;
+
+const tierOf = (e: Unit) => TIERS[e.tier ?? (e.kind === "vampire" ? "vampire" : "thrall")];
 
 /** The whole enemy side acts, unit by unit. */
 export function enemyTurn(b: Battle): BattleEvent[] {
@@ -45,107 +61,236 @@ export function enemyTurn(b: Battle): BattleEvent[] {
     if (b.result) break;
     if (!active(e)) continue;
     if (asleep(b, e)) continue; // by day, a circadian-locked house sleeps
+    // What it sees as it starts (a concealed agent in its sight is found), and what it heard.
+    events.push(...look(b, e));
+    takeIn(b, e);
     if (!e.alerted) {
       events.push(...unaware(b, e));
       continue;
     }
-    events.push(...act(b, e));
+    events.push(...(isFeral(e) || WEAPONS[e.weapon].melee ? feral(b, e) : gunner(b, e)));
+  }
+  if (!b.result) events.push(...calm(b));
+  return events;
+}
+
+/** What it heard becomes a place to look (a familiar won't chase gunfire); a stale one is given up. */
+function takeIn(b: Battle, e: Unit) {
+  if (e.heard && e.heard.turn >= b.turn - 1) {
+    if (!(e.heard.loud && e.tier === "familiar"))
+      e.suspect = { x: e.heard.x, y: e.heard.y, z: e.heard.z, turn: e.heard.turn };
+    delete e.heard;
+  }
+  if (e.suspect && e.suspect.turn < b.turn - SUSPECT_TURNS) delete e.suspect;
+}
+
+/**
+ * At the end of the enemy's turn, alerted pods that have seen and heard
+ * nothing for CALM_AFTER turns (this one and the last) stand down, unless
+ * they know of an agent still, or the house has lost anyone (none does then).
+ */
+function calm(b: Battle): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  // Once the house has lost anyone, nobody stands down.
+  const hurt = (u: Unit) => !u.alive || u.captured || u.torpor > 0 || u.hp < u.maxHp;
+  if (b.units.some((u) => u.side === "enemy" && hurt(u))) return events;
+  const pods = new Set(
+    enemies(b)
+      .filter((e) => e.alerted)
+      .map((e) => e.pod),
+  );
+  for (const pod of pods) {
+    const all = b.units.filter((u) => u.side === "enemy" && u.pod === pod);
+    if (agents(b).some((a) => a.knownBy?.includes(pod))) continue;
+    const last = Math.max(...all.map((u) => u.alertTurn ?? 0));
+    if (b.turn - last < CALM_AFTER - 1) continue;
+    for (const u of all) {
+      u.alerted = false;
+      delete u.suspect;
+      events.push({ kind: "status", unit: u.id, text: "Stands down", seen: seenByAgents(b, u, u) });
+    }
   }
   return events;
 }
 
-/** Turns before enemies who've heard the team (helicopter, tactical kit) go looking. */
-const SEARCH_FROM_TURN = 4;
+/** Where the known agents were last seen (where the enemy hunts). */
+const goals = (b: Battle): Pt3[] => knownAgents(b).map((a) => a.seenAt ?? a);
+
+/** An agent at a spot, as the enemy imagines it: looking every way. */
+const watcher = (p: Pt3) => ({ x: p.x, y: p.y, z: p.z, kind: "agent" as const });
 
 /**
- * An enemy that hasn't noticed the team: it notices an agent it can spot.
- * Otherwise it patrols a few tiles; and once the team has been heard and a
- * few turns have passed, it goes looking.
+ * An enemy that hasn't noticed the team: it goes (half its time) to see what
+ * it heard, then looks that way; else wanders a few tiles now and then. A
+ * guard at a post only turns to look.
  */
 function unaware(b: Battle, e: Unit): BattleEvent[] {
-  const spot = () => agents(b).find((a) => detects(b, e, a));
-  const spotted = spot();
-  if (spotted) return [...reveal(b, spotted), ...alertPod(b, e.pod)];
-  if (e.post) return []; // a guard stays put
-  let path: Pt3[] | null = null;
-  if (!b.concealed && b.turn >= SEARCH_FROM_TURN)
-    path = approach(b, e, Math.floor(e.tu / 2))?.path ?? null;
-  else if (battleRng(b).chance(0.4)) {
-    const r = reach(b, e, 3 * TU_PER_TILE);
-    const spots = [...r.cost.keys()].map((i) => fromIdx(b.map, i)).filter((p) => canStand(b, p));
-    if (spots.length) path = pathTo(b, r, spots[Math.floor(battleRng(b).next() * spots.length)]!);
+  if (e.suspect) {
+    if (e.post) {
+      face(e, e.suspect);
+      return [];
+    }
+    return investigate(b, e, Math.floor(e.tu / 2));
   }
+  if (e.post) return [];
+  if (!battleRng(b).chance(0.4)) return [];
+  const r = reach(b, e, 3 * TU_PER_TILE);
+  const spots = [...r.cost.keys()].map((i) => fromIdx(b.map, i)).filter((p) => canStand(b, p));
+  if (!spots.length) return [];
+  const path = pathTo(b, r, spots[Math.floor(battleRng(b).next() * spots.length)]!);
   if (!path?.length) return [];
   e.tu = 0;
-  const events = walk(b, e, path);
-  const now = active(e) && !e.alerted ? spot() : undefined;
-  if (now) events.push(...reveal(b, now), ...alertPod(b, e.pod));
+  return walk(b, e, path);
+}
+
+/** Go toward where it was sent to look, as far as `budget` goes; there, look about and forget it. */
+function investigate(b: Battle, e: Unit, budget: number): BattleEvent[] {
+  const s = e.suspect!;
+  if (distance(e, s) <= 1.5 || (e.x === s.x && e.y === s.y)) {
+    delete e.suspect;
+    return scan(b, e);
+  }
+  const step = approachTo(b, e, [s], budget);
+  if (!step) {
+    delete e.suspect;
+    return scan(b, e);
+  }
+  e.tu -= step.cost;
+  const events = walk(b, e, step.path);
+  if (active(e)) {
+    face(e, s);
+    if (distance(e, s) <= 2) delete e.suspect;
+  }
   return events;
 }
 
+/** Holding its ground, it looks another way (a quarter turn), and keeps a shot for whatever comes. */
+function scan(b: Battle, e: Unit): BattleEvent[] {
+  e.facing += (battleRng(b).chance(0.5) ? 1 : -1) * (Math.PI / 2);
+  if (!WEAPONS[e.weapon].melee && e.tu >= attackCost(e)) e.overwatch = true;
+  return look(b, e);
+}
+
+/** Hurt past its tier's line: pull back to the reachable spot the known agents see least, farthest from them. */
+function retreat(b: Battle, e: Unit): BattleEvent[] {
+  const from = goals(b);
+  const r = reach(b, e, e.tu);
+  let best: { p: Pt3; v: number } | null = null;
+  for (const [i] of r.cost) {
+    const p = fromIdx(b.map, i);
+    if (!canStand(b, p) && !(p.x === e.x && p.y === e.y && p.z === e.z)) continue;
+    const seen = from.filter((g) => sees(b, watcher(g), p)).length;
+    const far = Math.min(...from.map((g) => distance(g, p)));
+    const v = far - seen * 20;
+    if (!best || v > best.v) best = { p, v };
+  }
+  if (!best || (best.p.x === e.x && best.p.y === e.y && best.p.z === e.z)) return [];
+  const path = pathTo(b, r, best.p);
+  if (!path?.length) return [];
+  e.tu = 0;
+  return [
+    { kind: "status", unit: e.id, text: "Falls back", seen: seenByAgents(b, e, e) },
+    ...walk(b, e, path),
+  ];
+}
+
+/** Hurt past its tier's line, with an agent it knows of in sight? */
+const shaken = (b: Battle, e: Unit) => {
+  const line = tierOf(e).retreat;
+  return line > 0 && e.hp < e.maxHp * line && goals(b).some((g) => sees(b, watcher(g), e));
+};
+
 /**
- * A thrall's turn, in TU. Reload when empty. With an agent in sight: move
- * first to a clearly better spot (keeping the time for a shot), then fire
- * snap shots while the TU last and the chance is worth it; else hold the
- * rest for reaction fire (as agents do). With nobody in sight: close in,
- * keeping a snap shot back, and watch.
+ * An enemy with a gun, alerted (TU by TU). Reload when empty. With an agent
+ * in sight: move first to a clearly better spot (keeping the time for a
+ * shot; a familiar doesn't), then fire snap shots while the TU last and the
+ * chance is worth it; else hold the rest for reactions. With nobody in
+ * sight: close in on where they were seen (a familiar holds), else look
+ * where it was sent, else hold and look about.
  */
-function act(b: Battle, e: Unit): BattleEvent[] {
+function gunner(b: Battle, e: Unit): BattleEvent[] {
+  // Hurt, with an IFAK and nobody it knows of in sight: it patches itself up first.
+  if (e.hp < e.maxHp / 2 && !visibleFoes(b, e).length && healPlan(e, "medkit")) {
+    const r = commandHeal(b, e, e, "medkit");
+    if (typeof r !== "string") return r;
+  }
+  if (shaken(b, e)) return retreat(b, e);
   const events: BattleEvent[] = [];
   const w = WEAPONS[e.weapon];
-  if (w.melee) return vampire(b, e);
+  const familiar = e.tier === "familiar";
+  // Vampires value cover more than people do.
+  const care = tierOf(e).vampire ? 1.5 : 1;
   // A machine gun fires bursts only.
   const snap = w.burstOnly ? tuCost(e, "burst") : attackCost(e);
   let moved = false;
   for (let guard = 0; e.tu > 0 && active(e) && !b.result && guard < 6; guard++) {
     if (w.clip && e.ammo <= 0) {
-      if (e.tu < TU_COST.reload) break;
-      e.tu -= TU_COST.reload;
-      e.ammo = w.clip;
-      events.push({ kind: "status", unit: e.id, text: "Reloaded", seen: seenByAgents(b, e, e) });
+      // From what it carries; out of rounds, it can only hold (or fall back).
+      const r = commandReload(b, e);
+      if (typeof r === "string") return [...events, ...retreat(b, e)];
+      events.push(...r);
       continue;
     }
     const foes = visibleFoes(b, e).filter((f) => f.kind !== "hostage" || f.side === "agent");
     if (foes.length) {
+      const target = bestTarget(b, e, e);
+      // No shot worth taking: a vampire with a will bends a mind instead.
+      if ((!target || target.chance < 30) && !moved) {
+        const bent = dominate(b, e);
+        if (bent) return [...events, ...bent];
+      }
       // Is there a better place to shoot from, within the time that leaves a shot? (A guard holds its post.)
-      if (!moved && !e.post && e.tu >= snap * 2) {
+      if (!moved && !familiar && !e.post && e.tu >= snap * 2) {
         moved = true;
-        const here = score(b, e, e);
-        const best = bestSpot(b, e, e.tu - snap);
+        const here = score(b, e, e, care);
+        const best = bestSpot(b, e, e.tu - snap, care);
         if (best && best.score > here + 10) {
           e.tu -= best.cost;
           events.push(...walk(b, e, best.path));
           continue;
         }
       }
-      const target = bestTarget(b, e, e);
-      if (target && target.chance >= 15 && e.tu >= snap) {
+      const now = bestTarget(b, e, e);
+      if (now && now.chance >= 15 && e.tu >= snap) {
         e.tu -= snap;
-        events.push(...(w.burstOnly ? burst(b, e, target.unit) : attack(b, e, target.unit)));
+        face(e, now.unit);
+        events.push(...(w.burstOnly ? burst(b, e, now.unit) : attack(b, e, now.unit)));
         continue;
       }
       if (e.tu >= snap) e.overwatch = true;
       break;
     }
-    // Nobody in sight: close in on the nearest agent, keeping a shot back (a guard waits).
-    if (moved || e.post || e.tu < snap + TU_PER_TILE) {
+    if (moved || e.tu < snap + TU_PER_TILE) {
       if (e.tu >= snap) e.overwatch = true;
       break;
     }
     moved = true;
-    const step = approach(b, e, e.tu - snap);
-    if (!step) break;
-    e.tu -= step.cost;
-    events.push(...walk(b, e, step.path));
+    // Nobody in sight: close in on where they were seen (a familiar won't), else look where it was sent.
+    const hunt = familiar || e.post ? [] : goals(b);
+    if (hunt.length) {
+      const step = approachTo(b, e, hunt, e.tu - snap);
+      if (!step) break;
+      e.tu -= step.cost;
+      events.push(...walk(b, e, step.path));
+      continue;
+    }
+    if (e.suspect && !e.post) {
+      events.push(...investigate(b, e, e.tu - snap));
+      continue;
+    }
+    events.push(...scan(b, e));
+    break;
   }
   return events;
 }
 
-/** The best target from a spot: the highest chance to hit. */
+/** The best target from a spot: the highest chance to hit (never through a comrade or the prisoner). */
 function bestTarget(b: Battle, e: Unit, from: Pt3): { unit: Unit; chance: number } | null {
   let best: { unit: Unit; chance: number; value: number } | null = null;
-  for (const a of agents(b)) {
-    if (!sees(b, { ...from, kind: e.kind, gear: e.gear, weapon: e.weapon }, a, a)) continue;
+  for (const a of knownAgents(b)) {
+    if (friendInLine(b, e.side, from, a)) continue;
+    if (!sees(b, { ...from, kind: e.kind, gear: e.gear, weapon: e.weapon, tier: e.tier }, a, a))
+      continue;
     const o = oddsAgainst(b, e, a, from);
     const value = o.chance + (o.flanked ? 15 : 0);
     if (!best || value > best.value) best = { unit: a, chance: o.chance, value };
@@ -153,44 +298,41 @@ function bestTarget(b: Battle, e: Unit, from: Pt3): { unit: Unit; chance: number
   return best;
 }
 
-/** How good a spot is: the best shot from it, less how exposed it is to every agent who can see it. */
-function score(b: Battle, e: Unit, p: Pt3): number {
+/** How good a spot is: the best shot from it, less how exposed it is (×`care`) to every known agent who can see it. */
+function score(b: Battle, e: Unit, p: Pt3, care = 1): number {
   let shot = 0;
   let exposure = 0;
   let seen = 0;
-  for (const a of agents(b)) {
-    if (!sees(b, a, p)) continue;
+  for (const a of knownAgents(b)) {
+    if (!sees(b, watcher(a), p)) continue;
     seen++;
     const c = coverAgainst(b.map, p, a);
     exposure += c.flanked || !c.cover ? 30 : 30 - COVER_PENALTY[c.cover]! * 0.6;
-    if (sees(b, { ...p, kind: e.kind, gear: e.gear, weapon: e.weapon }, a))
+    if (sees(b, { ...p, kind: e.kind, gear: e.gear, weapon: e.weapon, tier: e.tier }, a))
       shot = Math.max(shot, oddsAgainst(b, e, a, p).chance);
   }
   if (!seen) return 0;
-  return shot - exposure;
+  return shot - exposure * care;
 }
 
 function bestSpot(
   b: Battle,
   e: Unit,
   budget: number,
+  care = 1,
 ): { path: Pt3[]; score: number; cost: number } | null {
   const r = reach(b, e, budget);
   let best: { i: number; score: number } | null = null;
   for (const [i] of r.cost) {
     const p = fromIdx(b.map, i);
     if (!canStand(b, p) && !(p.x === e.x && p.y === e.y && p.z === e.z)) continue;
-    const s = score(b, e, p);
+    const s = score(b, e, p, care);
     if (!best || s > best.score) best = { i, score: s };
   }
   if (!best) return null;
   const to = fromIdx(b.map, best.i);
   const path = pathTo(b, r, to);
   return path && path.length ? { path, score: best.score, cost: tuTo(b, r, to)! } : null;
-}
-
-function approach(b: Battle, e: Unit, budget: number): { path: Pt3[]; cost: number } | null {
-  return approachTo(b, e, agents(b), budget);
 }
 
 /**
@@ -239,8 +381,47 @@ export function dominateChance(will: number, faith: number): number {
   return wins / 1600;
 }
 
-/** A vampire's turn: claws if it can reach someone (blows while the TU last); domination if not; else close in. */
-function vampire(b: Battle, e: Unit): BattleEvent[] {
+/**
+ * A feral (or any vampire with only claws), alerted. Hurt below 30% with an
+ * agent in sight of it: it falls back out of sight. An agent it can reach:
+ * it closes and strikes while the TU last. Else a mind to bend, once (the
+ * elder every turn). Else it closes on where they were seen, from cover to
+ * cover: the reachable spot nearer them that the fewest of them see. With
+ * nobody known: it goes to look where it was sent, or holds.
+ */
+function feral(b: Battle, e: Unit): BattleEvent[] {
+  if (shaken(b, e)) return retreat(b, e);
+  const struck = claw(b, e);
+  if (struck) return struck;
+  const bent = dominate(b, e);
+  if (bent) return bent;
+  if (e.post) return [];
+  const to = goals(b);
+  if (!to.length) return e.suspect ? investigate(b, e, e.tu) : scan(b, e);
+  const r = reach(b, e, e.tu);
+  const d0 = Math.min(...to.map((g) => distance(g, e)));
+  let best: { p: Pt3; v: number } | null = null;
+  for (const [i] of r.cost) {
+    const p = fromIdx(b.map, i);
+    if (!canStand(b, p)) continue;
+    const d = Math.min(...to.map((g) => distance(g, p)));
+    const seen = to.filter((g) => sees(b, watcher(g), p)).length;
+    const v = (d0 - d) * 3 - seen * 12;
+    if (!best || v > best.v) best = { p, v };
+  }
+  if (!best || best.v <= 0) {
+    // Nowhere better under cover: straight at them.
+    const step = approachTo(b, e, to, e.tu);
+    e.tu = 0;
+    return step ? walk(b, e, step.path) : [];
+  }
+  const path = pathTo(b, r, best.p);
+  e.tu = 0;
+  return path?.length ? walk(b, e, path) : [];
+}
+
+/** Claws: if an agent it knows of is in reach this turn, close and strike while the TU last. */
+function claw(b: Battle, e: Unit): BattleEvent[] | null {
   const events: BattleEvent[] = [];
   const blow = tuCost(e, "melee");
   const r = reach(b, e, e.tu - blow);
@@ -248,7 +429,7 @@ function vampire(b: Battle, e: Unit): BattleEvent[] {
   let best: { p: Pt3; a: Unit; cost: number } | null = null;
   // They learn to keep off the Lantern suit: anyone else first.
   const lantern = (a: Unit) => !!(a.gear.armour && ITEMS[a.gear.armour].lantern);
-  const marks = [...agents(b)].sort((x, y) => +lantern(x) - +lantern(y));
+  const marks = [...knownAgents(b)].sort((x, y) => +lantern(x) - +lantern(y));
   const clean = marks.some((a) => !lantern(a));
   for (const a of marks) {
     if (best && lantern(a) && clean) break;
@@ -271,54 +452,51 @@ function vampire(b: Battle, e: Unit): BattleEvent[] {
         if (!best || c < best.cost) best = { p, a, cost: c };
       }
   }
-  if (best && e.tu >= best.cost + blow) {
-    if (best.cost > 0) {
-      const path = pathTo(b, r, best.p)!;
-      e.tu -= best.cost;
-      events.push(...walk(b, e, path));
-      if (!active(e) || !active(best.a)) return events;
-    }
-    while (e.tu >= blow && active(e) && active(best.a) && !b.result) {
-      e.tu -= blow;
-      events.push(...attack(b, e, best.a));
-    }
-    return events;
+  if (!best || e.tu < best.cost + blow) return null;
+  if (best.cost > 0) {
+    const path = pathTo(b, r, best.p)!;
+    e.tu -= best.cost;
+    events.push(...walk(b, e, path));
+    if (!active(e) || !active(best.a)) return events;
   }
-  // Nobody to claw: bend a mind instead, once a battle, the weakest-willed it can see. It takes the rest of the turn.
-  if (e.will > 0 && !isFeral(e) && (!e.dominatedOnce || e.elder) && e.tu >= tuCost(e, "aimed")) {
-    const marks = agents(b).filter(
-      (a) => !a.dominated && distance(a, e) <= DOMINATE_RANGE && sees(b, e, a),
-    );
-    const mark = marks.sort((x, y) => x.faith - y.faith)[0];
-    if (mark) {
-      e.dominatedOnce = true;
-      e.tu = 0;
-      e.hidden = false;
-      // Pheromone blockers break a one-compound house's hold outright.
-      if (b.mods.blockers && weak(b, "one-compound"))
-        return [
-          { kind: "status", unit: mark.id, text: "Resists the will", seen: true },
-          ...notice(b, "one-compound", e, "Its will breaks on the blockers"),
-        ];
-      const will = Math.max(0, e.will - (b.mods.will ?? 0));
-      const won = battleRng(b).next() < dominateChance(will, mark.faith);
-      if (won) {
-        mark.dominated = true;
-        mark.overwatch = false;
-      }
-      return [
-        {
-          kind: "status",
-          unit: mark.id,
-          text: won ? "Dominated!" : "Resists the will",
-          seen: true,
-        },
-      ];
-    }
+  while (e.tu >= blow && active(e) && active(best.a) && !b.result) {
+    e.tu -= blow;
+    events.push(...attack(b, e, best.a));
   }
-  if (e.post) return events; // a guard doesn't go hunting
-  const step = approach(b, e, e.tu);
-  e.tu = 0;
-  if (step) events.push(...walk(b, e, step.path));
   return events;
+}
+
+/**
+ * A vampire with a will bends a mind: once a battle (the elder whenever it
+ * can), the weakest-willed agent it knows of and sees within reach. It takes
+ * the rest of the turn. Null if it doesn't try.
+ */
+function dominate(b: Battle, e: Unit): BattleEvent[] | null {
+  if (e.will <= 0 || isFeral(e) || (e.dominatedOnce && !e.elder) || e.tu < tuCost(e, "aimed"))
+    return null;
+  const marks = knownAgents(b).filter(
+    (a) =>
+      !a.dominated && distance(a, e) <= DOMINATE_RANGE && sees(b, { ...e, facing: undefined }, a),
+  );
+  const mark = marks.sort((x, y) => x.faith - y.faith)[0];
+  if (!mark) return null;
+  e.dominatedOnce = true;
+  e.tu = 0;
+  e.hidden = false;
+  face(e, mark);
+  // Pheromone blockers break a one-compound house's hold outright.
+  if (b.mods.blockers && weak(b, "one-compound"))
+    return [
+      { kind: "status", unit: mark.id, text: "Resists the will", seen: true },
+      ...notice(b, "one-compound", e, "Its will breaks on the blockers"),
+    ];
+  const will = Math.max(0, e.will - (b.mods.will ?? 0));
+  const won = battleRng(b).next() < dominateChance(will, mark.faith);
+  if (won) {
+    mark.dominated = true;
+    mark.overwatch = false;
+  }
+  return [
+    { kind: "status", unit: mark.id, text: won ? "Dominated!" : "Resists the will", seen: true },
+  ];
 }

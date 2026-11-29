@@ -133,8 +133,8 @@ describe("tactical battles in the campaign", () => {
     ).toEqual([...m.agentIds].sort());
     expect(enemies(battle).filter((u) => u.kind === "vampire")).toHaveLength(m.battle!.vampires);
     expect(battle.bloodline).toBe("carcassonne");
-    // Tactical kit, by helicopter: no concealment.
-    expect(battle.concealed).toBe(false);
+    // Everyone goes in concealed, by helicopter too.
+    expect(agents(battle).every((a) => a.concealed)).toBe(true);
     // The same mission always gets the same map.
     expect(Array.from(battleForMission(s, m).battle.map.tiles)).toEqual(
       Array.from(battle.map.tiles),

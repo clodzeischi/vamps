@@ -29,7 +29,11 @@ export function cepAt(
 ) {
   const m = muzzle(from, u.kind);
   const dist = Math.hypot(at.x - m.x, at.y - m.y, at.z - m.z);
-  return { radius: cepRadius(pelletCone(u.weapon, coneOf(b, u, mode)), dist), dist, from: m };
+  return {
+    radius: cepRadius(pelletCone(u.weapon, coneOf(b, u, mode), u.loaded), dist),
+    dist,
+    from: m,
+  };
 }
 
 /** "0.4 m" */

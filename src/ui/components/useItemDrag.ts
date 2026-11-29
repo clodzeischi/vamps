@@ -25,6 +25,8 @@ export interface Held {
   item: ItemId;
   gx: number;
   gy: number;
+  /** Shift held as it was lifted: split a stack (the remainder over 16, a bolt). */
+  split: boolean;
 }
 
 const WORN: WornSlot[] = ["helmet", "armour", "weapon"];
@@ -38,8 +40,8 @@ export function isSameRef(from: Ref, to: Ref): boolean {
 
 export function useItemDrag(
   root: RefObject<HTMLDivElement | null>,
-  allowed: (from: Ref, to: Ref) => boolean,
-  onMove: (from: Ref, to: Ref) => void,
+  allowed: (from: Ref, to: Ref, split: boolean) => boolean,
+  onMove: (from: Ref, to: Ref, split: boolean) => void,
 ) {
   const [held, setHeld] = useState<Held | null>(null);
   const [hover, setHover] = useState<Ref | null>(null);
@@ -58,6 +60,7 @@ export function useItemDrag(
       item,
       gx: box ? e.clientX - box.left : (w * CELL) / 2,
       gy: box ? e.clientY - box.top : (h * CELL) / 2,
+      split: e.shiftKey,
     });
   };
 
@@ -90,7 +93,8 @@ export function useItemDrag(
     },
     up: (e) => {
       const to = targetAt(e.clientX, e.clientY);
-      if (held && to && !isSameRef(held.from, to) && allowed(held.from, to)) onMove(held.from, to);
+      if (held && to && !isSameRef(held.from, to) && allowed(held.from, to, held.split))
+        onMove(held.from, to, held.split);
       setHeld(null);
       setHover(null);
     },

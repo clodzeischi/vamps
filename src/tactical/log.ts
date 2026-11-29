@@ -20,7 +20,7 @@ export interface BattleLogEntry {
   tone: "good" | "bad" | "neutral";
 }
 
-const GENERIC = new Set(["Thrall", "Vampire", "Civilian"]);
+const GENERIC = new Set(["Thrall", "Vampire", "Civilian", "Familiar", "Feral", "Elite guard"]);
 
 /** "Br. Anselm", or "a thrall" / "A thrall" for the nameless. */
 function who(u: Unit | undefined, start = false): string {
@@ -109,7 +109,11 @@ export function logLine(b: Battle, e: BattleEvent): Omit<BattleLogEntry, "turn" 
       if (!e.seen) return null;
       const u = unitById(b, e.unit);
       if (e.text === "Spotted!")
-        return { text: "We've been spotted: concealment is broken", tone: "bad" };
+        return { text: `${who(u, true)} is spotted: out of concealment`, tone: "bad" };
+      if (e.text === "Stands down") return { text: `${who(u, true)} stands down`, tone: "good" };
+      if (e.text === "Falls back") return { text: `${who(u, true)} falls back`, tone: "good" };
+      if (e.text === "Hidden again")
+        return { text: `${who(u, true)} is hidden again`, tone: "good" };
       if (e.text === "Contact")
         return { text: `${who(u, true)} sees an enemy and stops`, tone: "neutral" };
       if (e.text === "Alerted") return { text: `${who(u, true)} is alerted`, tone: "neutral" };

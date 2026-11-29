@@ -3,8 +3,9 @@
 // The battle uses the mission's own agents (their stats and wounds), the
 // kit they flew out with, what research has given them, the site they hit
 // (its size and numbers), its bloodline, the local hour (night or day), and
-// how they came: a helicopter drops them on the map and is heard; a jet or a
-// hired flight means arriving by road, and a quiet team starts concealed.
+// how they came: a helicopter drops them on the map (and lifts every crate
+// out); a jet or a hired flight means arriving by road. Everyone starts
+// concealed.
 // The same mission always gets the same map.
 import { carried } from "../sim/people/equipment";
 import { agentName, craftById } from "../sim/core/state";
@@ -132,6 +133,8 @@ export function battleForMission(
     kit: m.kit,
     arrival: craft?.kind === "helicopter" ? "helicopter" : "jet",
     difficulty: s.difficulty,
+    // Elite guards show up once the first elder has fallen.
+    guards: Object.values(s.bloodlines).some((x) => x.destroyedAt !== null) ? 0.34 : 0,
     squad,
     loot: pending.site ? LOOT_CRATES[pending.site] : 0,
     hostage: !!pending.hostage,

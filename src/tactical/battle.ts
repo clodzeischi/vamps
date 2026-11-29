@@ -10,7 +10,7 @@
 // into torpor, from which they rise in a couple of turns unless an agent
 // finishes them (the haemolytic agent: their blood turns to gel) or fire or the sun reaches
 // them. Some dominate: their will against an agent's Faith. They climb, and
-// see in the dark. Quiet teams start concealed.
+// see in the dark. Every operative starts concealed, until the enemy sees or hears it.
 //
 // This file holds the battle's state, its types and constants, time units and
 // the queries everything else asks (who sees whom, the odds of a shot). The
@@ -39,7 +39,8 @@ import {
 import { estimate, spread, type M3, type RayEnd, type ShotMode } from "./ballistics";
 import { traitsOf, type BloodlineTraits } from "./traits";
 import type { Band, WeaknessId } from "../data/strains";
-import { ITEMS, type Round } from "../data/equipment";
+import { ITEMS } from "../data/equipment";
+import type { AmmoId } from "../data/ammo";
 import type { Suspicion } from "../sim/core/state";
 import { type ItemId } from "../data/equipment";
 import { CONTAINERS, type Gear } from "../sim/people/inventory";
@@ -79,6 +80,13 @@ export interface Unit extends Pt3 {
   tu: number;
   /** Holding TU for reaction fire (agents: set when the turn ends with TU and rounds left). */
   overwatch: boolean;
+  /** Agents: the enemy knows nothing of it (everyone starts so); found when one sees it or hears what it does. */
+  concealed?: boolean;
+  /** Agents, found: the pods that know of it, and the turn one last saw or heard it (hidden again: movement.ts rehide). */
+  knownBy?: number[];
+  seenTurn?: number;
+  /** Agents, found: where the enemy last saw or heard it (where it hunts). */
+  seenAt?: Pt3;
   /** Agents: moving quietly (slower; footsteps heard only next to them). */
   sneak: boolean;
   alive: boolean;
@@ -99,20 +107,22 @@ export interface Unit extends Pt3 {
   burnt?: boolean;
   /** Vampires: a tissue sample has been taken from it. */
   sampled?: boolean;
-  /** Agents: the special rounds in the gun in hand (silver, haemolytic, coated), if any. */
-  round?: Round;
+  /** The rounds in the gun in hand (data/ammo.ts): what `ammo` counts. */
+  loaded?: AmmoId;
+  /** The type last loaded: what a dry gun reloads with, if there's any left. */
+  lastLoaded?: AmmoId;
+  /** Vampires in torpor: fire harm taken (ash at TORPOR_BURN). */
+  charred?: number;
   /** Turns it loses whole (a flashbang, a strobe on a photic house). */
   stunned?: number;
   /** Blinded (a UV flare, humans): ends of its side's turn left; it sees only next to it. */
   blind?: number;
-  /** Enemies: where it last heard one of the team, and when (sound.ts). */
-  heard?: Pt3 & { turn: number };
+  /** Enemies: where it last heard one of the team, and when; `loud`: gunfire or a blast (movement.ts sound). */
+  heard?: Pt3 & { turn: number; loud?: boolean };
   /** Share of its next turn's TU lost (a haemolytic hit, a strobe). */
   slowed?: number;
   /** Vampires: dropped by a haemolytic or coated hit: dies when its torpor ends instead of rising. */
   doomed?: boolean;
-  /** Agents: the house the silencer bolt loaded was built against ("agnes": the Montségur silencer). */
-  silences?: string;
   /** Vampires: hit by a silencer of its own: no armour, no healing, and once down it never rises. */
   silenced?: boolean;
   /** Vampires: feral (a starving house's): melee, quicker, no domination. */
@@ -131,6 +141,12 @@ export interface Unit extends Pt3 {
   carrying: boolean;
   /** Enemies: has it noticed the team? */
   alerted: boolean;
+  /** Enemies: its rank (TIERS): how it fights, sees and what it carries. */
+  tier?: Tier;
+  /** Enemies: a place to go and look (a sound, a comrade fallen, where an agent was), and when. */
+  suspect?: Pt3 & { turn: number };
+  /** Enemies, alerted: the last turn anything kept it so (seen, heard, a comrade hit); alert fades after CALM_AFTER. */
+  alertTurn?: number;
   /** A rescue's guard: the tile it never strays more than a step from (beside the prisoner). */
   post?: Pt3;
   /** Enemies that start together and wake together. */
@@ -212,8 +228,6 @@ export interface Battle {
   night: boolean;
   /** The lit share of the moon, 0 (new) to 1 (full). */
   moon: number;
-  /** The team hasn't been seen yet. */
-  concealed: boolean;
   /** The campaign's difficulty (a skirmish's choice): how far thralls see, how far gunfire carries. */
   difficulty?: DifficultyId;
   /** Where the team heard someone it can't see since the enemy's turn began: unit id → tile (shown, not who). */
@@ -256,8 +270,11 @@ export interface Battle {
 interface FloorItem extends Pt3 {
   id: string;
   item: ItemId;
-  /** A gun's rounds (undefined: a full clip). */
+  /** A gun's rounds and their type; a kit's uses. */
   ammo?: number;
+  loaded?: AmmoId;
+  /** A stack of rounds: how many. */
+  count?: number;
   /** Ours: an agent's (recovered with a win). */
   ours: boolean;
 }
@@ -305,6 +322,10 @@ export interface SkirmishOptions {
   loot?: number;
   /** A rescue: someone held near the vampires, to free and get out. */
   hostage?: boolean;
+  /** The share of human spawns that are familiars, not thralls (half if left out). */
+  familiars?: number;
+  /** The share of (non-elder, non-feral) vampires that are elite guards (the campaign's, once an elder has fallen). */
+  guards?: number;
   /** How hard (thralls' sight, how far gunfire carries); Inquisitor if left out. */
   difficulty?: DifficultyId;
 }
@@ -484,7 +505,7 @@ export const SNEAK = { move: 1.5 };
 /** Whether a unit can react to movement with the TU it has: a gun with rounds in it, and the time for a snap shot. */
 export const canReact = (u: Unit) => {
   const w = WEAPONS[u.weapon];
-  return !w.melee && (!w.clip || u.ammo > 0) && u.tu >= attackCost(u);
+  return (w.melee || !w.clip || u.ammo > 0) && u.tu >= attackCost(u);
 };
 
 // ---------------------------------------------------------------------------
@@ -501,6 +522,10 @@ export const isDown = (u: Unit) => u.bleeding > 0 || u.stable;
 export const active = (u: Unit) => onMap(u) && u.torpor === 0 && !isDown(u);
 /** Our people on the map: the agents, and a prisoner once freed. */
 export const agents = (b: Battle) => b.units.filter((u) => u.side === "agent" && active(u));
+/** The agents the enemy knows of: all but the concealed (it hunts and aims at these alone). */
+export const knownAgents = (b: Battle) => agents(b).filter((a) => !a.concealed);
+/** Agents still concealed. */
+export const concealedAgents = (b: Battle) => agents(b).filter((a) => a.concealed);
 /** Every enemy still to deal with, including vampires in torpor. */
 export const enemies = (b: Battle) => b.units.filter((u) => u.side === "enemy" && onMap(u));
 export const unitAt = (b: Battle, p: Pt3) =>
@@ -522,6 +547,7 @@ type Viewer = Pt3 & {
   weapon?: WeaponId;
   facing?: number;
   blind?: number;
+  tier?: Tier;
 };
 const opticsOf = (v: Viewer) => (v.gear?.helmet ? ITEMS[v.gear.helmet].optics : undefined);
 
@@ -532,21 +558,139 @@ export interface Senses {
   near: number;
 }
 const deg = Math.PI / 180;
-/** Thralls (and familiars, to come) see a narrow cone, as far as the difficulty says. */
+/**
+ * The enemy's ranks (docs/design/tactical.md, Enemies). Familiars and
+ * thralls are people; the rest are vampires (torpor, the sun, UV).
+ */
+export type Tier = "familiar" | "thrall" | "feral" | "vampire" | "guard" | "elder";
+export interface TierDef {
+  name: string;
+  vampire: boolean;
+  hp: [number, number];
+  aim: number;
+  tu: number;
+  armour: number;
+  /** What it may carry (picked at random; claws for a feral). */
+  weapons: WeaponId[];
+  /** Tiles added to how far it sees. */
+  sight: number;
+  /** The share of its health below which it pulls back out of sight (0: never). */
+  retreat: number;
+  /** Health back at the start of each of its turns (a vampire's blood repairing it). */
+  regen: number;
+  /** The chance it carries an IFAK (people). */
+  ifak: number;
+}
+export const TIERS: Record<Tier, TierDef> = {
+  // Expendable, poorly trained and equipped; investigates noise but won't chase gunfire.
+  familiar: {
+    name: "Familiar",
+    vampire: false,
+    hp: [18, 24],
+    aim: 40,
+    tu: 46,
+    armour: 0,
+    weapons: ["pistol", "pistol", "smg"],
+    sight: -2,
+    retreat: 0.5,
+    regen: 0,
+    ifak: 0.25,
+  },
+  // A familiar promoted: basic tactics (cover, then a shot); investigates every threat.
+  thrall: {
+    name: "Thrall",
+    vampire: false,
+    hp: [24, 30],
+    aim: 55,
+    tu: 50,
+    armour: 0,
+    weapons: ["smg", "smg", "pistol", "shotgun", "shotgun-semi"],
+    sight: 0,
+    retreat: 0,
+    regen: 0,
+    ifak: 0.5,
+  },
+  // Melee: closes from cover to cover out of the guns' sight; pulls back below 30%.
+  feral: {
+    name: "Feral",
+    vampire: true,
+    hp: [40, 40],
+    aim: 65,
+    tu: 76,
+    armour: 0,
+    weapons: ["claws"],
+    sight: 0,
+    retreat: 0.3,
+    regen: 3,
+    ifak: 0,
+  },
+  // A more elite warrior: cover and serious guns.
+  vampire: {
+    name: "Vampire",
+    vampire: true,
+    hp: [36, 36],
+    aim: 65,
+    tu: 72,
+    armour: 2,
+    weapons: ["rifle", "rifle", "shotgun-semi", "m249", "m110"],
+    sight: 0,
+    retreat: 0,
+    regen: 4,
+    ifak: 0,
+  },
+  // Elite close-quarters guard (mid game: after the first elder falls): every weapon, more time, keener eyes.
+  guard: {
+    name: "Elite guard",
+    vampire: true,
+    hp: [56, 56],
+    aim: 80,
+    tu: 84,
+    armour: 4,
+    weapons: ["rifle", "shotgun-semi", "shotgun-semi", "m249", "m240b", "m110", "rpg"],
+    sight: 4,
+    retreat: 0,
+    regen: 6,
+    ifak: 0,
+  },
+  // The eldest: an elite guard's ways (and its will).
+  elder: {
+    name: "The Eldest",
+    vampire: true,
+    hp: [100, 100],
+    aim: 85,
+    tu: 84,
+    armour: 6,
+    weapons: ["rifle", "shotgun-semi", "m249"],
+    sight: 4,
+    retreat: 0,
+    regen: 10,
+    ifak: 0,
+  },
+};
+/** Turns an alerted pod stays so with nothing seen or heard (and no one of it hurt). */
+export const CALM_AFTER = 2;
+
+/** Thralls and familiars see a narrow cone, as far as the difficulty says. */
+
 export const THRALL_SIGHT: Record<DifficultyId, number> = { novice: 12, inquisitor: 16, grand: 20 };
 export const SENSES = {
   agent: { cone: 90 * deg, range: SIGHT, near: 2 },
-  thrall: { cone: 45 * deg, near: 2 },
+  // Only the tiles next to it all round: a knife can wait round a corner.
+  thrall: { cone: 45 * deg, near: 1.5 },
   vampire: { cone: 90 * deg, range: VAMPIRE_SIGHT, near: 3 },
 };
 /** A blinded human sees only the tiles next to it. */
 export const BLIND_NEAR = 1.5;
 
-/** What this kind of viewer sees (civilians and prisoners as the team does). */
-export function sensesOf(b: Battle, kind: UnitKind): Senses {
-  if (kind === "thrall")
-    return { ...SENSES.thrall, range: THRALL_SIGHT[b.difficulty ?? "inquisitor"] };
-  return kind === "vampire" ? SENSES.vampire : SENSES.agent;
+/** What this kind of viewer sees (civilians and prisoners as the team does); a tier sees further or less. */
+export function sensesOf(b: Battle, kind: UnitKind, tier?: Tier): Senses {
+  const s =
+    kind === "thrall"
+      ? { ...SENSES.thrall, range: THRALL_SIGHT[b.difficulty ?? "inquisitor"] }
+      : kind === "vampire"
+        ? SENSES.vampire
+        : SENSES.agent;
+  return tier ? { ...s, range: s.range + TIERS[tier].sight } : s;
 }
 
 /** Whether `p` is within the cone round a facing (from `v`). */
@@ -583,16 +727,20 @@ export function sees(b: Battle, viewer: Viewer, p: Pt3, target?: Unit): boolean 
   if (viewer.blind) return d <= BLIND_NEAR && canSee(b.map, viewer, p, BLIND_NEAR);
   const thermal = opticsOf(viewer) === "thermal" && target?.kind === "vampire";
   if (target?.hidden && d > (thermal ? OPTICS_SIGHT : HIDDEN_RANGE)) return false;
-  const s = sensesOf(b, viewer.kind);
-  if (d > s.near && viewer.facing !== undefined && !inCone(viewer, viewer.facing, s.cone, p))
-    return false;
+  const s = sensesOf(b, viewer.kind, viewer.tier);
+  if (viewer.facing !== undefined && !inCone(viewer, viewer.facing, s.cone, p)) {
+    if (d > s.near) return false;
+    // Felt rather than seen, outside the cone: the tile next to it only where it could reach
+    // it (not diagonally round a wall's end), as a knife waiting round a corner can.
+    if (d <= BLIND_NEAR && viewer.z === p.z && !adjacent(b.map, viewer, p)) return false;
+  }
   const range = sightRange(b, viewer, p, s);
   return canSee(b.map, viewer, p, thermal ? Math.max(range, OPTICS_SIGHT) : range);
 }
 
 /** The tiles on level `z` that `u` sees (its cone and the ring round it), for the view. */
 export function seenTiles(b: Battle, u: Unit, z = u.z): Pt3[] {
-  const s = sensesOf(b, u.kind);
+  const s = sensesOf(b, u.kind, u.tier);
   const r = Math.ceil(Math.max(s.range, (WEAPONS[u.weapon].scope as number | undefined) ?? 0));
   const out: Pt3[] = [];
   for (let y = Math.max(0, u.y - r); y <= Math.min(b.map.h - 1, u.y + r); y++)
@@ -619,17 +767,43 @@ export function seenByAgents(b: Battle, p: Pt3, target?: Unit): boolean {
 
 /**
  * Units of the other side this unit could shoot (not bodies in torpor): in
- * its sight were it to turn to them (it does, to shoot), and, for an agent,
- * seen by the team.
+ * its sight were it to turn to them (it does, to shoot); for an agent, seen
+ * by the team; for an enemy, not concealed.
  */
 export const visibleFoes = (b: Battle, u: Unit, from: Pt3 = u) =>
   b.units.filter(
     (o) =>
       active(o) &&
       hostile(u, o) &&
-      sees(b, { ...from, kind: u.kind, gear: u.gear, weapon: u.weapon, blind: u.blind }, o, o) &&
-      (u.side !== "agent" || seenByAgents(b, o, o)),
+      sees(
+        b,
+        { ...from, kind: u.kind, gear: u.gear, weapon: u.weapon, blind: u.blind, tier: u.tier },
+        o,
+        o,
+      ) &&
+      (u.side !== "agent" || seenByAgents(b, o, o)) &&
+      // The enemy aims only at agents it knows of.
+      (u.side !== "enemy" || !o.concealed),
   );
+
+/**
+ * Whether a shot from `from` at `to` would pass a friend of `side` (or a
+ * prisoner) on the way: one standing in the line or beside it on the same
+ * level. A sensible shooter holds its fire (the AI's choice, reaction fire).
+ */
+export function friendInLine(b: Battle, side: Side, from: Pt3, to: Pt3): boolean {
+  const dx = to.x - from.x,
+    dy = to.y - from.y;
+  const len2 = dx * dx + dy * dy;
+  if (!len2) return false;
+  return b.units.some((h) => {
+    if (!onMap(h) || h.z !== from.z || !(h.side === side || h.kind === "hostage")) return false;
+    if ((h.x === from.x && h.y === from.y) || (h.x === to.x && h.y === to.y)) return false;
+    const t = ((h.x - from.x) * dx + (h.y - from.y) * dy) / len2;
+    if (t <= 0 || t >= 1) return false;
+    return Math.hypot(from.x + t * dx - h.x, from.y + t * dy - h.y) < 0.8;
+  });
+}
 
 /** Bodies in torpor next to this unit, to finish. */
 export const bodiesInReach = (b: Battle, u: Unit) =>
@@ -659,8 +833,8 @@ export function inReach(b: Battle, u: Unit, t: Unit, from: Pt3 = u): boolean {
 }
 
 /** The cone of `u`'s shot (σ, radians): its weapon, its skill, the mode, reaction fire, from concealment. */
-export const coneOf = (b: Battle, u: Unit, mode: ShotMode = "snap", reaction = false) =>
-  spread(u, mode, reaction, u.side === "agent" && b.concealed);
+export const coneOf = (_b: Battle, u: Unit, mode: ShotMode = "snap", reaction = false) =>
+  spread(u, mode, reaction, u.side === "agent" && !!u.concealed);
 
 /** Crit chance a unit's own (agents: Insight). */
 export const critBonus = (u: Unit) =>
@@ -690,7 +864,7 @@ export function oddsAgainst(
     const inRange = adjacent(b.map, from, t);
     return { chance: inRange ? blowChance(u) : 0, crit, flanked: false, inRange };
   }
-  const p = estimate(b.map, coneOf(b, u, mode, reaction), u.weapon, at, t, t.kind);
+  const p = estimate(b.map, coneOf(b, u, mode, reaction), u.weapon, at, t, t.kind, u.loaded);
   return {
     chance: Math.round(p * 100),
     crit,
@@ -699,9 +873,14 @@ export function oddsAgainst(
   };
 }
 
-/** Does this enemy notice this agent? Whenever it sees it: in its cone, or close by. */
+/**
+ * Does this enemy notice this agent? Whenever it sees it: in its cone, or
+ * close by; but a sneaking agent is noticed only in the cone (it can come up
+ * behind for a takedown).
+ */
 export function detects(b: Battle, e: Unit, a: Unit): boolean {
-  return active(e) && sees(b, e, a, a);
+  if (!active(e) || !sees(b, e, a, a)) return false;
+  return !a.sneak || inCone(e, e.facing, sensesOf(b, e.kind, e.tier).cone, a);
 }
 
 export { CONTAINERS };

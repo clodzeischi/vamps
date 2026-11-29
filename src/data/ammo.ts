@@ -1,0 +1,423 @@
+// Ammunition (docs/design/inventory.md, Ammunition; "Damage and resistance"):
+// rounds of a calibre, whatever gun takes them, stacked in the inventory.
+// A round has base damage and spread, a damage class and how much armour
+// counts against it; the gun multiplies both (rules.ts WEAPONS). Every unit
+// resists each damage class by a share (RESIST): no exceptions in code.
+import type { SampleHouse } from "./equipment";
+
+export type Calibre = "9mm" | "556" | "762" | "12g" | "bolt" | "84mm" | "battery" | "capacitor";
+
+/** What harm a round does, and what a body resists. */
+export type DamageClass = "ballistic" | "fire" | "blast" | "uv" | "haemolytic" | "silver";
+
+export interface CalibreDef {
+  name: string;
+  /** Most in one stack. */
+  stack: number;
+  /** What a Shift-drag splits off: the remainder over this (all of it when it divides). */
+  split: number;
+  /** What the workshop makes, and the market sells, at a time. */
+  batch: number;
+  /** Cells a stack takes. */
+  size: [number, number];
+}
+
+export const CALIBRES: Record<Calibre, CalibreDef> = {
+  "9mm": { name: "9 mm", stack: 64, split: 16, batch: 64, size: [1, 1] },
+  "556": { name: "5.56 mm", stack: 64, split: 16, batch: 64, size: [1, 1] },
+  "762": { name: "7.62 mm", stack: 64, split: 16, batch: 64, size: [1, 1] },
+  "12g": { name: "12 gauge", stack: 64, split: 16, batch: 64, size: [1, 1] },
+  bolt: { name: "Bolt", stack: 8, split: 1, batch: 1, size: [1, 2] },
+  "84mm": { name: "84 mm", stack: 1, split: 1, batch: 1, size: [1, 3] },
+  battery: { name: "LED battery", stack: 4, split: 4, batch: 4, size: [1, 1] },
+  capacitor: { name: "Capacitor charge", stack: 4, split: 4, batch: 4, size: [1, 1] },
+};
+
+/** The small-arms types every bullet calibre comes in. */
+const SMALL = ["ball", "hp", "ap", "incendiary", "match", "silver", "haemolytic"] as const;
+type Small = (typeof SMALL)[number];
+type Bullet = "9mm" | "556" | "762";
+
+export type AmmoId =
+  | `${Bullet}-${Small}`
+  | "12g-buckshot"
+  | "12g-slug"
+  | "12g-incendiary"
+  | "bolt-standard"
+  | "bolt-coated"
+  | "bolt-explosive"
+  | "bolt-incendiary"
+  | "bolt-haemolytic"
+  | "bolt-chelation"
+  | `silencer-${SampleHouse}`
+  | "montsegur-silencer"
+  | "84mm-he"
+  | "84mm-shrapnel"
+  | "84mm-incendiary"
+  | "lamp-battery"
+  | "lance-capacitor";
+
+export interface AmmoDef {
+  id: AmmoId;
+  calibre: Calibre;
+  name: string;
+  /** Base damage a round (a pellet), before the gun's multiplier and the 50–150% roll. */
+  damage: number;
+  /** Base spread: the cone's σ in degrees for an average shooter's snap shot. */
+  spread: number;
+  class: DamageClass;
+  /** How much of the target's armour counts: hollow-point 2, armour-piercing ⅓, UV none. */
+  armour: number;
+  /** Fire harm added to each hit (incendiary), resisted as fire. */
+  fire?: number;
+  /** It sets the tile it hits alight for a turn (dragon's breath, incendiary rockets and bolts). */
+  ignites?: boolean;
+  /** Pellets a shot, each `damage`, scattered a further `pelletSpread` degrees. */
+  pellets?: number;
+  pelletSpread?: number;
+  /** It goes off where it stops (tactical.md): `damage` in full at the centre. */
+  blast?: { radius: number; class?: DamageClass };
+  /** A chelation bolt: the vampire it hits goes feral a while. */
+  chelation?: boolean;
+  /** A silencer bolt: the house it was built against ("agnes": the Montségur silencer). */
+  silences?: string;
+  /** Price a round (a batch costs batch × this). */
+  cost: number;
+  /** The research that makes it. */
+  requires?: string;
+  /** Only with tactical kit (the long guns' and the launcher's rounds). */
+  tactical?: boolean;
+  description: string;
+}
+
+/** Small-arms rounds of a calibre: ball's numbers, the types' changes to them. */
+function bullets(
+  cal: Bullet,
+  ball: { damage: number; spread: number; cost: number },
+  tactical = false,
+): AmmoDef[] {
+  const name = CALIBRES[cal].name;
+  const t = (
+    type: Small,
+    label: string,
+    dmg: number,
+    spr: number,
+    cost: number,
+    rest: Partial<AmmoDef> & { description: string },
+  ): AmmoDef => ({
+    id: `${cal}-${type}`,
+    calibre: cal,
+    name: `${name} ${label}`,
+    damage: Math.round(ball.damage * dmg),
+    spread: Math.round(ball.spread * spr * 100) / 100,
+    class: "ballistic",
+    armour: 1,
+    cost: Math.round(ball.cost * cost),
+    ...(tactical ? { tactical } : {}),
+    ...rest,
+  });
+  return [
+    t("ball", "ball", 1, 1, 1, { description: `${name} full metal jacket: the plain round.` }),
+    t("hp", "hollow-point", 1.25, 1, 1.25, {
+      armour: 2,
+      description: `${name} hollow-point: opens in flesh, harder on people, poor against armour.`,
+    }),
+    t("ap", "armour-piercing", 0.9, 1, 1.5, {
+      armour: 1 / 3,
+      description: `${name} armour-piercing: a hardened core, little stops it, a little less harm.`,
+    }),
+    t("incendiary", "incendiary", 0.8, 1.05, 2.5, {
+      fire: Math.round(ball.damage * 0.3),
+      requires: "pyrotechnics",
+      description: `${name} incendiary: a burning tip. Enough of them burn a vampire in torpor to ash.`,
+    }),
+    t("match", "match", 1.15, 0.75, 2, {
+      description: `${name} match: hand-loaded, dear, tighter and harder-hitting.`,
+    }),
+    t("silver", "silver frangible", 1, 1.05, 5, {
+      class: "silver",
+      requires: "vampire-physiology",
+      description: `${name} silver frangible: hurts vampires more and people less.`,
+    }),
+    t("haemolytic", "haemolytic", 0.9, 1, 6.5, {
+      class: "haemolytic",
+      requires: "haemolytic-chemistry",
+      description: `${name} haemolytic: their blood gels; a vampire it drops never rises, one it hits is slowed.`,
+    }),
+  ];
+}
+
+/** The houses a silencer can be built against, as a sample names them (data/equipment.ts SAMPLE_HOUSES). */
+const SILENCER_HOUSES: Record<SampleHouse, string> = {
+  ashgrove: "the Ashgrove house",
+  huaca: "the Huaca house",
+  carcassonne: "the Perfecti",
+  sahel: "the Sahel house",
+  jade: "the Jade house",
+  nullarbor: "the Nullarbor house",
+};
+
+const LIST: AmmoDef[] = [
+  ...bullets("9mm", { damage: 15, spread: 2.2, cost: 4 }),
+  ...bullets("556", { damage: 16, spread: 1.1, cost: 6 }),
+  ...bullets("762", { damage: 22, spread: 0.7, cost: 10 }, true),
+  {
+    id: "12g-buckshot",
+    calibre: "12g",
+    name: "12 gauge buckshot",
+    damage: 8,
+    spread: 1.6,
+    pellets: 8,
+    pelletSpread: 5,
+    class: "ballistic",
+    armour: 1,
+    cost: 12,
+    description: "12 gauge buckshot: eight pellets, cruel close in.",
+  },
+  {
+    id: "12g-slug",
+    calibre: "12g",
+    name: "12 gauge slug",
+    damage: 34,
+    spread: 1.4,
+    class: "ballistic",
+    armour: 0.5,
+    cost: 15,
+    description: "12 gauge slug: one heavy lead slug, through most armour.",
+  },
+  {
+    id: "12g-incendiary",
+    calibre: "12g",
+    name: "12 gauge dragon's breath",
+    damage: 4,
+    spread: 1.6,
+    pellets: 8,
+    pelletSpread: 6,
+    class: "ballistic",
+    armour: 1,
+    fire: 3,
+    ignites: true,
+    cost: 60,
+    requires: "pyrotechnics",
+    description: "12 gauge dragon's breath: magnesium that sets what it hits alight for a turn.",
+  },
+  {
+    id: "bolt-standard",
+    calibre: "bolt",
+    name: "Bolt",
+    damage: 21,
+    spread: 1.2,
+    class: "ballistic",
+    armour: 1,
+    cost: 60,
+    description: "A plain broadhead crossbow bolt. Silent.",
+  },
+  {
+    id: "bolt-coated",
+    calibre: "bolt",
+    name: "Coated bolt",
+    damage: 21,
+    spread: 1.2,
+    class: "haemolytic",
+    armour: 1,
+    cost: 400,
+    requires: "metalloporphyrins",
+    description:
+      "A bolt coated in tin porphyrin, which stalls their repair: a vampire it drops never rises.",
+  },
+  {
+    id: "bolt-explosive",
+    calibre: "bolt",
+    name: "Explosive bolt",
+    damage: 24,
+    spread: 1.3,
+    class: "blast",
+    armour: 1,
+    blast: { radius: 1 },
+    cost: 600,
+    requires: "pyrotechnics",
+    description: "A bolt with a small charge in the head: it goes off where it stops. Not silent.",
+  },
+  {
+    id: "bolt-incendiary",
+    calibre: "bolt",
+    name: "Incendiary bolt",
+    damage: 16,
+    spread: 1.2,
+    class: "ballistic",
+    armour: 1,
+    fire: 12,
+    ignites: true,
+    cost: 400,
+    requires: "pyrotechnics",
+    description: "A bolt with a magnesium head: what it hits burns for a turn.",
+  },
+  {
+    id: "bolt-haemolytic",
+    calibre: "bolt",
+    name: "Haemolytic bolt",
+    damage: 19,
+    spread: 1.2,
+    class: "haemolytic",
+    armour: 1,
+    cost: 500,
+    requires: "haemolytic-chemistry",
+    description:
+      "A bolt with a haemolytic charge: a vampire it drops never rises, one it hits is slowed.",
+  },
+  {
+    id: "bolt-chelation",
+    calibre: "bolt",
+    name: "Chelation bolt",
+    damage: 19,
+    spread: 1.2,
+    class: "ballistic",
+    armour: 1,
+    chelation: true,
+    cost: 800,
+    requires: "haem-chelation",
+    description:
+      "A bolt that strips the haem from a vampire's blood: it goes feral for a while, its will gone.",
+  },
+  ...(Object.keys(SILENCER_HOUSES) as SampleHouse[]).map((house): AmmoDef => ({
+    id: `silencer-${house}`,
+    calibre: "bolt",
+    name: `Silencer bolt (${SILENCER_HOUSES[house].replace(/^the | house$/g, "")})`,
+    damage: 21,
+    spread: 1.2,
+    class: "ballistic",
+    armour: 1,
+    silences: house,
+    cost: 4_000,
+    requires: "antisense",
+    description: `A crossbow bolt carrying antisense strands built against ${SILENCER_HOUSES[house]}: one of its vampires hit loses its armour and, once down, never rises. Nothing more than a bolt to anyone else, or to Agnes.`,
+  })),
+  {
+    id: "montsegur-silencer",
+    calibre: "bolt",
+    name: "The Montségur silencer",
+    damage: 21,
+    spread: 1.2,
+    class: "ballistic",
+    armour: 1,
+    silences: "agnes",
+    cost: 50_000,
+    requires: "root-strain",
+    description: "Built against Agnes herself: the one thing that keeps her down.",
+  },
+  {
+    id: "84mm-he",
+    calibre: "84mm",
+    name: "84 mm HE",
+    damage: 40,
+    spread: 1.4,
+    class: "blast",
+    armour: 1,
+    blast: { radius: 2 },
+    ignites: true,
+    cost: 800,
+    tactical: true,
+    description: "84 mm high explosive for the Carl Gustav: blast and fire where it lands.",
+  },
+  {
+    id: "84mm-shrapnel",
+    calibre: "84mm",
+    name: "84 mm anti-personnel",
+    damage: 32,
+    spread: 1.4,
+    class: "blast",
+    armour: 1,
+    blast: { radius: 3, class: "ballistic" },
+    cost: 800,
+    tactical: true,
+    description: "84 mm anti-personnel: a cloud of flechettes over a wide area, little fire.",
+  },
+  {
+    id: "84mm-incendiary",
+    calibre: "84mm",
+    name: "84 mm incendiary",
+    damage: 24,
+    spread: 1.4,
+    class: "fire",
+    armour: 0,
+    blast: { radius: 2, class: "fire" },
+    ignites: true,
+    cost: 1_000,
+    tactical: true,
+    requires: "pyrotechnics",
+    description: "84 mm incendiary: a fireball that leaves the ground burning.",
+  },
+  {
+    id: "lamp-battery",
+    calibre: "battery",
+    name: "LED battery",
+    damage: 25,
+    spread: 2.5,
+    class: "uv",
+    armour: 0,
+    cost: 125,
+    tactical: true,
+    requires: "led-arrays",
+    description: "Charge for the Lumen lamps: four shots a battery.",
+  },
+  {
+    id: "lance-capacitor",
+    calibre: "capacitor",
+    name: "Capacitor charge",
+    damage: 37,
+    spread: 0.6,
+    class: "uv",
+    armour: 0,
+    cost: 500,
+    tactical: true,
+    requires: "excimer",
+    description: "Charge for the excimer lance: four shots a bank.",
+  },
+];
+
+export const AMMO = Object.fromEntries(LIST.map((a) => [a.id, a])) as Record<AmmoId, AmmoDef>;
+export const AMMO_IDS = LIST.map((a) => a.id);
+export const isAmmo = (id: string): id is AmmoId => id in AMMO;
+/** The plain round of a calibre (what a gun comes loaded with, what enemies carry). */
+export const PLAIN: Record<Calibre, AmmoId> = {
+  "9mm": "9mm-ball",
+  "556": "556-ball",
+  "762": "762-ball",
+  "12g": "12g-buckshot",
+  bolt: "bolt-standard",
+  "84mm": "84mm-he",
+  battery: "lamp-battery",
+  capacitor: "lance-capacitor",
+};
+export const ammoOf = (calibre: Calibre) => AMMO_IDS.filter((a) => AMMO[a].calibre === calibre);
+
+// ---------------------------------------------------------------------------
+// Resistance
+
+/** What a unit's body is, for resistance. */
+export type Body = "person" | "vampire" | "feral" | "elite";
+
+/**
+ * The share of each class of harm a body shrugs off (negative: a weakness,
+ * more harm). A vampire's UV and silver come from its house (resistanceOf).
+ */
+export const RESIST: Record<Body, Record<DamageClass, number>> = {
+  // People: UV doesn't burn them (it dazzles), silver and haemolytic rounds are half-strength bullets.
+  person: { ballistic: 0, fire: 0, blast: 0, uv: 1, haemolytic: 0.5, silver: 0.5 },
+  vampire: { ballistic: 0.5, fire: -1, blast: 0.25, uv: 0.1, haemolytic: -1, silver: -0.25 },
+  feral: { ballistic: 0.4, fire: -1, blast: 0.25, uv: 0.1, haemolytic: -1, silver: -0.25 },
+  elite: { ballistic: 0.6, fire: -0.5, blast: 0.4, uv: 0.1, haemolytic: -0.5, silver: -0.25 },
+};
+
+/** A house's UV resistance (0–20%): those that live nearer the sun shrug off more. */
+export const UV_RESIST: Record<string, number> = {
+  ashgrove: 0.1,
+  huaca: 0,
+  carcassonne: 0.15,
+  sahel: 0.2,
+  jade: 0.05,
+  nullarbor: 0.2,
+};
+
+/** Fire harm a body in torpor can take before it is ash (an incendiary burst, a fire; not one round). */
+export const TORPOR_BURN = 20;

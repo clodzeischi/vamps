@@ -1,8 +1,10 @@
 // An item drawn as a box of its grid cells, and packing loose items into a grid.
+import { AMMO, isAmmo, type AmmoId } from "../../data/ammo";
 import { ITEMS, type ItemId } from "../../data/equipment";
 import { sizeOf } from "../../sim/people/inventory";
 import { WEAPONS } from "../../tactical/rules";
 import { ItemPicture } from "./ItemPicture";
+import { ammoTag, ammoTipLines, loadedTipLines } from "../ammoInfo";
 
 /** A grid cell's size on screen (pixels). */
 export const CELL = 34;
@@ -22,32 +24,51 @@ export function ItemBox({
   ammo,
   held,
   count,
+  stack,
+  loaded,
   note,
   off,
 }: {
   item: ItemId;
+  /** A gun's rounds. */
   ammo?: number;
   held?: boolean;
+  /** In the armoury: how many. */
   count?: number;
+  /** A stack of rounds: how many in it. */
+  stack?: number;
+  /** A gun's round type. */
+  loaded?: AmmoId;
   note?: string;
   off?: boolean;
 }) {
   const [ww, hh] = sizeOf(item);
   const d = ITEMS[item];
   const clip = d.weapon ? WEAPONS[d.weapon].clip : 0;
+  const round = isAmmo(item) ? item : clip > 0 ? loaded : undefined;
+  const tag = round ? ammoTag(round) : null;
+  const tip = [
+    `${d.name} (${ww} × ${hh})${count !== undefined ? `, ${count} in the armoury` : ""}${stack !== undefined ? `, ${stack} round${stack === 1 ? "" : "s"} (Shift-drag splits)` : ""}`,
+    ...(isAmmo(item) ? ammoTipLines(item) : []),
+    ...(clip > 0 ? [`Loaded: ${ammo ?? 0} × ${loaded ? AMMO[loaded].name : "nothing"}`] : []),
+    ...(clip > 0 && loaded && d.weapon ? loadedTipLines(d.weapon, loaded) : []),
+    d.description,
+    ...(note ? [note] : []),
+  ];
   return (
     <div
       className={`inv-item ${kindClass(item)}${held ? " held" : ""}${off ? " off" : ""}`}
       style={{ width: ww * CELL - 2, height: hh * CELL - 2 }}
-      data-tip={`${d.name} (${ww} × ${hh})${count !== undefined ? `, ${count} in the armoury` : ""}\n${d.description}${note ? `\n${note}` : ""}`}
+      data-tip={tip.join("\n")}
     >
       <ItemPicture item={item} w={ww * CELL - 4} h={hh * CELL - 4} />
-      {count !== undefined ? (
-        <span className="inv-item-count">×{count}</span>
+      {tag && <span className={`ammo-tag ammo-${tag.kind}`}>{tag.text}</span>}
+      {count !== undefined || stack !== undefined ? (
+        <span className="inv-item-count">×{count ?? stack}</span>
       ) : (
         clip > 0 && (
           <span className="inv-item-ammo">
-            {ammo ?? clip}/{clip}
+            {ammo ?? 0}/{clip}
           </span>
         )
       )}
@@ -90,4 +111,6 @@ export interface GroundItem {
   id: string;
   item: ItemId;
   ammo?: number;
+  count?: number;
+  loaded?: AmmoId;
 }

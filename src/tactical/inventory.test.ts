@@ -14,6 +14,7 @@ import {
   type Unit,
 } from "./battle";
 import {
+  commandUnload,
   commandHeal,
   commandIncendiary,
   commandReload,
@@ -27,7 +28,15 @@ import { commandInventory, floorNear, inventoryBlocker, setMode } from "./invent
 import { reach, stepSound, tuTo } from "./movement";
 import { newSkirmish } from "./setup";
 import { WEAPONS } from "./rules";
-import { countOf, findSpot, fits, moveWithin, packGear, stowedAt } from "../sim/people/inventory";
+import {
+  emptyGear,
+  countOf,
+  findSpot,
+  fits,
+  moveWithin,
+  packGear,
+  stowedAt,
+} from "../sim/people/inventory";
 
 function field(): BattleMap {
   const m = emptyMap(16, 16, 1, 0, "urban", 1);
@@ -51,10 +60,10 @@ function duel(enemyAt: Pt3 = P(8, 2)): Battle {
 
 /** Shoots until it hits (95% each): concealment as it was before each try. */
 function hitIt(b: Battle, a: Unit, e: Unit) {
-  const concealed = b.concealed;
+  const concealed = a.concealed;
   for (let i = 1; e.alive && i < 20; i++) {
     b.rng = i * 7919;
-    b.concealed = concealed;
+    a.concealed = concealed;
     a.tu = 100;
     commandShoot(b, a, e, "aimed");
   }
@@ -77,7 +86,7 @@ describe("the inventory grid", () => {
       "rifle-sd",
       "tactical-vest",
       "helmet",
-      "mag-rifle",
+      "556-ball",
       "incendiary",
       "medkit",
     ]);
@@ -106,9 +115,9 @@ describe("the inventory on the battlescape", () => {
   it("costs time to get things out and put them away, more from the backpack and the ground", () => {
     const b = duel();
     const a = agents(b)[0]!;
-    const mag = a.gear.stowed.find((x) => x.item === "mag-rifle")!;
+    const mag = a.gear.stowed.find((x) => x.item === "556-ball")!;
     expect(mag.in).toMatch(/pocket/);
-    const pack = findSpot(a.gear, "mag-rifle", ["pack"])!;
+    const pack = findSpot(a.gear, "556-ball", ["pack"])!;
     expect(commandInventory(b, a, { in: mag.in, x: mag.x, y: mag.y }, pack)).toBeNull();
     expect(a.tu).toBe(100 - INV_TU.pocket - INV_TU.pack);
     // Armour stays on.
@@ -121,25 +130,85 @@ describe("the inventory on the battlescape", () => {
     expect(b.floor).toHaveLength(0);
   });
 
-  it("reloads from a magazine carried (slower from the backpack), and not without one", () => {
+  it("reloads from the rounds carried (slower from the backpack), and not without any", () => {
     const b = duel();
     const a = agents(b)[0]!;
     a.ammo = 0;
-    const mags = () => countOf(a.gear, "mag-rifle");
-    const had = mags();
+    const rounds = () => countOf(a.gear, "556-ball");
+    const had = rounds();
     expect(commandReload(b, a)).not.toBeTypeOf("string");
     expect(a.ammo).toBe(WEAPONS.rifle.clip);
-    expect(mags()).toBe(had - 1);
+    expect(rounds()).toBe(had - WEAPONS.rifle.clip);
     expect(a.tu).toBe(100 - TU_COST.reload);
-    // Only a magazine in the backpack: the rummage costs more.
-    a.gear.stowed = a.gear.stowed.filter((x) => x.item !== "mag-rifle");
-    a.gear.stowed.push({ item: "mag-rifle", in: "pack", x: 3, y: 0 });
+    // Only a few rounds, in the backpack: the rummage costs more, and the gun takes what there is.
+    a.gear.stowed = a.gear.stowed.filter((x) => x.item !== "556-ball");
+    a.gear.stowed.push({ item: "556-ball", in: "pack", x: 3, y: 0, count: 5 });
     a.ammo = 0;
     a.tu = 100;
     commandReload(b, a);
     expect(a.tu).toBe(100 - TU_COST.reload - RUMMAGE_TU);
+    expect(a.ammo).toBe(5);
+    expect(a.gear.stowed.some((x) => x.item === "556-ball")).toBe(false);
     a.ammo = 0;
-    expect(reloadBlocker(a)).toMatch(/No 5\.56 mm magazine \(H&K 416\)/);
+    expect(reloadBlocker(a)).toMatch(/No 5\.56 mm rounds left/);
+  });
+
+  it("tops up with the round loaded; a dry gun takes the round last loaded, else any that fits", () => {
+    const b = duel();
+    const a = agents(b)[0]!;
+    a.gear.stowed = [
+      { item: "556-ap", in: "pocket0", x: 0, y: 0, count: 20 },
+      { item: "556-ball", in: "pocket1", x: 0, y: 0, count: 20 },
+    ];
+    a.loaded = "556-ball";
+    a.lastLoaded = "556-ball";
+    a.ammo = 3;
+    commandReload(b, a);
+    expect(a.ammo).toBe(WEAPONS.rifle.clip);
+    expect(countOf(a.gear, "556-ball")).toBe(15); // topped up with 5 of the same
+    // None of its type left and the gun not dry: unload first.
+    a.gear.stowed = a.gear.stowed.filter((x) => x.item !== "556-ball");
+    a.ammo = 2;
+    a.tu = 100;
+    expect(reloadBlocker(a)).toMatch(/unload/);
+    expect(commandUnload(b, a)).not.toBeTypeOf("string");
+    expect(a.ammo).toBe(0);
+    expect(countOf(a.gear, "556-ball")).toBe(2); // back as a stack
+    // Dry: the round last loaded first, then any that fits.
+    a.gear.stowed = a.gear.stowed.filter((x) => x.item !== "556-ball");
+    commandReload(b, a);
+    expect(a.loaded).toBe("556-ap");
+  });
+
+  it("stacks: a Shift-drag splits off the remainder over 16; a merge stops at 64; other rounds don't stack", () => {
+    const g = emptyGear();
+    g.stowed = [
+      { item: "9mm-ball", in: "pocket0", x: 0, y: 0, count: 40 },
+      { item: "9mm-ball", in: "pocket0", x: 1, y: 0, count: 60 },
+      { item: "9mm-silver", in: "pocket1", x: 0, y: 0, count: 10 },
+    ];
+    // 40: the first split is 8, then 16s.
+    expect(
+      moveWithin(g, { in: "pocket0", x: 0, y: 0 }, { in: "pack", x: 0, y: 0 }, true),
+    ).toBeNull();
+    expect(stowedAt(g, "pack", 0, 0)!.count).toBe(8);
+    expect(stowedAt(g, "pocket0", 0, 0)!.count).toBe(32);
+    // Merged into the 60: it takes 4, the rest stays put.
+    expect(moveWithin(g, { in: "pack", x: 0, y: 0 }, { in: "pocket0", x: 1, y: 0 })).toBeNull();
+    expect(stowedAt(g, "pocket0", 1, 0)!.count).toBe(64);
+    expect(stowedAt(g, "pack", 0, 0)!.count).toBe(4);
+    // Silver onto ball: back where it was.
+    expect(moveWithin(g, { in: "pocket1", x: 0, y: 0 }, { in: "pocket0", x: 0, y: 0 })).toMatch(
+      /don't stack/,
+    );
+    expect(stowedAt(g, "pocket1", 0, 0)!.count).toBe(10);
+    // Onto an empty Glock: it loads, the rest stays.
+    g.weapon = "pistol";
+    expect(moveWithin(g, { in: "pocket1", x: 0, y: 0 }, { slot: "weapon" })).toBeNull();
+    expect(g).toMatchObject({ ammo: WEAPONS.pistol.clip, loaded: "9mm-silver" });
+    expect(stowedAt(g, "pocket1", 0, 0)!.count).toBe(10 - WEAPONS.pistol.clip);
+    // Ball onto a gun holding silver: no.
+    expect(moveWithin(g, { in: "pocket0", x: 0, y: 0 }, { slot: "weapon" })).toMatch(/unload/);
   });
 
   it("fires bursts with a rifle: several rounds, each less likely, for its own cost", () => {
@@ -176,16 +245,16 @@ describe("the inventory on the battlescape", () => {
     expect(modesOf(a)).not.toContain("burst");
   });
 
-  it("a suppressed kill keeps the team concealed; a loud one doesn't", () => {
+  it("a suppressed kill keeps the shooter concealed; a loud one doesn't", () => {
     for (const weapon of ["rifle-sd", "rifle"] as const) {
       const b = duel();
-      b.concealed = true;
       const a = agents(b)[0]!;
+      a.concealed = true;
       Object.assign(a, { weapon, ammo: 8 });
       const e = enemies(b)[0]!;
       Object.assign(e, { hp: 1, maxHp: 1 });
       hitIt(b, a, e);
-      expect(b.concealed).toBe(weapon === "rifle-sd");
+      expect(!!a.concealed).toBe(weapon === "rifle-sd");
     }
   });
 
@@ -217,13 +286,16 @@ describe("the inventory on the battlescape", () => {
     expect(countOf(a.gear, "incendiary")).toBe(0);
   });
 
-  it("a trauma kit patches the agent or one next to them", () => {
+  it("an IFAK patches the agent or one next to them, three times", () => {
     const b = duel();
     const a = agents(b)[0]!;
-    a.hp = a.maxHp - 20;
-    const res = commandHeal(b, a, a);
-    expect(res).not.toBeTypeOf("string");
-    expect(a.hp).toBe(a.maxHp - 10);
+    a.hp = 5;
+    a.maxHp = 100;
+    for (let k = 1; k <= 3; k++) {
+      expect(commandHeal(b, a, a)).not.toBeTypeOf("string");
+      expect(a.hp).toBe(5 + 10 * k);
+      a.tu = 100;
+    }
     expect(countOf(a.gear, "medkit")).toBe(0);
     expect(commandHeal(b, a, a)).toMatch(/No trauma kit/);
   });

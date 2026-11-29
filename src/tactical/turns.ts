@@ -14,9 +14,11 @@ import {
   daze,
   unstoppable,
   AGNES_HEAL,
+  TIERS,
 } from "./battle";
 import { burn, dropLoot } from "./harm";
 import { holdForReactions } from "./commands";
+import { rehide } from "./movement";
 
 /** Won when every enemy is gone (a body in torpor still counts); lost when every agent is; aborted when the survivors have all left. */
 export function checkEnd(b: Battle): BattleEvent[] {
@@ -25,7 +27,8 @@ export function checkEnd(b: Battle): BattleEvent[] {
   if (!enemies(b).length) b.result = "won";
   else if (!live.length) b.result = "lost";
   else if (live.every((u) => u.evacuated)) b.result = "aborted";
-  return b.result ? [{ kind: "end", result: b.result }] : [];
+  // A pod wiped out takes what it knew of the team with it.
+  return b.result ? [{ kind: "end", result: b.result }] : rehide(b);
 }
 
 /** The start of a side's turn: fire burns whoever stands in it; the sun finds vampires outdoors; torpor wears off. */
@@ -91,6 +94,9 @@ export function endTurn(b: Battle): BattleEvent[] {
     e.overwatch = false;
     if (!e.torpor) events.push(...daze(b, e));
     if (e.feralTurns && --e.feralTurns === 0) delete e.feralTurns;
+    // A vampire's blood repairs it (not in torpor, not once silenced).
+    const regen = e.tier ? TIERS[e.tier].regen : 0;
+    if (regen && !e.torpor && !e.silenced && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + regen);
   }
   events.push(...startOfTurn(b, "enemy"));
   if (!b.result) events.push(...enemyTurn(b));
@@ -99,6 +105,8 @@ export function endTurn(b: Battle): BattleEvent[] {
   b.side = "agent";
   b.turn++;
   events.push({ kind: "turn", side: "agent", turn: b.turn });
+  // Agents the enemy hasn't seen or heard for a while are hidden again.
+  events.push(...rehide(b));
   for (const a of agents(b)) {
     a.tu = a.maxTu;
     a.overwatch = false;

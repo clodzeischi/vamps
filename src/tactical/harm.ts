@@ -1,6 +1,15 @@
 // Harm: wounds, torpor, bleeding, fire, blasts, and the shots and blows that cause them.
 import { T, tileAt, type Pt3 } from "./map/map";
-import { coverAgainst, FLANK_CRIT, lineOfSight, WEAPONS, type Crossing } from "./rules";
+import {
+  coverAgainst,
+  fireOf,
+  FLANK_CRIT,
+  lineOfSight,
+  WEAPONS,
+  type Crossing,
+  type Fire,
+} from "./rules";
+import { RESIST, TORPOR_BURN, UV_RESIST, type Body, type DamageClass } from "../data/ammo";
 import {
   aimPoint,
   deviate,
@@ -15,6 +24,7 @@ import {
 } from "./ballistics";
 import { FIGURE, LEVEL_H, TILE } from "./map/geometry";
 import { ITEMS, type ItemId } from "../data/equipment";
+import type { Load } from "../sim/people/inventory";
 import { RESEARCH_EFFECTS } from "../data/research";
 import {
   type Battle,
@@ -40,7 +50,7 @@ import {
   oddsAgainst,
   SILVER,
   HAEMOLYTIC,
-  COATED,
+  isFeral,
   weak,
   notice,
   asleep,
@@ -49,7 +59,17 @@ import {
   LANTERN_BURN,
 } from "./battle";
 import { silverRemarkable } from "../data/strains";
-import { face, noise, reveal, alertPod, sound, SOUND, heardEvent } from "./movement";
+import {
+  face,
+  noise,
+  expose,
+  loudness,
+  alertPod,
+  sound,
+  SOUND,
+  heardEvent,
+  witness,
+} from "./movement";
 import { wreckVehicles } from "./setup";
 import { shatter, glassAround, canonical, doorsAround, smash } from "./doors";
 import { checkEnd } from "./turns";
@@ -103,8 +123,8 @@ export function dropLoot(b: Battle, u: Unit) {
   }
   if (u.alive) return;
   const ours = u.side === "agent";
-  if (u.gear.weapon) dropItem(b, u, u.gear.weapon, u.ammo, ours);
-  for (const x of u.gear.stowed) dropItem(b, u, x.item, x.ammo, ours);
+  if (u.gear.weapon) dropItem(b, u, u.gear.weapon, { ammo: u.ammo, loaded: u.loaded }, ours);
+  for (const x of u.gear.stowed) dropItem(b, u, x.item, x, ours);
   u.gear = {
     ...(u.gear.armour ? { armour: u.gear.armour } : {}),
     ...(u.gear.helmet ? { helmet: u.gear.helmet } : {}),
@@ -113,15 +133,7 @@ export function dropLoot(b: Battle, u: Unit) {
   u.weapon = u.kind === "vampire" ? "claws" : "knife";
 }
 
-export function dropItem(
-  b: Battle,
-  at: Pt3,
-  item: ItemId,
-  ammo: number | undefined,
-  ours: boolean,
-) {
-  const w = ITEMS[item].weapon;
-  const full = w ? WEAPONS[w].clip : 0;
+export function dropItem(b: Battle, at: Pt3, item: ItemId, load: Load = {}, ours: boolean) {
   b.floor.push({
     id: `i${b.nextItem++}`,
     item,
@@ -129,7 +141,9 @@ export function dropItem(
     y: at.y,
     z: at.z,
     ours,
-    ...(ammo !== undefined && ammo < full ? { ammo } : {}),
+    ...(load.ammo !== undefined ? { ammo: load.ammo } : {}),
+    ...(load.loaded ? { loaded: load.loaded } : {}),
+    ...(load.count !== undefined ? { count: load.count } : {}),
   });
 }
 
@@ -139,18 +153,21 @@ export function burn(b: Battle, t: Unit, why: "fire" | "sun"): BattleEvent[] {
   const vampire = t.kind === "vampire";
   const seen = t.side === "agent" || seenByAgents(b, t);
   if (t.torpor > 0) {
-    // Agnes, unsilenced: the fire doesn't hold her.
+    // A fire chars the body (ash once it's had enough); the sun takes it at once.
+    if (why === "fire") return charBody(b, t, r.int(...INCENDIARY.damage));
     if (unstoppable(t))
       return [{ kind: "status", unit: t.id, text: "The fire won't take her", seen }];
     t.alive = false;
     t.burnt = true;
-    return [{ kind: "death", unit: t.id, text: why === "fire" ? "Burned" : "Ash" }];
+    return [{ kind: "death", unit: t.id, text: "Ash" }];
   }
   const straw = why === "fire" && vampire && weak(b, "thin-skin");
   let damage =
     why === "sun"
       ? Math.max(1, Math.round(SUN_DAMAGE * traits(b).sun))
-      : Math.round(r.int(...INCENDIARY.damage) * (vampire ? 2 : 1) * (straw ? THIN_SKIN : 1));
+      : Math.round(
+          r.int(...INCENDIARY.damage) * (1 - resistanceOf(b, t, "fire")) * (straw ? THIN_SKIN : 1),
+        );
   damage = Math.min(damage, t.hp);
   t.hp -= damage;
   const events: BattleEvent[] = [{ kind: "burn", unit: t.id, damage, why, seen }];
@@ -209,80 +226,97 @@ function figures(b: Battle): Figure[] {
 }
 
 /** Damage to a unit hit (a crit adds half; armour comes off), and what follows if it drops. */
+/** The share of a class of harm this unit shrugs off (negative: more harm), by its body and its house. */
+export function resistanceOf(b: Battle, t: Unit, cls: DamageClass): number {
+  if (t.kind !== "vampire") return RESIST.person[cls];
+  const body: Body =
+    t.tier === "guard" || t.tier === "elder" ? "elite" : isFeral(t) ? "feral" : "vampire";
+  if (cls === "uv") return UV_RESIST[b.bloodline] ?? RESIST[body].uv;
+  // Silver: as hard as the house takes it (its strain's silver: 1 is the usual ×1.25).
+  if (cls === "silver") return 1 - SILVER.vampire * (b.strain?.silver ?? 1);
+  return RESIST[body][cls];
+}
+
+/**
+ * Harm to `t` from `s`'s weapon (with the round loaded, or `f`): the crit,
+ * the target's resistance to the round's class, then its armour as the round
+ * takes it (hollow-point double, armour-piercing a third, UV none), and an
+ * incendiary's fire share on top. UV dazzles people instead of hurting them.
+ * Then what the round does besides: silver noticed, haemolytic harm keeping
+ * a vampire down (and slowing one it doesn't drop), chelation, a silencer,
+ * a tile set alight.
+ */
 export function wound(
   b: Battle,
   s: Unit,
   t: Unit,
   raw: number,
   crit: boolean,
+  f: Fire = fireOf(s.weapon, s.loaded),
 ): { hit: ShotHit; events: BattleEvent[] } {
   let damage = crit ? Math.ceil(raw * 1.5) : raw;
   if (asleep(b, t)) t.alerted = true; // a hit wakes even a sleeper
-  // Ultraviolet: vampires burn (half as much again on their band), people take little or nothing.
-  const uv = WEAPONS[s.weapon].uv;
-  if (uv) {
-    if (t.kind === "vampire") {
+  const vampire = t.kind === "vampire";
+  // Ultraviolet: vampires burn (half as much again on gear tuned to their band); people are dazzled.
+  if (f.class === "uv") {
+    const band = WEAPONS[s.weapon].uv?.band;
+    if (vampire) {
       const before = t.hp;
-      const events = uvBurn(b, t, damage * (b.strain?.band === uv.band ? UV_ON_BAND : 1));
+      const harm =
+        damage *
+        (band && b.strain?.band === band ? UV_ON_BAND : 1) *
+        (1 - resistanceOf(b, t, "uv"));
+      const events = uvBurn(b, t, Math.max(1, Math.round(harm)));
       return { hit: { unit: t.id, damage: before - Math.max(0, t.hp), crit }, events };
     }
-    const hurt = Math.min(t.hp, uv.human);
-    t.hp -= hurt;
-    return {
-      hit: { unit: t.id, damage: hurt, crit: false },
-      events: t.hp <= 0 ? downed(b, t) : [],
-    };
+    const dazzled: BattleEvent[] = [];
+    if (active(t)) {
+      t.blind = Math.max(t.blind ?? 0, t.side === b.side ? 2 : 1);
+      dazzled.push({ kind: "status", unit: t.id, text: "Blinded", seen: seenByAgents(b, t, t) });
+    }
+    return { hit: { unit: t.id, damage: 0, crit: false }, events: dazzled };
   }
-  if (t.kind === "vampire" && s.side === "agent")
-    damage = Math.round(damage * b.mods.vampireDamage);
+  if (vampire && s.side === "agent") damage *= b.mods.vampireDamage;
   const vest = t.gear?.armour ? ITEMS[t.gear.armour].claws : undefined;
-  if (vest !== undefined && s.kind === "vampire" && WEAPONS[s.weapon].melee)
-    damage = Math.round(damage * vest);
-  // The rounds in the gun (silver, haemolytic, coated), or a coated blade.
-  const round = WEAPONS[s.weapon].coated ? "coated" : WEAPONS[s.weapon].clip ? s.round : undefined;
-  const vampire = t.kind === "vampire";
-  const house = b.strain?.silver ?? 1;
+  if (vest !== undefined && s.kind === "vampire" && WEAPONS[s.weapon].melee) damage *= vest;
+  const a = f.ammo;
   // A silencer of its own house (the Montségur silencer, for Agnes): its armour goes, and it stays down.
   const silenced =
-    round === "silencer" &&
-    vampire &&
-    !t.silenced &&
-    s.silences === (t.agnes ? "agnes" : b.bloodline);
+    !!a?.silences && vampire && !t.silenced && a.silences === (t.agnes ? "agnes" : b.bloodline);
   if (silenced) {
     t.silenced = true;
     t.doomed = true;
     t.armour = 0;
   }
-  if (round === "silver")
-    damage = Math.round(damage * (vampire ? SILVER.vampire * house : SILVER.human));
-  else if (round === "haemolytic") damage = Math.round(damage * HAEMOLYTIC.damage);
-  else if (round === "coated" && vampire) damage = Math.round(damage * COATED);
-  damage = Math.max(1, damage - t.armour);
+  damage *= 1 - resistanceOf(b, t, f.class);
+  damage = Math.max(1, Math.round(damage - t.armour * f.armour));
+  if (f.fire) damage += Math.max(0, Math.round(f.fire * (1 - resistanceOf(b, t, "fire"))));
   const overkill = Math.max(0, damage - t.hp);
   damage = Math.min(t.hp, damage);
   t.hp -= damage;
-  // Magnesium: whoever it hits stands in fire for a turn.
-  if (round === "magnesium") {
+  // Some rounds leave what they hit standing in fire for a turn.
+  if (f.ignites) {
     const i = tileIndex(b, t);
     b.fire[i] = Math.max(b.fire[i] ?? 0, 1);
   }
   const seen: BattleEvent[] = silenced
     ? [{ kind: "status", unit: t.id, text: "Silenced", seen: seenByAgents(b, t, t) }]
     : [];
-  if (round === "silver" && vampire && silverRemarkable(house))
+  const house = b.strain?.silver ?? 1;
+  if (f.class === "silver" && vampire && silverRemarkable(house))
     seen.push(
       ...notice(b, "silver", t, house > 1 ? "The silver burns it" : "The silver barely marks it"),
     );
   // Chelation: the haem stripped from its blood, it goes feral for a while.
-  if (vampire && round === "chelation" && t.hp > 0 && !t.feral) {
+  if (vampire && a?.chelation && t.hp > 0 && !t.feral) {
     t.feralTurns = RESEARCH_EFFECTS.chelation;
     t.will = 0;
     seen.push({ kind: "status", unit: t.id, text: "Goes feral", seen: seenByAgents(b, t, t) });
   }
-  if (vampire && (round === "haemolytic" || round === "coated")) {
-    if (t.hp <= 0)
-      t.doomed = true; // dropped: it won't rise
-    else if (round === "haemolytic") {
+  // Haemolytic harm (rounds, coated blades and bolts): dropped, it won't rise; hit, it's slowed.
+  if (vampire && f.class === "haemolytic") {
+    if (t.hp <= 0) t.doomed = true;
+    else {
       const clot = weak(b, "slow-clotting");
       t.slowed = Math.max(t.slowed ?? 0, clot ? HAEMOLYTIC.slowClotting : HAEMOLYTIC.slow);
       if (clot) seen.push(...notice(b, "slow-clotting", t, "It bleeds like the living"));
@@ -303,6 +337,22 @@ export function wound(
 }
 
 /**
+ * Fire on a vampire's body in torpor: it chars, and is ash once fire has done
+ * it TORPOR_BURN harm (an incendiary burst or a fire, not one round). Agnes,
+ * unsilenced, doesn't burn.
+ */
+export function charBody(b: Battle, t: Unit, harm: number): BattleEvent[] {
+  const seen = t.side === "agent" || seenByAgents(b, t);
+  if (unstoppable(t))
+    return [{ kind: "status", unit: t.id, text: "The fire won't take her", seen }];
+  t.charred = (t.charred ?? 0) + Math.max(0, Math.round(harm * (1 - resistanceOf(b, t, "fire"))));
+  if (t.charred < TORPOR_BURN) return [{ kind: "status", unit: t.id, text: "Smoulders", seen }];
+  t.alive = false;
+  t.burnt = true;
+  return [{ kind: "death", unit: t.id, text: "Burned" }];
+}
+
+/**
  * One round (or a shotgun's load) from `s` at a point: each pellet leaves
  * the muzzle in a random direction in the cone and hits whatever it meets
  * first (ballistics.ts). Glass and windows on the way break. Damage goes to
@@ -319,7 +369,8 @@ export function fire(
   mode: ShotMode,
 ): BattleEvent[] {
   const r = battleRng(b);
-  const w = WEAPONS[s.weapon];
+  const w = { ...WEAPONS[s.weapon], ...fireOf(s.weapon, s.loaded) };
+  const f = fireOf(s.weapon, s.loaded);
   const origin = target ? aimFrom(b, s, target) : aimFrom(b, s, aimTile);
   const from = muzzle(origin, s.kind);
   const sigma = coneOf(b, s, mode, reaction);
@@ -337,6 +388,8 @@ export function fire(
   const breached: Crossing[] = [];
   const raw = new Map<string, number>();
   let landed: Pt3 | null = null;
+  // Shooting at a body in torpor: the rounds that land on its tile char it (incendiary).
+  let onBody = 0;
   for (let k = 0; k < pellets; k++) {
     const [pa, pu] = pellets > 1 ? normals(() => r.next()) : [0, 0];
     const dir = deviate(from, aim, sigma * ea + pelletSigma * pa, sigma * eu + pelletSigma * pu);
@@ -350,6 +403,10 @@ export function fire(
       landed = impact.unit ? { ...unitById(b, impact.unit)! } : landing(b, impact.at, dir);
     else if (impact.unit)
       raw.set(impact.unit, (raw.get(impact.unit) ?? 0) + r.int(w.damage[0], w.damage[1]));
+    else if (target && target.torpor > 0 && f.fire) {
+      const at = landing(b, impact.at, dir);
+      if (at && at.x === target.x && at.y === target.y && at.z === target.z) onBody++;
+    }
   }
   const blastTilesHit = landed && w.blast ? blastArea(b, landed, w.blast.radius) : [];
   for (const { q, d } of blastTilesHit) {
@@ -370,10 +427,13 @@ export function fire(
     const t = unitById(b, id)!;
     const flanked = coverAgainst(b.map, t, origin).flanked;
     const crit = r.next() * 100 < w.crit + critBonus(s) + (flanked ? FLANK_CRIT : 0) && !reaction;
-    const res = wound(b, s, t, Math.max(1, Math.round(dmg)), crit);
+    // A blast's harm is its own class (anti-personnel: flechettes); a round's is the round's.
+    const blastF = landed && f.blast ? { ...f, class: f.blast.class ?? "blast" } : f;
+    const res = wound(b, s, t, Math.max(1, Math.round(dmg)), crit, blastF);
     hits.push(res.hit);
     after.push(...res.events);
   }
+  if (onBody && target) after.push(...charBody(b, target, onBody * (f.fire ?? 0)));
   const struck = hits.map((h) => unitById(b, h.unit)!);
   const seen =
     s.side === "agent" || struck.some((t) => t.side === "agent") || seenByAgents(b, s, s);
@@ -422,10 +482,13 @@ export function fire(
   ];
   // A suppressed shot that drops what it hit is unheard: no one is the wiser.
   const silent = !!w.suppressed && struck.length > 0 && struck.every((t) => !active(t));
-  if (s.side === "agent" && !silent) events.push(...reveal(b, s));
+  if (s.side === "agent" && !silent)
+    events.push(...expose(b, s, s, w.suppressed ? 0 : loudness(b), [target, ...struck]));
   // Being shot at wakes the target's pod (and anyone hit); gunfire wakes those near.
   for (const t of new Set([target, ...struck]))
-    if (t && t.side === "enemy" && !silent) events.push(...alertPod(b, t.pod));
+    if (t && t.side === "enemy" && !silent) events.push(...alertPod(b, t.pod, s));
+  // Whoever sees a comrade hit or fall, silent or not, knows.
+  for (const t of new Set(struck)) if (t.side === "enemy") events.push(...witness(b, t));
   if (!w.suppressed) events.push(...noise(b, s, s));
   events.push(...checkEnd(b));
   return events;
@@ -506,12 +569,21 @@ export function attack(
     return fire(b, s, aimPoint(b.map, t, t.kind, aimFrom(b, s, t)), t, t, reaction, mode);
   const r = battleRng(b);
   face(s, t);
-  const hitRoll = r.next() * 100 < blowChance(s);
-  const crit = hitRoll && r.next() * 100 < oddsAgainst(b, s, t, s, reaction).crit && !reaction;
+  // A takedown: a blow from an agent the target knows nothing of always lands. A person dies of
+  // any blade; a vampire takes a critical from a plain one, and a coated blade drops it for good.
+  const takedown = s.side === "agent" && !!s.concealed && t.side === "enemy";
+  const drops = takedown && (t.kind !== "vampire" || !!w.coated);
+  const hitRoll = takedown || r.next() * 100 < blowChance(s);
+  const crit =
+    (takedown && t.kind === "vampire") ||
+    (hitRoll && r.next() * 100 < oddsAgainst(b, s, t, s, reaction).crit && !reaction);
   const hits: ShotHit[] = [];
   const after: BattleEvent[] = [];
   if (hitRoll) {
-    const res = wound(b, s, t, r.int(w.damage[0], w.damage[1]), crit);
+    const roll = r.int(w.damage[0], w.damage[1]);
+    // Enough to drop it whatever it resists (a person shrugs off half a coated blade's harm), armour too.
+    const damage = drops ? Math.max(roll, (t.hp + t.armour) * 4) : roll;
+    const res = wound(b, s, t, damage, crit);
     hits.push(res.hit);
     after.push(...res.events);
   }
@@ -535,9 +607,13 @@ export function attack(
     },
     ...after,
   ];
-  if (s.side === "agent") events.push(...reveal(b, s));
-  if (t.side === "enemy") events.push(...alertPod(b, t.pod));
-  if (sound(b, s, SOUND.blow, s)) events.push(heardEvent(s));
+  // Whoever sees it struck knows; a blow that drops its target is otherwise silent.
+  if (t.side === "enemy") events.push(...witness(b, t));
+  if (active(t)) {
+    if (s.side === "agent") events.push(...expose(b, s, s, SOUND.blow, [t]));
+    if (t.side === "enemy") events.push(...alertPod(b, t.pod));
+    if (sound(b, s, SOUND.blow, s)) events.push(heardEvent(s));
+  }
   events.push(...checkEnd(b));
   return events;
 }

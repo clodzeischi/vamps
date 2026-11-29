@@ -5,6 +5,7 @@ import { blastArea } from "./harm";
 import { commandShoot } from "./commands";
 import { endTurn } from "./turns";
 import { newSkirmish, wreckVehicles } from "./setup";
+import { reveal } from "./movement";
 import { generateMap } from "./map/mapgen";
 import { WEAPONS, type WeaponId } from "./rules";
 import { ITEMS, type ItemId } from "../data/equipment";
@@ -126,6 +127,9 @@ describe("heavy weapons in the enemy's hands", () => {
           arrival: "helicopter",
         });
         armHeavy(b);
+        // Found from the start: the enemy knows where the team is.
+        const pods = [...new Set(enemies(b).map((e) => e.pod))];
+        for (const a of agents(b)) reveal(b, a, pods);
         for (let t = 0; t < 6 && !b.result; t++) {
           const ev = endTurn(b);
           blasts += ev.filter((e) => e.kind === "blast").length;

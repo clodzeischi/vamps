@@ -22,7 +22,7 @@ function field(): BattleMap {
 }
 
 const make = (o: Partial<SkirmishOptions>) =>
-  newSkirmish(field(), 4, { ...DEFAULT_OPTIONS, night: false, ...o });
+  newSkirmish(field(), 4, { ...DEFAULT_OPTIONS, arrival: "jet", night: false, ...o });
 
 describe("objectives", () => {
   it("a helicopter drops the team and leaves: nothing of it on the map", () => {
@@ -84,6 +84,7 @@ describe("objectives", () => {
     const at = { x: guard.x, y: guard.y };
     guard.alerted = true;
     for (let t = 0; t < 4; t++) endTurn(b);
+    expect(h.alive).toBe(true); // it won't shoot through its own prisoner
     expect(Math.max(Math.abs(guard.x - at.x), Math.abs(guard.y - at.y))).toBeLessThanOrEqual(1);
     // Every enemy dead, the prisoner still bound: saved all the same.
     for (const e of enemies(b)) e.alive = false;

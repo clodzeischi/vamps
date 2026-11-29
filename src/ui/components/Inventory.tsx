@@ -29,11 +29,13 @@ interface InventoryProps {
   handAmmo?: number;
   /** Slots that can't change (armour mid-fight). */
   locked?: WornSlot[];
-  /** Why a move can't happen (null: it can). */
-  blocker: (from: Ref, to: Ref) => string | null;
+  /** Why a move can't happen (null: it can); `split`: a Shift-drag of part of a stack. */
+  blocker: (from: Ref, to: Ref, split?: boolean) => string | null;
   /** What a move costs, if anything (time units). */
   cost?: (from: Ref, to: Ref) => number;
-  onMove: (from: Ref, to: Ref) => void;
+  onMove: (from: Ref, to: Ref, split?: boolean) => void;
+  /** Unloads the gun in hand (its rounds back as a stack); none: no button. */
+  onUnload?: () => void;
   /** Below the paperdoll: the ground (a grid) or the armoury (a list). */
   ground?: GroundItem[];
   /** `off`: can't go in this inventory (shown dim). */
@@ -79,10 +81,15 @@ export function Inventory({
   header,
   sheet,
   menu,
+  onUnload,
 }: InventoryProps) {
   const root = useRef<HTMLDivElement>(null);
-  const { held, target, mouse, lift } = useItemDrag(root, (from, to) => !blocker(from, to), onMove);
-  const why = held && target ? blocker(held.from, target) : null;
+  const { held, target, mouse, lift } = useItemDrag(
+    root,
+    (from, to, split) => !blocker(from, to, split),
+    onMove,
+  );
+  const why = held && target ? blocker(held.from, target, held.split) : null;
   const tu = held && target && !why && cost ? cost(held.from, target) : 0;
   const drag: DragState = { held, target, why, lift };
 
@@ -97,6 +104,15 @@ export function Inventory({
         </div>
         <div className="inv-col">
           <WornSlotBox slot="weapon" gear={gear} locked={locked} drag={drag} handAmmo={handAmmo} />
+          {onUnload && (handAmmo ?? gear.ammo ?? 0) > 0 && (
+            <button
+              className="btn inv-unload"
+              data-tip="The rounds back as a stack (half a reload's time in a fight)"
+              onClick={onUnload}
+            >
+              Unload
+            </button>
+          )}
         </div>
         <div className="inv-col">
           <div className="inv-row">
@@ -168,7 +184,12 @@ function WornSlotBox({
         onPointerDown={(e) => item && !isLocked && lift(e, { slot }, item)}
       >
         {item && (
-          <ItemBox item={item} ammo={slot === "weapon" ? handAmmo : undefined} held={isHeld} />
+          <ItemBox
+            item={item}
+            ammo={slot === "weapon" ? (handAmmo ?? gear.ammo) : undefined}
+            loaded={slot === "weapon" ? gear.loaded : undefined}
+            held={isHeld}
+          />
         )}
         {!item && slot === "weapon" && <span className="inv-empty">Knife</span>}
       </div>
@@ -200,7 +221,13 @@ function ContainerGrid({ c, gear, drag }: { c: Container; gear: Gear; drag: Drag
             style={{ left: s.x * CELL + 1, top: s.y * CELL + 1 }}
             onPointerDown={(e) => lift(e, { in: c, x: s.x, y: s.y }, s.item)}
           >
-            <ItemBox item={s.item} ammo={s.ammo} held={heldHere(s.x, s.y)} />
+            <ItemBox
+              item={s.item}
+              ammo={s.ammo}
+              stack={s.count}
+              loaded={s.loaded}
+              held={heldHere(s.x, s.y)}
+            />
           </div>
         ))}
         {ghost && (
@@ -259,6 +286,8 @@ function GroundBox({
                 <ItemBox
                   item={g.item}
                   ammo={g.ammo}
+                  stack={g.count}
+                  loaded={g.loaded}
                   held={!!held && "floor" in held.from && held.from.floor === g.id}
                 />
               </div>

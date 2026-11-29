@@ -22,6 +22,7 @@ import {
   infoForSale,
   itemOnSale,
   itemPrice,
+  lotOf,
   LEAKED_GOOD_PRICE,
   offerFor,
   orderBlocker,
@@ -140,6 +141,7 @@ function Catalogue({ order }: { order: Order }) {
             <div key={x} className="tr" data-tip={d.description}>
               <span className="td-name">
                 <Icon name={itemGlyph(x)} size={16} /> {d.name}
+                {lotOf(x) > 1 ? ` (box of ${lotOf(x)})` : ""}
               </span>
               <span className="td-dim">{KIT_SHORT[d.kit]}</span>
               <span>{money(itemPrice(x))}</span>
@@ -291,6 +293,7 @@ function Cart({ order }: { order: Order }) {
             <div key={x} className="cart-line">
               <span className="td-name">
                 <Icon name={itemGlyph(x)} size={16} /> {ITEMS[x].name}
+                {lotOf(x) > 1 ? ` (box of ${lotOf(x)})` : ""}
               </span>
               <span className="stepper">
                 <button className="mini" onClick={() => setCartItem(x, n - 1)}>

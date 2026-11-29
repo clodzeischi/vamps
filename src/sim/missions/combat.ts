@@ -7,8 +7,10 @@
 // are thrown first, at vampires if there are any. An agent who goes
 // down may die. Bullets only put a vampire into torpor, but a team that wins
 // the field finishes the job with fire.
+import { AMMO, isAmmo } from "../../data/ammo";
+import { calibreOf } from "../people/inventory";
 import type { KitId } from "../../data/kit";
-import { ITEMS } from "../../data/equipment";
+import type { ItemId } from "../../data/equipment";
 import { SILVER } from "../../data/strains";
 import { agentArmour, agentFirepower, carried, useUp } from "../people/equipment";
 import { cloneGear } from "../people/inventory";
@@ -37,9 +39,10 @@ export interface CombatMods {
 /** An agent carrying silver rounds for their gun loads them against vampires. */
 const firesSilver = (a: Agent, kit: KitId) => {
   const c = carried(a, kit);
-  const mag = ITEMS[c.weapon].mag;
+  const cal = calibreOf(c.weapon);
+  const silver = (x: ItemId) => isAmmo(x) && AMMO[x].calibre === cal && AMMO[x].class === "silver";
   return (
-    !!mag && c.stowed.some((x) => ITEMS[x.item].round === "silver" && ITEMS[x.item].fits === mag)
+    !!cal && ((!!c.gear.loaded && silver(c.gear.loaded)) || c.stowed.some((x) => silver(x.item)))
   );
 };
 

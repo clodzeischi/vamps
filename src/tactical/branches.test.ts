@@ -1,5 +1,6 @@
 // Step 5a's weapons on the battlescape (docs/design/research.md, "Weapons and ammunition",
 // "Their senses and sleep"): haemolytic and coated rounds, the crossbow, the flashbang and strobe.
+import { UV_RESIST } from "../data/ammo";
 import { describe, expect, it } from "vitest";
 import { emptyMap, setTile, T, type BattleMap, type Pt3 } from "./map/map";
 import {
@@ -54,6 +55,7 @@ function setup(weaknesses: WeaknessId[] = []): Battle {
   m.lz = Array.from({ length: 9 }, () => P(3, 3));
   const b = newSkirmish(m, 5, {
     ...DEFAULT_OPTIONS,
+    arrival: "jet",
     night: true,
     bloodline: "sahel",
     strain: { silver: 1, weaknesses },
@@ -74,13 +76,15 @@ describe("haemolytic and coated rounds", () => {
     const b = setup();
     const a = agents(b)[0]!;
     a.weapon = "pistol";
-    a.round = "haemolytic";
-    expect(wound(b, a, vamp(b), 20, false).hit.damage).toBe(Math.round(20 * HAEMOLYTIC.damage));
+    a.loaded = "9mm-haemolytic";
+    vamp(b).armour = 0;
+    // Haemolytic harm: a vampire's weakness (−100% resistance), double.
+    expect(wound(b, a, vamp(b), 20, false).hit.damage).toBe(40);
     expect(vamp(b).slowed).toBe(HAEMOLYTIC.slow);
     const c = setup(["slow-clotting"]);
     const ac = agents(c)[0]!;
     ac.weapon = "pistol";
-    ac.round = "haemolytic";
+    ac.loaded = "9mm-haemolytic";
     wound(c, ac, vamp(c), 20, false);
     expect(vamp(c).slowed).toBe(HAEMOLYTIC.slowClotting);
     expect(c.noticed).toEqual(["slow-clotting"]);
@@ -92,13 +96,14 @@ describe("haemolytic and coated rounds", () => {
     expect(vamp(b).alive).toBe(false);
   });
 
-  it("a coated knife does double to a vampire, and it doesn't rise", () => {
+  it("a coated knife does double to a vampire (haemolytic), a plain one half (ballistic); it doesn't rise", () => {
     const b = setup();
     const a = agents(b)[0]!;
+    vamp(b).armour = 0;
     a.weapon = "coated-knife";
     expect(wound(b, a, vamp(b), 10, false).hit.damage).toBe(20);
     a.weapon = "knife";
-    expect(wound(b, a, vamp(b), 10, false).hit.damage).toBe(10);
+    expect(wound(b, a, vamp(b), 10, false).hit.damage).toBe(5);
     a.weapon = "coated-knife";
     wound(b, a, vamp(b), 500, false);
     expect(vamp(b).doomed).toBe(true);
@@ -117,9 +122,10 @@ describe("haemolytic and coated rounds", () => {
     a.gear.weapon = "crossbow";
     a.weapon = "crossbow";
     a.ammo = 0;
-    a.gear.stowed = [{ item: "bolt-coated", in: "pocket0", x: 0, y: 0 }];
+    a.gear.stowed = [{ item: "bolt-coated", in: "pocket0", x: 0, y: 0, count: 3 }];
     expect(commandReload(b, a)).not.toBeTypeOf("string");
-    expect(a.round).toBe("coated");
+    expect(a.loaded).toBe("bolt-coated");
+    expect(a.gear.stowed[0]!.count).toBe(2);
     expect(a.ammo).toBe(1);
   });
 });
@@ -198,13 +204,13 @@ describe("silencer bolts and Agnes", () => {
     a.gear.weapon = "crossbow";
     a.weapon = "crossbow";
     a.ammo = 0;
-    a.gear.stowed = [{ item: "silencer-jade", in: "pocket0", x: 0, y: 0 }];
+    a.gear.stowed = [{ item: "silencer-jade", in: "pocket0", x: 0, y: 0, count: 1 }];
     commandReload(b, a);
-    expect(a.round).toBe("silencer");
+    expect(a.loaded).toBe("silencer-jade");
     vamp(b).armour = 5;
     wound(b, a, vamp(b), 10, false);
     expect(vamp(b).silenced).toBeUndefined(); // a Sahel vampire
-    a.silences = "sahel";
+    a.loaded = "silencer-sahel";
     wound(b, a, vamp(b), 10, false);
     expect(vamp(b)).toMatchObject({ silenced: true, doomed: true, armour: 0 });
   });
@@ -215,7 +221,7 @@ describe("silencer bolts and Agnes", () => {
     const v = vamp(b);
     v.agnes = true;
     a.weapon = "crossbow";
-    a.round = "coated";
+    a.loaded = "bolt-coated";
     wound(b, a, v, 500, false); // down, and a coated hit would keep anyone else down
     expect(v.torpor).toBe(1);
     Object.assign(v, { x: 4, y: 3 });
@@ -224,11 +230,10 @@ describe("silencer bolts and Agnes", () => {
     expect(v.alive).toBe(true);
     expect(v.torpor).toBe(0);
     // Silenced: the Perfecti's silencer doesn't touch her; the Montségur silencer does.
-    a.round = "silencer";
-    a.silences = "carcassonne";
+    a.loaded = "silencer-carcassonne";
     wound(b, a, v, 1, false);
     expect(v.silenced).toBeUndefined();
-    a.silences = "agnes";
+    a.loaded = "montsegur-silencer";
     wound(b, a, v, 500, false);
     expect(v.silenced).toBe(true);
     expect(commandFinish(b, a, v)).not.toBeTypeOf("string");
@@ -236,7 +241,7 @@ describe("silencer bolts and Agnes", () => {
 });
 
 describe("light, fire and serum", () => {
-  it("a lumen lamp burns a vampire (×1.6 on its band) through armour, and leaves people be", () => {
+  it("a lumen lamp burns a vampire (×1.6 on its band) through armour, and dazzles people unhurt", () => {
     const hit = (band?: "uva" | "violet") => {
       const b = setup();
       if (band) b.strain!.band = band;
@@ -246,9 +251,11 @@ describe("light, fire and serum", () => {
       wound(b, a, vamp(b), 20, false);
       return 100 - vamp(b).hp;
     };
-    expect(hit()).toBe(20);
-    expect(hit("uva")).toBe(Math.round(20 * UV_ON_BAND));
-    expect(hit("violet")).toBe(20);
+    // The Sahel house shrugs off a fifth of UV (UV_RESIST); armour doesn't count.
+    const res = 1 - UV_RESIST.sahel!;
+    expect(hit()).toBe(Math.round(20 * res));
+    expect(hit("uva")).toBe(Math.round(20 * UV_ON_BAND * res));
+    expect(hit("violet")).toBe(Math.round(20 * res));
     const b = setup();
     const a = agents(b)[0]!;
     a.weapon = "lumen-365";
@@ -256,6 +263,7 @@ describe("light, fire and serum", () => {
     const hp = t.hp;
     wound(b, a, t, 30, false);
     expect(t.hp).toBe(hp);
+    expect(t.blind).toBe(1);
     // What it drops is ash.
     wound(b, a, vamp(b), 500, false);
     expect(vamp(b)).toMatchObject({ alive: false, burnt: true });
@@ -292,11 +300,12 @@ describe("light, fire and serum", () => {
     const b = setup();
     const a = agents(b)[0]!;
     a.weapon = "shotgun";
-    a.round = "magnesium";
+    a.loaded = "12g-incendiary";
     wound(b, a, thrall(b), 5, false);
     expect(b.fire[tileIndex(b, thrall(b))]).toBe(1);
     a.gear.armour = "lantern-suit";
     const v = vamp(b);
+    v.weapon = "claws";
     const hp = v.hp;
     wound(b, v, a, 5, false);
     expect(v.hp).toBe(hp - LANTERN_BURN);
@@ -366,7 +375,13 @@ describe("ferals", () => {
       { ...P(9, 5), side: "vampire", elder: true },
     ];
     m.lz = Array.from({ length: 9 }, () => P(3, 3));
-    return newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night: true, bloodline: "sahel", feral });
+    return newSkirmish(m, 5, {
+      ...DEFAULT_OPTIONS,
+      arrival: "jet",
+      night: true,
+      bloodline: "sahel",
+      feral,
+    });
   };
 
   it("a starving house fields ferals (half, then all but the elder): quicker, no will", () => {
@@ -397,7 +412,7 @@ describe("ferals", () => {
     const b = setup();
     const a = agents(b)[0]!;
     a.weapon = "crossbow";
-    a.round = "chelation";
+    a.loaded = "bolt-chelation";
     a.hp = a.maxHp = 1000; // outlast the turns
     wound(b, a, vamp(b), 5, false);
     expect(isFeral(vamp(b))).toBe(true);

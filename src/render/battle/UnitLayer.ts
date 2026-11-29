@@ -7,7 +7,7 @@ import { LEVEL_H, SLAB, TILE, wc } from "./scale";
 import { abovePinTexture } from "./overlayShapes";
 import { glowing, SIDE_COLOURS } from "./palette";
 import { BattleView, type UnitSpec, LYING_Y, type UnitView } from "./BattleView";
-import { itemMesh, itemRequested, loadItems } from "./items";
+import { itemMesh, itemRequested, loadItems, shimmerTime } from "./items";
 
 // World units are metres (render/battle/scale.ts). Lamps light the map through a
 // baked light volume (render/battle/lightVolume.ts): their light is worked out once,
@@ -16,6 +16,9 @@ import { itemMesh, itemRequested, loadItems } from "./items";
 const TORSO = { human: 1.51, vampire: 1.62 };
 /** Where the firing hand holds a weapon, in the figure's frame (facing +x, the right side +z), as a share of torso height for y. */
 const HAND = { x: 0.3, y: 0.62, z: 0.24 };
+/** Items on the ground are drawn larger than life, to be found: weapons by a third; the rest
+ * scaled to reach about 0.42 m, at least 1.3 and at most 4 times. */
+const FLOOR_SCALE = { weapon: 1.3, reach: 0.42, least: 1.3, most: 4 };
 /** Seconds a pool of blood takes to spread to its full size. */
 const POOL_SPREAD = 9;
 
@@ -255,9 +258,18 @@ export class UnitLayer {
         (p.y + 0.28 + Math.floor(n / 2) * 0.44) * TILE,
       );
       g.rotation.y = n * 1.7 + ((p.x * 7 + p.y * 13) % 5) * 0.6;
-      const m = itemMesh(p.model);
+      const m = itemMesh(p.model, true);
       if (m) {
         if (p.weapon) m.rotation.z = Math.PI / 2; // on its side, the left side up
+        // Bigger than life, so it's found from the camera's height: weapons a little, the rest to a
+        // common size (a serum pen as big as a medkit).
+        const size = m.geometry.boundingBox!.getSize(new THREE.Vector3());
+        const reach = Math.max(size.x, size.y, size.z);
+        m.scale.setScalar(
+          p.weapon
+            ? FLOOR_SCALE.weapon
+            : Math.min(FLOOR_SCALE.most, Math.max(FLOOR_SCALE.least, FLOOR_SCALE.reach / reach)),
+        );
         m.updateMatrix();
         box.copy(m.geometry.boundingBox!).applyMatrix4(m.matrix);
         // Resting on the floor, centred on its spot.
@@ -441,6 +453,7 @@ export class UnitLayer {
 
   /** Each frame: the pools under the fallen spread. */
   update(now: number) {
+    shimmerTime.value = now / 1000;
     for (const v of this.view.units.values()) {
       const p = v.pool;
       if (!p || p.userData.done) continue;

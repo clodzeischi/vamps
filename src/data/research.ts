@@ -10,6 +10,7 @@ import type { Requirement } from "./aptitudes";
 import type { GoodId } from "../sim/core/state";
 import type { ItemId } from "./equipment";
 import { BLOODLINES } from "./bloodlines";
+import { AMMO, AMMO_IDS, CALIBRES } from "./ammo";
 
 export type ProjectKind = "research" | "engineering";
 /** Rooms some topics need (docs/design/research.md, "Rooms"). */
@@ -75,6 +76,8 @@ export interface ProjectDef {
   product?: GoodId;
   /** Equipment: each unit made goes into the base's armoury. */
   item?: ItemId;
+  /** How many a unit of work makes (rounds: a batch, data/ammo.ts); one if left out. */
+  yields?: number;
   /** On the dark web (sim/economy/market.ts). `public`: science the world already has, bought there as
    *  information. Otherwise ours alone: sold once to `buyer`, at a cost in secrecy, and public some
    *  weeks later. Unset: never traded. */
@@ -118,6 +121,30 @@ export const DISCIPLINE_BOOSTS: Record<
 };
 
 const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1);
+
+/** Rounds in the workshop: a batch of each type (64 small-arms rounds; bolts and rockets one at a time). */
+const AMMO_PROJECTS: ProjectDef[] = AMMO_IDS.filter(
+  (id) => !id.startsWith("silencer-") && id !== "montsegur-silencer",
+).map((id) => {
+  const a = AMMO[id];
+  const batch = CALIBRES[a.calibre].batch;
+  const chemical = a.class === "haemolytic" || !!a.chelation;
+  return {
+    id: `make-${id}`,
+    kind: "engineering",
+    name: batch > 1 ? `${a.name} (${batch})` : a.name,
+    skills: chemical ? { chemistry: 1 } : { ballistics: 1 },
+    points: a.calibre === "84mm" || a.calibre === "capacitor" ? 4 : a.calibre === "bolt" ? 3 : 2,
+    cost: Math.round(batch * a.cost * 0.6),
+    requires: a.requires ? [a.requires] : [],
+    repeatable: true,
+    item: id,
+    yields: batch,
+    outcome: `${batch > 1 ? `${batch} rounds of ${a.name.toLowerCase()}` : a.name}, into the armoury.`,
+    proposal: a.description,
+    findings: `${a.name} in the armoury.`,
+  };
+});
 
 export const PROJECTS: ProjectDef[] = [
   // ----- Research -----
@@ -1026,48 +1053,6 @@ export const PROJECTS: ProjectDef[] = [
     findings: "The biopsy kits are in the armoury.",
   },
   {
-    id: "make-silver-pistol",
-    kind: "engineering",
-    name: "9 mm silver magazines (Glock 19)",
-    skills: { ballistics: 1 },
-    points: 2,
-    cost: 300,
-    requires: ["vampire-physiology"],
-    repeatable: true,
-    item: "mag-pistol-silver",
-    outcome: "Silver frangible pistol magazines, into the armoury.",
-    proposal: "Silver powder pressed into frangible 9 mm cores, loaded into Glock magazines.",
-    findings: "The silver pistol magazines are in the armoury.",
-  },
-  {
-    id: "make-silver-smg",
-    kind: "engineering",
-    name: "9 mm silver magazines (MPX)",
-    skills: { ballistics: 1 },
-    points: 2,
-    cost: 400,
-    requires: ["vampire-physiology"],
-    repeatable: true,
-    item: "mag-smg-silver",
-    outcome: "Silver frangible SMG magazines, into the armoury.",
-    proposal: "Silver powder pressed into frangible 9 mm cores, loaded into MPX magazines.",
-    findings: "The silver SMG magazines are in the armoury.",
-  },
-  {
-    id: "make-silver-rifle",
-    kind: "engineering",
-    name: "5.56 mm silver magazines (H&K 416)",
-    skills: { ballistics: 1 },
-    points: 2,
-    cost: 500,
-    requires: ["vampire-physiology"],
-    repeatable: true,
-    item: "mag-rifle-silver",
-    outcome: "Silver frangible rifle magazines, into the armoury.",
-    proposal: "Silver powder pressed into frangible 5.56 mm cores, loaded into rifle magazines.",
-    findings: "The silver rifle magazines are in the armoury.",
-  },
-  {
     id: "make-uhmwpe-vest",
     kind: "engineering",
     name: "UHMWPE vest",
@@ -1167,48 +1152,6 @@ export const PROJECTS: ProjectDef[] = [
     findings: "Flashbangs in the armoury.",
   },
   {
-    id: "make-haemolytic-pistol",
-    kind: "engineering",
-    name: "Haemolytic magazines (Glock 19)",
-    skills: { chemistry: 0.5, ballistics: 0.5 },
-    points: 2,
-    cost: 400,
-    requires: ["haemolytic-chemistry"],
-    repeatable: true,
-    item: "mag-pistol-haemolytic",
-    outcome: "Haemolytic magazines (Glock 19), into the armoury.",
-    proposal: "9 mm frangible rounds with a gelling core, in Glock magazines.",
-    findings: "Haemolytic magazines (Glock 19) in the armoury.",
-  },
-  {
-    id: "make-haemolytic-smg",
-    kind: "engineering",
-    name: "Haemolytic magazines (MPX)",
-    skills: { chemistry: 0.5, ballistics: 0.5 },
-    points: 2,
-    cost: 450,
-    requires: ["haemolytic-chemistry"],
-    repeatable: true,
-    item: "mag-smg-haemolytic",
-    outcome: "Haemolytic magazines (MPX), into the armoury.",
-    proposal: "9 mm frangible rounds with a gelling core, in MPX magazines.",
-    findings: "Haemolytic magazines (MPX) in the armoury.",
-  },
-  {
-    id: "make-haemolytic-rifle",
-    kind: "engineering",
-    name: "Haemolytic magazines (H&K 416)",
-    skills: { chemistry: 0.5, ballistics: 0.5 },
-    points: 2,
-    cost: 500,
-    requires: ["haemolytic-chemistry"],
-    repeatable: true,
-    item: "mag-rifle-haemolytic",
-    outcome: "Haemolytic magazines (H&K 416), into the armoury.",
-    proposal: "5.56 mm frangible rounds with a gelling core, in 416 magazines.",
-    findings: "Haemolytic magazines (H&K 416) in the armoury.",
-  },
-  {
     id: "make-crossbow",
     kind: "engineering",
     name: "Crossbows",
@@ -1224,20 +1167,6 @@ export const PROJECTS: ProjectDef[] = [
     findings: "Crossbows in the armoury.",
   },
   {
-    id: "make-haemolytic-bolt",
-    kind: "engineering",
-    name: "Haemolytic bolts",
-    skills: { chemistry: 0.5, ballistics: 0.5 },
-    points: 3,
-    cost: 500,
-    requires: ["haemolytic-chemistry"],
-    repeatable: true,
-    item: "bolt-haemolytic",
-    outcome: "Haemolytic bolts, into the armoury.",
-    proposal: "Crossbow bolts with a hollow head of gelling agent.",
-    findings: "Haemolytic bolts in the armoury.",
-  },
-  {
     id: "make-coated-knife",
     kind: "engineering",
     name: "Coated knives",
@@ -1250,20 +1179,6 @@ export const PROJECTS: ProjectDef[] = [
     outcome: "Coated knives, into the armoury.",
     proposal: "Fighting knives with the tin porphyrin bonded to the blade.",
     findings: "Coated knives in the armoury.",
-  },
-  {
-    id: "make-coated-bolt",
-    kind: "engineering",
-    name: "Coated bolts",
-    skills: { chemistry: 1 },
-    points: 3,
-    cost: 400,
-    requires: ["metalloporphyrins"],
-    repeatable: true,
-    item: "bolt-coated",
-    outcome: "Coated bolts, into the armoury.",
-    proposal: "Crossbow bolts with the tin porphyrin bonded to the head.",
-    findings: "Coated bolts in the armoury.",
   },
   ...BLOODLINES.map((b): ProjectDef => ({
     id: `make-silencer-${b.id}`,
@@ -1315,20 +1230,6 @@ export const PROJECTS: ProjectDef[] = [
     findings: "Haem serum in the armoury.",
   },
   {
-    id: "make-magnesium-shells",
-    kind: "engineering",
-    name: "Magnesium shells",
-    skills: { chemistry: 0.5, ballistics: 0.5 },
-    points: 2,
-    cost: 200,
-    requires: ["pyrotechnics"],
-    repeatable: true,
-    item: "magnesium-shells",
-    outcome: "Magnesium shells, into the armoury.",
-    proposal: "12-gauge shells loaded with magnesium.",
-    findings: "Magnesium shells in the armoury.",
-  },
-  {
     id: "make-sparkle",
     kind: "engineering",
     name: "Sparkles",
@@ -1371,20 +1272,6 @@ export const PROJECTS: ProjectDef[] = [
     findings: "Lumen lamps (405 nm) in the armoury.",
   },
   {
-    id: "make-lamp-battery",
-    kind: "engineering",
-    name: "Lamp batteries",
-    skills: { electronics: 1 },
-    points: 2,
-    cost: 500,
-    requires: ["led-arrays"],
-    repeatable: true,
-    item: "lamp-battery",
-    outcome: "Lamp batteries, into the armoury.",
-    proposal: "Lithium packs for the lumen lamps.",
-    findings: "Lamp batteries in the armoury.",
-  },
-  {
     id: "make-excimer-lance",
     kind: "engineering",
     name: "Excimer lances",
@@ -1397,20 +1284,6 @@ export const PROJECTS: ProjectDef[] = [
     outcome: "Excimer lances, into the armoury.",
     proposal: "A xenon-chloride laser, its cooling and its optics, built to carry.",
     findings: "Excimer lances in the armoury.",
-  },
-  {
-    id: "make-lance-capacitor",
-    kind: "engineering",
-    name: "Lance capacitors",
-    skills: { electronics: 1 },
-    points: 4,
-    cost: 2000,
-    requires: ["excimer"],
-    repeatable: true,
-    item: "lance-capacitor",
-    outcome: "Lance capacitors, into the armoury.",
-    proposal: "Capacitor banks for the excimer lance.",
-    findings: "Lance capacitors in the armoury.",
   },
   {
     id: "make-lantern-suit",
@@ -1481,20 +1354,6 @@ export const PROJECTS: ProjectDef[] = [
     outcome: "ISR drones, into the armoury.",
     proposal: "Quadcopters with a thermal core.",
     findings: "ISR drones in the armoury.",
-  },
-  {
-    id: "make-chelation-bolt",
-    kind: "engineering",
-    name: "Chelation bolts",
-    skills: { chemistry: 1 },
-    points: 4,
-    cost: 800,
-    requires: ["haem-chelation"],
-    repeatable: true,
-    item: "bolt-chelation",
-    outcome: "Chelation bolts, into the armoury.",
-    proposal: "Crossbow bolts with a head of chelating agent.",
-    findings: "Chelation bolts in the armoury.",
   },
   {
     id: "helicopter-tanks",
@@ -1584,6 +1443,7 @@ export const PROJECTS: ProjectDef[] = [
     proposal: "Body-armour plates on the pattern of our own.",
     findings: "The ceramic inserts are made and in stores.",
   },
+  ...AMMO_PROJECTS,
 ];
 
 const byId = new Map(PROJECTS.map((p) => [p.id, p]));

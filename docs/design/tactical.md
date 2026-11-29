@@ -13,9 +13,12 @@ own seeded RNG), drawn by `render/battle/`. Numbers live in
   moves every unit, then every enemy moves.
 * **Reaction fire** is automatic: an operative left with a loaded gun and
   the TU for a snap shot fires at enemies moving in sight (wider cone, no
-  crits). No overwatch or hunker. Enemies react the same way.
+  crits); one with a blade strikes an enemy that steps next to it. No
+  overwatch or hunker. Enemies react the same way.
 * **Sneak** (free toggle): steps cost 1.5× and are heard only on the next
-  tile (Senses).
+  tile; an enemy notices a sneaking operative only in its cone, not its
+  close ring (a knife can come up behind); it holds its gun's reaction fire
+  (a blade still strikes).
 * **Movement** is any-angle (Theta*), costed by distance. Nobody walks
   through anybody. An operative who spots a new enemy stops there and keeps
   the TU.
@@ -82,9 +85,61 @@ own seeded RNG), drawn by `render/battle/`. Numbers live in
 Stats on the map: Combat (aim, TU, melee), Vitality (HP), Faith (resisting
 domination), Tradecraft (quieter steps), Insight (crits).
 
+## Enemies
+
+Six ranks (`TIERS`, battle.ts). Familiars and thralls are people (some carry
+an IFAK and patch themselves out of sight); the rest are vampires (torpor,
+the sun, UV), regenerating each turn (a feral 3, a vampire 4, an elite guard
+6, the elder 10) and resisting by their body (inventory.md, "Damage and
+resistance": vampires shrug off half of every bullet, so their health is
+lower than it was).
+
+| Rank | HP | Aim | TU | Carries | Ways |
+|---|---|---|---|---|---|
+| Familiar | 18–24 | 40 | 46 | pistol, SMG | expendable; investigates noise, won't chase gunfire or hunt; shoots from where it stands; falls back below half |
+| Thrall | 24–30 | 55 | 50 | SMG, pistol, shotguns | cover then a shot; investigates every threat, hunts |
+| Feral | 40 | 65 | 76 | claws | closes from cover to cover out of the guns' sight; falls back below 30% |
+| Vampire | 36 | 65 | 72 | rifle, semi-auto shotgun, M249, M110 | cover (weighed more than people do) and serious guns; bends a mind once |
+| Elite guard | 56 | 80 | 84 | every weapon, RPG too | sees 4 further; from mid game (the campaign's, once an elder has fallen; skirmish lairs) |
+| Elder | 100 | 85 | 84 | rifle, shotgun, M249 | an elite guard's ways; bends a mind every turn it can |
+
+* **Alert, by pod**: a pod is alerted by seeing an operative, a comrade hit
+  or killed in its sight (silent or not), being shot at, or hearing gunfire
+  or a blast; it hunts the operatives it knows of where they were last
+  seen, else goes to look where it was sent (the shot, the body), else
+  holds and looks about. A helicopter puts every pod on guard, knowing
+  nothing. A pod that has seen and heard nothing for two turns stands
+  down, unless it knows of an operative or the house has lost anyone.
+* **Unaware**: looks about, goes quietly to see what it heard (without
+  waking the pod), else wanders a little; a guard at a post only turns.
+* **Fire discipline**: nobody shoots through a comrade or the prisoner;
+  reaction fire waits rather than do it.
+
+## Bots
+
+`tactical/bot.ts` plays the team: the loud bot (the beginner: shoots the
+best target, moves to cover) and the stealth bot (sneaks near enemies,
+keeps off every tile an enemy near can see, takes down with the knife,
+shoots quietly only when the target is likely to drop or alone and
+unwatched, holds fire while hidden, slips away once found).
+`scenarios.test.ts` (`SCENARIOS=1`) runs both through five battles six
+times and prints wins, losses, turns, operatives lost, the enemy killed,
+when they were first found, and how often pods were alerted, stood down,
+fell back. At recruit level (2026-11-29): the loud team wins 67–100% of
+dens and nests (1–2 operatives lost) and half against elite guards; the
+stealth bot is found around turn 5–11, kills half to three quarters and
+mostly loses the firefight after (plainclothes; the bot is clumsy at
+breaking contact).
+
 ## Vampires
 
-* **Torpor**: bullets and claws drop a vampire for 2 turns (3 by day); it
+Every tool works on both, but some work better on one: silver frangible
+does ×1.25 to vampires (more on a silver-weak house) and ×0.7 to people;
+ordinary rounds do the same to both (torpor for a vampire); a coated blade
+does double to a vampire and keeps it down, a plain one normal; UV burns
+vampires and dazzles people (blind a turn).
+
+* **Torpor**: bullets and blades drop a vampire for 2 turns (3 by day); it
   rises at 40%. A neighbour **finishes** it (quiet) or **takes it alive**.
   Fire or the sun destroys a body in torpor.
 * **Fire**: an incendiary burns 3 × 3 for 2 turns, double to vampires
@@ -116,7 +171,7 @@ and what it hears follows fixed ranges.
 * **Sight** is a cone round the unit's facing, plus a ring all round close
   by. Operatives: 90°, 16 tiles (a scope further where it's light), ring 2.
   Thralls (and familiars, to come): 45°, 12/16/20 tiles at Novice/
-  Inquisitor/Grand Inquisitor, ring 2. Vampires: 90°, 20 tiles in any
+  Inquisitor/Grand Inquisitor, ring 1.5 (the tiles beside it). Vampires: 90°, 20 tiles in any
   light, ring 3. Night and lighting cut the cone's reach as before (Night).
   An enemy that sees an operative notices it; there is no other roll.
 * **Facing**: a unit faces the way it last stepped, and turns to what it
@@ -142,10 +197,27 @@ and what it hears follows fixed ranges.
 
 ## Concealment
 
-Plainclothes arriving by jet or hired flight start concealed; a helicopter
-or tactical kit gives the team away. Concealed, an operative is noticed
-only by an enemy that sees it (Senses). Shooting, throwing or being
-spotted ends it, except a suppressed shot that drops its target.
+Concealment is each operative's, so one caught can draw the enemy while
+the others set an ambush. Everyone goes in concealed, however they come.
+
+* **Found**: by an enemy that sees it (Senses), or by what it does: the
+  pods of enemies that see it, hear it (gunfire, a blast) or are struck by
+  it learn of it. What nobody sees or hears gives nothing away. Silent: a
+  suppressed shot or a blow that drops its target, and finishing a body.
+* **Known**: the enemy hunts, aims at, dominates and weighs cover against
+  only the operatives it knows of; a concealed one's shots are steadier
+  (×0.85 cone).
+* **Takedown**: a blow from a concealed operative always lands; a person
+  dies of any blade; a vampire takes a critical from a plain knife, and a
+  coated one drops it for good. A knife held for reactions
+  strikes an enemy that steps next to it (before it can notice): the
+  sniper far off on optics, the knife round the corner. Thralls feel only
+  the tiles they could reach beside them, not diagonally round a wall's end.
+* **Hidden again**: once every pod that knew of it is dead (bodies in
+  torpor still count), or after two whole turns no enemy has seen or heard
+  it.
+* **Shown**: HIDDEN over the operative and on its card; "Concealed n of m"
+  in the objectives; the log says who's found and who's hidden again.
 
 ## Maps
 

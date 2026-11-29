@@ -3,6 +3,7 @@
 // head, no aircraft needed). Everyone keeps a bed: the new base's, reserved
 // at departure. Cargo: vampire remains and captives, by our own aircraft only
 // (remains by helicopter only); a mission's haul rides home the same way.
+import { AMMO, CALIBRES, isAmmo } from "../../data/ammo";
 import { countRooms } from "./building";
 import { AIRCRAFT, type AircraftKind } from "../../data/aircraft";
 import { ITEM_LOAD, ITEMS, type ItemId } from "../../data/equipment";
@@ -39,8 +40,13 @@ import { DAY, HOUR } from "../core/time";
 export const LOAD = { person: 1, remains: 2, captive: 2 };
 /** Only a helicopter lifts bodies (a jet lands at airports, with customs). */
 export const carriesRemains = (kind: keyof typeof AIRCRAFT) => kind === "helicopter";
+/** Items in a load: rounds count by the box (a batch), the rest one each. */
 export const itemCount = (items: Partial<Record<ItemId, number>> | undefined) =>
-  Object.values(items ?? {}).reduce((t: number, n) => t + (n ?? 0), 0);
+  (Object.entries(items ?? {}) as [ItemId, number][]).reduce(
+    (t: number, [x, n]) =>
+      t + (isAmmo(x) ? Math.ceil((n ?? 0) / CALIBRES[AMMO[x].calibre].batch) : (n ?? 0)),
+    0,
+  );
 export const cargoLoad = (c: Cargo | undefined) =>
   c
     ? c.remains * LOAD.remains + c.captives.length * LOAD.captive + itemCount(c.items) * ITEM_LOAD

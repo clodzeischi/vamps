@@ -25,6 +25,11 @@ export function SquadCard({
 }) {
   const tags = (
     <span className="squad-meta">
+      {u.concealed && u.alive && (
+        <span className="tag" data-tip="Concealed: the enemy knows nothing of this operative">
+          Hidden
+        </span>
+      )}
       {u.overwatch && <span className="tag">React</span>}
       {u.sneak && <span className="tag">Sneak</span>}
       {u.dominated && <span className="tag bad">DOM</span>}

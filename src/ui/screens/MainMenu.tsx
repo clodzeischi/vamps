@@ -284,12 +284,12 @@ function SkirmishTab() {
             {
               id: "plainclothes",
               label: "Plainclothes",
-              tip: "Pistols, no armour, no incendiaries. We come by road, quietly, and start concealed",
+              tip: "Pistols, no armour, no incendiaries. We come by road",
             },
             {
               id: "tactical",
               label: "Tactical",
-              tip: "Rifles and a shotgun, armour, an incendiary each. A helicopter drops us (everyone hears it) and lifts every crate after a win",
+              tip: "Rifles and a shotgun, armour, an incendiary each. A helicopter drops us and lifts every crate after a win",
             },
           ]}
         />

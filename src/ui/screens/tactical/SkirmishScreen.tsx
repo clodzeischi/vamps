@@ -24,6 +24,7 @@ import { logLine, type BattleLogEntry } from "../../../tactical/log";
 import {
   active,
   agents,
+  concealedAgents,
   bodiesInReach,
   oddsAgainst,
   onMap,
@@ -238,7 +239,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     setSelected(first?.id ?? null);
     if (first) v.focus(first);
     setActiveItems({});
-    setBanner(b.concealed ? "Concealed" : `Turn ${b.turn}`);
+    setBanner(concealedAgents(b).length ? "Concealed" : `Turn ${b.turn}`);
     setLog([]);
     stamp.current = { turn: b.turn, side: b.side };
     // After this commit's other effects have put the units in.
@@ -304,7 +305,8 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
         y: f.y,
         z: f.z,
         model: ITEMS[f.item].model ?? f.item,
-        weapon: ITEMS[f.item].slot === "weapon",
+        // Weapons and the 84 mm round lie on their side.
+        weapon: ITEMS[f.item].slot === "weapon" || f.item.startsWith("84mm-"),
       })),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps

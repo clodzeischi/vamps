@@ -1,4 +1,5 @@
 // The inventory window in battle: moving things costs TU, and the ground is the tile underfoot.
+import { commandUnload, unloadCost } from "../../../tactical/commands";
 import { useEffect } from "react";
 import { INV_TU, type Battle, type Unit } from "../../../tactical/battle";
 import { stepSound } from "../../../tactical/movement";
@@ -43,22 +44,27 @@ export function BattleInventory({
   }, [onClose, key]);
   const toInv = (r: Ref): InvRef | null => ("armoury" in r ? null : r);
   const i = Math.max(0, squad.indexOf(me));
-  const blocker = (from: Ref, to: Ref) => {
+  const blocker = (from: Ref, to: Ref, split = false) => {
     const f = toInv(from),
       t = toInv(to);
-    return f && t ? inventoryBlocker(b, me, f, t) : "Not here";
+    return f && t ? inventoryBlocker(b, me, f, t, split) : "Not here";
   };
   const cost = (from: Ref, to: Ref) => {
     const f = toInv(from),
       t = toInv(to);
     return f && t ? inventoryCost(f, t) : 0;
   };
-  const onMove = (from: Ref, to: Ref) => {
+  const onMove = (from: Ref, to: Ref, split = false) => {
     const f = toInv(from),
       t = toInv(to);
     if (!f || !t) return;
-    const why = commandInventory(b, me, f, t);
+    const why = commandInventory(b, me, f, t, split);
     if (why) useStore.getState().notify(why, "bad");
+    onChange();
+  };
+  const onUnload = () => {
+    const r = commandUnload(b, me);
+    if (typeof r === "string") useStore.getState().notify(r, "bad");
     onChange();
   };
   return (
@@ -75,6 +81,7 @@ export function BattleInventory({
         blocker={blocker}
         cost={cost}
         onMove={onMove}
+        onUnload={onUnload}
         sheet={
           <StatSheet
             rows={[
@@ -89,13 +96,20 @@ export function BattleInventory({
             ]}
           />
         }
-        ground={floorNear(b, me).map((f) => ({ id: f.id, item: f.item, ammo: f.ammo }))}
+        ground={floorNear(b, me).map((f) => ({
+          id: f.id,
+          item: f.item,
+          ammo: f.ammo,
+          count: f.count,
+          loaded: f.loaded,
+        }))}
         menu={[
           ["In or out of hand", `${INV_TU.hand} TU`],
           ["In or out of pocket", `${INV_TU.pocket} TU`],
           ["In or out of pack", `${INV_TU.pack} TU`],
           ["To or from ground", `${INV_TU.floor} TU`],
           ["Rearrange", `${INV_TU.shuffle} TU`],
+          ["Unload", `${unloadCost()} TU`],
         ]}
       />
     </InventoryWindow>

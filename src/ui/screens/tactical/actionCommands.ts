@@ -2,8 +2,7 @@
 // weapon console (fire modes, reload), the agent's own (sneak, backpack,
 // inventory), and Evacuate beside End turn. Each is a plain description; the
 // screen draws them and the keyboard runs them.
-import { ITEMS } from "../../../data/equipment";
-import { countOf } from "../../../sim/people/inventory";
+import { AMMO, CALIBRES, isAmmo } from "../../../data/ammo";
 import { WEAPONS } from "../../../tactical/rules";
 import {
   commandEvacuate,
@@ -72,8 +71,13 @@ export function weaponCommands(c: CommandContext): Command[] {
   const modeCommands = modes.length > 1 ? modes.map((mode) => fireModeCommand(c, mode)) : [];
 
   const plan = reloadPlan(me);
-  const magazine = me.gear.weapon ? ITEMS[me.gear.weapon].mag : undefined;
-  const carried = magazine ? countOf(me.gear, magazine) : 0;
+  const cal = WEAPONS[me.weapon].calibre;
+  const carried = cal
+    ? me.gear.stowed
+        .filter((x) => isAmmo(x.item) && AMMO[x.item].calibre === cal)
+        .reduce((n, x) => n + (x.count ?? 1), 0)
+    : 0;
+  const loaded = me.loaded ? AMMO[me.loaded].name : "nothing";
   const reload: Command = {
     id: "reload",
     icon: "reload",
@@ -81,8 +85,8 @@ export function weaponCommands(c: CommandContext): Command[] {
     key: "reload",
     blocker: reloadBlocker(me),
     tip: [
-      `${plan?.cost ?? TU_COST.reload} TU${plan?.mag.in === "pack" ? " (from the backpack)" : ""}. The magazine in the gun is dropped.`,
-      `${me.ammo} of ${WEAPONS[me.weapon].clip} rounds left. Magazines carried: ${carried}.`,
+      `${plan?.cost ?? TU_COST.reload} TU${plan?.mag.in === "pack" ? " (from the backpack)" : ""}. Tops up from a stack of the round loaded; an empty gun takes the round last loaded, else any that fits.`,
+      `${me.ammo} of ${WEAPONS[me.weapon].clip} rounds of ${loaded}. ${cal ? CALIBRES[cal].name : "Rounds"} carried: ${carried}.`,
     ],
     run: () => c.act(commandReload(b, me)),
   };
@@ -124,7 +128,7 @@ export function agentCommands(c: CommandContext): Command[] {
     tip: [
       me.sneak ? "Sneaking: on." : "Sneaking: off.",
       `Each step costs ${SNEAK.move}× the time, and is heard ${SOUND.sneak} tile away instead of ${stepSound({ ...me, sneak: false })}.`,
-      "Stack up on a door before a breach, by day, while they sleep inside.",
+      "Enemies notice a sneaking operative only in front of them, so it can come up behind one with a knife. It holds its gun's reaction fire; a blade still strikes.",
     ],
     run: () => {
       setSneak(me, !me.sneak);

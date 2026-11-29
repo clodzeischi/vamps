@@ -12,6 +12,8 @@ import {
   samePlace,
   takeOut,
   type Place,
+  splitOff,
+  type Gear,
 } from "../sim/people/inventory";
 import { type Battle, INV_TU, type Unit, active, fireMode, modesOf } from "./battle";
 import { holding, short } from "./commands";
@@ -51,7 +53,7 @@ export function inventoryCost(from: InvRef, to: InvRef): number {
 function itemAtRef(b: Battle, u: Unit, r: InvRef): { item: ItemId; ammo?: number } | null {
   if (isFloor(r)) {
     const f = floorNear(b, u).find((x) => x.id === r.floor);
-    return f ? { item: f.item, ammo: f.ammo } : null;
+    return f ? { item: f.item, ammo: f.ammo ?? f.count } : null;
   }
   if ("slot" in r && r.slot === "weapon" && u.gear.weapon)
     return { item: u.gear.weapon, ammo: u.ammo };
@@ -62,7 +64,13 @@ function itemAtRef(b: Battle, u: Unit, r: InvRef): { item: ItemId; ammo?: number
 const lockedSlot = (r: InvRef) => !isFloor(r) && "slot" in r && r.slot !== "weapon";
 
 /** Why an item can't move from one place to another now (null: it can). */
-export function inventoryBlocker(b: Battle, u: Unit, from: InvRef, to: InvRef): string | null {
+export function inventoryBlocker(
+  b: Battle,
+  u: Unit,
+  from: InvRef,
+  to: InvRef,
+  split = false,
+): string | null {
   if (b.result) return "The battle is over";
   if (b.side !== "agent" || u.side !== "agent" || !active(u)) return "Not now";
   const got = itemAtRef(b, u, from);
@@ -79,29 +87,53 @@ export function inventoryBlocker(b: Battle, u: Unit, from: InvRef, to: InvRef): 
     return "slot" in to ? "That doesn't go there" : "It doesn't fit there";
   }
   const trial = cloneGear(u.gear);
-  return moveWithin(trial, from, to);
+  syncGear(u, trial);
+  return moveWithin(trial, from, to, split);
+}
+
+/** The gun in hand's rounds, as the battle has them, into a gear. */
+function syncGear(u: Unit, g: Gear = u.gear) {
+  if (!g.weapon) return;
+  g.ammo = u.ammo;
+  if (u.loaded) g.loaded = u.loaded;
+  else delete g.loaded;
 }
 
 /** Moves an item, paying its time. The weapon in hand's rounds go with it; the hand takes up what's put there. */
-export function commandInventory(b: Battle, u: Unit, from: InvRef, to: InvRef): string | null {
-  const why = inventoryBlocker(b, u, from, to);
+export function commandInventory(
+  b: Battle,
+  u: Unit,
+  from: InvRef,
+  to: InvRef,
+  split = false,
+): string | null {
+  const why = inventoryBlocker(b, u, from, to, split);
   if (why) return why;
   if (!isFloor(from) && !isFloor(to) && samePlace(from, to)) return null;
   u.tu -= inventoryCost(from, to);
-  if (u.gear.weapon) u.gear.ammo = u.ammo;
+  syncGear(u);
   if (isFloor(to) && isFloor(from)) return null;
   if (isFloor(from) && !isFloor(to)) {
     const f = b.floor.find((x) => x.id === from.floor)!;
     if ("slot" in to && u.gear[to.slot]) {
       const old = takeOut(u.gear, to)!;
-      dropItem(b, u, old.item, old.ammo, true);
+      dropItem(b, u, old.item, old, true);
     }
-    putIn(u.gear, f.item, to, f.ammo);
+    putIn(u.gear, f.item, to, f);
     b.floor = b.floor.filter((x) => x !== f);
   } else if (isFloor(to) && !isFloor(from)) {
-    const out = takeOut(u.gear, from)!;
-    dropItem(b, u, out.item, out.ammo, true);
-  } else if (!isFloor(from) && !isFloor(to)) moveWithin(u.gear, from, to);
+    const at = itemAt(u.gear, from);
+    if (split && at?.stowed && at.count !== undefined) {
+      // Part of a stack to the ground.
+      const n = splitOff(at.item, at.count);
+      at.stowed.count = at.count - n;
+      if (at.stowed.count <= 0) u.gear.stowed = u.gear.stowed.filter((x) => x !== at.stowed);
+      dropItem(b, u, at.item, { count: n }, true);
+    } else {
+      const out = takeOut(u.gear, from)!;
+      dropItem(b, u, out.item, out, true);
+    }
+  } else if (!isFloor(from) && !isFloor(to)) moveWithin(u.gear, from, to, split);
   syncHand(u);
   return null;
 }
@@ -110,13 +142,13 @@ export function commandInventory(b: Battle, u: Unit, from: InvRef, to: InvRef): 
 function syncHand(u: Unit) {
   const before = u.gear.weapon;
   u.weapon = handWeapon(u.gear);
-  // Special rounds go with the gun they were loaded into; another gun in hand has its own (a crossbow's bolt).
+  // The rounds (and their type) go with the gun they were loaded into.
   if (u.gear.weapon !== before) {
-    u.round = u.gear.weapon ? ITEMS[u.gear.weapon].round : undefined;
-    u.silences = undefined;
+    u.loaded = u.gear.loaded;
+    u.lastLoaded = u.gear.loaded ?? u.lastLoaded;
   }
   const w = WEAPONS[u.weapon];
-  u.ammo = u.gear.weapon ? Math.min(w.clip, u.gear.ammo ?? w.clip) : w.clip;
+  u.ammo = u.gear.weapon ? Math.min(w.clip, u.gear.ammo ?? 0) : w.clip;
   if (u.gear.weapon) u.gear.ammo = u.ammo;
   u.mode = fireMode(u, u.mode);
 }

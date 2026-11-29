@@ -589,7 +589,7 @@ function unitDone(s: GameState, a: ActiveProject, p: ProjectDef, base: Installat
   } else if (p.item) {
     // A job that uses up part of a sample: without the sample, it waits.
     if (p.consumes && !useSample(base, p.needs!, p.consumes)) return false;
-    addStock(base, p.item, 1);
+    addStock(base, p.item, p.yields ?? 1);
     lines.push(`${stockAt(base, p.item)} in the armoury.`);
   } else lines = complete(s, p, base);
   if (!lines) return false;

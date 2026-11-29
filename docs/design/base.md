@@ -137,5 +137,5 @@ researched items are made.
   items (pistols, compact SMG, soft vest, kits, magazines) with
   plainclothes or tactical, tactical items (long guns, plate carrier,
   helmet, incendiaries) only with tactical.
-* A recruit's standard issue: a pistol, two magazines, a soft vest. Gear
+* A recruit's standard issue: a pistol (loaded), 32 rounds of 9 mm ball, a soft vest. Gear
   travels and dies with the operative; consumables are used up.

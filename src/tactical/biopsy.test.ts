@@ -32,7 +32,12 @@ function setup(): Battle {
   const m = field();
   m.spawns = [{ ...P(4, 3), side: "vampire" }];
   m.lz = Array.from({ length: 9 }, () => P(3, 3));
-  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night: false, bloodline: "huaca" });
+  const b = newSkirmish(m, 5, {
+    ...DEFAULT_OPTIONS,
+    arrival: "jet",
+    night: false,
+    bloodline: "huaca",
+  });
   b.units = b.units.filter((u) => u.side !== "agent" || u.id === "a0");
   Object.assign(b.units[0]!, P(3, 3));
   const a = agents(b)[0]!;
@@ -88,9 +93,9 @@ describe("silver rounds", () => {
     a.gear.weapon = "pistol";
     a.weapon = "pistol";
     a.ammo = 0;
-    a.gear.stowed = [{ item: "mag-pistol-silver", in: "pocket0", x: 0, y: 0 }];
+    a.gear.stowed = [{ item: "9mm-silver", in: "pocket0", x: 0, y: 0, count: 16 }];
     expect(commandReload(b, a)).not.toBeTypeOf("string");
-    expect(a.round).toBe("silver");
+    expect(a.loaded).toBe("9mm-silver");
     expect(SILVER.vampire).toBeGreaterThan(1);
     expect(SILVER.human).toBeLessThan(1);
   });
@@ -112,17 +117,17 @@ describe("step 2 items", () => {
     expect(throwBlocker(b, a, P(8, 3), "uv-flare")).toBe("No UV flares left");
   });
 
-  it("an advanced trauma kit patches twice, 20 each, then it's gone", () => {
+  it("a trauma kit patches four times, 20 each, then it's gone", () => {
     const b = setup();
     const a = agents(b)[0]!;
     a.gear.stowed = [{ item: "trauma-kit-adv", in: "pocket0", x: 0, y: 0 }];
     a.hp = 10;
-    a.maxHp = 80;
-    expect(commandHeal(b, a, a, "trauma-kit-adv")).not.toBeTypeOf("string");
-    expect(a.hp).toBe(30);
-    expect(countOf(a.gear, "trauma-kit-adv")).toBe(1);
-    expect(commandHeal(b, a, a, "trauma-kit-adv")).not.toBeTypeOf("string");
-    expect(a.hp).toBe(50);
-    expect(countOf(a.gear, "trauma-kit-adv")).toBe(0);
+    a.maxHp = 100;
+    for (let k = 1; k <= 4; k++) {
+      expect(commandHeal(b, a, a, "trauma-kit-adv")).not.toBeTypeOf("string");
+      expect(a.hp).toBe(10 + 20 * k);
+      expect(countOf(a.gear, "trauma-kit-adv")).toBe(k < 4 ? 1 : 0);
+      a.tu = 100;
+    }
   });
 });

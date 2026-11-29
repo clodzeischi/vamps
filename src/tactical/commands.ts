@@ -1,6 +1,6 @@
 // Commands, the player's and the AI's: each checks what blocks it, then returns the events it caused for the view to play back.
 import { T, tileAt, type Pt3 } from "./map/map";
-import { adjacent, distance, lineOfSight, sightPoint, weaponReach, WEAPONS } from "./rules";
+import { adjacent, distance, fireOf, lineOfSight, sightPoint, weaponReach, WEAPONS } from "./rules";
 import { aimPoint, pointAim, type ShotMode } from "./ballistics";
 import {
   ITEMS,
@@ -10,7 +10,8 @@ import {
   type ItemId,
   type SampleHouse,
 } from "../data/equipment";
-import { stowAnywhere, stowedOf, type Stowed } from "../sim/people/inventory";
+import { stowAnywhere, stowedOf, unload, type Stowed } from "../sim/people/inventory";
+import { AMMO, CALIBRES, isAmmo, type AmmoId } from "../data/ammo";
 import {
   type Unit,
   type Battle,
@@ -45,6 +46,7 @@ import {
   agents,
   canReact,
   seenByAgents,
+  sees,
 } from "./battle";
 import {
   canStand,
@@ -53,7 +55,8 @@ import {
   pathTo,
   walk,
   face,
-  reveal,
+  expose,
+  loudness,
   noise,
   alertPod,
   wakeWhoSpots,
@@ -97,14 +100,19 @@ export function commandShoot(
   if (b.result) return "The battle is over";
   const hold = holding(u);
   if (hold) return hold;
-  if (t.torpor > 0) return "It's down: finish it before it rises";
+  // A body in torpor: only fire is worth shooting at it (incendiary rounds char it to ash).
+  const burns = t.torpor > 0 && t.kind === "vampire" && !!fireOf(u.weapon, u.loaded).fire;
+  if (t.torpor > 0 && !burns) return "It's down: finish it, or burn it (incendiary rounds)";
   if (WEAPONS[u.weapon].clip && u.ammo <= 0) return "Out of ammunition: reload";
   mode = fireMode(u, mode);
   const need = shotCost(u, mode);
   const tired = short(u, need);
   if (tired) return tired;
   // In its sight once it turns to it, and seen by the team.
-  if (!visibleFoes(b, u).includes(t)) return "Can't see it";
+  const inSight = burns
+    ? sees(b, { ...u, facing: undefined }, t) && seenByAgents(b, t)
+    : visibleFoes(b, u).includes(t);
+  if (!inSight) return "Can't see it";
   if (!inReach(b, u, t)) return WEAPONS[u.weapon].melee ? "Not within reach" : "Out of range";
   u.tu -= need;
   if (mode !== "burst" || !WEAPONS[u.weapon].burst)
@@ -317,7 +325,14 @@ export function commandThrow(
     for (const q of tiles) (b.uv ??= {})[tileIndex(b, q)] = 1;
     const events: BattleEvent[] = [
       { kind: "throw", unit: u.id, at: p, tiles, lean: leanFor(b, u, p), item: "uv-flare" },
-      ...reveal(b, u),
+      // Quiet: only who sees the thrower, or stands in the glare, learns of it.
+      ...expose(
+        b,
+        u,
+        p,
+        0,
+        tiles.map((q) => unitAt(b, q)),
+      ),
     ];
     // Its glare blinds the humans in it (friend or foe) through their side's next turn end.
     for (const q of tiles) {
@@ -342,7 +357,16 @@ export function commandThrow(
     const v = unitAt(b, q);
     if (v) events.push(...burn(b, v, "fire"));
   }
-  events.push(...reveal(b, u), ...noise(b, p));
+  events.push(
+    ...expose(
+      b,
+      u,
+      p,
+      loudness(b),
+      tiles.map((q) => unitAt(b, q)),
+    ),
+    ...noise(b, p),
+  );
   for (const v of tiles.map((q) => unitAt(b, q)))
     if (v?.side === "enemy") events.push(...alertPod(b, v.pod));
   events.push(...checkEnd(b));
@@ -365,7 +389,16 @@ function flashbang(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
     } else continue;
     events.push({ kind: "status", unit: v.id, text: "Stunned", seen: seenByAgents(b, v) });
   }
-  events.push(...reveal(b, u), ...noise(b, p));
+  events.push(
+    ...expose(
+      b,
+      u,
+      p,
+      loudness(b),
+      tiles.map((q) => unitAt(b, q)),
+    ),
+    ...noise(b, p),
+  );
   return events;
 }
 
@@ -388,7 +421,15 @@ function strobe(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
       seen: seenByAgents(b, v),
     });
   }
-  events.push(...reveal(b, u));
+  events.push(
+    ...expose(
+      b,
+      u,
+      p,
+      0,
+      enemies(b).filter((v) => distance(v, p) <= STROBE.range),
+    ),
+  );
   return events;
 }
 
@@ -404,7 +445,16 @@ function sparkle(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
     const v = unitAt(b, q) ?? b.units.find((o) => o.torpor > 0 && o.alive && same(o, q));
     if (v?.kind === "vampire") events.push(...uvBurn(b, v, r.int(...SPARKLE.damage)));
   }
-  events.push(...reveal(b, u), ...checkEnd(b));
+  events.push(
+    ...expose(
+      b,
+      u,
+      p,
+      0,
+      tiles.map((q) => unitAt(b, q)),
+    ),
+    ...checkEnd(b),
+  );
   return events;
 }
 const same = (a: Pt3, q: Pt3) => a.x === q.x && a.y === q.y && a.z === q.z;
@@ -462,7 +512,8 @@ export const commandIncendiary = (b: Battle, u: Unit, p: Pt3, from?: Stowed) =>
  * (−15 aim, no criticals), as often as the TU last.
  */
 export function holdForReactions(b: Battle) {
-  for (const a of agents(b)) a.overwatch = canReact(a);
+  // A sneaking agent holds its fire (a blade still strikes what steps next to it).
+  for (const a of agents(b)) a.overwatch = canReact(a) && (!a.sneak || !!WEAPONS[a.weapon].melee);
 }
 
 /** Sneaking on or off: slower steps, heard only next to the agent. Free. */
@@ -480,21 +531,57 @@ export function commandFace(b: Battle, u: Unit, p: Pt3): BattleEvent[] | Command
   return wakeWhoSpots(b, u);
 }
 
-/** The magazine this unit would load (pockets first), and what reloading costs with it. */
+/**
+ * The stack this unit would reload from (pockets first), and what it costs:
+ * the type loaded (topping up); a dry gun the type last loaded, else any of
+ * its calibre. A gun not dry with none of its type left can't (unload first).
+ */
 export function reloadPlan(u: Unit): { mag: Stowed; cost: number } | null {
-  const mag = u.gear.weapon ? ITEMS[u.gear.weapon].mag : undefined;
-  // Its own magazine, or one that fits it (silver rounds), pockets first.
-  const s = mag ? stowedOf(u.gear, (x) => x === mag || ITEMS[x].fits === mag)[0] : undefined;
+  const cal = WEAPONS[u.weapon].calibre;
+  if (!cal || !u.gear.weapon) return null;
+  const dry = u.ammo <= 0;
+  const want = dry ? (u.lastLoaded ?? u.loaded) : u.loaded;
+  let s = want ? stowedOf(u.gear, (x) => x === want)[0] : undefined;
+  if (!s && (dry || !u.loaded))
+    s = stowedOf(u.gear, (x) => isAmmo(x) && AMMO[x].calibre === cal)[0];
   return s ? { mag: s, cost: TU_COST.reload + (s.in === "pack" ? RUMMAGE_TU : 0) } : null;
 }
 
 export function reloadBlocker(u: Unit): string | null {
   const w = WEAPONS[u.weapon];
-  if (!w.clip) return "Nothing to reload";
+  if (!w.clip || !w.calibre) return "Nothing to reload";
   if (u.ammo >= w.clip) return "Fully loaded";
   const plan = reloadPlan(u);
-  if (!plan) return `No ${ITEMS[ITEMS[u.gear.weapon!]?.mag ?? "mag-pistol"].name} left`;
+  if (!plan)
+    return u.ammo > 0 && u.loaded
+      ? `No ${AMMO[u.loaded].name} left: unload it to load another`
+      : `No ${CALIBRES[w.calibre].name} rounds left`;
   return holding(u) ?? short(u, plan.cost);
+}
+
+/** TU to unload the gun in hand: half a reload. */
+export const unloadCost = () => Math.ceil(TU_COST.reload / 2);
+
+export function unloadBlocker(u: Unit): string | null {
+  if (!WEAPONS[u.weapon].calibre || u.ammo <= 0) return "It's empty";
+  return holding(u) ?? short(u, unloadCost());
+}
+
+/** The rounds out of the gun in hand, back as a stack (what finds no room goes on the ground). */
+export function commandUnload(b: Battle, u: Unit): BattleEvent[] | CommandError {
+  const why = unloadBlocker(u);
+  if (why) return why;
+  u.tu -= unloadCost();
+  u.gear.ammo = u.ammo;
+  u.gear.loaded = u.loaded;
+  const out = unload(u.gear);
+  if (typeof out === "string") return out;
+  if (out.left > 0) dropItem(b, u, out.item, { count: out.left }, true);
+  u.ammo = 0;
+  u.lastLoaded = u.loaded ?? u.lastLoaded;
+  delete u.loaded;
+  delete u.gear.loaded;
+  return [{ kind: "status", unit: u.id, text: "Unloaded", seen: true }];
 }
 
 /** A fresh magazine from a pocket (or the backpack, slower): the old one, and its rounds, are dropped. */
@@ -504,10 +591,16 @@ export function commandReload(b: Battle, u: Unit): BattleEvent[] | CommandError 
   if (why) return why;
   const plan = reloadPlan(u)!;
   u.tu -= plan.cost;
-  u.gear.stowed = u.gear.stowed.filter((x) => x !== plan.mag);
-  u.ammo = w.clip;
-  u.round = ITEMS[plan.mag.item].round;
-  u.silences = ITEMS[plan.mag.item].silences;
+  // As many rounds as it takes from the stack; the stack goes when it's empty.
+  const s = plan.mag;
+  const n = Math.min(w.clip - u.ammo, s.count ?? 1);
+  s.count = (s.count ?? 1) - n;
+  if (s.count <= 0) u.gear.stowed = u.gear.stowed.filter((x) => x !== s);
+  u.ammo += n;
+  u.loaded = s.item as AmmoId;
+  u.lastLoaded = u.loaded;
+  u.gear.ammo = u.ammo;
+  u.gear.loaded = u.loaded;
   return [
     {
       kind: "status",
@@ -519,10 +612,15 @@ export function commandReload(b: Battle, u: Unit): BattleEvent[] | CommandError 
   ];
 }
 
-/** Who a trauma kit can patch: the agent, or one next to them, hurt and on their feet. */
+/** Who a kit can patch: the healer, or a person of its side next to it, hurt and on their feet. */
 export const patchable = (b: Battle, u: Unit) =>
   b.units.filter(
-    (o) => o.kind === "agent" && active(o) && o.hp < o.maxHp && (o === u || adjacent(b.map, u, o)),
+    (o) =>
+      o.side === u.side &&
+      o.kind !== "vampire" &&
+      active(o) &&
+      o.hp < o.maxHp &&
+      (o === u || adjacent(b.map, u, o)),
   );
 
 /** The trauma kit it would open (the one given, or the first of that kind, or any, pockets first), and the cost. */

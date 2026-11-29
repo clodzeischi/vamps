@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { loadProps, propMaterial } from "./props";
+import { shadedObject, type Feature } from "../shaders/patch";
 
 const geometries = new Map<string, THREE.BufferGeometry>();
 const fetching = new Map<string, Promise<void>>();
@@ -42,13 +43,37 @@ export function loadItems(names: Iterable<string>): Promise<void> {
   return Promise.allSettled([loadProps(), ...missing.map(fetchItem)]).then(() => undefined);
 }
 
+/** Seconds, for the shimmer: UnitLayer sets it every frame. */
+export const shimmerTime: THREE.IUniform<number> = { value: 0 };
+
 /**
- * A mesh of the item model, or null while it (or the palette) is still loading.
+ * Items lying about catch the eye: a band of light sweeps up each one every
+ * three seconds or so (each spot on the map in its turn), and a faint rim.
+ */
+const SHIMMER: Feature = {
+  name: "shimmer",
+  uniforms: { uShimmerT: shimmerTime },
+  decl: "uniform float uShimmerT;",
+  light: `{
+    float shS = dot( vWPos, vec3( 0.37, 0.9, 0.23 ) );
+    float shPh = fract( uShimmerT / 3.2 - shS * 0.35 - floor( vWPos.x / 1.5 ) * 0.31 - floor( vWPos.z / 1.5 ) * 0.17 );
+    float shBand = smoothstep( 0.0, 0.025, shPh ) * ( 1.0 - smoothstep( 0.025, 0.06, shPh ) );
+    float shRim = pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 );
+    reflectedLight.directDiffuse += vec3( 1.0, 0.9, 0.7 ) * ( shBand * 0.9 + shRim * 0.12 );
+  }`,
+};
+let floorMat: THREE.MeshStandardMaterial | null = null;
+
+/**
+ * A mesh of the item model, or null while it (or the palette) is still loading;
+ * `floor`: lying on the ground, it shimmers.
  * Its geometry and material are shared: marked so disposeTree leaves them.
  */
-export function itemMesh(name: string): THREE.Mesh | null {
+export function itemMesh(name: string, floor = false): THREE.Mesh | null {
   const geo = geometries.get(name);
-  const mat = propMaterial();
+  const props = propMaterial();
+  if (floor && props && !floorMat) floorMat = shadedObject(props.clone(), SHIMMER);
+  const mat = floor ? floorMat : props;
   if (!geo || !mat) return null;
   const m = new THREE.Mesh(geo, mat);
   m.userData.shared = true;

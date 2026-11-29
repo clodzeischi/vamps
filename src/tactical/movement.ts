@@ -10,7 +10,7 @@ import {
   type Pt3,
 } from "./map/map";
 import { cellsAlong, flat, walkLine } from "./map/path";
-import { distance, WEAPONS } from "./rules";
+import { adjacent, distance, lineOfSight, WEAPONS } from "./rules";
 import {
   type Battle,
   type Unit,
@@ -32,9 +32,9 @@ import {
   agents,
   asleep,
   notice,
+  friendInLine,
 } from "./battle";
 import type { DifficultyId } from "../data/difficulty";
-import { lineOfSight } from "./rules";
 import { openDoor } from "./doors";
 import { attack } from "./harm";
 
@@ -282,7 +282,10 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
     for (const w of b.units) {
       if (fired.has(w.id) || !active(w) || !w.overwatch || !hostile(w, u) || !sees(b, w, u, u))
         continue;
-      if (WEAPONS[w.weapon].clip && w.ammo <= 0) continue;
+      const melee = !!WEAPONS[w.weapon].melee;
+      if (melee ? !adjacent(b.map, w, u) : WEAPONS[w.weapon].clip && w.ammo <= 0) continue;
+      // Not through a friend (or the prisoner).
+      if (!melee && friendInLine(b, w.side, w, u)) continue;
       if (!corner) seg.push({ ...p });
       shown = p;
       flush();
@@ -293,6 +296,7 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
       if (!active(u)) return events;
     }
     if (u.side === "agent") events.push(...wakeWhoSpots(b, u));
+    else events.push(...look(b, u));
     if (sound(b, p, stepSound(u), u)) heardAt = p;
     // An agent with free hands picks up a crate on the way.
     if (u.kind === "agent" && !u.carrying) {
@@ -332,30 +336,110 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
   return events;
 }
 
-/** Enemies who spot this agent notice it (breaking concealment), and so does the rest of their pod. */
+/** Enemies who see this agent find it (out of concealment); an unaware one wakes its pod. */
 export function wakeWhoSpots(b: Battle, a: Unit): BattleEvent[] {
   const events: BattleEvent[] = [];
   for (const e of enemies(b)) {
-    if (e.alerted || !detects(b, e, a)) continue;
-    events.push(...reveal(b, a), ...alertPod(b, e.pod));
+    if (!detects(b, e, a)) continue;
+    events.push(...reveal(b, a, [e.pod]));
+    if (!e.alerted) events.push(...alertPod(b, e.pod));
   }
   return events;
 }
 
-/** The team is seen: concealment is over. */
-export function reveal(b: Battle, by?: Unit): BattleEvent[] {
-  if (!b.concealed) return [];
-  b.concealed = false;
-  return [{ kind: "status", unit: by?.id ?? agents(b)[0]?.id ?? "", text: "Spotted!", seen: true }];
+/** What an enemy sees of the team: every agent in its sight is found, and an unaware enemy's pod wakes. */
+export function look(b: Battle, e: Unit): BattleEvent[] {
+  if (e.side !== "enemy" || !active(e)) return [];
+  const found = agents(b).filter((a) => detects(b, e, a));
+  if (!found.length) return [];
+  e.alertTurn = b.turn;
+  const events = found.flatMap((a) => reveal(b, a, [e.pod]));
+  if (!e.alerted) events.push(...alertPod(b, e.pod));
+  return events;
 }
 
-export function alertPod(b: Battle, pod: number): BattleEvent[] {
+/**
+ * The pods in `pods` learn of agent `a` (they saw it, or heard or felt what
+ * it did): it's out of concealment, and they last knew where it was now. No
+ * pods, no harm: what nobody saw or heard gives nothing away.
+ */
+export function reveal(b: Battle, a: Unit, pods: number[]): BattleEvent[] {
+  if (!pods.length || a.side !== "agent") return [];
+  a.knownBy = [...new Set([...(a.knownBy ?? []), ...pods])];
+  a.seenTurn = b.turn;
+  a.seenAt = { x: a.x, y: a.y, z: a.z };
+  if (!a.concealed) return [];
+  a.concealed = false;
+  return [{ kind: "status", unit: a.id, text: "Spotted!", seen: true }];
+}
+
+/**
+ * An agent gives itself away by what it does at `at` (a shot, a throw): the
+ * pods of every enemy that sees it, hears it (within `radius`), or is struck
+ * by it learn of it.
+ */
+export function expose(
+  b: Battle,
+  a: Unit,
+  at: Pt3,
+  radius: number,
+  struck: (Unit | null | undefined)[] = [],
+): BattleEvent[] {
+  const pods = enemies(b)
+    .filter((e) => active(e) && (detects(b, e, a) || (radius > 0 && hears(b, e, at, radius))))
+    .map((e) => e.pod);
+  for (const t of struck) if (t?.side === "enemy") pods.push(t.pod);
+  return reveal(b, a, pods);
+}
+
+/** Turns an agent must go unseen and unheard to be hidden again. */
+export const HIDE_AFTER = 2;
+
+/**
+ * Found agents hide again: once every pod that knew of one is dead (bodies in
+ * torpor still count: they rise), or once no enemy has seen or heard it for
+ * HIDE_AFTER whole turns.
+ */
+export function rehide(b: Battle): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  const pods = new Set(enemies(b).map((e) => e.pod));
+  for (const a of agents(b)) {
+    if (a.concealed || !a.knownBy) continue;
+    a.knownBy = a.knownBy.filter((p) => pods.has(p));
+    const stale = b.turn - (a.seenTurn ?? b.turn) > HIDE_AFTER;
+    if (a.knownBy.length && !stale) continue;
+    a.concealed = true;
+    delete a.knownBy;
+    delete a.seenTurn;
+    delete a.seenAt;
+    events.push({ kind: "status", unit: a.id, text: "Hidden again", seen: true });
+  }
+  return events;
+}
+
+/** A pod is alerted (or kept so): `at`, if given, is where it goes to look. */
+export function alertPod(b: Battle, pod: number, at?: Pt3): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  for (const e of enemies(b)) {
+    if (e.pod !== pod || asleep(b, e)) continue;
+    e.alertTurn = b.turn;
+    if (at) e.suspect = { x: at.x, y: at.y, z: at.z, turn: b.turn };
+    if (e.alerted) continue;
+    e.alerted = true;
+    events.push({ kind: "status", unit: e.id, text: "Alerted", seen: seenByAgents(b, e, e) });
+  }
+  return events;
+}
+
+/**
+ * A comrade is hit or drops: every enemy that sees it happen is alerted, its
+ * pod with it, and goes to look where it fell (a silent kill seen is no secret).
+ */
+export function witness(b: Battle, victim: Unit): BattleEvent[] {
+  if (victim.side !== "enemy") return [];
   const events: BattleEvent[] = [];
   for (const e of enemies(b))
-    if (!e.alerted && e.pod === pod && !asleep(b, e)) {
-      e.alerted = true;
-      events.push({ kind: "status", unit: e.id, text: "Alerted", seen: seenByAgents(b, e, e) });
-    }
+    if (e !== victim && active(e) && sees(b, e, victim)) events.push(...alertPod(b, e.pod, victim));
   return events;
 }
 
@@ -400,7 +484,7 @@ export const hears = (b: Battle, p: Pt3, at: Pt3, radius: number) => {
  * where it heard someone it doesn't see (b.heard); enemies note where they
  * heard one of the team (Unit.heard). True if the team heard `by` unseen.
  */
-export function sound(b: Battle, at: Pt3, radius: number, by?: Unit): boolean {
+export function sound(b: Battle, at: Pt3, radius: number, by?: Unit, loud = false): boolean {
   if (radius <= 0) return false;
   let marked = false;
   if (by && by.side !== "agent" && !seenByAgents(b, by, by))
@@ -410,23 +494,34 @@ export function sound(b: Battle, at: Pt3, radius: number, by?: Unit): boolean {
     }
   if (by?.side === "agent")
     for (const e of enemies(b))
-      if (active(e) && hears(b, e, at, radius))
-        e.heard = { x: at.x, y: at.y, z: at.z, turn: b.turn };
+      if (active(e) && hears(b, e, at, radius)) {
+        e.heard = { x: at.x, y: at.y, z: at.z, turn: b.turn, ...(loud ? { loud } : {}) };
+        if (e.alerted) e.alertTurn = b.turn;
+      }
   return marked;
 }
 
 /** The marker for a sound the team heard (where, not who). */
 export const heardEvent = (at: Pt3): BattleEvent => ({ kind: "heard", at: { ...at } });
 
-/** A loud sound (unsuppressed gunfire, a blast, a flashbang): heard far, and every pod that hears it wakes. */
+/**
+ * A loud sound (unsuppressed gunfire, a blast, a flashbang): heard far, and
+ * every pod that hears it wakes; all but familiars (who won't chase gunfire)
+ * go to look.
+ */
 export function noise(b: Battle, at: Pt3, by?: Unit): BattleEvent[] {
   const events: BattleEvent[] = [];
   const radius = loudness(b);
-  if (sound(b, at, radius, by)) events.push(heardEvent(at));
-  for (const e of enemies(b))
-    if (!e.alerted && hears(b, e, at, radius)) {
-      if (asleep(b, e)) events.push(...notice(b, "circadian", e, "Sleeps through it"));
-      events.push(...alertPod(b, e.pod));
+  if (sound(b, at, radius, by, true)) events.push(heardEvent(at));
+  for (const e of enemies(b)) {
+    if (!active(e) || e === by || !hears(b, e, at, radius)) continue;
+    if (!e.alerted && asleep(b, e)) {
+      events.push(...notice(b, "circadian", e, "Sleeps through it"));
+      continue;
     }
+    if (!e.alerted) events.push(...alertPod(b, e.pod));
+    e.alertTurn = b.turn;
+    if (e.tier !== "familiar") e.suspect = { x: at.x, y: at.y, z: at.z, turn: b.turn };
+  }
   return events;
 }

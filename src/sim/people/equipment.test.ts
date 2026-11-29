@@ -42,7 +42,9 @@ describe("per-agent equipment", () => {
     const { s, b } = setup();
     for (const a of s.agents) {
       expect(gearOf(a)).toMatchObject({ weapon: "pistol", armour: "soft-vest" });
-      expect(countOf(gearOf(a), "mag-pistol")).toBe(2);
+      // 32 rounds of 9 mm ball, the pistol loaded from them.
+      expect(countOf(gearOf(a), "9mm-ball") + (gearOf(a).ammo ?? 0)).toBe(32);
+      expect(gearOf(a).loaded).toBe("9mm-ball");
     }
     expect(b.armoury).toEqual(FOUNDING_ARMOURY);
   });
@@ -87,7 +89,9 @@ describe("per-agent equipment", () => {
     expect(issueBest(s, a.id, "tactical")).toBeNull();
     expect(gearOf(a)).toMatchObject({ weapon: "rifle", armour: "tactical-vest", helmet: "helmet" });
     for (const x of ["incendiary", "medkit"] as const) expect(countOf(gearOf(a), x)).toBe(1);
-    expect(countOf(gearOf(a), "mag-rifle")).toBe(2);
+    // The rifle loaded from the armoury, and two loads more of its rounds.
+    expect(gearOf(a)).toMatchObject({ ammo: 8, loaded: "556-ball" });
+    expect(countOf(gearOf(a), "556-ball")).toBe(16);
     const b2 = s.agents[1]!;
     issueBest(s, b2.id, "plainclothes"); // into the low-viz loadout
     expect(gearOf(b2, "lowViz")).toMatchObject({ weapon: "pistol", armour: "soft-vest" }); // nothing better that hides
@@ -153,7 +157,7 @@ describe("per-agent equipment", () => {
     bringHome(s, a, "civilian", fought);
     expect(gearOf(a, "lowViz").weapon).toBe("pistol");
     expect(countOf(gearOf(a, "lowViz"), "pistol")).toBe(2); // theirs went back in the backpack
-    expect(countOf(gearOf(a, "lowViz"), "mag-pistol")).toBe(2);
+    expect(countOf(gearOf(a, "lowViz"), "9mm-ball")).toBe(32 - 6);
   });
 });
 
@@ -195,7 +199,7 @@ describe("two loadouts each: Low viz and Full tactical", () => {
       ...gearOf(a, "lowViz"),
       stowed: [
         ...gearOf(a, "lowViz").stowed,
-        { item: "mag-rifle" as const, in: "pack" as const, x: 0, y: 0 },
+        { item: "556-ball" as const, in: "pack" as const, x: 0, y: 0, count: 16 },
         { item: "rifle" as const, in: "pack" as const, x: 2, y: 0 },
       ],
     };
@@ -204,7 +208,7 @@ describe("two loadouts each: Low viz and Full tactical", () => {
       "rifle",
     );
     bringHome(s, a, "plainclothes", fought);
-    expect(countOf(gearOf(a, "lowViz"), "mag-rifle")).toBe(1);
+    expect(countOf(gearOf(a, "lowViz"), "556-ball")).toBe(16);
     expect(countOf(gearOf(a, "lowViz"), "rifle")).toBe(0);
     expect(
       stockAt(

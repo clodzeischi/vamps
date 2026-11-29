@@ -7,7 +7,17 @@ import { distance, WEAPONS, type WeaponId } from "./rules";
 import { traitsOf } from "./traits";
 import { ELDERS } from "../data/people";
 import { ITEMS, type ItemId } from "../data/equipment";
-import { cloneGear, emptyGear, packGear, stowAnywhere, type Gear } from "../sim/people/inventory";
+import {
+  cloneGear,
+  emptyGear,
+  loadFrom,
+  packGear,
+  stowAnywhere,
+  stowedOf,
+  stowRounds,
+  type Gear,
+} from "../sim/people/inventory";
+import { AMMO, isAmmo, PLAIN } from "../data/ammo";
 import {
   type SkirmishOptions,
   DEFAULT_OPTIONS,
@@ -17,12 +27,12 @@ import {
   agentAim,
   agentTu,
   ELDER,
-  VAMPIRE,
   ENEMY_TU,
   VAMPIRE_WILL,
   type Loot,
   fireMode,
-  FERAL_TU,
+  TIERS,
+  type Tier,
 } from "./battle";
 
 const AGENT_NAMES = [
@@ -101,17 +111,25 @@ export function newSkirmish(
     const { tu, gear, ...rest } = a;
     const g = cloneGear(gear);
     const weapon = handWeapon(g);
+    // An empty gun loads from what's carried for it before the fight (free).
+    if (g.weapon && !g.ammo) {
+      const s = stowedOf(g, (x) => isAmmo(x) && AMMO[x].calibre === WEAPONS[weapon].calibre)[0];
+      if (s) loadFrom(g, s);
+    }
     units.push(
       unit({
         ...rest,
         gear: g,
         weapon,
-        ...(g.weapon && ITEMS[g.weapon].round ? { round: ITEMS[g.weapon].round } : {}),
+        ammo: g.weapon ? (g.ammo ?? 0) : WEAPONS[weapon].clip,
+        ...(g.loaded ? { loaded: g.loaded, lastLoaded: g.loaded } : {}),
         kind: "agent",
         side: "agent",
         ...p,
         maxTu: tu,
         alerted: true,
+        // Everyone goes in concealed, however they come.
+        concealed: true,
         // Looking into the map, toward its middle.
         facing: Math.atan2(map.h / 2 - p.y, map.w / 2 - p.x),
       }),
@@ -120,38 +138,45 @@ export function newSkirmish(
   const enemyUnits = map.spawns.filter((s) => s.side !== "civilian");
   const pod = pods(enemyUnits);
   let vampires = 0;
+  let humans = 0;
   enemyUnits.forEach((s, i) => {
     const vampire = s.side === "vampire";
     const elder = vampire && !!s.elder;
     // A starving house's vampires come feral: half of them, or all but the elder.
     const feral = vampire && !elder && !!opts.feral && (opts.feral >= 1 || vampires++ % 2 === 1);
-    const weapon: WeaponId = vampire
-      ? "claws"
-      : r.pick<WeaponId>(["pistol", "pistol", "rifle", "shotgun"]);
-    const hp = elder ? ELDER.hp : vampire ? VAMPIRE.hp : r.int(24, 30) + tr.thrallHp;
-    const tu = elder ? ENEMY_TU.elder : vampire ? ENEMY_TU.vampire : ENEMY_TU.thrall;
+    // Every so many people a familiar, the rest thralls; every so many vampires an elite guard.
+    const share = (k: number, of: number) => Math.floor((k + 1) * of) > Math.floor(k * of);
+    const tier: Tier = elder
+      ? "elder"
+      : feral
+        ? "feral"
+        : vampire
+          ? share(i, opts.guards ?? 0)
+            ? "guard"
+            : "vampire"
+          : share(humans++, opts.familiars ?? 0.5)
+            ? "familiar"
+            : "thrall";
+    const def = TIERS[tier];
+    const weapon = r.pick<WeaponId>(def.weapons);
+    const hp = r.int(...def.hp) + (def.vampire ? 0 : tr.thrallHp);
     units.push(
       unit({
         id: `e${i}`,
         kind: vampire ? "vampire" : "thrall",
         side: "enemy",
-        name: elder
-          ? (ELDERS[opts.bloodline]?.short ?? "The Eldest")
-          : feral
-            ? "Feral"
-            : vampire
-              ? "Vampire"
-              : "Thrall",
+        tier,
+        name: elder ? (ELDERS[opts.bloodline]?.short ?? def.name) : def.name,
         x: s.x,
         y: s.y,
         z: s.z,
         hp,
         maxHp: hp,
-        aim: (elder ? ELDER.aim : vampire ? VAMPIRE.aim : 55) - (vampire ? mods.vampireAim : 0),
+        aim: def.aim - (vampire ? mods.vampireAim : 0),
         will: vampire && !feral ? VAMPIRE_WILL + tr.will + (elder ? ELDER.will : 0) : 0,
-        maxTu: tu + (feral ? FERAL_TU : 0),
+        maxTu: def.tu,
         ...(feral ? { feral: true } : {}),
-        armour: elder ? ELDER.armour : 0,
+        armour: def.armour,
         weapon,
         pod: pod[i]!,
         alerted: false,
@@ -159,8 +184,8 @@ export function newSkirmish(
         hidden: tr.hidden,
         elder,
         ...(elder && opts.agnes ? { agnes: true, name: "Agnes of Toulouse" } : {}),
-        // A thrall's gun is a real one: it can be picked up when they fall (and a spare magazine, now and then).
-        gear: vampire ? emptyGear() : thrallGear(weapon, r.chance(0.5)),
+        // A gun is a real one, loaded: it can be picked up when they fall, with what's left of its rounds.
+        ...enemyGear(weapon, r.chance(0.5), r.chance(def.ifak)),
       }),
     );
   });
@@ -234,6 +259,11 @@ export function newSkirmish(
         }),
       );
     });
+  // A helicopter is heard coming in: every pod is on its guard, though nobody knows where the
+  // team set down. It fades if they see and hear nothing for CALM_AFTER turns.
+  if (opts.arrival === "helicopter")
+    for (const u of units)
+      if (u.side === "enemy") Object.assign(u, { alerted: true, alertTurn: 1 });
   return {
     map,
     units,
@@ -254,8 +284,6 @@ export function newSkirmish(
     airlift: opts.arrival === "helicopter",
     floor: [],
     nextItem: 0,
-    // A helicopter overhead or a squad in tactical kit gives the game away at once.
-    concealed: opts.kit !== "tactical" && opts.arrival === "jet",
   };
 }
 
@@ -287,11 +315,19 @@ export function kitGear(kit: SkirmishOptions["kit"], weapon: WeaponId): Gear {
   const item = (Object.keys(ITEMS) as ItemId[]).find(
     (x) => x !== "knife" && ITEMS[x].weapon === weapon,
   );
-  const mag = item ? ITEMS[item].mag : undefined;
-  const items: ItemId[] = [...(item ? [item] : []), ...(mag ? [mag, mag, mag] : [])];
+  const items: ItemId[] = item ? [item] : [];
   if (kit === "tactical") items.push("tactical-vest", "helmet", "incendiary", "medkit");
   if (kit === "plainclothes") items.push("soft-vest", "medkit");
-  return packGear(items).gear;
+  const g = packGear(items).gear;
+  // Its plain round: loaded, and three loads more.
+  const cal = WEAPONS[weapon].calibre;
+  if (cal) {
+    const round = PLAIN[cal];
+    g.ammo = WEAPONS[weapon].clip;
+    g.loaded = round;
+    stowRounds(g, round, WEAPONS[weapon].clip * 3);
+  }
+  return g;
 }
 
 /** The armour value on the battlescape for a loadout's vest and helmet. */
@@ -301,15 +337,29 @@ export function kitArmour(g: Gear): number {
   return Math.round((vest + helmet) * 15);
 }
 
+/** An enemy's gear and the rounds in its gun. */
+function enemyGear(weapon: WeaponId, spare: boolean, ifak: boolean) {
+  const gear = weapon === "claws" ? emptyGear() : thrallGear(weapon, spare);
+  if (ifak) stowAnywhere(gear, "medkit");
+  return gear.loaded
+    ? { gear, loaded: gear.loaded, lastLoaded: gear.loaded, ammo: gear.ammo ?? 0 }
+    : { gear };
+}
+
 /** A thrall's gear: its gun, and perhaps a spare magazine. */
 function thrallGear(weapon: WeaponId, spare: boolean): Gear {
   const item = (Object.keys(ITEMS) as ItemId[]).find(
     (x) => x !== "knife" && ITEMS[x].weapon === weapon,
   );
   if (!item) return emptyGear();
+  // Loaded with the plain round, and a stack of it (two loads; three now and then).
+  const cal = WEAPONS[weapon].calibre;
   const g: Gear = { weapon: item, stowed: [] };
-  const mag = ITEMS[item].mag;
-  if (spare && mag) stowAnywhere(g, mag);
+  if (cal) {
+    g.ammo = WEAPONS[weapon].clip;
+    g.loaded = PLAIN[cal];
+    stowRounds(g, PLAIN[cal], WEAPONS[weapon].clip * (spare ? 3 : 2));
+  }
   return g;
 }
 

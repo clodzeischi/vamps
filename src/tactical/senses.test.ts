@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { E, emptyMap, setEdge, setTile, T, type BattleMap, type Pt3 } from "./map/map";
+import { distance, type WeaponId } from "./rules";
 import {
   agents,
   DEFAULT_OPTIONS,
@@ -8,11 +9,12 @@ import {
   seenTiles,
   type Battle,
   type SkirmishOptions,
+  type Unit,
 } from "./battle";
-import { commandFace } from "./commands";
+import { commandFace, commandMove, commandShoot } from "./commands";
 import { endTurn } from "./turns";
 import { newSkirmish } from "./setup";
-import { face, noise, walk } from "./movement";
+import { face, noise, rehide, reveal, walk } from "./movement";
 
 const P = (x: number, y: number, z = 0): Pt3 => ({ x, y, z });
 
@@ -31,7 +33,7 @@ function setup(
 ): Battle {
   m.spawns = foes.map((f) => ({ ...f.p, side: f.side }));
   m.lz = Array.from({ length: 9 }, () => agentAt);
-  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night: false, ...opts });
+  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, arrival: "jet", night: false, ...opts });
   b.units = b.units.filter((u) => u.side !== "agent" || u.id === "a0");
   Object.assign(b.units[0]!, agentAt);
   return b;
@@ -136,5 +138,193 @@ describe("hearing", () => {
       noise(b, P(1, 10), agents(b)[0]);
       expect(enemies(b)[0]!.alerted).toBe(woken);
     }
+  });
+});
+
+describe("each operative's concealment", () => {
+  it("everyone goes in concealed, by helicopter in tactical kit too", () => {
+    const b = setup(field(), P(5, 10), [{ p: P(15, 10), side: "thrall" }], {
+      kit: "tactical",
+      arrival: "helicopter",
+    });
+    expect(agents(b).every((a) => a.concealed)).toBe(true);
+  });
+
+  it("a knife from concealment is a takedown: a thrall dies of it, silently", () => {
+    const b = setup(field(), P(5, 10), [
+      { p: P(6, 10), side: "thrall" },
+      { p: P(8, 12), side: "thrall" },
+    ]);
+    const a = agents(b)[0]!;
+    const [t, mate] = enemies(b) as [Unit, Unit];
+    expect(t.pod).toBe(mate.pod);
+    t.facing = 0; // its back to the agent
+    mate.facing = 0;
+    Object.assign(a, { weapon: "knife", tu: 80 });
+    face(a, t);
+    expect(Array.isArray(commandShoot(b, a, t))).toBe(true);
+    expect(t.alive).toBe(false);
+    expect(a.concealed).toBe(true);
+    expect(mate.alerted).toBe(false);
+  });
+
+  it("a knife held for reactions takes the thrall that steps next to it", () => {
+    const m = field();
+    // The agent waits round a corner: a wall between it and the thrall's way until the last step.
+    for (let y = 0; y < 10; y++) setEdge(m, 5, y, 0, 1, 0, E.WALL);
+    const b = setup(m, P(5, 10), [{ p: P(6, 4), side: "thrall" }]);
+    const a = agents(b)[0]!;
+    const t = enemies(b)[0]!;
+    Object.assign(a, { weapon: "knife", tu: 80, facing: Math.PI / 2 });
+    a.overwatch = true;
+    walk(b, t, [P(6, 4), P(6, 14)]);
+    expect(t.alive).toBe(false);
+    expect(t.y).toBeLessThanOrEqual(11);
+    expect(a.concealed).toBe(true);
+  });
+
+  it("hidden again once the pod that found it is dead, or after two turns unseen", () => {
+    const b = setup(field(), P(2, 10), [{ p: P(17, 10), side: "thrall" }]);
+    const a = agents(b)[0]!;
+    const t = enemies(b)[0]!;
+    reveal(b, a, [t.pod]);
+    expect(a.concealed).toBe(false);
+    t.alive = false;
+    expect(rehide(b)).toHaveLength(1);
+    expect(a.concealed).toBe(true);
+
+    const c = setup(field(), P(2, 10), [{ p: P(17, 10), side: "thrall" }]);
+    const ca = agents(c)[0]!;
+    const ct = enemies(c)[0]!;
+    ct.post = P(17, 10); // it stays put, looking away
+    ct.facing = 0;
+    ca.ammo = 0;
+    reveal(c, ca, [ct.pod]);
+    endTurn(c); // turn 2
+    endTurn(c); // turn 3
+    expect(ca.concealed).toBe(false);
+    endTurn(c); // turn 4: two whole turns unseen
+    expect(ca.concealed).toBe(true);
+  });
+});
+
+describe("behaviour", () => {
+  it("a helicopter puts every pod on guard; unseen and unheard, they stand down after two turns", () => {
+    const b = setup(field(), P(2, 10), [{ p: P(17, 10), side: "thrall" }], {
+      arrival: "helicopter",
+    });
+    const t = enemies(b)[0]!;
+    const a = agents(b)[0]!;
+    t.post = P(17, 10); // it holds where it is, looking away
+    t.facing = 0;
+    a.ammo = 0;
+    expect(t.alerted).toBe(true);
+    endTurn(b); // its turn 1: on guard
+    expect(t.alerted).toBe(true);
+    endTurn(b); // its turn 2: nothing seen or heard for two turns, it stands down
+    expect(t.alerted).toBe(false);
+    expect(a.concealed).toBe(true);
+  });
+
+  it("a silent kill seen is no secret: the one who sees it is alerted and goes to look", () => {
+    const b = setup(field(), P(5, 10), [
+      { p: P(6, 10), side: "thrall" },
+      { p: P(12, 10), side: "thrall" },
+    ]);
+    const a = agents(b)[0]!;
+    const [t, mate] = enemies(b) as [Unit, Unit];
+    t.facing = 0;
+    mate.facing = Math.PI; // looking back at it
+    a.facing = 0;
+    Object.assign(a, { weapon: "knife", tu: 80 });
+    commandShoot(b, a, t);
+    expect(t.alive).toBe(false);
+    expect(mate.alerted).toBe(true);
+    expect(mate.suspect).toMatchObject({ x: 6, y: 10 });
+  });
+
+  it("gunfire wakes familiars, but only thralls go to look", () => {
+    const b = setup(field(40), P(1, 10), [
+      { p: P(15, 4), side: "thrall" },
+      { p: P(15, 16), side: "thrall" },
+    ]);
+    const [f, t] = enemies(b) as [Unit, Unit];
+    f.tier = "familiar";
+    t.tier = "thrall";
+    noise(b, P(1, 10), agents(b)[0]);
+    expect(f.alerted && t.alerted).toBe(true);
+    expect(f.suspect).toBeUndefined();
+    expect(t.suspect).toMatchObject({ x: 1, y: 10 });
+  });
+
+  it("an unaware thrall goes to see what it heard, without waking anyone", () => {
+    const b = setup(field(), P(2, 10), [{ p: P(12, 10), side: "thrall" }]);
+    const a = agents(b)[0]!;
+    const t = enemies(b)[0]!;
+    t.facing = 0; // away
+    a.ammo = 0;
+    walk(b, a, [P(2, 10), P(9, 10)]); // heard from 3 tiles behind it
+    expect(t.heard).toBeDefined();
+    Object.assign(a, { x: 2, y: 2 }); // slips away, out of the way it will come
+    const at = t.x;
+    endTurn(b);
+    expect(t.alerted).toBe(false);
+    expect(t.x).toBeLessThan(at);
+  });
+
+  it("a feral hurt below 30% with an agent watching falls back out of sight", () => {
+    const m = field();
+    // A wall to hide behind, south of the feral.
+    for (let x = 8; x < 14; x++) setEdge(m, x, 12, 0, 0, 1, E.WALL);
+    const b = setup(m, P(4, 10), [{ p: P(10, 10), side: "vampire" }], { night: true });
+    const a = agents(b)[0]!;
+    const v = enemies(b)[0]!;
+    Object.assign(v, { tier: "feral", feral: true, weapon: "claws", hp: 6, alerted: true });
+    reveal(b, a, [v.pod]);
+    a.ammo = 0;
+    const ev = endTurn(b);
+    expect(ev.some((e) => e.kind === "status" && e.text === "Falls back")).toBe(true);
+    expect(distance(v, a)).toBeGreaterThan(6);
+  });
+});
+
+describe("sneaking up", () => {
+  it("a sneaking agent comes up behind a thrall unnoticed and takes it down", () => {
+    const b = setup(field(), P(2, 10), [{ p: P(8, 10), side: "thrall" }]);
+    const a = agents(b)[0]!;
+    const t = enemies(b)[0]!;
+    t.facing = 0; // away from the agent
+    Object.assign(a, { weapon: "knife", tu: 80, sneak: true });
+    commandMove(b, a, P(7, 10));
+    expect(a.concealed).toBe(true);
+    commandShoot(b, a, t);
+    expect(t.alive).toBe(false);
+    expect(a.concealed).toBe(true);
+  });
+});
+
+describe("the right tool, and the wrong one", () => {
+  const takedown = (weapon: WeaponId, side: "thrall" | "vampire") => {
+    const b = setup(field(), P(5, 10), [{ p: P(6, 10), side }], { night: true });
+    const a = agents(b)[0]!;
+    const t = enemies(b)[0]!;
+    t.facing = 0; // its back to the agent
+    Object.assign(a, { weapon, tu: 80 });
+    commandShoot(b, a, t);
+    return t;
+  };
+
+  it("any blade from concealment kills a person", () => {
+    expect(takedown("knife", "thrall").alive).toBe(false);
+    expect(takedown("coated-knife", "thrall").alive).toBe(false);
+  });
+
+  it("a plain blade only wounds a vampire; a coated one drops it for good", () => {
+    const plain = takedown("knife", "vampire");
+    expect(plain.torpor).toBe(0);
+    expect(plain.hp).toBeLessThan(plain.maxHp);
+    const coated = takedown("coated-knife", "vampire");
+    expect(coated.torpor).toBeGreaterThan(0);
+    expect(coated.doomed).toBe(true);
   });
 });

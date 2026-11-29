@@ -39,7 +39,8 @@ import {
   type Skin,
 } from "./map/map";
 import { COVER_FULL, COVER_HALF } from "./map/map";
-import { coverAgainst, coverAround, WEAPONS, type Crossing, type WeaponId } from "./rules";
+import { coverAgainst, coverAround, fireOf, type Crossing, type WeaponId } from "./rules";
+import type { AmmoId } from "../data/ammo";
 
 /** A point in metres (x east, y up, z south). */
 export interface M3 {
@@ -99,12 +100,13 @@ const skillFactor = (s: { aim: number; insight?: number }) => 1.4 - (0.8 * skill
  * skill and the shot's circumstances.
  */
 export function spread(
-  s: { aim: number; insight?: number; weapon: WeaponId },
+  s: { aim: number; insight?: number; weapon: WeaponId; loaded?: AmmoId },
   mode: ShotMode = "snap",
   reaction = false,
   concealed = false,
 ): number {
-  const w = WEAPONS[s.weapon];
+  // The round's spread through this gun (data/ammo.ts, rules.ts fireOf).
+  const w = fireOf(s.weapon, s.loaded);
   let k = skillFactor(s) * SPREAD_MODS[mode];
   if (reaction) k *= SPREAD_MODS.reaction;
   if (concealed && !reaction) k *= SPREAD_MODS.concealed;
@@ -112,8 +114,8 @@ export function spread(
 }
 
 /** The spread one round lands with: the shot's own, and a pellet's scatter about it for a shotgun. */
-export const pelletCone = (weapon: WeaponId, sigma: number) => {
-  const w = WEAPONS[weapon];
+export const pelletCone = (weapon: WeaponId, sigma: number, loaded?: AmmoId) => {
+  const w = fireOf(weapon, loaded);
   return w.pellets ? Math.hypot(sigma, ((w.pelletSpread ?? 0) * Math.PI) / 180) : sigma;
 };
 
@@ -178,8 +180,9 @@ export function estimate(
   from: Pt3,
   t: Pt3,
   kind: string,
+  loaded?: AmmoId,
 ): number {
-  const w = WEAPONS[weapon];
+  const w = fireOf(weapon, loaded);
   const a = muzzle(from, "agent"),
     b = toWorld(t, 1);
   const dist = Math.max(0.5, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
@@ -192,7 +195,7 @@ export function estimate(
     return erf(width / 2 / sd) * erf(exposed / 2 / sd);
   };
   if (!w.pellets) return one(sigma);
-  const p = one(pelletCone(weapon, sigma));
+  const p = one(pelletCone(weapon, sigma, loaded));
   return 1 - (1 - p) ** w.pellets;
 }
 

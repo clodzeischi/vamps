@@ -13,11 +13,12 @@ import {
   TORPOR_TURNS,
   type Battle,
   type SkirmishOptions,
+  type Unit,
 } from "./battle";
 import { commandFinish, commandIncendiary, commandMove, commandShoot } from "./commands";
 import { endTurn } from "./turns";
 import { newSkirmish } from "./setup";
-import { face, reach } from "./movement";
+import { face, reach, reveal } from "./movement";
 
 const P = (x: number, y: number, z = 0): Pt3 => ({ x, y, z });
 
@@ -37,7 +38,7 @@ function setup(
 ): Battle {
   m.spawns = foes.map((f) => ({ ...f.p, side: f.side }));
   m.lz = Array.from({ length: 9 }, () => agentAt[0]!);
-  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night: false, ...opts });
+  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, arrival: "jet", night: false, ...opts });
   b.units = b.units.filter((u) => u.side !== "agent" || +u.id.slice(1) < agentAt.length);
   agentAt.forEach((p, i) => Object.assign(b.units[i]!, p, { aim: 200 }));
   return b;
@@ -65,6 +66,7 @@ describe("vampires", () => {
     const b = setup(m, [P(5, 5), P(4, 6)], [{ p: P(6, 5), side: "vampire" }], { night: true });
     const [a, friend] = agents(b);
     const v = enemies(b)[0]!;
+    v.weapon = "claws";
     expect(oddsAgainst(b, v, a!).inRange).toBe(false);
     expect(oddsAgainst(b, v, a!).chance).toBe(0);
     // A friend's tile is as closed to a move as a foe's.
@@ -106,7 +108,7 @@ describe("vampires", () => {
     v.torpor = 2;
     expect(commandFinish(b, a, v)).not.toBeTypeOf("string");
     expect(v.alive).toBe(false);
-    expect(b.concealed).toBe(false); // (tactical kit: never concealed)
+    expect(a.concealed).toBe(true); // (finishing a body is silent)
   });
 
   it("burn: fire turns a body in torpor to ash", () => {
@@ -261,29 +263,54 @@ describe("night and concealment", () => {
 
   it("a quiet team starts concealed; unseen behind a thrall's back, seen in its cone; the first shot gets the ambush bonus and gives it away", () => {
     const quiet = { kit: "plainclothes" as const, arrival: "jet" as const };
-    expect(
-      setup(field(), [P(1, 1)], [{ p: P(15, 15), side: "thrall" }], {
-        kit: "plainclothes",
-        arrival: "helicopter",
-      }).concealed,
-    ).toBe(false);
+    // Everyone goes in concealed, by helicopter in tactical kit too.
+    const loud = setup(field(), [P(1, 1)], [{ p: P(15, 15), side: "thrall" }], {
+      kit: "tactical",
+      arrival: "helicopter",
+    });
+    expect(agents(loud)[0]!.concealed).toBe(true);
     const b = setup(field(), [P(2, 10)], [{ p: P(12, 10), side: "thrall" }], quiet);
-    expect(b.concealed).toBe(true);
     const a = agents(b)[0]!;
     const e = enemies(b)[0]!;
+    expect(a.concealed).toBe(true);
     // Up behind its back (it faces away, +x): still unseen.
     e.facing = 0;
     commandMove(b, a, P(5, 10));
-    expect(b.concealed).toBe(true);
+    expect(a.concealed).toBe(true);
     expect(e.alerted).toBe(false);
     // Turned toward the agent, its cone finds it.
     e.facing = Math.PI;
     expect(detects(b, e, a)).toBe(true);
     e.facing = 0;
     // From concealment the cone is tighter.
-    expect(coneOf(b, a)).toBeLessThan(coneOf({ ...b, concealed: false }, a));
+    const hidden = coneOf(b, a);
+    a.concealed = false;
+    expect(hidden).toBeLessThan(coneOf(b, a));
+    a.concealed = true;
     commandShoot(b, a, e);
-    expect(b.concealed).toBe(false);
+    expect(a.concealed).toBe(false);
+  });
+
+  it("concealment is each operative's: one caught, the other stays hidden, unhunted and unshot", () => {
+    const quiet = { kit: "plainclothes" as const, arrival: "jet" as const };
+    // The thrall at (10, 10) looks west, at the first agent; the second waits behind it.
+    const b = setup(field(), [P(5, 10), P(14, 10)], [{ p: P(10, 10), side: "thrall" }], quiet);
+    const [caught, hidden] = agents(b) as [Unit, Unit];
+    const e = enemies(b)[0]!;
+    e.facing = Math.PI;
+    e.post = P(10, 10); // it holds where it is
+    face(caught, e);
+    commandMove(b, caught, P(5, 11));
+    expect(caught.concealed).toBe(false);
+    expect(hidden.concealed).toBe(true);
+    expect(e.alerted).toBe(true);
+    // Its turn: it shoots at the one it knows of, never at the one behind it.
+    hidden.ammo = 0; // no reaction fire
+    caught.ammo = 0;
+    const ev = endTurn(b);
+    const shots = ev.filter((x) => x.kind === "shot") as { target?: string }[];
+    expect(shots.every((x) => x.target !== hidden.id)).toBe(true);
+    expect(hidden.concealed).toBe(true);
   });
 });
 
@@ -306,9 +333,14 @@ describe("whole battles, every way", () => {
         vampires: 2,
       });
       const b = newSkirmish(map, seed, opts);
-      // A passive player: everyone stands still with no time left. The enemy must come and finish it.
+      // A passive player the enemy knows of all along (every pod, every turn): everyone stands
+      // still with no time left. The enemy must come and finish it.
       for (let t = 0; t < 60 && !b.result; t++) {
-        for (const a of agents(b)) a.tu = 0;
+        const pods = [...new Set(enemies(b).map((e) => e.pod))];
+        for (const a of agents(b)) {
+          reveal(b, a, pods);
+          a.tu = 0;
+        }
         endTurn(b);
       }
       if (b.result) ended++;

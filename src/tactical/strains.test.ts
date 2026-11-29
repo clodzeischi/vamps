@@ -22,6 +22,7 @@ function setup(silver = 1, weaknesses: WeaknessId[] = [], night = true): Battle 
   m.lz = Array.from({ length: 9 }, () => P(3, 3));
   const b = newSkirmish(m, 5, {
     ...DEFAULT_OPTIONS,
+    arrival: "jet",
     night,
     bloodline: "sahel",
     strain: { silver, weaknesses },
@@ -41,7 +42,7 @@ describe("a house's strain in battle", () => {
       const b = setup(m);
       const a = agents(b)[0]!;
       a.weapon = "pistol";
-      a.round = "silver";
+      a.loaded = "9mm-silver";
       const r = wound(b, a, foe(b), 40, false);
       return { damage: r.hit.damage, noticed: b.noticed ?? [] };
     };

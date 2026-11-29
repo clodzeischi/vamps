@@ -14,6 +14,7 @@ import { changeSupport, creditRegion, PLEDGE } from "./economy";
 import { rng } from "../core/rng";
 import { changeSecrecy } from "../campaign/secrecy";
 import { ITEM_IDS, ITEMS, type ItemId } from "../../data/equipment";
+import { AMMO, CALIBRES, isAmmo } from "../../data/ammo";
 import { AIRCRAFT, type AircraftKind } from "../../data/aircraft";
 import { freeBays } from "../people/personnel";
 import { PROJECTS, projectById } from "../../data/research";
@@ -419,8 +420,10 @@ export function itemOnSale(s: GameState, item: ItemId): boolean {
   return !d.requires || topicPublic(s, d.requires);
 }
 
-/** Equipment at list price, whichever way it goes. */
-export const itemPrice = (item: ItemId) => ITEMS[item].cost;
+/** What the market sells at a time: a batch of rounds (a box of 64 small-arms rounds), else one. */
+export const lotOf = (item: ItemId) => (isAmmo(item) ? CALIBRES[AMMO[item].calibre].batch : 1);
+/** Equipment at list price, whichever way it goes: a lot of rounds, else one. */
+export const itemPrice = (item: ItemId) => ITEMS[item].cost * lotOf(item);
 
 const aircraftLines = (o: Order) =>
   (Object.entries(o.aircraft ?? {}) as [AircraftKind, number][]).filter(([, n]) => n > 0);
@@ -491,7 +494,9 @@ export function placeOrder(s: GameState, o: Order): string | null {
       "good",
     );
   const items: Partial<Record<ItemId, number>> = {};
-  for (const [x, n] of Object.entries(o.items) as [ItemId, number][]) if (n > 0) items[x] = n;
+  // A cart counts lots (boxes of rounds); the shipment carries the rounds.
+  for (const [x, n] of Object.entries(o.items) as [ItemId, number][])
+    if (n > 0) items[x] = n * lotOf(x);
   const aircraft = Object.fromEntries(aircraftLines(o)) as Order["aircraft"];
   if (aircraftCount(o)) {
     const to = installationById(s, o.baseId)!;
@@ -545,12 +550,14 @@ export function sellItemBlocker(s: GameState, baseId: string, item: ItemId): str
 /** Sells items out of a base's armoury (not what agents carry), at list price. */
 export function sellItem(s: GameState, baseId: string, item: ItemId, n = 1): string | null {
   const b = installationById(s, baseId)!;
+  // A lot at a time (what's left of one, for rounds, at the price a round).
   for (let i = 0; i < n; i++) {
     const why = sellItemBlocker(s, baseId, item);
     if (why) return i ? null : why;
-    addStock(b, item, -1);
-    s.funds += itemPrice(item);
-    s.market.earned += itemPrice(item);
+    const k = Math.min(lotOf(item), stockAt(b, item));
+    addStock(b, item, -k);
+    s.funds += ITEMS[item].cost * k;
+    s.market.earned += ITEMS[item].cost * k;
   }
   addLog(
     s,

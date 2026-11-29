@@ -1,6 +1,7 @@
 // Per-agent equipment in the UI: the base's armoury (X-COM style: pick an
 // operative and one of their two loadouts, Low viz or Full tactical, and drag
 // and drop between it and the stock), gear icons, the courier.
+import { isAmmo } from "../../data/ammo";
 import { ITEM_IDS, ITEMS, type ItemId } from "../../data/equipment";
 import { KIT, type KitId } from "../../data/kit";
 import {
@@ -10,6 +11,7 @@ import {
   LAYOUT_NAMES,
   layoutBlocker,
   moveGear,
+  unloadGear,
   stockAt,
   toArmoury,
   type Layout,
@@ -38,33 +40,37 @@ const KIT_SHORT: Record<KitId, string> = {
 function useArmouryMoves(a: Agent, which: Layout) {
   const command = useStore((s) => s.command);
   const gear = gearOf(a, which);
-  const blocker = (from: Ref, to: Ref): string | null => {
+  const blocker = (from: Ref, to: Ref, split = false): string | null => {
     if ("floor" in from || "floor" in to) return "Not here";
     if ("armoury" in from && "armoury" in to) return "";
     if ("armoury" in to) return null;
     if ("armoury" in from) {
       const why = layoutBlocker(which, from.armoury);
       if (why) return why;
+      // Rounds: a stack onto the gun loads it, onto a stack of their own kind merges (fromArmoury says if not).
+      if (isAmmo(from.armoury))
+        return "slot" in to && to.slot !== "weapon" ? "That doesn't go there" : null;
       if ("slot" in to) return slotTakes(to.slot, from.armoury) ? null : "That doesn't go there";
       return canPut(gear, from.armoury, to) ? null : "It doesn't fit there";
     }
-    return moveWithin(cloneGear(gear), from, to);
+    return moveWithin(cloneGear(gear), from, to, split);
   };
-  const onMove = (from: Ref, to: Ref) => {
+  const onMove = (from: Ref, to: Ref, split = false) => {
     if ("floor" in from || "floor" in to) return;
     if ("armoury" in from)
       command((s) => fromArmoury(s, a.id, from.armoury, "armoury" in to ? undefined : to, which));
     else if ("armoury" in to) command((s) => toArmoury(s, a.id, from, which));
-    else command((s) => moveGear(s, a.id, from, to, which));
+    else command((s) => moveGear(s, a.id, from, to, which, split));
   };
-  return { gear, blocker, onMove };
+  const onUnload = () => command((s) => unloadGear(s, a.id, which));
+  return { gear, blocker, onMove, onUnload };
 }
 
 /** The equip panel: one of an operative's two loadouts over the base's armoury. */
 function Equip({ a, base }: { a: Agent; base: Installation }) {
   const g = useGame();
   const [which, setWhich] = useState<Layout>("tactical");
-  const { gear, blocker, onMove } = useArmouryMoves(a, which);
+  const { gear, blocker, onMove, onUnload } = useArmouryMoves(a, which);
   const away = isDeployed(g, a);
   const stock = ITEM_IDS.filter((x) => x !== "knife" && stockAt(base, x) > 0).map((x) => ({
     item: x,
@@ -77,6 +83,7 @@ function Equip({ a, base }: { a: Agent; base: Installation }) {
       gear={gear}
       blocker={away ? () => `${a.name} is away.` : blocker}
       onMove={onMove}
+      onUnload={away ? undefined : onUnload}
       armoury={away ? undefined : stock}
       sheet={
         <StatSheet

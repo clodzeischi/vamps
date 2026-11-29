@@ -1,4 +1,12 @@
 import type { Band } from "../data/strains";
+import {
+  AMMO,
+  PLAIN,
+  type AmmoDef,
+  type AmmoId,
+  type Calibre,
+  type DamageClass,
+} from "../data/ammo";
 // The tactical rules (docs/design/tactical.md): weapons, line of sight and
 // directional cover. Plain functions over a map and positions, so the AI can
 // ask "what if I stood there?". Shots themselves are ballistic
@@ -38,6 +46,12 @@ export type WeaponId =
 interface WeaponDef {
   id: WeaponId;
   name: string;
+  /** The rounds it takes (data/ammo.ts); none for a blade or claws. Its damage, spread, pellets and
+   *  blast below are with the calibre's plain round (derived: fireOf has them for any round). */
+  calibre?: Calibre;
+  /** What it makes of a round's damage and spread: each at least 1 (it can't make a round truer). */
+  dmgMul?: number;
+  spreadMul?: number;
   damage: [number, number];
   /**
    * Base accuracy: the cone's σ in degrees for an average shooter's snap
@@ -90,6 +104,9 @@ interface WeaponDef {
 export const WEAPONS: Record<WeaponId, WeaponDef> = {
   pistol: {
     id: "pistol",
+    calibre: "9mm",
+    dmgMul: 1.2,
+    spreadMul: 1.0,
     name: "Glock 19",
     damage: [12, 24],
     spread: 2.2,
@@ -100,6 +117,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   "pistol-sd": {
     id: "pistol-sd",
+    calibre: "9mm",
+    dmgMul: 1.07,
+    spreadMul: 1.14,
     name: "Glock 19, suppressed",
     damage: [10, 22],
     spread: 2.5,
@@ -111,6 +131,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   smg: {
     id: "smg",
+    calibre: "9mm",
+    dmgMul: 1.3,
+    spreadMul: 1.18,
     name: "Sig Sauer MPX",
     damage: [12, 24],
     spread: 2.6,
@@ -121,6 +144,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   rifle: {
     id: "rifle",
+    calibre: "556",
+    dmgMul: 1.5,
+    spreadMul: 1.0,
     name: "H&K 416",
     damage: [18, 30],
     spread: 1.1,
@@ -132,6 +158,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   "rifle-sd": {
     id: "rifle-sd",
+    calibre: "556",
+    dmgMul: 1.375,
+    spreadMul: 1.18,
     name: "H&K 416, suppressed",
     damage: [16, 28],
     spread: 1.3,
@@ -144,6 +173,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   shotgun: {
     id: "shotgun",
+    calibre: "12g",
+    dmgMul: 1.125,
+    spreadMul: 1.0,
     name: "Mossberg 590",
     damage: [7, 11],
     spread: 1.6,
@@ -156,6 +188,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   "shotgun-semi": {
     id: "shotgun-semi",
+    calibre: "12g",
+    dmgMul: 1.0,
+    spreadMul: 1.06,
     name: "Benelli M4",
     damage: [6, 10],
     spread: 1.7,
@@ -168,6 +203,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   m249: {
     id: "m249",
+    calibre: "556",
+    dmgMul: 1.44,
+    spreadMul: 1.73,
     name: "M249",
     damage: [18, 28],
     spread: 1.9,
@@ -179,6 +217,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   m240b: {
     id: "m240b",
+    calibre: "762",
+    dmgMul: 1.27,
+    spreadMul: 3.0,
     name: "M240B",
     damage: [22, 34],
     spread: 2.1,
@@ -190,6 +231,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   rpg: {
     id: "rpg",
+    calibre: "84mm",
+    dmgMul: 1.0,
+    spreadMul: 1.0,
     name: "Carl Gustav M4",
     damage: [30, 50],
     spread: 1.4,
@@ -202,6 +246,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   m110: {
     id: "m110",
+    calibre: "762",
+    dmgMul: 1.45,
+    spreadMul: 1.0,
     name: "M110",
     damage: [26, 38],
     spread: 0.7,
@@ -234,6 +281,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   crossbow: {
     id: "crossbow",
+    calibre: "bolt",
+    dmgMul: 1.0,
+    spreadMul: 1.0,
     name: "Crossbow",
     damage: [16, 26],
     spread: 1.2,
@@ -246,6 +296,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   "lumen-365": {
     id: "lumen-365",
+    calibre: "battery",
+    dmgMul: 1.0,
+    spreadMul: 1.0,
     name: "Lumen lamp (365 nm)",
     damage: [20, 30],
     spread: 2.5,
@@ -259,6 +312,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   "lumen-405": {
     id: "lumen-405",
+    calibre: "battery",
+    dmgMul: 1.0,
+    spreadMul: 1.0,
     name: "Lumen lamp (405 nm)",
     damage: [20, 30],
     spread: 2.5,
@@ -272,6 +328,9 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   },
   "excimer-lance": {
     id: "excimer-lance",
+    calibre: "capacitor",
+    dmgMul: 1.0,
+    spreadMul: 1.0,
     name: "Excimer lance",
     damage: [30, 45],
     spread: 0.6,
@@ -294,6 +353,57 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     burst: 0,
   },
 };
+
+/** What a gun does with a round (its plain one if none, or one of another calibre). */
+export interface Fire {
+  /** A hit's harm: 50–150% of the round's damage × the gun's (a graze to a good hit). */
+  damage: [number, number];
+  spread: number;
+  pellets?: number;
+  pelletSpread?: number;
+  blast?: { radius: number; class?: DamageClass };
+  class: DamageClass;
+  /** How much of the target's armour counts. */
+  armour: number;
+  /** Fire harm added to a hit (incendiary). */
+  fire?: number;
+  ignites?: boolean;
+  ammo?: AmmoDef;
+}
+
+export function fireOf(w: WeaponId, round?: AmmoId): Fire {
+  const d = WEAPONS[w];
+  const cal = d.calibre;
+  if (!cal) {
+    const cls: DamageClass = d.uv ? "uv" : d.coated ? "haemolytic" : "ballistic";
+    return { damage: d.damage, spread: d.spread, class: cls, armour: d.uv ? 0 : 1 };
+  }
+  const a = AMMO[round && AMMO[round]?.calibre === cal ? round : PLAIN[cal]];
+  const base = a.damage * (d.dmgMul ?? 1);
+  return {
+    damage: [Math.max(1, Math.round(base * 0.5)), Math.round(base * 1.5)],
+    spread: Math.round(a.spread * (d.spreadMul ?? 1) * 100) / 100,
+    ...(a.pellets ? { pellets: a.pellets, pelletSpread: a.pelletSpread } : {}),
+    ...(a.blast ? { blast: a.blast } : {}),
+    class: a.class,
+    armour: a.armour,
+    ...(a.fire ? { fire: a.fire } : {}),
+    ...(a.ignites ? { ignites: true } : {}),
+    ammo: a,
+  };
+}
+
+// A gun's own figures are with its plain round (what the HUD shows before anything's loaded).
+for (const w of Object.values(WEAPONS))
+  if (w.calibre) {
+    const f = fireOf(w.id);
+    w.damage = f.damage;
+    w.spread = f.spread;
+    if (f.pellets) Object.assign(w, { pellets: f.pellets, pelletSpread: f.pelletSpread });
+    else delete w.pellets;
+    if (f.blast) w.blast = { radius: f.blast.radius };
+    else delete w.blast;
+  }
 
 /** How far anyone sees by day, or anything lit at night. */
 export const SIGHT = 16;

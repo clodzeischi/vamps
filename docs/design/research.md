@@ -119,7 +119,7 @@ One of each a base, hidden until researched, flat upkeep.
 trauma kit) → Haematology (+5 Vitality to all; tissue sells higher) →
 Tissue regeneration (haem serum).
 
-**Weapons**: Haemolytic chemistry (haemolytic magazines, crossbow and
+**Weapons**: Haemolytic chemistry (haemolytic rounds, crossbow and
 bolts) · Metalloporphyrins (coated knife and bolts: the silent kill) ·
 Antisense silencing (a silencer bolt per house whose Strain is done) ·
 Porphyrin photochemistry (UV flare) → LED arrays (lumen lamps) → Excimer
@@ -179,14 +179,14 @@ from the start, and ours once we've sold the research and it's got out
 
 | Item | In battle |
 |---|---|
-| Silver magazine | ×0.7 to people, ×1.25 to vampires times the house's silver |
-| Haemolytic magazine | ×0.9; a vampire hit loses 20% of its next turn; one dropped dies when its torpor ends |
-| Crossbow | silent, 12 tiles, one bolt; haemolytic, coated, silencer and chelation bolts |
-| Coated bolt / knife | ×2 to vampires; one dropped never rises |
+| Silver rounds (9 mm, 5.56, 7.62) | silver harm: people resist half, vampires take ×1.25 times the house's silver |
+| Haemolytic rounds | haemolytic harm (vampires ×2, people half); a vampire hit loses 20% of its next turn; one dropped dies when its torpor ends |
+| Incendiary rounds, shells, bolts, 84 mm (Pyrotechnics) | a share of fire; enough of it burns a body in torpor to ash |
+| Crossbow | silent, 12 tiles, one bolt; standard, coated, explosive, incendiary, haemolytic, silencer and chelation bolts |
+| Coated bolt / knife | haemolytic harm; one dropped never rises |
 | Silencer bolt | its house's vampire loses its armour and never rises |
 | Montségur silencer | the same, for Agnes |
 | Chelation bolt | the vampire hit goes feral for 3 turns |
-| Magnesium shells | shotgun; the tile hit burns a turn |
 | UV flare | vampires can't enter the lit tiles |
 | Sparkle | UV to vampires within 2 tiles; bodies in torpor there turn to ash |
 | Strobe / flashbang | dazzle or stun (see the weaknesses) |

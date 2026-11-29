@@ -518,17 +518,17 @@ describe("the spine (docs/design/research.md)", () => {
     expect(researchBlocker(s, "feral-neuropathology")).toBeNull();
   });
 
-  it("makes biopsy kits and silver magazines into the base's armoury", () => {
+  it("makes biopsy kits and batches of silver rounds into the base's armoury", () => {
     const s = quiet();
     const b = padua(s);
     s.funds = 1e9;
     s.research.done.push("archives-1", "vampire-physiology");
     const kits = stockAt(b, "biopsy-kit");
     expect(queueJob(s, "make-biopsy-kit", b.id, 2)).toBeNull();
-    expect(queueJob(s, "make-silver-pistol", b.id, 3)).toBeNull();
+    expect(queueJob(s, "make-9mm-silver", b.id, 3)).toBeNull();
     days(s, 30);
     expect(stockAt(b, "biopsy-kit")).toBe(kits + 2);
-    expect(stockAt(b, "mag-pistol-silver")).toBe(3);
+    expect(stockAt(b, "9mm-silver")).toBe(3 * 64);
   });
 
   it("fits fuel tanks to one aircraft at a time, which then reaches further", () => {

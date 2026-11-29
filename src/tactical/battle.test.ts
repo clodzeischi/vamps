@@ -103,7 +103,7 @@ describe("tactical rules", () => {
 function duel(m: BattleMap, agentsAt: Pt3[], enemiesAt: Pt3[]): Battle {
   m.spawns = enemiesAt.map((p) => ({ ...p, side: "thrall" as const }));
   m.lz = Array.from({ length: 9 }, (_, i) => agentsAt[i % agentsAt.length]!);
-  const b = newSkirmish(m, 3, { ...DEFAULT_OPTIONS, night: false });
+  const b = newSkirmish(m, 3, { ...DEFAULT_OPTIONS, arrival: "jet", night: false });
   // newSkirmish places four agents on the landing zone; keep one per spot asked for.
   b.units = b.units.filter((u, i) => u.side !== "agent" || i < agentsAt.length);
   agentsAt.forEach((p, i) => Object.assign(b.units[i]!, p));

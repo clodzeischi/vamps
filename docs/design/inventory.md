@@ -20,12 +20,11 @@ the machine guns and the rocket launcher 2 × 5, a vest 2 × 3).
   H&K 416 and M249, 7.62 mm M240B and M110, 12-gauge shotguns, 84 mm Carl
   Gustav. Ammunition is named calibre first, the gun in brackets.
 
-* **Magazines** reload a gun and are used up (the old one is dropped).
-  Glock magazines fit both Glocks, 416 magazines both 416s. No
-  magazine, no reload. At home guns are full; partial clips don't carry over.
+* **Ammunition** is rounds of a calibre, not magazines (Paradise Cracked):
+  see Ammunition below.
 * **Kit** still decides what goes along, item by item, wherever it sits.
-  Magazines go with plainclothes; helmets and long guns only with tactical.
-* Standard issue: a pistol, two pistol magazines, a soft vest. Each
+  Ammunition goes with plainclothes; helmets and long guns only with tactical.
+* Standard issue: a pistol, 32 rounds of 9 mm ball, a soft vest. Each
   operative has a Low viz and a Full tactical loadout ([base.md](base.md),
   "Equipment"); the bots fill them with the best the armoury
   has for the kit.
@@ -43,12 +42,79 @@ the machine guns and the rocket launcher 2 × 5, a vest 2 × 3).
 * **Suppressed** weapons make no noise (pods near by don't wake), and a shot
   that drops its target leaves the team concealed and the target's pod
   unalerted. A little weaker.
-* **Shotguns** fire 8 pellets; shells fit both. **Machine guns** (M249,
+* **Shotguns** fire 8 pellets of buckshot (a slug is one); shells fit both. **Machine guns** (M249,
   M240B) fire bursts only (the AI's too), at the recordings' own rate;
   single rounds in reaction. The **rocket
   launcher** holds one round (blast: tactical.md). The **M110** is the
   sniper rifle. Clips, damage, cones and prices: `tactical/rules.ts` and
   `data/equipment.ts`.
+
+## Ammunition
+
+Rounds of a calibre, whatever gun takes them: 9 mm (Glocks, MPX), 5.56 mm
+(416s, M249), 7.62 mm (M110, M240B), 12 gauge (both shotguns), bolts
+(crossbow), 84 mm (Carl Gustav). Code: `data/ammo.ts`.
+
+* **Types**. Small arms: ball, hollow-point (more harm, poor against
+  armour), armour-piercing (the reverse), incendiary (a share of fire), match
+  (dearer: less spread, more harm), silver frangible, haemolytic. 12 gauge:
+  buckshot (pellets), slug, incendiary (dragon's breath). Bolts: standard,
+  coated, explosive, incendiary, haemolytic, chelation, the silencers. 84 mm:
+  HE, anti-personnel (more area, less fire), incendiary.
+* **A round** has base damage, base spread, a damage class (below) and
+  armour penetration. **A gun** has a damage and a spread multiplier, each
+  at least 1.0: a gun can make a round less accurate, never more, and gets
+  more or less of its harm (a Glock ×1.2, suppressed ×1.0; the MPX ×1.5).
+  A hit rolls 50–150% of the round's damage × the gun's (a graze, a good
+  hit), then the target's armour and resistance.
+* **Stacks**, one cell each (1 × 1; bolts 1 × 2, rockets 1 × 3): small arms
+  up to 64, bolts 8, rockets 1. Dragging moves the whole stack; onto a stack
+  of the same type it merges up to the cap (the rest stays where it came
+  from); onto another type it goes back, free. **Shift**-drag splits off the
+  remainder over 16 (16 when it divides; a bolt for bolts).
+* **Loading**: a stack dragged onto a gun loads it if it's empty or holds
+  the same type (the rest stays). **Reload** tops up from a stack of the
+  type loaded; a dry gun takes the type last loaded, else any of its
+  calibre; a gun not dry with none of its type left can't reload (unload
+  first). **Unload** (inventory, armoury) puts the rounds back as a stack;
+  half a reload's TU in battle.
+* **Telling them apart**: one colour code across calibres, on the icon
+  and as a tag in the box's corner (a gun's box shows the type loaded):
+  ball, buckshot, standard bolts and HE plain; HP nickel (an open nose);
+  AP black tip; INC orange; M (match) white tip; AG (silver) a silver
+  bullet; HAE red; SLG blue; CT (coated) rust; EX yellow; CHL green; SIL
+  blue; SHR white. The tooltip gives the round through each gun that takes
+  it (harm range, spread), its damage class, how armour counts, and fire
+  or blast (`ui/ammoInfo.ts`); not what each body resists, which tissue
+  samples reveal (the Bloodlines screen).
+* **The workshop** makes small-arms rounds in batches of 64 (priced by
+  type); bolts and rockets one at a time.
+* **Enemies** carry a stack for their gun and drop what's left of it.
+
+## Damage and resistance
+
+Six damage classes: **ballistic** (bullets, pellets, blades, claws),
+**fire**, **blast**, **UV**, **haemolytic** (haemolytic rounds, coated
+blades and bolts) and **silver**. Every unit resists each by a share (a
+negative share is a weakness: more harm): one table, no exceptions in code.
+
+| Body | Ballistic | Fire | Blast | UV | Haemolytic | Silver |
+|---|---|---|---|---|---|---|
+| Person | 0 | 0 | 0 | 100% (dazzled instead) | 50% | 50% |
+| Vampire | 50% | −100% | 25% | 0–20% by house | −100% | by house (−25% typical) |
+| Feral | 40% | −100% | 25% | as its house | −100% | as its house |
+| Elite guard, elder | 60% | −50% | 40% | as its house | −50% | as its house |
+
+Armour is taken off after: hollow-point counts it double, armour-piercing
+a third. A vampire dropped by haemolytic harm doesn't rise. A body in
+torpor burns to ash once fire has done it 20 harm (an incendiary burst, a
+fire; not one round). Vampires regenerate each turn (a vampire 4, a feral
+3, an elite guard 6, the elder 10); people patch themselves with IFAKs.
+
+## Kits
+
+* **IFAK**: 3 uses of 10 health. **Trauma kit**: 4 uses of 20. Some thralls
+  and familiars carry an IFAK and use it when hurt and out of sight.
 
 ## In battle
 
@@ -70,7 +136,7 @@ the machine guns and the rocket launcher 2 × 5, a vest 2 × 3).
   (a medic patching several), and the weapon comes back after the last.
   From the backpack +6 TU; reloading from the backpack +6 too.
 * **The ground**: the dead drop what they carried (not what they wear);
-  thralls drop their gun (and half the time a spare magazine). Items show
+  enemies drop their gun and what's left of their rounds. Items show
   on the map as small boxes. Downed operatives keep their kit.
 * **After the battle**: each survivor comes home with what they carried out;
   what their kit left at home goes back where it was (or into the backpack,

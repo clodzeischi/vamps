@@ -117,6 +117,17 @@ coyote) is the same builder with a palette map, registered with
   horns, a white time strap, a red tip.
 * **M240B stock**: a vertical butt, the shoulder rest folded along the top.
 
+## Ammunition
+
+* Loose rounds are icon-only (`ammo()` in build-items.py: skipped by the
+  low build). On the ground every round is one olive ammunition can
+  (`ammo-can`); only the 84 mm round keeps its own model, lying down.
+* Every type has its own icon, painted by one code (inventory.md,
+  "Telling them apart"): small arms a staggered handful standing on their
+  heads (three 9 mm, five rifle), 12 gauge three shells by hull colour,
+  bolts by head, 84 mm rounds by band.
+* View `rounds`: steeper than `upright` so the painted tips show.
+
 ## In the game
 
 * `ItemPicture` draws an item's icon in the inventory (upright) and in the
@@ -125,6 +136,12 @@ coyote) is the same builder with a palette map, registered with
   material. Units hold their weapon at the firing hand (`HAND` in
   `UnitLayer.ts`); items on the ground are their models, up to four a
   tile. Worn armour isn't drawn on figures until there are characters.
+* **Items on the ground are made to be found**: weapons drawn a third
+  larger, everything else scaled to about 0.42 m (1.3–4 times), and a band
+  of light sweeps up each every few seconds, with a faint rim
+  (`SHIMMER`, `render/battle/items.ts`). Kits have bold game models: the
+  IFAK coyote with a red cross on top, the trauma kit red with a white
+  one.
 
 ## Open
 

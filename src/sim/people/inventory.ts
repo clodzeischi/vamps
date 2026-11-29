@@ -4,6 +4,8 @@
 // things stand upright). Pure functions over a Gear: the base (with the
 // armoury) and the battle (with time units and the floor) wrap them.
 import { ITEMS, type ItemId, type Slot } from "../../data/equipment";
+import { AMMO, CALIBRES, isAmmo, type AmmoId } from "../../data/ammo";
+import { WEAPONS } from "../../tactical/rules";
 
 export type Container = "pocket0" | "pocket1" | "pack";
 export const CONTAINERS: Record<Container, { w: number; h: number; name: string }> = {
@@ -22,16 +24,22 @@ export interface Stowed {
   in: Container;
   x: number;
   y: number;
-  /** A gun put away part-loaded (battle only; at home guns are full). */
+  /** A gun put away: rounds in it (with `loaded`); a kit: uses left. */
   ammo?: number;
+  /** A stack of rounds (data/ammo.ts): how many. */
+  count?: number;
+  /** A gun put away: the type of round in it. */
+  loaded?: AmmoId;
 }
 
 /** An agent's loadout. */
 export interface Gear {
   /** In the hand (none: a knife). */
   weapon?: ItemId;
-  /** Rounds in the hand weapon (battle only; undefined: a full clip). */
+  /** Rounds in the hand weapon (none: empty). */
   ammo?: number;
+  /** The type of round in the hand weapon. */
+  loaded?: AmmoId;
   armour?: ItemId;
   helmet?: ItemId;
   stowed: Stowed[];
@@ -53,7 +61,40 @@ export const allItems = (g: Gear): ItemId[] => [
   ...WORN.map((s) => g[s]).filter((x): x is ItemId => !!x),
   ...g.stowed.map((x) => x.item),
 ];
-export const countOf = (g: Gear, item: ItemId) => allItems(g).filter((x) => x === item).length;
+/** How many of an item an agent has: rounds for a stack, else items. */
+export const countOf = (g: Gear, item: ItemId) =>
+  (WORN.some((s) => g[s] === item) ? WORN.filter((s) => g[s] === item).length : 0) +
+  g.stowed.filter((x) => x.item === item).reduce((n, x) => n + (x.count ?? 1), 0);
+
+// ---------------------------------------------------------------------------
+// Stacks of rounds (docs/design/inventory.md, Ammunition)
+
+/** Most rounds of this type in one stack. */
+export const stackCap = (item: ItemId) => (isAmmo(item) ? CALIBRES[AMMO[item].calibre].stack : 1);
+/** What a Shift-drag splits off a stack of `count`: the remainder over the calibre's step (all of a step). */
+export function splitOff(item: ItemId, count: number): number {
+  if (!isAmmo(item)) return count;
+  const step = CALIBRES[AMMO[item].calibre].split;
+  return count % step || Math.min(step, count);
+}
+/** The calibre a hand weapon item takes, if any. */
+export const calibreOf = (weapon: ItemId | undefined) =>
+  weapon && ITEMS[weapon].weapon ? WEAPONS[ITEMS[weapon].weapon!].calibre : undefined;
+/** Rounds a hand weapon item holds when full. */
+export const clipOf = (weapon: ItemId) =>
+  ITEMS[weapon].weapon ? WEAPONS[ITEMS[weapon].weapon!].clip : 0;
+
+/** What travels with an item when it moves: a gun's rounds and their type, a kit's uses, a stack's count. */
+export interface Load {
+  ammo?: number;
+  count?: number;
+  loaded?: AmmoId;
+}
+const loadOf = (x: Load): Load => ({
+  ...(x.ammo !== undefined ? { ammo: x.ammo } : {}),
+  ...(x.count !== undefined ? { count: x.count } : {}),
+  ...(x.loaded !== undefined ? { loaded: x.loaded } : {}),
+});
 
 /** What's stowed over a cell. */
 export function stowedAt(g: Gear, c: Container, x: number, y: number): Stowed | undefined {
@@ -102,15 +143,13 @@ export const slotTakes = (slot: WornSlot, item: ItemId) =>
   ITEMS[item].slot === slot && item !== "knife";
 
 /** What's at a place: a worn item, or the stowed item over that cell. */
-export function itemAt(g: Gear, p: Place): { item: ItemId; ammo?: number; stowed?: Stowed } | null {
+export function itemAt(g: Gear, p: Place): ({ item: ItemId; stowed?: Stowed } & Load) | null {
   if ("slot" in p) {
     const item = g[p.slot];
-    return item
-      ? { item, ...(p.slot === "weapon" && g.ammo !== undefined ? { ammo: g.ammo } : {}) }
-      : null;
+    return item ? { item, ...(p.slot === "weapon" ? loadOf(g) : {}) } : null;
   }
   const s = stowedAt(g, p.in, p.x, p.y);
-  return s ? { item: s.item, ammo: s.ammo, stowed: s } : null;
+  return s ? { item: s.item, ...loadOf(s), stowed: s } : null;
 }
 
 /** Whether an item can go to a place (empty, or only `ignore` there). */
@@ -121,61 +160,145 @@ export function canPut(g: Gear, item: ItemId, p: Place, ignore?: Stowed): boolea
 }
 
 /** Takes the item at a place out (the place it's anchored at, for a stowed one). */
-export function takeOut(g: Gear, p: Place): { item: ItemId; ammo?: number; from: Place } | null {
+export function takeOut(g: Gear, p: Place): ({ item: ItemId; from: Place } & Load) | null {
   if ("slot" in p) {
     const item = g[p.slot];
     if (!item) return null;
-    const ammo = p.slot === "weapon" ? g.ammo : undefined;
+    const load = p.slot === "weapon" ? loadOf(g) : {};
     delete g[p.slot];
-    if (p.slot === "weapon") delete g.ammo;
-    return { item, ...(ammo !== undefined ? { ammo } : {}), from: p };
+    if (p.slot === "weapon") {
+      delete g.ammo;
+      delete g.loaded;
+    }
+    return { item, ...load, from: p };
   }
   const s = stowedAt(g, p.in, p.x, p.y);
   if (!s) return null;
   g.stowed = g.stowed.filter((x) => x !== s);
-  return {
-    item: s.item,
-    ...(s.ammo !== undefined ? { ammo: s.ammo } : {}),
-    from: { in: s.in, x: s.x, y: s.y },
-  };
+  return { item: s.item, ...loadOf(s), from: { in: s.in, x: s.x, y: s.y } };
 }
 
-/** Puts an item at a place (the caller checked it fits). */
-export function putIn(g: Gear, item: ItemId, p: Place, ammo?: number) {
+/** Puts an item at a place (the caller checked it fits), with what travels with it. */
+export function putIn(g: Gear, item: ItemId, p: Place, load: Load | number = {}) {
+  const l: Load = typeof load === "number" ? { ammo: load } : load;
   if ("slot" in p) {
     g[p.slot] = item;
     if (p.slot === "weapon") {
-      if (ammo !== undefined) g.ammo = ammo;
-      else delete g.ammo;
+      delete g.ammo;
+      delete g.loaded;
+      Object.assign(g, loadOf({ ammo: l.ammo, loaded: l.loaded }));
     }
     return;
   }
-  g.stowed.push({ item, in: p.in, x: p.x, y: p.y, ...(ammo !== undefined ? { ammo } : {}) });
+  g.stowed.push({ item, in: p.in, x: p.x, y: p.y, ...loadOf(l) });
+}
+
+/**
+ * Loads the hand weapon from a stack: if it's empty, or holds the same type,
+ * as many rounds as it takes (the rest stay). Returns the rounds loaded, or
+ * why not.
+ */
+export function loadFrom(g: Gear, s: Stowed): number | string {
+  if (!isAmmo(s.item) || !g.weapon) return "That doesn't go there.";
+  if (calibreOf(g.weapon) !== AMMO[s.item].calibre) return "Wrong calibre.";
+  const inGun = g.ammo ?? 0;
+  if (inGun > 0 && g.loaded && g.loaded !== s.item)
+    return "Another round is loaded: unload it first.";
+  const n = Math.min(clipOf(g.weapon) - inGun, s.count ?? 1);
+  if (n <= 0) return "It's full.";
+  g.ammo = inGun + n;
+  g.loaded = s.item;
+  s.count = (s.count ?? 1) - n;
+  if (s.count <= 0) g.stowed = g.stowed.filter((x) => x !== s);
+  return n;
+}
+
+/**
+ * Unloads the hand weapon: its rounds back as a stack (into one of the same
+ * type with room, else a free cell). Returns the rounds that found no room
+ * (for the ground), or why not.
+ */
+export function unload(g: Gear): { left: number; item: AmmoId } | string {
+  if (!g.weapon || !g.ammo || !g.loaded) return "It's empty.";
+  const item = g.loaded;
+  let left = g.ammo;
+  delete g.ammo;
+  for (const s of stowedOf(g, (x) => x === item)) {
+    const room = stackCap(item) - (s.count ?? 1);
+    const n = Math.min(room, left);
+    s.count = (s.count ?? 1) + n;
+    left -= n;
+  }
+  while (left > 0) {
+    const spot = findSpot(g, item);
+    if (!spot) break;
+    const n = Math.min(stackCap(item), left);
+    g.stowed.push({ item, ...spot, count: n });
+    left -= n;
+  }
+  return { left, item };
 }
 
 /**
  * Moves what's at `from` to `to` in the same inventory. If a worn slot is
  * taken, what's there swaps to where the item came from (if it fits there).
- * Returns null, or why not.
+ * A stack of rounds: onto the gun it loads it, onto a stack of its type it
+ * merges (up to the cap; the rest stays), onto anything else it goes back;
+ * `split` (Shift) moves only splitOff of it. Returns null, or why not.
  */
-export function moveWithin(g: Gear, from: Place, to: Place): string | null {
+export function moveWithin(g: Gear, from: Place, to: Place, split = false): string | null {
   const got = itemAt(g, from);
   if (!got) return "Nothing there.";
   if (samePlace(from, to)) return null;
+  if (got.stowed && isAmmo(got.item)) return moveStack(g, got.stowed, to, split);
   if ("slot" in to && !slotTakes(to.slot, got.item)) return "That doesn't go there.";
   const work = cloneGear(g);
   const out = takeOut(work, from)!;
   if (canPut(work, out.item, to)) {
-    putIn(work, out.item, to, out.ammo);
+    putIn(work, out.item, to, out);
   } else if ("slot" in to && work[to.slot]) {
     // A swap: the worn item goes where this one came from.
     const other = takeOut(work, to)!;
-    putIn(work, out.item, to, out.ammo);
+    putIn(work, out.item, to, out);
     if (!canPut(work, other.item, out.from))
       return `No room for the ${ITEMS[other.item].name.toLowerCase()} there.`;
-    putIn(work, other.item, out.from, other.ammo);
+    putIn(work, other.item, out.from, other);
   } else return "It doesn't fit there.";
   replaceGear(g, work);
+  return null;
+}
+
+/** A stack (or a Shift-split of it) dropped on a place. */
+function moveStack(g: Gear, s: Stowed, to: Place, split: boolean): string | null {
+  const count = s.count ?? 1;
+  const n = split ? splitOff(s.item, count) : count;
+  if ("slot" in to) {
+    if (to.slot !== "weapon") return "That doesn't go there.";
+    const part: Stowed = { ...s, count: n };
+    const loaded = loadFrom(g, part);
+    if (typeof loaded === "string") return loaded;
+    s.count = count - loaded;
+    if (s.count <= 0) g.stowed = g.stowed.filter((x) => x !== s);
+    return null;
+  }
+  const there = stowedAt(g, to.in, to.x, to.y);
+  if (there && there !== s) {
+    // Onto its own kind: merged up to the cap, the rest left where it was. Anything else: back.
+    if (there.item !== s.item) return "Different rounds don't stack.";
+    const moved = Math.min(n, stackCap(s.item) - (there.count ?? 1));
+    if (moved <= 0) return "That stack is full.";
+    there.count = (there.count ?? 1) + moved;
+    s.count = count - moved;
+    if (s.count <= 0) g.stowed = g.stowed.filter((x) => x !== s);
+    return null;
+  }
+  if (!fits(g, s.item, to.in, to.x, to.y, n === count ? s : undefined))
+    return "It doesn't fit there.";
+  if (n === count) Object.assign(s, { in: to.in, x: to.x, y: to.y });
+  else {
+    s.count = count - n;
+    g.stowed.push({ item: s.item, in: to.in, x: to.x, y: to.y, count: n });
+  }
   return null;
 }
 
@@ -186,7 +309,12 @@ function replaceGear(g: Gear, by: Gear) {
 }
 
 /** Puts an item where it belongs, or anywhere it fits: worn if the slot is free, else pockets, then the backpack. */
-export function stowAnywhere(g: Gear, item: ItemId, ammo?: number, wear = true): Place | null {
+export function stowAnywhere(
+  g: Gear,
+  item: ItemId,
+  ammo?: number | Load,
+  wear = true,
+): Place | null {
   const slot = ITEMS[item].slot;
   if (wear && slot !== "carried" && item !== "knife" && !g[slot]) {
     putIn(g, item, { slot }, ammo);
@@ -199,6 +327,25 @@ export function stowAnywhere(g: Gear, item: ItemId, ammo?: number, wear = true):
   if (!spot) return null;
   putIn(g, item, spot, ammo);
   return spot;
+}
+
+/**
+ * Packs `n` rounds of a type: topping up stacks of it first, then new stacks
+ * in free cells. Returns the rounds that found no room.
+ */
+export function stowRounds(g: Gear, item: AmmoId, n: number): number {
+  let left = n;
+  for (const s of stowedOf(g, (x) => x === item)) {
+    const k = Math.min(stackCap(item) - (s.count ?? 1), left);
+    s.count = (s.count ?? 1) + k;
+    left -= k;
+  }
+  while (left > 0) {
+    const k = Math.min(stackCap(item), left);
+    if (!stowAnywhere(g, item, { count: k })) break;
+    left -= k;
+  }
+  return left;
 }
 
 /** A loadout from a list of items: worn ones worn, the rest packed. Returns what didn't fit too. */

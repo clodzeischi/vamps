@@ -46,6 +46,8 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
     loot: 3,
     hostage: rescue,
     difficulty: setup.difficulty,
+    // A lair keeps elite guards round its elder.
+    guards: lair ? 0.5 : 0,
   });
 }
 

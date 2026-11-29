@@ -5,6 +5,7 @@
 // hidden, tactical takes everything. Bought on the dark web for a base's armoury; carried
 // by the agent; lost with them.
 import type { KitId } from "./kit";
+import { AMMO, AMMO_IDS, CALIBRES, type AmmoId } from "./ammo";
 import type { WeaponId } from "../tactical/rules";
 
 export type ItemId =
@@ -25,52 +26,30 @@ export type ItemId =
   | "helmet"
   | "incendiary"
   | "medkit"
-  | "mag-pistol"
-  | "mag-smg"
-  | "mag-rifle"
-  | "shells"
-  | "box-m249"
-  | "belt-m240b"
-  | "mag-m110"
-  | "rocket"
-  | "mag-pistol-silver"
-  | "mag-smg-silver"
-  | "mag-rifle-silver"
   | "biopsy-kit"
   | "uhmwpe-vest"
   | "stf-vest"
   | "heavy-plate"
   | "trauma-kit-adv"
   | "uv-flare"
-  | "mag-pistol-haemolytic"
-  | "mag-smg-haemolytic"
-  | "mag-rifle-haemolytic"
   | "crossbow"
-  | "bolt-haemolytic"
-  | "bolt-coated"
   | "coated-knife"
   | "flashbang"
   | "strobe"
   | "haem-serum"
-  | "magnesium-shells"
   | "sparkle"
   | "lumen-365"
   | "lumen-405"
-  | "lamp-battery"
   | "excimer-lance"
-  | "lance-capacitor"
   | "lantern-suit"
   | "night-optics"
   | "thermal-sight"
   | "motion-tracker"
   | "isr-drone"
-  | "bolt-chelation"
-  | SilencerId
-  | "montsegur-silencer"
+  | AmmoId
   | SampleId;
 
 /** Special rounds (docs/design/research.md, "Weapons and ammunition"): what a magazine or bolt loads. */
-export type Round = "silver" | "haemolytic" | "coated" | "silencer" | "magnesium" | "chelation";
 /** A silencer bolt, one for each house (Antisense silencing). */
 export type SilencerId = `silencer-${SampleHouse}`;
 
@@ -114,8 +93,6 @@ interface ItemDef {
   armour?: number;
   /** What it is on the battlescape. */
   weapon?: WeaponId;
-  /** Weapons: the magazine that reloads it. */
-  mag?: ItemId;
   /** What it does when used from a pocket or the backpack. */
   use?: "throw" | "heal" | "device";
   /** Used up when used (incendiaries thrown, medkits opened, magazines loaded). */
@@ -128,10 +105,6 @@ interface ItemDef {
   model?: string;
   /** The inventory icon (public/assets/items/icons/<icon>.webp) when it's shared, not the item's own. */
   icon?: string;
-  /** A magazine that loads whatever takes this one (silver rounds in an ordinary magazine's gun). */
-  fits?: ItemId;
-  /** Special rounds it loads (a magazine or bolt), or a crossbow's own bolt (docs/design/research.md). */
-  round?: Round;
   /** Uses in one kit (the Biopsy kit's samples, an advanced trauma kit's); refilled at home. */
   uses?: number;
   /** A trauma kit: health it gives back (else MEDKIT_HEAL). */
@@ -144,8 +117,6 @@ interface ItemDef {
   optics?: "night" | "thermal";
   /** The Lantern suit: a vampire that claws the wearer is burned. */
   lantern?: boolean;
-  /** A silencer bolt: the house it was built against ("agnes": the Montségur silencer, for her alone). */
-  silences?: string;
   description: string;
 }
 
@@ -176,30 +147,34 @@ const SAMPLE_ITEMS = Object.fromEntries(
   ),
 ) as Record<SampleId, ItemDef>;
 
-/** Silencer bolts, one for each house: its vampires never rise and lose their armour. */
-const SILENCER_ITEMS = Object.fromEntries(
-  (Object.keys(SAMPLE_HOUSES) as SampleHouse[]).map((house) => {
-    const id: SilencerId = `silencer-${house}`;
+/** A round's art: its own icon, colour-coded by type (item-art.md, "Ammunition"); on the ground
+ * one ammunition can for every round but the 84 mm, which keeps its own. */
+function ammoArt(id: AmmoId): { model: string; icon: string } {
+  if (id.startsWith("silencer-")) return { model: "ammo-can", icon: "bolt-silencer" };
+  return { model: AMMO[id].calibre === "84mm" ? "rocket" : "ammo-can", icon: id };
+}
+
+/** Rounds (data/ammo.ts), one item for each type: stacked in the inventory; the armoury counts rounds. */
+const AMMO_ITEMS = Object.fromEntries(
+  AMMO_IDS.map((id) => {
+    const a = AMMO[id];
+    const cal = CALIBRES[a.calibre];
     const def: ItemDef = {
       id,
-      model: "bolt-silencer",
-      icon: "bolt-silencer",
-      name: `Silencer bolt (${SAMPLE_HOUSES[house]})`,
+      name: a.name,
       slot: "carried",
-      size: [1, 1],
-      kit: "plainclothes",
-      cost: 4_000,
-      fits: "bolt-haemolytic",
-      round: "silencer",
-      silences: house,
+      size: cal.size,
+      kit: a.tactical ? "tactical" : "plainclothes",
+      cost: a.cost,
       consumable: true,
       courier: true,
-      requires: "antisense",
-      description: `A crossbow bolt carrying antisense strands built against ${SAMPLE_HOUSES[house] === "Perfecti" ? "the Perfecti" : `the ${SAMPLE_HOUSES[house]} house`}: one of its vampires hit loses its armour and, once down, never rises. Does nothing more than a bolt to anyone else, or to Agnes. Used up.`,
+      ...(a.requires ? { requires: a.requires } : {}),
+      ...ammoArt(id),
+      description: a.description,
     };
     return [id, def];
   }),
-) as Record<SilencerId, ItemDef>;
+) as Record<AmmoId, ItemDef>;
 
 export const ITEMS: Record<ItemId, ItemDef> = {
   knife: {
@@ -222,7 +197,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 1_500,
     firepower: 0.9,
     weapon: "pistol",
-    mag: "mag-pistol",
     description: "9 mm pistol. Standard issue: under a jacket, fits a pocket.",
   },
   "pistol-sd": {
@@ -234,7 +208,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 3_000,
     firepower: 0.85,
     weapon: "pistol-sd",
-    mag: "mag-pistol",
     description:
       "9 mm, the Glock with a can on the muzzle: nobody near hears it, and a target that drops doesn't give the team away. Too long for a pocket.",
   },
@@ -247,7 +220,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 4_000,
     firepower: 1.1,
     weapon: "smg",
-    mag: "mag-smg",
     description:
       "9 mm submachine gun on its own magazine. Folds under a coat. More bullets, less reach; fires bursts.",
   },
@@ -260,7 +232,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 2_000,
     firepower: 1.3,
     weapon: "shotgun",
-    mag: "shells",
     description:
       "12-gauge pump: close and brutal, what you want in a cellar. Three shells, racked by hand.",
   },
@@ -273,7 +244,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 3_500,
     firepower: 1.4,
     weapon: "shotgun-semi",
-    mag: "shells",
     description:
       "12-gauge, gas-operated: six shells as fast as you pull the trigger, a little less punch than the pump.",
   },
@@ -286,7 +256,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 5_000,
     firepower: 1.3,
     weapon: "rifle",
-    mag: "mag-rifle",
     description:
       "5.56 mm carbine. Reach and accuracy; fires bursts. Nobody mistakes it for anything else.",
   },
@@ -299,7 +268,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 9_000,
     firepower: 1.6,
     weapon: "m249",
-    mag: "box-m249",
     description:
       "5.56 mm squad automatic weapon: fires six-round bursts from a box of 30. Loud, heavy, and it keeps their heads down.",
   },
@@ -312,7 +280,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 12_000,
     firepower: 1.7,
     weapon: "m240b",
-    mag: "belt-m240b",
     description:
       "A full-power 7.62 mm machine gun: seven-round bursts, hits harder than anything else we carry, scatters wider.",
   },
@@ -325,7 +292,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 15_000,
     firepower: 1.8,
     weapon: "rpg",
-    mag: "rocket",
     description:
       "84 mm recoilless rifle, one round at a time: it goes off where it lands, hurting everyone within two tiles the blast reaches, shattering glass and setting the ground alight. Mind your own people.",
   },
@@ -338,7 +304,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 11_000,
     firepower: 1.4,
     weapon: "m110",
-    mag: "mag-m110",
     description:
       "Semi-automatic 7.62 mm with a long barrel and a scope: the tightest shot we have, and the hardest-hitting single round. Ten in the magazine.",
   },
@@ -351,7 +316,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 8_000,
     firepower: 1.25,
     weapon: "rifle-sd",
-    mag: "mag-rifle",
     description:
       "5.56 mm, the 416 with a suppressor: quiet, a little weaker, and long. Still fits the backpack.",
   },
@@ -398,159 +362,18 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   },
   medkit: {
     id: "medkit",
-    name: "Trauma kit",
+    name: "IFAK",
     slot: "carried",
     size: [2, 1],
     kit: "plainclothes",
     cost: 600,
     use: "heal",
+    heals: 10,
+    uses: 3,
     consumable: true,
     courier: true,
     description:
-      "Tourniquets and dressings: in a fight, patches the operative or one next to them (10 health); one left after a fight patches the worst wound. Used up.",
-  },
-  "mag-pistol": {
-    id: "mag-pistol",
-    model: "mag",
-    name: "9 mm magazine (Glock 19)",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 60,
-    consumable: true,
-    courier: true,
-    description: "9 mm: reloads the Glock 19, suppressed or not. Used up.",
-  },
-  "mag-smg": {
-    id: "mag-smg",
-    model: "mag",
-    name: "9 mm magazine (MPX)",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 80,
-    consumable: true,
-    courier: true,
-    description: "9 mm: reloads the Sig Sauer MPX. Used up.",
-  },
-  "mag-rifle": {
-    id: "mag-rifle",
-    model: "mag",
-    name: "5.56 mm magazine (H&K 416)",
-    slot: "carried",
-    size: [1, 2],
-    kit: "plainclothes",
-    cost: 100,
-    consumable: true,
-    courier: true,
-    description: "5.56 mm: reloads the H&K 416, suppressed or not. Used up.",
-  },
-  rocket: {
-    id: "rocket",
-    name: "84 mm round (Carl Gustav)",
-    slot: "carried",
-    size: [1, 3],
-    kit: "tactical",
-    cost: 800,
-    consumable: true,
-    courier: true,
-    description: "One 84 mm high-explosive round: reloads the Carl Gustav. Used up.",
-  },
-  "mag-m110": {
-    id: "mag-m110",
-    model: "mag",
-    name: "7.62 mm magazine (M110)",
-    slot: "carried",
-    size: [1, 2],
-    kit: "tactical",
-    cost: 150,
-    consumable: true,
-    courier: true,
-    description: "Ten rounds of 7.62 mm match: reloads the M110. Used up.",
-  },
-  "box-m249": {
-    id: "box-m249",
-    name: "5.56 mm box (M249)",
-    slot: "carried",
-    size: [2, 2],
-    kit: "tactical",
-    cost: 300,
-    consumable: true,
-    courier: true,
-    description: "A box of 30 linked 5.56 mm rounds: reloads the M249. Used up.",
-  },
-  "belt-m240b": {
-    id: "belt-m240b",
-    name: "7.62 mm belt (M240B)",
-    slot: "carried",
-    size: [2, 2],
-    kit: "tactical",
-    cost: 400,
-    consumable: true,
-    courier: true,
-    description: "A belt of 28 rounds of 7.62 mm: reloads the M240B. Used up.",
-  },
-  shells: {
-    id: "shells",
-    name: "12-gauge shells",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 40,
-    consumable: true,
-    courier: true,
-    description: "A box of 12-gauge shells: reloads the Mossberg or the Benelli. Used up.",
-  },
-  "mag-pistol-silver": {
-    id: "mag-pistol-silver",
-    model: "mag",
-    icon: "mag-pistol",
-    name: "9 mm silver magazine (Glock 19)",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 300,
-    fits: "mag-pistol",
-    round: "silver",
-    consumable: true,
-    courier: true,
-    requires: "vampire-physiology",
-    description:
-      "9 mm silver frangible: reloads the Glock 19. Hurts vampires more and people less. Used up.",
-  },
-  "mag-smg-silver": {
-    id: "mag-smg-silver",
-    model: "mag",
-    icon: "mag-smg",
-    name: "9 mm silver magazine (MPX)",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 400,
-    fits: "mag-smg",
-    round: "silver",
-    consumable: true,
-    courier: true,
-    requires: "vampire-physiology",
-    description:
-      "9 mm silver frangible: reloads the Sig Sauer MPX. Hurts vampires more and people less. Used up.",
-  },
-  "mag-rifle-silver": {
-    id: "mag-rifle-silver",
-    model: "mag",
-    icon: "mag-rifle",
-    name: "5.56 mm silver magazine (H&K 416)",
-    slot: "carried",
-    size: [1, 2],
-    kit: "plainclothes",
-    cost: 500,
-    fits: "mag-rifle",
-    round: "silver",
-    consumable: true,
-    courier: true,
-    requires: "vampire-physiology",
-    description:
-      "5.56 mm silver frangible: reloads the H&K 416. Hurts vampires more and people less. Used up.",
+      "An individual first aid kit, tourniquets and dressings: patches the operative or one next to them (10 health), three times. What's left after a fight patches the worst wounds. Refilled at home.",
   },
   "uhmwpe-vest": {
     id: "uhmwpe-vest",
@@ -594,19 +417,19 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   },
   "trauma-kit-adv": {
     id: "trauma-kit-adv",
-    name: "Advanced trauma kit",
+    name: "Trauma kit",
     slot: "carried",
     size: [2, 1],
     kit: "plainclothes",
     cost: 1_200,
     use: "heal",
     heals: 20,
-    uses: 2,
+    uses: 4,
     consumable: true,
     courier: true,
     requires: "combat-surgery",
     description:
-      "Junctional clamps, haemostatic gauze, whole blood: patches the operative or one next to them (20 health), twice. Refilled at home.",
+      "Junctional clamps, haemostatic gauze, whole blood: patches the operative or one next to them (20 health), four times. Refilled at home.",
   },
   "uv-flare": {
     id: "uv-flare",
@@ -620,58 +443,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     courier: true,
     requires: "uv-weaponry",
     description:
-      "Thrown: a steady ultraviolet glow around where it lands, for the rest of the fight. Vampires won't walk into it. Harmless to people.",
-  },
-  "mag-pistol-haemolytic": {
-    id: "mag-pistol-haemolytic",
-    model: "mag",
-    icon: "mag-pistol",
-    name: "9 mm haemolytic magazine (Glock 19)",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 400,
-    fits: "mag-pistol",
-    round: "haemolytic",
-    consumable: true,
-    courier: true,
-    requires: "haemolytic-chemistry",
-    description:
-      "9 mm haemolytic frangible: reloads the Glock 19. A little weaker; a vampire hit loses time, and one it drops dies in torpor instead of rising. Used up.",
-  },
-  "mag-smg-haemolytic": {
-    id: "mag-smg-haemolytic",
-    model: "mag",
-    icon: "mag-smg",
-    name: "9 mm haemolytic magazine (MPX)",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 450,
-    fits: "mag-smg",
-    round: "haemolytic",
-    consumable: true,
-    courier: true,
-    requires: "haemolytic-chemistry",
-    description:
-      "9 mm haemolytic frangible: reloads the Sig Sauer MPX. A little weaker; a vampire hit loses time, and one it drops dies in torpor instead of rising. Used up.",
-  },
-  "mag-rifle-haemolytic": {
-    id: "mag-rifle-haemolytic",
-    model: "mag",
-    icon: "mag-rifle",
-    name: "5.56 mm haemolytic magazine (H&K 416)",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 500,
-    fits: "mag-rifle",
-    round: "haemolytic",
-    consumable: true,
-    courier: true,
-    requires: "haemolytic-chemistry",
-    description:
-      "5.56 mm haemolytic frangible: reloads the H&K 416. A little weaker; a vampire hit loses time, and one it drops dies in torpor instead of rising. Used up.",
+      "Thrown: a steady ultraviolet glow around where it lands, for the rest of the fight. Vampires won't walk into it. It blinds the people in it for a turn.",
   },
   crossbow: {
     id: "crossbow",
@@ -682,40 +454,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 8_000,
     firepower: 0.7,
     weapon: "crossbow",
-    mag: "bolt-haemolytic",
-    round: "haemolytic",
     requires: "haemolytic-chemistry",
     description:
       "A compact hunting crossbow with a cocking lever: silent, one bolt at a time. Fires haemolytic or coated bolts.",
-  },
-  "bolt-haemolytic": {
-    id: "bolt-haemolytic",
-    name: "Haemolytic bolt",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 500,
-    round: "haemolytic",
-    consumable: true,
-    courier: true,
-    requires: "haemolytic-chemistry",
-    description:
-      "A crossbow bolt with a gelling head: a vampire hit loses time next turn, and one it drops dies in torpor instead of rising. Used up.",
-  },
-  "bolt-coated": {
-    id: "bolt-coated",
-    name: "Coated bolt",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 400,
-    fits: "bolt-haemolytic",
-    round: "coated",
-    consumable: true,
-    courier: true,
-    requires: "metalloporphyrins",
-    description:
-      "A crossbow bolt coated in tin porphyrin, which stalls their repair: twice the harm to a vampire, and one it drops never rises. Used up.",
   },
   "coated-knife": {
     id: "coated-knife",
@@ -787,21 +528,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     description:
       "An autoinjector of their repair, borrowed: 25 health at once, then 5 a turn for three turns. Used up.",
   },
-  "magnesium-shells": {
-    id: "magnesium-shells",
-    name: "Magnesium shells",
-    slot: "carried",
-    size: [1, 1],
-    kit: "tactical",
-    cost: 200,
-    fits: "shells",
-    round: "magnesium",
-    consumable: true,
-    courier: true,
-    requires: "pyrotechnics",
-    description:
-      "12-gauge shells loaded with burning magnesium: whoever they hit stands in fire for a turn. Reloads the Mossberg or the Benelli. Used up.",
-  },
   sparkle: {
     id: "sparkle",
     name: "Sparkle",
@@ -825,10 +551,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 15_000,
     firepower: 0.8,
     weapon: "lumen-365",
-    mag: "lamp-battery",
     requires: "led-arrays",
     description:
-      "A UVA LED array behind a lens: a 4-tile beam that burns vampires (half as much again if 365 nm is their band), ignores armour, and leaves people unharmed. Four shots a battery.",
+      "A UVA LED array behind a lens: a 4-tile beam that burns vampires (half as much again if 365 nm is their band), ignores armour, and dazzles people (blind for a turn, unhurt). Four shots a battery.",
   },
   "lumen-405": {
     id: "lumen-405",
@@ -839,22 +564,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 15_000,
     firepower: 0.8,
     weapon: "lumen-405",
-    mag: "lamp-battery",
     requires: "led-arrays",
     description:
-      "A violet LED array behind a lens: a 4-tile beam that burns vampires (half as much again if 405 nm is their band), ignores armour, and leaves people unharmed. Four shots a battery.",
-  },
-  "lamp-battery": {
-    id: "lamp-battery",
-    name: "Lamp battery",
-    slot: "carried",
-    size: [1, 2],
-    kit: "tactical",
-    cost: 500,
-    consumable: true,
-    courier: true,
-    requires: "led-arrays",
-    description: "A lithium pack for a lumen lamp: four shots. Used up.",
+      "A violet LED array behind a lens: a 4-tile beam that burns vampires (half as much again if 405 nm is their band), ignores armour, and dazzles people (blind for a turn, unhurt). Four shots a battery.",
   },
   "excimer-lance": {
     id: "excimer-lance",
@@ -865,22 +577,9 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 60_000,
     firepower: 1.3,
     weapon: "excimer-lance",
-    mag: "lance-capacitor",
     requires: "excimer",
     description:
-      "A xenon-chloride laser at 308 nm: a silent beam out to 20 tiles that burns vampires (half as much again if UVB is their band) and barely marks people. Ignores armour. Four shots a capacitor.",
-  },
-  "lance-capacitor": {
-    id: "lance-capacitor",
-    name: "Lance capacitor",
-    slot: "carried",
-    size: [1, 2],
-    kit: "tactical",
-    cost: 2_000,
-    consumable: true,
-    courier: true,
-    requires: "excimer",
-    description: "A charged capacitor bank for the excimer lance: four shots. Used up.",
+      "A xenon-chloride laser at 308 nm: a silent beam out to 20 tiles that burns vampires (half as much again if UVB is their band) and barely marks people, though it dazzles them for a turn. Ignores armour. Four shots a capacitor.",
   },
   "lantern-suit": {
     id: "lantern-suit",
@@ -945,39 +644,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     description:
       "A quadcopter with a thermal camera: launched, it hovers overhead and shows anyone in the open within 15 tiles for 3 turns. Recovered with a win. 15 TU.",
   },
-  "bolt-chelation": {
-    id: "bolt-chelation",
-    name: "Chelation bolt",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 800,
-    fits: "bolt-haemolytic",
-    round: "chelation",
-    consumable: true,
-    courier: true,
-    requires: "haem-chelation",
-    description:
-      "A crossbow bolt that strips the haem from their blood: a vampire hit goes feral for 3 turns: no domination, only its claws. Used up.",
-  },
-  "montsegur-silencer": {
-    id: "montsegur-silencer",
-    name: "Montségur silencer",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 50_000,
-    fits: "bolt-haemolytic",
-    round: "silencer",
-    silences: "agnes",
-    consumable: true,
-    courier: true,
-    requires: "root-strain",
-    description:
-      "A crossbow bolt built against the root strain, Agnes's own. Hit with it, she stops healing, loses her armour, and once down does not rise.",
-  },
-  ...SILENCER_ITEMS,
   ...SAMPLE_ITEMS,
+  ...AMMO_ITEMS,
 };
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
 export const isItemId = (x: unknown): x is ItemId => typeof x === "string" && x in ITEMS;
@@ -992,11 +660,12 @@ const KIT_ORDER: KitId[] = ["civilian", "plainclothes", "tactical"];
 export const allowedWith = (item: ItemId, kit: KitId) =>
   KIT_ORDER.indexOf(ITEMS[item].kit) <= KIT_ORDER.indexOf(kit);
 
-/** What a new agent is issued (free): a pistol, two magazines, a soft vest. */
+/** What a new agent is issued (free): a pistol, 32 rounds of 9 mm ball, a soft vest. */
 export const STANDARD_ISSUE = {
   weapon: "pistol" as ItemId,
   armour: "soft-vest" as ItemId,
-  carried: ["mag-pistol", "mag-pistol"] as ItemId[],
+  carried: [] as ItemId[],
+  rounds: [["9mm-ball", 32]] as [AmmoId, number][],
 };
 /** Padua's armoury at the start: a full helicopter team in tactical kit. */
 export const FOUNDING_ARMOURY: Partial<Record<ItemId, number>> = {
@@ -1006,7 +675,7 @@ export const FOUNDING_ARMOURY: Partial<Record<ItemId, number>> = {
   helmet: 8,
   incendiary: 8,
   medkit: 4,
-  "mag-rifle": 18,
-  shells: 6,
-  "mag-pistol": 8,
+  "556-ball": 192,
+  "12g-buckshot": 64,
+  "9mm-ball": 128,
 };

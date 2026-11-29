@@ -1195,21 +1195,38 @@ def grenade_game(k, g):
     k.bar("galvanised", r - 2, r + 4, h * .5, h + 22, 14)
 
 
+# Kits on the ground say what they are from across the room: a cross on the lid (docs/design/item-art.md).
+def kit_cross(k, sw, z, arm=56, w=20):
+    k.bar(sw, -w / 2, w / 2, z, z + 3, 2 * arm)
+    k.bar(sw, -arm, arm, z, z + 3, w)
+
+
 @game("medkit")
 def medkit_game(k):
-    """The IFAK: the pouch, the tourniquet on top, its red tip."""
+    """The IFAK: the coyote pouch, a red cross on top."""
     k.bar("upholstery_tan", -42, 42, 0, 120, 190)
-    k.bar("rubber", -20, 20, 120, 150, 116)
-    k.bar("fabric_red", -9, 9, 124, 146, 18, x=-66)
+    kit_cross(k, "signal_red", 120, arm=40, w=16)
+
+
+@game("trauma-kit-adv")
+def trauma_kit_game(k):
+    """The trauma kit: a bigger red bag, a white cross on top."""
+    k.bar("fabric_red", -55, 55, 0, 130, 230)
+    kit_cross(k, "paint_white", 130, arm=48, w=20)
 
 
 # Shared game models: one model for several items (equipment.ts, `model`).
-SHARED = {"mag": ("mag-pistol", "mag-smg", "mag-rifle", "mag-m110")}
+SHARED = {"ammo-can": ("9mm-ball",)}
 
 
-def mag_game(k):
-    """Every loose magazine on the ground: one black box, a rifle magazine's size."""
-    k.bar("plastic_black", -33, 33, 0, 170, 26)
+def ammo_can_game(k):
+    """Every round on the ground but the 84 mm (after the M2A1 can): olive, 305 x 155 x 190 mm, the lid's
+    lip, the latch at one end, the handle folded on top, a yellow stencil band."""
+    k.bar("olive", -152, 152, 0, 175, 155)
+    k.bar("olive", -156, 156, 175, 190, 162)  # the lid
+    k.bar("safety_yellow", -60, 60, 70, 100, 156)  # the stencil
+    k.bar("iron", 150, 162, 120, 192, 60)  # the latch
+    k.bar("black_paint", -50, 50, 190, 198, 26)  # the handle
 
 
 # ----- Carried items, standing as on a table: millimetres in the guns' space (front toward +u).
@@ -1361,13 +1378,125 @@ def bolt_haemolytic(k):
     return bolt(k)
 
 
-variant("bolt-coated", bolt, "upright", "bolt-coated", head="rust", tip="copper")
+variant("bolt-coated", bolt, "upright", (1, 2), head="rust", tip="copper")
 # Silencer bolts (one model for every house's): a blue head; the Montségur silencer's is gold, chrome-tipped.
-variant("bolt-silencer", bolt, "upright", "bolt-coated", head="municipal_blue", tip="steel")
-variant("montsegur-silencer", bolt, "upright", "bolt-coated", head="brass", tip="chrome")
-variant("bolt-chelation", bolt, "upright", "bolt-coated", head="bin_green", tip="steel")
+variant("bolt-silencer", bolt, "upright", (1, 2), head="municipal_blue", tip="steel")
+variant("montsegur-silencer", bolt, "upright", (1, 2), head="brass", tip="chrome")
+variant("bolt-chelation", bolt, "upright", (1, 2), head="bin_green", tip="steel")
 # Magnesium shells: the carton in grey, the heads bright.
 variant("magnesium-shells", shells, "three-quarter", "magnesium-shells", box="enamel_grey", head="chrome")
+
+
+# ----- Loose rounds (src/data/ammo.ts), one icon a type, read by one colour code across calibres
+# (docs/design/item-art.md, "Ammunition"): ball plain; hollow-point a nickel case and an open nose;
+# armour-piercing a black tip; incendiary orange; match a white tip; silver a silver bullet;
+# haemolytic a red tip and a red band at the case mouth. Icons only: on the ground they share the
+# magazine's model (equipment.ts, `model`).
+ICON_ONLY = set()
+BULLET_LOOK = {
+    "ball": {},
+    "hp": {"case": "chrome", "hollow": True},
+    "ap": {"tip": "black_paint"},
+    "incendiary": {"tip": "hazard_orange"},
+    "match": {"tip": "paint_white", "long": True},
+    "silver": {"bullet": "chrome"},
+    "haemolytic": {"tip": "signal_red", "band": "signal_red"},
+}
+
+
+def ammo(name, view, size):
+    """A loose-round icon: its own grid size; not built for the game."""
+    def deco(fn):
+        ITEMS.append((name, fn, view, tuple(size)))
+        ICON_ONLY.add(name)
+        return fn
+    return deco
+
+
+def standing_round(k, kind, x, u, case="brass", bullet="copper", tip=None, band=None, hollow=False, long=False):
+    """A cartridge standing on its head at (x, u): the case, the bullet, its painted tip."""
+    cl, cr, nr, bl, br = CART[kind]
+    body = cl * (.82 if nr < cr else 1)
+    k.vcyl(case, 0, 1.2, cr * .92, segs=14, x=x, u=u)  # the extractor groove under the rim
+    k.vcyl(case, 1.2, body, cr, segs=14, x=x, u=u)
+    if nr < cr:
+        k.vcyl(case, body, cl, cr, nr, segs=14, x=x, u=u)
+    if band:
+        k.vcyl(band, cl - 2.4, cl + .2, nr + .25, segs=14, x=x, u=u)
+    bl = bl * (1.15 if long else 1)
+    if hollow:  # blunt, the nose open
+        k.vcyl(bullet, cl, cl + bl * .7, br, br * .72, segs=14, x=x, u=u)
+        k.vcyl("glass_dark", cl + bl * .7, cl + bl * .7 + .3, br * .42, segs=10, x=x, u=u)
+        return
+    ogive = [(0, 1), (.35, .97), (.6, .82), (.8, .58), (.93, .33), (1, .1)]
+    for (a, ra), (b, rb) in zip(ogive, ogive[1:]):
+        sw = tip if tip and a >= .35 else bullet
+        k.vcyl(sw, cl + a * bl, cl + b * bl, br * ra, br * rb, segs=14, x=x, u=u)
+
+
+def handful(kind):
+    """Where the rounds of a calibre stand: a staggered row along u, about as wide as tall."""
+    cl, cr, nr, bl, br = CART[kind]
+    n = {"9mm": 3, "556": 5, "762": 5}[kind]
+    pitch = cr * 2.15
+    return [((i % 2) * cr * 1.2, (i - (n - 1) / 2) * pitch) for i in range(n)]
+
+
+def bullet_icon(kind, look):
+    def fn(k):
+        for x, u in handful(kind):
+            standing_round(k, kind, x, u, **look)
+        return {}
+    return fn
+
+
+for _cal in ("9mm", "556", "762"):
+    for _t, _look in BULLET_LOOK.items():
+        ammo(f"{_cal}-{_t}", "rounds", (1, 1))(bullet_icon(_cal, _look))
+
+
+# 12 gauge: the hull's colour is the type (buckshot green, slug blue, dragon's breath black with an
+# orange crimp); a slug shows its lead nose.
+SHELL_LOOK = {
+    "buckshot": {"hull": "bin_green", "top": "bin_green"},
+    "slug": {"hull": "municipal_blue", "top": "galvanised"},
+    "incendiary": {"hull": "black_paint", "top": "hazard_orange", "head": "chrome"},
+}
+
+
+def shell_icon(hull, top, head="brass"):
+    def fn(k):
+        for x, u in ((7, -12), (-7, 0), (7, 12)):
+            k.vcyl(head, 0, 1.5, 11.2, segs=16, x=x, u=u)
+            k.vcyl(head, 1.5, 14, 10.6, segs=16, x=x, u=u)
+            k.vcyl(hull, 14, 64, 10.3, segs=16, x=x, u=u)
+            k.vcyl(hull, 64, 68, 10.3, 9, segs=16, x=x, u=u)  # the crimp rolled in
+            k.vcyl(top, 68, 68.8, 9, 6, segs=16, x=x, u=u)
+        return {}
+    return fn
+
+
+for _t, _look in SHELL_LOOK.items():
+    ammo(f"12g-{_t}", "rounds", (1, 1))(shell_icon(**_look))
+
+# Bolts: the head's colour (standard plain steel, explosive yellow with a black point, incendiary orange).
+for _name, _head, _tip in (("bolt-standard", "steel", "steel"), ("bolt-explosive", "safety_yellow", "black_paint"),
+                           ("bolt-incendiary", "hazard_orange", "steel")):
+    ammo(_name, "upright", (1, 2))(lambda k, h=_head, t=_tip: bolt(k, head=h, tip=t))
+
+
+# 84 mm rounds: the band's colour (high explosive yellow, anti-personnel white, incendiary orange).
+def rocket_icon(band):
+    def fn(k):
+        rocket(k)
+        k.vcyl(band, 330, 345, 42.6, segs=20)
+        k.vcyl(band, 300, 315, 42.6, segs=20)
+        return {}
+    return fn
+
+
+for _t, _band in (("he", "safety_yellow"), ("shrapnel", "paint_white"), ("incendiary", "hazard_orange")):
+    ammo(f"84mm-{_t}", "upright", (1, 3))(rocket_icon(_band))
 # The Lantern suit: the plate carrier in black (the UV panels sit under the plates).
 variant("lantern-suit", tactical_vest, "front", "lantern-suit", C=BLACK)
 
@@ -1790,12 +1919,12 @@ def main():
     mat = make_material(make_images(bpy.app.tempdir or "/tmp"))
     built = []
     colls = {}
-    rows = {"side": ("weapons", 0), "front": ("worn", 2), "upright": ("carried", 4), "three-quarter": ("carried", 4), "top": ("carried", 4)}
+    rows = {"side": ("weapons", 0), "front": ("worn", 2), "upright": ("carried", 4), "three-quarter": ("carried", 4), "top": ("carried", 4), "rounds": ("carried", 4)}
     shared = {n for ns in SHARED.values() for n in ns}
-    jobs = [j for j in ITEMS if not (LOW and j[0] in shared)]
+    jobs = [j for j in ITEMS if not (LOW and (j[0] in shared or j[0] in ICON_ONLY))]
     if LOW:  # the shared models stand in for their items
         jobs += [(name, lambda k: {}, "upright", ns[0]) for name, ns in SHARED.items()]
-        GAME["mag"] = mag_game
+        GAME["ammo-can"] = ammo_can_game
     for i, (name, fn, view, base) in enumerate(jobs):
         group, y = rows[view]
         if group not in colls:

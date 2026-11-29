@@ -44,6 +44,8 @@ VIEWS = {
     "upright": (Vector((-1, 0, -.3)).normalized(), Vector((0, 0, 1))),
     "three-quarter": (Vector((0, 1, -.5)).normalized(), Vector((0, 0, 1))),
     "top": (Vector((0, 0, -1)), Vector((0, 1, 0))),
+    # Loose rounds: steeper, so the painted tips show.
+    "rounds": (Vector((-1, 0, -.75)).normalized(), Vector((0, 0, 1))),
 }
 # Lights per view, as the direction each travels in the camera's frame (x right, y up,
 # -z ahead): a key from the item's top (the right of a held item's icon, the top of a
@@ -52,7 +54,7 @@ LIGHTS = {
     "side": (((-.8, -.25, -.7), 3.6, 6), ((.9, .1, -.5), .6, 30), ((-.3, .5, .9), 4.0, 4)),
     "front": (((.45, -.8, -.6), 3.6, 6), ((-.9, -.1, -.5), .6, 30), ((-.5, -.3, .9), 4.0, 4)),
 }
-LIGHTS["upright"] = LIGHTS["three-quarter"] = LIGHTS["top"] = LIGHTS["front"]
+LIGHTS["upright"] = LIGHTS["three-quarter"] = LIGHTS["top"] = LIGHTS["rounds"] = LIGHTS["front"]
 # Head on, the rim lights flat side faces (a helmet's rails) full on: softer.
 LIGHTS["front"] = LIGHTS["front"][:2] + (((-.5, -.3, .9), 2.2, 4),)
 

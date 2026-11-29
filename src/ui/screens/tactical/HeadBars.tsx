@@ -8,6 +8,7 @@ import {
   modesOf,
   leanFor,
   aimFrom,
+  TIERS,
   type Battle,
   type ShotMode,
   type Unit,
@@ -62,12 +63,13 @@ export function headInfos(b: Battle, me: Unit | undefined, foes: Unit[]): HeadIn
     const h: HeadInfo = {
       id: u.id,
       name: u.name,
-      kind: KIND_NAMES[u.kind],
+      kind: u.tier ? TIERS[u.tier].name : KIND_NAMES[u.kind],
       enemy,
       hp: u.hp,
       maxHp: u.maxHp,
       tags: [
         u.side === "enemy" && u.overwatch ? "REACT" : "",
+        u.side === "agent" && u.concealed ? "HIDDEN" : "",
         u.side === "agent" && u.sneak ? "SNEAK" : "",
         u.dominated ? "DOM" : "",
       ].filter(Boolean),
