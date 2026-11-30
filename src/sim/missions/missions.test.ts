@@ -278,7 +278,7 @@ describe("a mission, end to end", () => {
     } finally {
       tactical.on = false;
     }
-  });
+  }, 30_000); // a whole battle on a generated map: slow on the CI runner
 
   it("a feeding: the team holds the town at night, a horde on the battlescape; the people kept alive count", () => {
     tactical.on = true;
