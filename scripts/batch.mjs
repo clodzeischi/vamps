@@ -8,8 +8,10 @@
 //   --games N        games per difficulty × policy (default 100)
 //   --months N       campaign length in months (default 12)
 //   --difficulty L   novice,inquisitor,grand or all (default all)
-//   --policy L       idle,responder,builder,campaign or all (default all); see src/sim/bots/bot.ts
+//   --policy L       idle,responder,builder,campaign,tycoon or all (default all); see src/sim/bots/bot.ts
 //   --seed N         first seed (default 1); game i uses seed N+i, the same across policies
+//   --regional X     multiply every region's contribution (default 1)
+//   --vatican X      multiply the Vatican stipend (default 1)
 //   --threads N      worker threads (default: CPU cores − 1)
 //   --out FILE       full results as JSON (default reports/batch-<time>.json; reports/ is git-ignored)
 //
@@ -37,10 +39,12 @@ const list = (v, all) =>
         .map((x) => x.trim())
         .filter(Boolean);
 const DIFFICULTIES = ["novice", "inquisitor", "grand"];
-const POLICIES = ["idle", "responder", "builder", "campaign"];
+const POLICIES = ["idle", "responder", "builder", "campaign", "tycoon"];
 const games = Number(opt("games", 100));
 const months = Number(opt("months", 12));
 const seed0 = Number(opt("seed", 1));
+const regional = Number(opt("regional", 1));
+const vatican = Number(opt("vatican", 1));
 const difficulties = list(opt("difficulty", "all"), DIFFICULTIES);
 const policies = list(opt("policy", "all"), POLICIES);
 const threads = Math.max(1, Number(opt("threads", Math.max(1, os.cpus().length - 1))));
@@ -66,7 +70,8 @@ await build({
 const jobs = [];
 for (const difficulty of difficulties)
   for (const policy of policies)
-    for (let i = 0; i < games; i++) jobs.push({ difficulty, seed: seed0 + i, policy, months });
+    for (let i = 0; i < games; i++)
+      jobs.push({ difficulty, seed: seed0 + i, policy, months, regional, vatican });
 
 const t0 = Date.now();
 const results = [];
@@ -326,7 +331,7 @@ fs.writeFileSync(
   out,
   JSON.stringify(
     {
-      options: { games, months, seed0, difficulties, policies, threads },
+      options: { games, months, seed0, difficulties, policies, threads, regional, vatican },
       elapsedSeconds: elapsed,
       summary,
       results,

@@ -54,6 +54,10 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
   best specialist.
 * The workshop never says goods can be sold; the dark web's Sell tab is
   for the player to find.
+* **Every item with a price can be made**, and some are **made from
+  another** (a suppressed rifle from a rifle), taken from the armoury when
+  ordered and given back if the order is cut. Materials, work and the list
+  of feeders: [economy.md](economy.md), Arms dealing.
 
 ## The research screen
 

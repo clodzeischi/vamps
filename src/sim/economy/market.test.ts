@@ -43,7 +43,16 @@ import {
   stockOf,
   topicPublic,
   TUMBLER_FEE,
+  aircraftOffer,
+  AIRCRAFT_DROP,
+  itemMarket,
+  itemOffer,
+  ITEM_MARKET_DEPTH,
+  sellAircraft,
+  demandOf,
+  aircraftMarket,
 } from "./market";
+import { addStock } from "../people/equipment";
 import { ITEMS } from "../../data/equipment";
 import { stockAt } from "../people/equipment";
 import { hourlyTransfers } from "../base/transfers";
@@ -80,14 +89,14 @@ describe("the Act II budget (docs/design/economy.md)", () => {
   };
   // At the regions' starting opinion (a working base costs $385k a month). The bloodlines' pressure
   // wears support down through Act II; in the batch (npm run batch, campaign bot) a player who answers
-  // leads ends up near 2.6 bases' worth on Novice, 1.7 on Inquisitor and 1.4 on Grand (docs/design/economy.md).
-  it("pays for three bases on Novice, two on Inquisitor, and barely two on Grand without trying", () => {
-    expect(generic("novice")).toBeGreaterThanOrEqual(2.9);
-    expect(generic("novice")).toBeLessThan(3.4);
-    expect(generic("inquisitor")).toBeGreaterThanOrEqual(2.1);
-    expect(generic("inquisitor")).toBeLessThan(2.5);
-    expect(generic("grand")).toBeGreaterThan(1.85);
-    expect(generic("grand")).toBeLessThan(2.25);
+  // leads ends up near 2.5 bases' worth on Inquisitor (docs/design/economy.md).
+  it("pays for five bases on Novice, four on Inquisitor, and a little less on Grand without trying", () => {
+    expect(generic("novice")).toBeGreaterThanOrEqual(4.9);
+    expect(generic("novice")).toBeLessThan(5.5);
+    expect(generic("inquisitor")).toBeGreaterThanOrEqual(3.7);
+    expect(generic("inquisitor")).toBeLessThan(4.2);
+    expect(generic("grand")).toBeGreaterThan(3.4);
+    expect(generic("grand")).toBeLessThan(3.9);
     expect(generic("grand")).toBeLessThan(generic("inquisitor"));
   });
 });
@@ -231,7 +240,7 @@ describe("the dark web: goods and artifacts", () => {
 });
 
 describe("the dark web", () => {
-  it("sells at one price either way, and the tumbler's fee stops buying and selling back from paying", () => {
+  it("sells at list price at full demand at most, and the tumbler's fee stops buying and selling back from paying", () => {
     const s = quiet();
     const b = padua(s);
     const funds = s.funds;
@@ -245,9 +254,46 @@ describe("the dark web", () => {
     expect(placeOrder(s, o)).toBeNull();
     s.time += SHIPPING_HOURS * HOUR;
     hourlyTransfers(s);
+    expect(itemOffer(s, "rifle")).toBe(ITEMS.rifle.cost);
     expect(sellItem(s, b.id, "rifle", 2)).toBeNull();
-    expect(funds - s.funds).toBe(2 * ITEMS.rifle.cost * TUMBLER_FEE);
+    // The first at list, the second a little under: never more back than was paid.
+    const second = Math.round(ITEMS.rifle.cost * (1 - ITEMS.rifle.cost / ITEM_MARKET_DEPTH));
+    expect(funds - s.funds).toBe(
+      2 * ITEMS.rifle.cost * (1 + TUMBLER_FEE) - ITEMS.rifle.cost - second,
+    );
     expect(sellItem(s, b.id, "knife")).toMatch(/Nobody pays/);
+  });
+
+  it("is a market for each item: selling one brings its own price down, not the others', and it recovers", () => {
+    const s = quiet();
+    const b = padua(s);
+    addStock(b, "rpg", 4);
+    addStock(b, "helmet", 1);
+    expect(sellItem(s, b.id, "rpg", 4)).toBeNull();
+    expect(demandOf(s, itemMarket("rpg"))).toBeCloseTo(
+      1 - (4 * ITEMS.rpg.cost) / ITEM_MARKET_DEPTH,
+    );
+    expect(itemOffer(s, "rpg")).toBeLessThan(ITEMS.rpg.cost);
+    expect(itemOffer(s, "helmet")).toBe(ITEMS.helmet.cost);
+    const low = demandOf(s, itemMarket("rpg"));
+    dailyMarket(s);
+    expect(demandOf(s, itemMarket("rpg"))).toBeCloseTo(low + DEMAND_RECOVERY);
+    expect(deserialize(serialize(s)).market.demand).toEqual(s.market.demand);
+  });
+
+  it("sells aircraft from the hangar: full price, more with fuel tanks, less for the next one", () => {
+    const s = quiet();
+    const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
+    heli.tanks = true;
+    expect(aircraftOffer(s, heli)).toBe(AIRCRAFT.helicopter.price + AIRCRAFT.helicopter.tankPrice);
+    const funds = s.funds;
+    expect(sellAircraft(s, heli.id)).toBeNull();
+    expect(s.funds - funds).toBe(AIRCRAFT.helicopter.price + AIRCRAFT.helicopter.tankPrice);
+    expect(demandOf(s, aircraftMarket("helicopter"))).toBeCloseTo(1 - AIRCRAFT_DROP);
+    expect(aircraftOffer(s, { kind: "helicopter" })).toBe(
+      Math.round((AIRCRAFT.helicopter.price * (1 - AIRCRAFT_DROP)) / 1000) * 1000,
+    );
+    expect(aircraftOffer(s, { kind: "jet" })).toBe(AIRCRAFT.jet.price);
   });
 
   it("ships equipment in 40 hours to the base chosen; a parcel for a lost base is lost", () => {

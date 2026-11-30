@@ -415,7 +415,12 @@ function checkResearchAndMarket(s: GameState) {
   need(
     isObject(mk.demand) &&
       Object.entries(mk.demand).every(
-        ([k, n]) => (k === "artifacts" || isGoodId(k)) && Number.isFinite(n),
+        ([k, n]) =>
+          (k === "artifacts" ||
+            isGoodId(k) ||
+            (k.startsWith("item:") && isItemId(k.slice(5))) ||
+            (k.startsWith("aircraft:") && k.slice(9) in AIRCRAFT)) &&
+          Number.isFinite(n),
       ),
     "market demand",
   );

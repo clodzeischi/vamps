@@ -37,6 +37,8 @@ import {
   sellGood,
   sellItem,
   sellItemBlocker,
+  itemOffer,
+  itemMarket,
   sellResearch,
   sellResearchBlocker,
   SHIPPING_HOURS,
@@ -110,7 +112,7 @@ function Catalogue({ order }: { order: Order }) {
               data-tip={tipLines(
                 d.description,
                 `${d.seats} seats, ${d.speedKn} kn, reach ${d.reachNm.toLocaleString("en-US")} nm.`,
-                `${money(d.monthly)} a month for crew and upkeep; sells for ${pct(d.resale)} of the price.`,
+                `${money(d.monthly)} a month for crew and upkeep. Sold back here (from its hangar) at what the market pays.`,
               )}
             >
               <span className="td-name">
@@ -608,21 +610,25 @@ function SellEquipment() {
           Nothing spare in the armoury. What operatives carry isn't for sale.
         </p>
       ) : (
-        <div className="table market-items">
+        <div className="table market-items market-sell">
           {items.map((x: ItemId) => {
             const d = ITEMS[x];
             const why = sellItemBlocker(g, base.id, x);
+            const offer = itemOffer(g, x);
             return (
               <div key={x} className="tr" data-tip={d.description}>
                 <span className="td-name">
                   <Icon name={itemGlyph(x)} size={16} /> {d.name}
                 </span>
                 <span className="td-dim">{stockAt(base, x)} here</span>
-                <span>{money(itemPrice(x))}</span>
+                <Demand d={demandOf(g, itemMarket(x))} />
+                <span>{money(offer)}</span>
                 <button
                   className="mini primary"
                   disabled={!!why}
-                  title={why ?? `Sell one for ${money(itemPrice(x))}`}
+                  title={
+                    why ?? `Sell one for ${money(offer)} (${money(itemPrice(x))} at full demand)`
+                  }
                   onClick={() => command((s) => sellItem(s, base.id, x))}
                 >
                   Sell

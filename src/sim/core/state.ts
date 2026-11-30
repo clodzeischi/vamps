@@ -56,11 +56,14 @@ export interface Artifact {
   treasure?: boolean;
 }
 
+/** A dark web market with its own demand. */
+export type MarketKey = GoodId | "artifacts" | `item:${string}` | `aircraft:${string}`;
+
 interface MarketState {
   /** Products on hand (tissue is counted from the remains at our bases). */
   stock: Partial<Record<GoodId, number>>;
-  /** 0.1..1 per market (absent = 1). */
-  demand: Partial<Record<GoodId | "artifacts", number>>;
+  /** 0.1..1 per market (absent = 1): each good, the collectors, each item (`item:<id>`), each kind of aircraft (`aircraft:<kind>`). */
+  demand: Partial<Record<MarketKey, number>>;
   artifacts: Artifact[];
   /** Every artifact name ever found, so none turns up twice. */
   found: string[];

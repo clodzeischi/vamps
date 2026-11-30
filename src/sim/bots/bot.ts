@@ -14,8 +14,12 @@
 //             once it's ready, arms the new base, puts stations over the
 //             homelands of the bloodline it's closest to finishing, storms
 //             lairs, and in Act III rebuilds in Europe for Montségur.
+//   tycoon    the campaign bot playing for money first: labs and workshops
+//             from day one, the trade goods' research before anything else,
+//             the workshops never idle, goods sold while demand is high, and
+//             any research no good depends on sold to the highest bidder.
 import { exploitOn, exploitOperators, materials, spentWhy, startExploit } from "../intel/exploit";
-import type { ItemId } from "../../data/equipment";
+import { ITEM_IDS, ITEMS, type ItemId } from "../../data/equipment";
 import { issueBest, stockAt } from "../people/equipment";
 import { AIRCRAFT } from "../../data/aircraft";
 import { AGNES, BLOODLINES, bloodlineById } from "../../data/bloodlines";
@@ -59,7 +63,6 @@ import {
   freeCells,
   hireBlocker,
   staffAt,
-  releaseAircraft,
   upgradeBase,
   upgradeBlocker,
   setStaffLead,
@@ -69,10 +72,16 @@ import {
   hire,
   staffOf,
 } from "../people/personnel";
-import { projectBlocker, queueJob, startProject, visibleProjects } from "../base/research";
+import {
+  projectBlocker,
+  queueBlocker,
+  queueJob,
+  startProject,
+  visibleProjects,
+} from "../base/research";
 import { engineeringQueue, teamOn, topOfQueue } from "../base/engineering";
 import { researchBlocked, researchQueue, researchTeam, topOfResearch } from "../base/science";
-import { projectById } from "../../data/research";
+import { projectById, type ProjectDef } from "../../data/research";
 import {
   demandOf,
   GOOD_IDS,
@@ -81,6 +90,15 @@ import {
   sellArtifact,
   sellBlocker,
   sellGood,
+  sellResearch,
+  sellAircraft,
+  sellItem,
+  sellItemBlocker,
+  itemOffer,
+  itemMarket,
+  lotOf,
+  researchToSell,
+  GOODS,
   stockOf,
 } from "../economy/market";
 import {
@@ -95,8 +113,11 @@ import {
   missionById,
 } from "../core/state";
 
-export type PolicyId = "idle" | "responder" | "builder" | "campaign";
-export const POLICIES: PolicyId[] = ["idle", "responder", "builder", "campaign"];
+export type PolicyId = "idle" | "responder" | "builder" | "campaign" | "tycoon";
+export const POLICIES: PolicyId[] = ["idle", "responder", "builder", "campaign", "tycoon"];
+
+/** Set for the turn: the tycoon's habits in the shared helpers. */
+let tycoon = false;
 
 /** Counters a policy keeps while it plays (summed across games by the runner; keys starting with _ are its own memory). */
 export type BotStats = Record<string, number>;
@@ -154,13 +175,13 @@ function economise(s: GameState, st: BotStats) {
   const net = monthlyIncome(s).net;
   if (net >= 0 || s.funds > -net * 6) return;
   const jet = s.aircraft.find((a) => a.kind === "jet" && !isCraftDeployed(s, a));
-  if (jet && s.aircraft.length > 1 && !releaseAircraft(s, jet.id)) return void bump(st, "cut_jet");
+  if (jet && s.aircraft.length > 1 && !sellAircraft(s, jet.id)) return void bump(st, "cut_jet");
   for (const id of Object.keys(s.media))
     if (!setMedia(s, id, null)) return void bump(st, "cut_media");
   const dearest = [...s.assets].sort((a, b) => b.monthly - a.monthly)[0];
   if (dearest && !dismissAsset(s, dearest.id)) return void bump(st, "cut_asset");
   for (const b of s.installations)
-    for (const k of ["engineer", "scientist"] as const) {
+    for (const k of tycoon ? (["scientist"] as const) : (["engineer", "scientist"] as const)) {
       const last = staffOf(s, b.id, k)
         .filter((p) => !p.arriveAt)
         .at(-1);
@@ -353,10 +374,18 @@ const PRIORITY = [
  *  Keeps one set of remains for vampire research until that's done. */
 function trade(s: GameState, st: BotStats) {
   const short = s.funds < reserve(s);
+  if (tycoon) {
+    // Research data: anything no trade good depends on (selling those halves the good's price).
+    const needed = new Set(GOOD_IDS.map((g) => GOODS[g].requires));
+    for (const p of researchToSell(s))
+      if (!needed.has(p.id) && !s.market.sold?.[p.id] && !sellResearch(s, p.id))
+        bump(st, "sold_research");
+  }
+  const keen = tycoon ? 0.7 : 0.85;
   for (const id of GOOD_IDS) {
     const keep = id === "tissue" && !s.research.done.includes("vampire-physiology") ? 1 : 0;
     if (stockOf(s, id) <= keep || sellBlocker(s, id)) continue;
-    if ((demandOf(s, id) >= 0.85 || short) && !sellGood(s, id)) bump(st, `sold_${id}`);
+    if ((demandOf(s, id) >= keen || short) && !sellGood(s, id)) bump(st, `sold_${id}`);
   }
   const piece = s.market.artifacts[0];
   if (piece && (demandOf(s, "artifacts") >= 0.8 || short) && !sellArtifact(s, piece.id))
@@ -399,8 +428,9 @@ function queueProjects(
   bases: Installation[],
   kind: "research" | "engineering",
 ) {
+  const order = tycoon ? ECON_PRIORITY : PRIORITY;
   const rank = (id: string) => {
-    const i = PRIORITY.indexOf(id);
+    const i = order.indexOf(id);
     return i < 0 ? 99 : i;
   };
   const options = visibleProjects(s, kind).sort((a, b) => rank(a.id) - rank(b.id));
@@ -416,7 +446,12 @@ function queueProjects(
       if (p.product) {
         const stocked = stockOf(s, p.product) >= 2;
         const running = s.projects.some((a) => a.projectId === p.id);
-        if (stocked || running || demandOf(s, p.product) < 0.5) continue;
+        if (
+          tycoon
+            ? stockOf(s, p.product) >= 3 || running
+            : stocked || running || demandOf(s, p.product) < 0.5
+        )
+          continue;
       }
       if (projectBlocker(s, p.id, base.id)) continue;
       const error = p.product ? queueJob(s, p.id, base.id, 2) : startProject(s, p.id, base.id);
@@ -425,6 +460,21 @@ function queueProjects(
     }
   }
 }
+
+/** The tycoon's order: each trade good's research, then its workshop line, then the builder's order. */
+const ECON_PRIORITY = [
+  "archives-1",
+  "vampire-physiology",
+  "composite-armour",
+  "make-inserts",
+  "uv-weaponry",
+  "make-sterilisers",
+  "haematology",
+  "make-plasma",
+  "pheromones",
+  "make-blockers",
+  ...PRIORITY,
+];
 
 /** Name the lead scientist best for the top topic (none, if nobody beats the team without one). */
 function nameResearchLead(s: GameState) {
@@ -457,14 +507,54 @@ function nameEngineeringLeads(s: GameState, bases: Installation[]) {
   }
 }
 
+/** Kit the armouries keep (stockArmouries); the arms dealer sells what's over. */
+const ARMOURY_WANT: Partial<Record<ItemId, number>> = {
+  rifle: 4,
+  "tactical-vest": 4,
+  incendiary: 6,
+  medkit: 4,
+};
+
+/**
+ * The tycoon's arms trade: at each base with a workshop, an equipment order
+ * whenever the queue is short, for whatever pays most per point of work at
+ * today's demand; and anything over the armoury's wants sold while its
+ * market is keen.
+ */
+function dealArms(s: GameState, st: BotStats) {
+  const bases = s.installations.filter((b) => b.kind === "base" && isReady(s, b) && !b.cell);
+  for (const base of bases) {
+    for (const id of ITEM_IDS) {
+      if (stockAt(base, id) <= (ARMOURY_WANT[id] ?? 0) * lotOf(id)) continue;
+      if (demandOf(s, itemMarket(id)) < 0.7 || sellItemBlocker(s, base.id, id)) continue;
+      if (!sellItem(s, base.id, id)) bump(st, "sold_items");
+    }
+    if (engineeringQueue(s, base.id).length >= 2 || s.funds < 200_000 + reserve(s)) continue;
+    const best = visibleProjects(s, "engineering")
+      .filter((p) => p.item && !p.needs && ITEMS[p.item].cost > 0)
+      .map((p) => {
+        const value = (itemOffer(s, p.item!) * (p.yields ?? 1)) / lotOf(p.item!);
+        return { p, gain: (value - p.cost - inputsValue(p)) / p.points };
+      })
+      .filter(
+        (x) =>
+          x.gain > 0 &&
+          demandOf(s, itemMarket(x.p.item!)) >= 0.6 &&
+          stockAt(base, x.p.item!) < 2 * lotOf(x.p.item!) + (ARMOURY_WANT[x.p.item!] ?? 0) &&
+          !queueBlocker(s, x.p.id, base.id, 2),
+      )
+      .sort((a, b) => b.gain - a.gain)[0];
+    if (best && !queueJob(s, best.p.id, base.id, 2)) bump(st, "started_arms");
+  }
+}
+
+/** What a job's feeders would fetch sold as they are. */
+const inputsValue = (p: ProjectDef) =>
+  Object.entries(p.inputs ?? {}).reduce((t, [id, n]) => t + ITEMS[id as ItemId].cost * (n ?? 0), 0);
+
 /** Keep a strike team's worth of tactical kit at each base, and some consumables. */
 function stockArmouries(s: GameState, st: BotStats, bases: Installation[]) {
-  const want: Partial<Record<ItemId, number>> = {
-    rifle: 4,
-    "tactical-vest": 4,
-    incendiary: 6,
-    medkit: 4,
-  };
+  const want = ARMOURY_WANT;
   for (const b of bases) {
     const items: Partial<Record<ItemId, number>> = {};
     for (const [item, n] of Object.entries(want) as [ItemId, number][]) {
@@ -495,7 +585,7 @@ function hireScientist(s: GameState, st: BotStats, home: Installation) {
 function setUpNewBase(s: GameState, st: BotStats, home: Installation) {
   const net = monthlyIncome(s).net;
   const canBuild = (kind: "lab" | "workshop") =>
-    s.funds > 1_200_000 + reserve(s) && !upgradeBlocker(s, home.id, kind);
+    s.funds > (tycoon ? 600_000 : 1_200_000) + reserve(s) && !upgradeBlocker(s, home.id, kind);
   if (!facilityCount(home, "lab") && canBuild("lab")) {
     if (!upgradeBase(s, home.id, "lab")) bump(st, "built_lab");
   } else if (
@@ -505,9 +595,25 @@ function setUpNewBase(s: GameState, st: BotStats, home: Installation) {
   ) {
     if (!upgradeBase(s, home.id, "workshop")) bump(st, "built_workshop");
   }
+  // The tycoon: more beds once the workshop is up and full.
+  if (
+    tycoon &&
+    facilityCount(home, "workshop") &&
+    hireBlocker(s, home.id, "engineer")?.includes("beds") &&
+    s.funds > 400_000 &&
+    !upgradeBlocker(s, home.id, "quarters") &&
+    !upgradeBase(s, home.id, "quarters")
+  )
+    bump(st, "built_quarters");
   for (const k of ["scientist", "engineer"] as const) {
-    const affordable = (net > -100_000 || s.funds > 2_000_000) && s.funds > 300_000 + reserve(s);
-    if (staffAt(s, home, k) < 4 && affordable && !hireBlocker(s, home.id, k))
+    const affordable = tycoon
+      ? s.funds > 100_000 + reserve(s)
+      : (net > -100_000 || s.funds > 2_000_000) && s.funds > 300_000 + reserve(s);
+    if (
+      staffAt(s, home, k) < (tycoon ? (k === "engineer" ? 8 : 4) : 4) &&
+      affordable &&
+      !hireBlocker(s, home.id, k)
+    )
       if (!hire(s, home.id, k)) bump(st, `hired_${k}`);
   }
 }
@@ -604,7 +710,7 @@ function campaignPlan(s: GameState, st: BotStats) {
     if (r && !build(s, "base", r.id, r.label)) bump(st, "built_base_abroad");
   }
   // Act II: a second base abroad once money allows, where new homelands are in reach.
-  if (act >= 2 && abroad.length === 1 && s.funds >= baseCost + 400_000) {
+  if (act >= 2 && abroad.length === 1 && s.funds >= baseCost + (tycoon ? 2_500_000 : 400_000)) {
     const first = abroad[0]!;
     const r = bestRegion(
       s,
@@ -664,7 +770,7 @@ function campaignPlan(s: GameState, st: BotStats) {
       bump(st, "bought_jet");
   } else if (act >= 2 && !needJet) {
     for (const j of jets)
-      if (!isCraftDeployed(s, j) && !releaseAircraft(s, j.id)) bump(st, "sold_jet");
+      if (!isCraftDeployed(s, j) && !sellAircraft(s, j.id)) bump(st, "sold_jet");
   }
 
   // 3. Stations over the quarry's homelands, in reach of a base we fight from; more as the war goes on.
@@ -709,7 +815,7 @@ function playCampaign(s: GameState, st: BotStats) {
       !isEurope(b.regionId) &&
       s.aircraft.some((a) => a.baseId === b.id && a.kind === "helicopter"),
   );
-  reserveFloor = s.story.act === 1 && !armedAbroad ? 1_300_000 : 600_000;
+  reserveFloor = s.story.act === 1 && !armedAbroad ? 1_300_000 : tycoon ? 300_000 : 600_000;
   campaignPlan(s, st);
   const act = s.story.act;
   const ready = (b: { readyAt: number }) => b.readyAt <= s.time;
@@ -741,9 +847,11 @@ function playCampaign(s: GameState, st: BotStats) {
   const main =
     s.installations.find((b) => b.kind === "base" && ready(b) && !isEurope(b.regionId)) ??
     (nearFall ? undefined : s.installations.find((b) => b.kind === "base" && ready(b)));
-  recruitUp(s, st, main, act === 1 ? 8 : 9);
+  recruitUp(s, st, main, tycoon ? 6 : act === 1 ? 8 : 9);
   // The labs only abroad (Padua's are lost when it falls), and while the books balance.
-  if (act >= 2 && (monthlyIncome(s).net > 0 || s.funds > 1_500_000)) develop(s, st, false, true);
+  if (tycoon || (act >= 2 && (monthlyIncome(s).net > 0 || s.funds > 1_500_000)))
+    develop(s, st, false, true);
+  if (tycoon) dealArms(s, st);
   trade(s, st);
 }
 
@@ -760,8 +868,9 @@ function exploitDens(s: GameState) {
 export function playTurn(s: GameState, policy: PolicyId, st: BotStats) {
   if (policy === "idle") return;
   reserveFloor = 1_500_000;
+  tycoon = policy === "tycoon";
   exploitDens(s);
-  if (policy === "campaign") return playCampaign(s, st);
+  if (policy === "campaign" || tycoon) return playCampaign(s, st);
   respond(s, st);
   if (policy === "builder") {
     develop(s, st);

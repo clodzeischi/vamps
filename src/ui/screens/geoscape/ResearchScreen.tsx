@@ -22,6 +22,7 @@ import {
   MAX_QUANTITY,
   needMet,
   queueBlocker,
+  inputWords,
   queueJob,
   queueResearch,
   researchBlocker,
@@ -59,7 +60,7 @@ import {
   installationById,
 } from "../../../sim/core/state";
 import { ActionButton } from "../../components/ActionButton";
-import { hasIcon, Icon, type IconName } from "../../components/Icon";
+import { hasIcon, Icon, itemGlyph, type IconName } from "../../components/Icon";
 import { money } from "../../format";
 import { tipLines } from "../../components/Tooltip";
 import { useGame, useStore } from "../../store";
@@ -68,7 +69,15 @@ const eta = (days: number) =>
   !Number.isFinite(days) ? "nobody on it" : days <= 1 ? "1 day" : `${days} days`;
 const short = (name: string) => name.replace(/^Base /, "");
 const iconOf = (p: ProjectDef): IconName =>
-  hasIcon(p.id) ? p.id : p.kind === "research" ? "research" : "engineering";
+  hasIcon(p.id)
+    ? p.id
+    : p.id === "build-jet"
+      ? "jet"
+      : p.item
+        ? itemGlyph(p.item)
+        : p.kind === "research"
+          ? "research"
+          : "engineering";
 /** Projects this one leads to. */
 const opens = (p: ProjectDef) => PROJECTS.filter((x) => x.requires.includes(p.id));
 const readyBases = (g: GameState) =>
@@ -484,6 +493,15 @@ function Report({
                 <dt>Room</dt>
                 <dd>
                   {STUDY_ROOM_WORDS[p.room].replace(/^./, (c) => c.toUpperCase())}, with a scientist
+                </dd>
+              </>
+            )}
+            {!research && p.inputs && (
+              <>
+                <dt>Made from</dt>
+                <dd>
+                  {inputWords(p).replace(/^./, (c) => c.toUpperCase())}
+                  {p.repeatable ? " each" : ""}, taken from the armoury when it's ordered
                 </dd>
               </>
             )}

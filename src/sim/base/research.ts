@@ -68,7 +68,14 @@ import {
   readyBase,
 } from "../core/state";
 import { addStock, stockAt } from "../people/equipment";
-import { ITEM_IDS, sampleId, sampleOf, type SampleHouse } from "../../data/equipment";
+import {
+  ITEM_IDS,
+  ITEMS,
+  sampleId,
+  sampleOf,
+  type ItemId,
+  type SampleHouse,
+} from "../../data/equipment";
 
 /** Takes `share` of a sample the need names: from the one already opened at the base, or a new one
  *  from its stock (a refined vampire's before an elder's). False if there is none to open. */
@@ -228,7 +235,7 @@ function freeCaptive(s: GameState, base: Installation, kind: Captive["kind"]): C
 /** Hangars at this base not filled and not promised to a helicopter being built. */
 function freeHangars(s: GameState, base: Installation): number {
   const building = projectsAt(s, base.id)
-    .filter((a) => a.projectId === "build-helicopter")
+    .filter((a) => a.projectId === "build-helicopter" || a.projectId === "build-jet")
     .reduce((t, a) => t + unitsOf(a), 0);
   return hangarsOf(base) - aircraftAt(s, base.id).length - building;
 }
@@ -354,6 +361,32 @@ export function queueResearch(s: GameState, id: string, baseId?: string): string
 /** Most of one thing a single order can ask for. */
 export const MAX_QUANTITY = 99;
 
+// ----- Feeder items (data/research.ts FEEDERS): taken from the armoury when ordered -----
+
+const inputLines = (p: ProjectDef) => Object.entries(p.inputs ?? {}) as [ItemId, number][];
+
+/** "one HK416", "2 IFAK": what a unit of the job is made from. */
+export const inputWords = (p: ProjectDef) =>
+  inputLines(p)
+    .map(([id, n]) => `${n === 1 ? "one" : n} ${ITEMS[id].name}`)
+    .join(" and ");
+
+/** Why the armoury can't feed `qty` units, or null. */
+function inputsShort(base: Installation, p: ProjectDef, qty: number): string | null {
+  const short = inputLines(p).find(([id, n]) => stockAt(base, id) < n * qty);
+  if (!short) return null;
+  const [id, n] = short;
+  const have = Math.floor(stockAt(base, id) / n);
+  return have
+    ? `Only enough ${ITEMS[id].name} at ${base.name} for ${have}.`
+    : `Made from ${inputWords(p)}: none in the armoury at ${base.name}.`;
+}
+
+/** Takes (or, with a negative count, gives back) the feeders for so many units. */
+function drawInputs(base: Installation, p: ProjectDef, qty: number) {
+  for (const [id, n] of inputLines(p)) addStock(base, id, -n * qty);
+}
+
 /** Why `qty` of an engineering job can't be queued at a base, or null. */
 export function queueBlocker(s: GameState, id: string, baseId: string, qty = 1): string | null {
   const p = projectById(id);
@@ -379,6 +412,8 @@ export function queueBlocker(s: GameState, id: string, baseId: string, qty = 1):
       ? `Needs a tissue sample at ${base.name}.`
       : `${materialWords(p.needs).replace(/ at a base with .*$/, "")} at ${base.name}.`;
   else if (!needMet(s, base, p.needs)) return needWords(p.needs!);
+  const short = inputsShort(base, p, qty);
+  if (short) return short;
   if (!staffAtWork(s, "engineer", base.id).length) return `No engineers at ${base.name}.`;
   return null;
 }
@@ -390,6 +425,7 @@ export function queueJob(s: GameState, id: string, baseId: string, qty = 1): str
   if (why) return why;
   const p = projectById(id)!;
   const base = readyBase(s, baseId)!;
+  drawInputs(base, p, qty);
   const order = p.repeatable ? queuedAt(s, baseId, id) : undefined;
   if (order) {
     order.count = unitsOf(order) + qty;
@@ -426,6 +462,12 @@ export function setQuantity(s: GameState, runId: string, n: number): string | nu
     const base = readyBase(s, a.baseId);
     if (!base || freeHangars(s, base) < n - unitsOf(a)) return "No free hangar for another.";
   }
+  const base = readyBase(s, a.baseId);
+  if (base && p.inputs) {
+    const short = n > unitsOf(a) && inputsShort(base, p, n - unitsOf(a));
+    if (short) return short;
+    drawInputs(base, p, n - unitsOf(a));
+  }
   if (n === 1) delete a.count;
   else a.count = n;
   return null;
@@ -444,7 +486,11 @@ export function cancelProject(s: GameState, projectRunId: string): string | null
   const a = s.projects.find((x) => x.id === projectRunId);
   if (!a) return "No such project.";
   s.projects = s.projects.filter((x) => x !== a);
-  addLog(s, `${defOf(a)?.name ?? "A project"} abandoned.`);
+  // The feeders not yet made into anything go back on the shelf.
+  const p = defOf(a);
+  const base = readyBase(s, a.baseId);
+  if (p?.inputs && base) drawInputs(base, p, -unitsOf(a));
+  addLog(s, `${p?.name ?? "A project"} abandoned.`);
   return null;
 }
 
@@ -489,13 +535,13 @@ function complete(s: GameState, p: ProjectDef, base: Installation): string[] | n
       lines.push(`${c.name} now reaches ${reachOf(c).toLocaleString("en-US")} nm.`);
       break;
     }
-    case "build-helicopter": {
+    case "build-helicopter":
+    case "build-jet": {
       // Its hangar was promised when the job started; it may have been filled since.
       if (aircraftAt(s, base.id).length >= hangarsOf(base)) return null;
-      acquireAircraft(s, base.id, "helicopter", true);
-      lines.push(
-        `${s.aircraft.at(-1)!.name} (${AIRCRAFT.helicopter.name}) is ready at ${base.name}.`,
-      );
+      const kind = p.id === "build-jet" ? "jet" : "helicopter";
+      acquireAircraft(s, base.id, kind, true);
+      lines.push(`${s.aircraft.at(-1)!.name} (${AIRCRAFT[kind].name}) is ready at ${base.name}.`);
       break;
     }
   }

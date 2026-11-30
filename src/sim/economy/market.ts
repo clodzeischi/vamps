@@ -28,7 +28,10 @@ import {
   type Artifact,
   type GameState,
   type GoodId,
+  type MarketKey,
   type SiteKind,
+  craftById,
+  isCraftDeployed,
   installationById,
 } from "../core/state";
 
@@ -188,7 +191,7 @@ const ARTIFACTS: Record<string, string[]> = {
 
 const priceScale = (s: GameState) => difficulty(s.difficulty).marketPrices;
 
-export const demandOf = (s: GameState, k: GoodId | "artifacts") => s.market.demand[k] ?? 1;
+export const demandOf = (s: GameState, k: MarketKey) => s.market.demand[k] ?? 1;
 
 /** Full price of a good now (before demand). */
 function basePrice(s: GameState, id: GoodId): number {
@@ -547,29 +550,93 @@ export function sellItemBlocker(s: GameState, baseId: string, item: ItemId): str
   return null;
 }
 
-/** Sells items out of a base's armoury (not what agents carry), at list price. */
+// ---------------------------------------------------------------------------
+// Arms dealing (user, 2026-11-29): anything we can carry sells, to buyers who
+// don't say who they are. Each item, and each kind of aircraft, is a market of
+// its own: list price at full demand, demand down with each sale by the
+// share of the market it took. Selling a little of many things pays best.
+// ---------------------------------------------------------------------------
+
+/** What a market for one item takes, at list price, before its demand halves. */
+export const ITEM_MARKET_DEPTH = 120_000;
+/** Demand lost by an aircraft sale (one a month at full price, about). */
+export const AIRCRAFT_DROP = 0.35;
+
+export const itemMarket = (item: ItemId): MarketKey => `item:${item}`;
+export const aircraftMarket = (kind: AircraftKind): MarketKey => `aircraft:${kind}`;
+
+/** What the next lot of an item (rounds: a batch) fetches. */
+export const itemOffer = (s: GameState, item: ItemId) =>
+  Math.round(itemPrice(item) * demandOf(s, itemMarket(item)) * priceScale(s));
+
+/** Sells lots out of a base's armoury (not what agents carry), each at what the market pays then. */
 export function sellItem(s: GameState, baseId: string, item: ItemId, n = 1): string | null {
   const b = installationById(s, baseId)!;
-  // A lot at a time (what's left of one, for rounds, at the price a round).
+  let paid = 0;
+  let sold = 0;
   for (let i = 0; i < n; i++) {
     const why = sellItemBlocker(s, baseId, item);
-    if (why) return i ? null : why;
+    if (why) {
+      if (!i) return why;
+      break;
+    }
+    // What's left of a lot sells at the price a round.
     const k = Math.min(lotOf(item), stockAt(b, item));
+    const price = Math.round((itemOffer(s, item) * k) / lotOf(item));
     addStock(b, item, -k);
-    s.funds += ITEMS[item].cost * k;
-    s.market.earned += ITEMS[item].cost * k;
+    paid += price;
+    sold++;
+    const key = itemMarket(item);
+    s.market.demand[key] = Math.max(
+      DEMAND_FLOOR,
+      demandOf(s, key) - (ITEMS[item].cost * k) / ITEM_MARKET_DEPTH,
+    );
   }
+  s.funds += paid;
+  s.market.earned += paid;
+  const lots = isAmmo(item) && lotOf(item) > 1 ? `lot${sold === 1 ? "" : "s"} of ` : "";
   addLog(
     s,
-    `Sold ${n === 1 ? "a" : n} ${ITEMS[item].name.toLowerCase()}${n === 1 ? "" : "s"} from ${b.name} for $${(itemPrice(item) * n).toLocaleString("en-US")}.`,
+    `Sold ${sold === 1 ? "a" : sold} ${lots}${ITEMS[item].name.toLowerCase()}${!lots && sold !== 1 ? "s" : ""} from ${b.name} for $${paid.toLocaleString("en-US")}.`,
     "good",
   );
   return null;
 }
 
+/** What an aircraft of ours fetches now (fuel tanks add to it). */
+export function aircraftOffer(s: GameState, a: { kind: AircraftKind; tanks?: boolean }): number {
+  const d = AIRCRAFT[a.kind];
+  return round(
+    (d.price + (a.tanks ? d.tankPrice : 0)) * demandOf(s, aircraftMarket(a.kind)) * priceScale(s),
+  );
+}
+
+export function sellAircraftBlocker(s: GameState, aircraftId: string): string | null {
+  const a = craftById(s, aircraftId);
+  if (!a) return "No such aircraft.";
+  if (isCraftDeployed(s, a)) return `${a.name} is flying.`;
+  if (s.story.exposed) return "Nobody will deal with the Order now.";
+  return null;
+}
+
+/** Sells an aircraft on the dark web. */
+export function sellAircraft(s: GameState, aircraftId: string): string | null {
+  const why = sellAircraftBlocker(s, aircraftId);
+  if (why) return why;
+  const a = craftById(s, aircraftId)!;
+  const paid = aircraftOffer(s, a);
+  s.aircraft = s.aircraft.filter((x) => x.id !== aircraftId);
+  const key = aircraftMarket(a.kind);
+  s.market.demand[key] = Math.max(DEMAND_FLOOR, demandOf(s, key) - AIRCRAFT_DROP);
+  s.funds += paid;
+  s.market.earned += paid;
+  addLog(s, `${a.name} sold for $${paid.toLocaleString("en-US")}.`, "good");
+  return null;
+}
+
 /** Daily: demand recovers; research we sold comes out. */
 export function dailyMarket(s: GameState) {
-  for (const k of Object.keys(s.market.demand) as (GoodId | "artifacts")[])
+  for (const k of Object.keys(s.market.demand) as MarketKey[])
     s.market.demand[k] = Math.min(1, (s.market.demand[k] ?? 1) + DEMAND_RECOVERY);
   for (const [id, x] of Object.entries(s.market.sold ?? {})) {
     if (x.out || x.publicAt > s.time) continue;

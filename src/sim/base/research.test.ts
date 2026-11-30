@@ -4,7 +4,9 @@ import { AIRCRAFT, reachOf } from "../../data/aircraft";
 import { addStock, stockAt } from "../people/equipment";
 import { FACILITIES, TRAINING } from "../../data/installations";
 const CONTAINMENT_UPKEEP = FACILITIES.containment.upkeep!;
-import { projectById, PROJECTS, RESEARCH_EFFECTS } from "../../data/research";
+import { MATERIALS_SHARE, projectById, PROJECTS, RESEARCH_EFFECTS } from "../../data/research";
+import { ITEM_IDS, ITEMS } from "../../data/equipment";
+import { isAmmo } from "../../data/ammo";
 import { deserialize, serialize } from "../../save/format";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
@@ -49,6 +51,7 @@ import {
   startProject,
   visibleProjects,
   learnTopic,
+  cancelProject,
 } from "./research";
 import { rng } from "../core/rng";
 import type { GameState, Installation } from "../core/state";
@@ -628,6 +631,10 @@ describe("engineering", () => {
     );
     s.research.done.push("bite-weave", "stf", "boron-carbide", "combat-surgery");
     s.research.done.push("vampire-physiology-2", "uv-weaponry");
+    // The better kit is made from the plainer: a soft vest, a tactical vest, an IFAK.
+    addStock(b, "soft-vest", 1);
+    addStock(b, "tactical-vest", 1);
+    addStock(b, "medkit", 1);
     for (const [job, item] of [
       ["make-uhmwpe-vest", "uhmwpe-vest"],
       ["make-stf-vest", "stf-vest"],
@@ -640,6 +647,46 @@ describe("engineering", () => {
       expect(stockAt(b, item)).toBe(1);
     }
     expect(PROJECTS.some((p) => p.id === "ceramic-plate" || p.id === "uv-munitions")).toBe(false);
+  });
+
+  it("makes a better thing from a plainer one: taken from the armoury when ordered, given back if cut", () => {
+    const s = quiet();
+    const b = padua(s);
+    s.funds = 1e9;
+    engineers(s, b, 4);
+    const sd = projectById("make-rifle-sd")!;
+    expect(sd.inputs).toEqual({ rifle: 1 });
+    // Materials: 60% of what the work adds to the list price.
+    expect(sd.cost).toBe(Math.round((ITEMS["rifle-sd"].cost - ITEMS.rifle.cost) * MATERIALS_SHARE));
+    addStock(b, "rifle", 3);
+    const rifles = stockAt(b, "rifle");
+    expect(queueBlocker(s, sd.id, b.id, rifles + 1)).toMatch(/Only enough/);
+    expect(queueJob(s, sd.id, b.id, 2)).toBeNull();
+    expect(stockAt(b, "rifle")).toBe(rifles - 2);
+    const run = s.projects.find((a) => a.projectId === sd.id)!;
+    expect(setQuantity(s, run.id, 3)).toBeNull();
+    expect(stockAt(b, "rifle")).toBe(rifles - 3);
+    expect(setQuantity(s, run.id, 1)).toBeNull();
+    expect(stockAt(b, "rifle")).toBe(rifles - 1);
+    expect(cancelProject(s, run.id)).toBeNull();
+    expect(stockAt(b, "rifle")).toBe(rifles);
+    addStock(b, "rifle", -rifles);
+    expect(queueBlocker(s, sd.id, b.id)).toMatch(/Made from one H&K 416: none in the armoury/);
+  });
+
+  it("makes anything an operative can carry, and builds jets as well as helicopters", () => {
+    const made = new Set(PROJECTS.map((p) => p.item).filter(Boolean));
+    for (const id of ITEM_IDS)
+      if (ITEMS[id].cost > 0 && !isAmmo(id)) expect(made.has(id), id).toBe(true);
+    expect(projectById("make-rpg")!.requires).toEqual([]);
+    const s = quiet();
+    const b = padua(s);
+    s.funds = 1e9;
+    engineers(s, b, 4);
+    s.aircraft = s.aircraft.filter((a) => a.baseId !== b.id);
+    expect(queueJob(s, "build-jet", b.id)).toBeNull();
+    days(s, 80);
+    expect(s.aircraft.filter((a) => a.baseId === b.id && a.kind === "jet")).toHaveLength(1);
   });
 });
 
@@ -703,10 +750,11 @@ describe("engineers", () => {
     for (const p of people) p.aptitudes = flatAptitudes("engineer", 100);
     s.research.done.push("boron-carbide");
     const funds = s.funds;
+    addStock(b, "tactical-vest", 1);
     expect(startProject(s, "make-heavy-plate", b.id)).toBeNull();
-    for (let d = 0; d < 2; d++) dailyResearch(s); // 20 points at 12 a day
+    dailyResearch(s); // 2 points at 12 a day
     expect(stockAt(b, "heavy-plate")).toBe(1);
-    expect(funds - s.funds).toBeCloseTo(14_000 * 0.75, -2);
+    expect(funds - s.funds).toBeCloseTo(plate.cost * 0.75, -2);
   });
 
   it("is a queue of orders: more of the same joins its order, and the next job waits for the whole order", () => {
@@ -761,8 +809,8 @@ describe("engineers", () => {
     const s = quiet();
     const b = padua(s);
     engineers(s, b, 4);
-    s.research.done.push("boron-carbide");
-    expect(startProject(s, "make-heavy-plate", b.id)).toBeNull();
+    s.research.done.push("composite-armour");
+    expect(startProject(s, "make-inserts", b.id)).toBeNull();
     s.funds = 1_000;
     dailyResearch(s);
     dailyResearch(s);

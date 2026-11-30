@@ -64,7 +64,6 @@ import {
   isDeployed,
   basesOf,
   agentById,
-  craftById,
   installationById,
   readyBase,
 } from "../core/state";
@@ -458,21 +457,6 @@ export function acquireAircraft(
   const a: Aircraft = { id: `air-${s.nextId++}`, kind, name: nextCallsign(s, kind), baseId };
   s.aircraft.push(a);
   if (!free) addLog(s, `${a.name} (${AIRCRAFT[kind].name}) bought.`);
-  return null;
-}
-
-/** What selling an aircraft brings back. */
-export const resaleValue = (kind: AircraftKind) =>
-  Math.round(AIRCRAFT[kind].price * AIRCRAFT[kind].resale);
-
-/** Sells an aircraft for its resale value. */
-export function releaseAircraft(s: GameState, aircraftId: string): string | null {
-  const a = craftById(s, aircraftId);
-  if (!a) return "No such aircraft.";
-  if (isCraftDeployed(s, a)) return `${a.name} is flying.`;
-  s.aircraft = s.aircraft.filter((x) => x.id !== aircraftId);
-  s.funds += resaleValue(a.kind);
-  addLog(s, `${a.name} sold.`);
   return null;
 }
 

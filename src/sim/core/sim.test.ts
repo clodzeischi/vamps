@@ -29,11 +29,11 @@ import {
   hire,
   hireBlocker,
   candidatesOf,
-  releaseAircraft,
   upgradeBase,
 } from "../people/personnel";
 import { STARTING_AGENTS } from "../../data/agents";
 import { AIRCRAFT } from "../../data/aircraft";
+import { sellAircraft } from "../economy/market";
 import { improvementLine, shownLeadKind, train } from "./state";
 import { APTITUDE_CAP } from "../../data/aptitudes";
 import type { GameState, Installation } from "./state";
@@ -334,7 +334,7 @@ describe("personnel", () => {
     expect(s.funds).toBe(funds - AIRCRAFT.helicopter.price); // bought outright
   });
 
-  it("owns its helicopter and its jet, each sold for half", () => {
+  it("owns its helicopter and its jet, each sold on the dark web at list price while demand is full", () => {
     const s = newCampaign("inquisitor", 4);
     const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
     const jetCraft = s.aircraft.find((a) => a.kind === "jet")!;
@@ -342,11 +342,11 @@ describe("personnel", () => {
       AIRCRAFT.helicopter.monthly + AIRCRAFT.jet.monthly,
     );
     let funds = s.funds;
-    expect(releaseAircraft(s, heli.id)).toBeNull();
-    expect(s.funds).toBe(funds + AIRCRAFT.helicopter.price / 2);
+    expect(sellAircraft(s, heli.id)).toBeNull();
+    expect(s.funds).toBe(funds + AIRCRAFT.helicopter.price);
     funds = s.funds;
-    expect(releaseAircraft(s, jetCraft.id)).toBeNull();
-    expect(s.funds).toBe(funds + AIRCRAFT.jet.price / 2);
+    expect(sellAircraft(s, jetCraft.id)).toBeNull();
+    expect(s.funds).toBe(funds + AIRCRAFT.jet.price);
     expect(s.aircraft).toHaveLength(0);
   });
 

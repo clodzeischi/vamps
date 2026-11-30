@@ -1,13 +1,8 @@
 // Hangars: the bays and the aircraft in them; empty ones are filled from the dark web.
 import { CloseX } from "../../../components/CloseX";
 import { AIRCRAFT, reachOf } from "../../../../data/aircraft";
-import {
-  aircraftAt,
-  aircraftOnOrder,
-  hangarsOf,
-  releaseAircraft,
-  resaleValue,
-} from "../../../../sim/people/personnel";
+import { aircraftAt, aircraftOnOrder, hangarsOf } from "../../../../sim/people/personnel";
+import { aircraftOffer, sellAircraft, sellAircraftBlocker } from "../../../../sim/economy/market";
 import {
   type Agent,
   type Aircraft,
@@ -150,15 +145,19 @@ function AircraftDetail({ base, c }: { base: Installation; c: Aircraft }) {
       <p className="small dim">{d.description}</p>
       <button
         className="mini"
-        disabled={isCraftDeployed(g, c)}
+        disabled={!!sellAircraftBlocker(g, c.id)}
+        data-tip={
+          sellAircraftBlocker(g, c.id) ??
+          "On the dark web, to a buyer who doesn't say who they are. Every sale of a kind brings the next one's price down for a while."
+        }
         onClick={() =>
           command(
-            (s) => releaseAircraft(s, c.id),
-            `${c.name} sold for ${money(resaleValue(c.kind))}.`,
+            (s) => sellAircraft(s, c.id),
+            `${c.name} sold for ${money(aircraftOffer(g, c))}.`,
           ) && openBase(base.id, "hangars")
         }
       >
-        Sell for {money(resaleValue(c.kind))}
+        Sell for {money(aircraftOffer(g, c))}
       </button>
       {!isCraftDeployed(g, c) && (
         <>

@@ -1,6 +1,6 @@
 import type { KitId } from "./kit";
 
-// The Order's aircraft, bought on the dark web, kept up by the month, sold for half.
+// The Order's aircraft, bought on the dark web (or built), kept up by the month, sold back there.
 // Reach is the radius a team can be sent from its base.
 //
 // On the tactical layer (step 6) the difference matters: a helicopter drops
@@ -25,8 +25,8 @@ interface AircraftDef {
   price: number;
   /** Crew and maintenance, a month. */
   monthly: number;
-  /** Share of the price back on selling an owned aircraft. */
-  resale: number;
+  /** What fuel tanks fitted add to its price on the dark web. */
+  tankPrice: number;
   /** Added to a team's secrecy cost when it flies (jets need an airfield and draw attention). */
   noise: number;
   /** Fuel, crew and landing fees per nautical mile flown. */
@@ -54,7 +54,7 @@ export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
     tankReachNm: 1300,
     price: 900_000,
     monthly: 35_000,
-    resale: 0.5,
+    tankPrice: 200_000,
     noise: 0.5,
     costPerNm: 60,
     description: "The regional workhorse. Allows extraction of artifacts, bodies, and prisoners.",
@@ -69,7 +69,7 @@ export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
     tankReachNm: 3600,
     price: 1_500_000,
     monthly: 80_000,
-    resale: 0.5,
+    tankPrice: 400_000,
     noise: 1.5,
     costPerNm: 90,
     description:

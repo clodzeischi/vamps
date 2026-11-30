@@ -1,7 +1,7 @@
 // Headless campaigns for balance testing: one game, start to finish, with a
 // bot policy, returning a snapshot per month. Pure and deterministic (seeded),
 // so the same job always gives the same result. Run many with scripts/batch.mjs.
-import type { DifficultyId } from "../../data/difficulty";
+import { DIFFICULTIES, type DifficultyId } from "../../data/difficulty";
 import { basesOf } from "../core/state";
 import { REGIONS } from "../../data/regions";
 import { hostileRegions, regionalContribution } from "../economy/economy";
@@ -20,6 +20,21 @@ export interface BatchJob {
   seed: number;
   policy: PolicyId;
   months: number;
+  /** Balance experiments: multiply every region's contribution, and the Vatican stipend (default 1). */
+  regional?: number;
+  vatican?: number;
+}
+
+const BASE_FUNDING = DIFFICULTIES.map((d) => ({
+  regional: d.regionalFunding,
+  vatican: d.vaticanStipend,
+}));
+/** Sets the difficulties' funding for this job (the worker runs one job at a time). */
+function applyFunding(job: BatchJob) {
+  DIFFICULTIES.forEach((d, i) => {
+    d.regionalFunding = BASE_FUNDING[i]!.regional * (job.regional ?? 1);
+    d.vaticanStipend = Math.round(BASE_FUNDING[i]!.vatican * (job.vatican ?? 1));
+  });
 }
 
 /** The state of a campaign at the end of a month. */
@@ -142,6 +157,7 @@ function snapshot(s: GameState, month: number, home: string): Snapshot {
 
 export function runGame(job: BatchJob): GameResult {
   const t0 = Date.now();
+  applyFunding(job);
   const s = newCampaign(job.difficulty, job.seed);
   const home = s.installations.find((i) => i.kind === "sigint")?.regionId ?? "";
   const counts: BotStats = {};
@@ -164,7 +180,7 @@ export function runGame(job: BatchJob): GameResult {
       if (e.kind === "debrief" || e.kind === "coverup-result" || e.kind === "research")
         count(`${e.kind}: ${e.title.split(":")[0]}`);
       if (e.kind === "arrival" && job.policy !== "idle") {
-        decideArrivals(s, counts, job.policy === "campaign");
+        decideArrivals(s, counts, job.policy === "campaign" || job.policy === "tycoon");
         if (s.events[0] === e) dismissEvent(s);
       } else dismissEvent(s);
     }

@@ -8,7 +8,7 @@
 
 import type { Requirement } from "./aptitudes";
 import type { GoodId } from "../sim/core/state";
-import type { ItemId } from "./equipment";
+import { ITEMS, ITEM_IDS, type ItemId } from "./equipment";
 import { BLOODLINES } from "./bloodlines";
 import { AMMO, AMMO_IDS, CALIBRES } from "./ammo";
 
@@ -78,6 +78,8 @@ export interface ProjectDef {
   item?: ItemId;
   /** How many a unit of work makes (rounds: a batch, data/ammo.ts); one if left out. */
   yields?: number;
+  /** Feeder items: taken from the base's armoury for each unit when it's ordered (a suppressed rifle starts as a rifle). */
+  inputs?: Partial<Record<ItemId, number>>;
   /** On the dark web (sim/economy/market.ts). `public`: science the world already has, bought there as
    *  information. Otherwise ours alone: sold once to `buyer`, at a cost in secrecy, and public some
    *  weeks later. Unset: never traded. */
@@ -146,7 +148,7 @@ const AMMO_PROJECTS: ProjectDef[] = AMMO_IDS.filter(
   };
 });
 
-export const PROJECTS: ProjectDef[] = [
+const WRITTEN: ProjectDef[] = [
   // ----- Research -----
   // ----- The spine (docs/design/research.md, "The spine") -----
   {
@@ -1071,6 +1073,21 @@ export const PROJECTS: ProjectDef[] = [
     findings: "A new helicopter is ready in its hangar.",
   },
   {
+    id: "build-jet",
+    kind: "engineering",
+    name: "Build a jet",
+    skills: { avionics: 0.6, electronics: 0.4 },
+    points: 300,
+    cost: 750_000,
+    requires: [],
+    needs: "free-hangar",
+    repeatable: true,
+    outcome: "A business jet, at half the price of buying one.",
+    proposal:
+      "Assemble and fit out a business jet in our own workshops: half the price of buying one.",
+    findings: "A new jet is ready in its hangar.",
+  },
+  {
     id: "make-biopsy-kit",
     kind: "engineering",
     name: "Biopsy kit",
@@ -1506,6 +1523,80 @@ export const PROJECTS: ProjectDef[] = [
   },
   ...AMMO_PROJECTS,
 ];
+
+// ---------------------------------------------------------------------------
+// Manufacture (docs/design/economy.md, "Arms dealing"): anything an operative
+// can carry, the workshops can make, for the armoury or for the dark web.
+// Materials are 60% of what the work adds to the list price, and a unit of
+// work is about $4,000 of it (rounds keep their batch work).
+// ---------------------------------------------------------------------------
+
+/** Materials: this share of the value a job adds. */
+export const MATERIALS_SHARE = 0.6;
+/** List price a point of work adds (equipment; rounds are by the batch). */
+const VALUE_PER_POINT = 4_000;
+
+/** Feeder items: what the better thing is made from. */
+const FEEDERS: Partial<Record<ItemId, Partial<Record<ItemId, number>>>> = {
+  "pistol-sd": { pistol: 1 },
+  "rifle-sd": { rifle: 1 },
+  "stf-vest": { "soft-vest": 1 },
+  "heavy-plate": { "tactical-vest": 1 },
+  "lantern-suit": { "tactical-vest": 1 },
+  "trauma-kit-adv": { medkit: 1 },
+  "thermal-sight": { helmet: 1 },
+  "vampire-sedative": { sedative: 1 },
+  ...Object.fromEntries(
+    AMMO_IDS.filter(
+      (id) => AMMO[id].calibre === "bolt" && id !== "bolt-standard" && !!AMMO[id].cost,
+    ).map((id) => [id, { "bolt-standard": 1 }]),
+  ),
+};
+
+const valueOf = (inputs: Partial<Record<ItemId, number>> | undefined) =>
+  Object.entries(inputs ?? {}).reduce((t, [id, n]) => t + ITEMS[id as ItemId].cost * (n ?? 0), 0);
+const isRound = (id: ItemId) => id in AMMO;
+
+/** A workshop job for every item with a price that has none written. */
+const GENERATED: ProjectDef[] = ITEM_IDS.filter(
+  (id) => ITEMS[id].cost > 0 && !isRound(id) && !WRITTEN.some((p) => p.item === id),
+).map((id) => {
+  const d = ITEMS[id];
+  return {
+    id: `make-${id}`,
+    kind: "engineering",
+    name: d.name,
+    skills:
+      d.use === "heal" || d.use === "inject" || d.use === "throw"
+        ? { chemistry: 1 }
+        : d.use === "device"
+          ? { electronics: 1 }
+          : { ballistics: 1 },
+    points: 1,
+    cost: 0,
+    requires: d.requires ? [d.requires] : [],
+    repeatable: true,
+    item: id,
+    outcome: `${d.name}, into the armoury.`,
+    proposal: d.description,
+    findings: `${d.name} in the armoury.`,
+  };
+});
+
+/** Every equipment job on the one rule: feeders, materials, work. Jobs that use up a sample keep theirs. */
+const manufactured = (p: ProjectDef): ProjectDef => {
+  if (!p.item || p.consumes || p.needs || !ITEMS[p.item].cost) return p;
+  const inputs = FEEDERS[p.item];
+  const added = ITEMS[p.item].cost * (p.yields ?? 1) - valueOf(inputs);
+  return {
+    ...p,
+    ...(inputs ? { inputs } : {}),
+    cost: Math.round(added * MATERIALS_SHARE),
+    points: isRound(p.item) ? p.points : Math.max(1, Math.round(added / VALUE_PER_POINT)),
+  };
+};
+
+export const PROJECTS: ProjectDef[] = [...WRITTEN, ...GENERATED].map(manufactured);
 
 const byId = new Map(PROJECTS.map((p) => [p.id, p]));
 export const projectById = (id: string) => byId.get(id);

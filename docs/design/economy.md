@@ -17,15 +17,20 @@ month: base $150k, station $80k, six operators at $20k, the helicopter):
 
 | Difficulty | At starting opinion | Without trying | With good financial play |
 |---|---|---|---|
-| Novice | 3.1 | 2.6 | 5–6 |
-| Inquisitor | 2.3 | 1.7 | 3–4 |
-| Grand Inquisitor | 2.0 | 1.4 | 2–3 |
+| Novice | 5.2 | not re-measured | not re-measured |
+| Inquisitor | 3.9 | 2.5 | 4.1 |
+| Grand Inquisitor | 3.7 | not re-measured | not re-measured |
 
 "At starting opinion" is Act II income before the bloodlines wear support
 down (pinned by `sim/economy/market.test.ts`). "Without trying" is the campaign bot's
-median Act II month (`npm run batch`, 40 games, 2026-11-25). Good play
-(goods from the workshops, pledges, tissue, artifacts) is the last
-measurement rescaled to today's base and not yet re-measured.
+median Act II month; "good financial play" the tycoon bot's (goods, arms
+dealing, research sales), its income plus its dark web sales (`npm run
+batch`, 100 games, 24 months, 2026-11-29).
+
+Funding was rebalanced on 2026-11-29 (user): regional contributions doubled
+and the Vatican stipend halved on every difficulty, because the Act II books
+only broke even (100 Inquisitor games: 79% dissolved for debt before; with
+the change and arms dealing, a money-minded player was never dissolved).
 
 ## Pledges
 
@@ -49,9 +54,9 @@ Dark web screen (K), **Buy** and **Sell** tabs. Code: `sim/economy/market.ts`,
 `ui/screens/geoscape/MarketScreen.tsx`. It's the only place equipment is
 bought: the armoury's Order button puts an item in the cart, shipping there.
 
-**One price either way.** Equipment buys and sells at its list price;
-research at $1,500 a point (× difficulty). Selling to us costs no less than
-buying from us.
+**Never more back than was paid.** Equipment and aircraft sell at most at
+their list price (× difficulty), less as their market tires; buying pays
+list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
 
 ### Buy
 
@@ -62,7 +67,8 @@ buying from us.
   cart stays while the screen is closed; it isn't saved.
 * **Aircraft** (helicopter $900k, jet $1.5M) fly in to the chosen base in
   **40 hours**, one to a free hangar; a hangar is kept for each from the
-  moment it's paid for. Selling one is in the base's Hangars (half the price).
+  moment it's paid for. Selling one is in the base's Hangars (see Arms
+  dealing).
 * **Equipment** ships to the chosen base in **40 hours**, whatever and
   wherever (a dark-web parcel; lost if the base falls first).
 * **Information**: public science (topics marked `trade: { public: true }`
@@ -88,7 +94,8 @@ buying from us.
 * **Demand** per market (tissue, products, artifacts): a sale pays price ×
   demand, then knocks it down (10–20%); it recovers 1% a day (floor 10%).
   About 1.5–3 units a month each at full price.
-* **Equipment** from a base's armoury (not what operatives carry), at list price.
+* **Equipment** from a base's armoury (not what operatives carry), and
+  **aircraft** from a Hangar: see Arms dealing.
 * **Research**: what only we know (topics with a `buyer`), sold once, to
   pharmaceutical companies through cutouts, defence contractors, data
   brokers. We keep it. Vampire science costs secrecy (0.3–0.5).
@@ -99,5 +106,37 @@ buying from us.
   ($120–500k); every lair gives its line's treasure ($1–1.6M). Six named
   pieces per line. Sell (secrecy −0.5) or return it where it was taken
   (support +0.5, pledge +10%).
-* Prices: Novice ×1.15, Grand ×0.85 (goods, artifacts and research; not
-  equipment). Nobody deals with an exposed Order.
+* Prices: Novice ×1.15, Grand ×0.85 (goods, artifacts, research, and
+  equipment and aircraft sold; not what we buy). Nobody deals with an
+  exposed Order.
+
+### Arms dealing
+
+User, 2026-11-29: the Order may run a black-market arms shop. Buyers never
+say who they are.
+
+* **Anything an operative can carry, the workshops can make**, and any of
+  it sells (`data/research.ts`, Manufacture): a job is generated for every
+  item with a price that has none written. Base weapons need no research;
+  researched items need their topic.
+* **One rule for equipment jobs**: materials are **60% of the value the job
+  adds** to the list price; a point of work adds about **$4,000** (rounds
+  keep their batch work). An average engineer clears about $70k a month at
+  full demand, about half what a trade good earns.
+* **Feeder items** (`FEEDERS`): the better thing is made from the plainer,
+  taken from the base's armoury when ordered, given back if the order is
+  cut. A suppressed pistol or H&K 416 from the plain one; STF vest from a
+  soft vest; heavy plate and the Lantern suit from a tactical vest; the
+  advanced trauma kit from an IFAK; the thermal sight from a helmet; the
+  vampire sedative from the thralls'; every special bolt from a standard
+  one. Aircraft fuel tanks are the same idea, fitted to an aircraft in its
+  hangar.
+* **A market per item** and per kind of aircraft: list price × demand.
+  An item's sale knocks its demand down by its value over **$120k**
+  (`ITEM_MARKET_DEPTH`): one rocket launcher about 12%, a rifle 4%; an
+  aircraft **35%** (`AIRCRAFT_DROP`). All recover 1% a day. Selling a
+  little of many things pays best.
+* **Aircraft**: built in the workshop (helicopter 200 points and $450k, jet
+  300 points and $750k, each needing a free hangar) or bought, and sold
+  from the Hangars at price × demand; fuel tanks add $200k (helicopter) or
+  $400k (jet).
