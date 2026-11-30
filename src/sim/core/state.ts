@@ -95,6 +95,8 @@ export interface Installation {
   /** Vampire remains in cold storage. */
   remains?: number;
   captives?: Captive[];
+  /** Phones and laptops seized at dens, for DOMEX. */
+  devices?: Devices[];
   /** Rooms under way; a new room has its tile (floor −1..1, slot 0..7 round the core). */
   upgrades?: { kind: BaseUpgradeKind; readyAt: number; floor?: number; slot?: number }[];
   /** Operational Bases only: built rooms in the building (sim/base/building.ts), laid out when the base is founded. */
@@ -301,6 +303,8 @@ export interface HouseNetwork {
   clues: number;
   /** Raids, snatches and questionings that taught us something: each opens a page of the chronicle. */
   pages: number;
+  /** Dens whose captive or devices told us of the lair (LAIR_INTEL of them pinpoint it). */
+  lairIntel: string[];
   /** Once its lair is found: the house may assault one of our bases from this time. */
   nextAssaultAt: number | null;
 }
@@ -426,6 +430,8 @@ export interface Mission {
   haul?: boolean;
   /** The site had moved on when the team landed: its plays are the dud's (search it, or go). */
   dud?: boolean;
+  /** Phones and laptops seized at a den, coming home with the team. */
+  devices?: Devices;
 }
 
 /** A team flying to join a mission. On landing its agents join the team on the
@@ -491,6 +497,36 @@ export interface Captive {
   /** Where they were taken. */
   city: string;
   regionId?: string;
+  /** The network site they were taken from (a den's vampire knows where the lair is). */
+  siteId?: string;
+}
+
+/** Phones and laptops seized at a den (sim/intel/exploit.ts): an operator's DOMEX gets what they hold. */
+export interface Devices {
+  id: string;
+  bloodline: string;
+  /** The den they came from. */
+  siteId: string;
+  city: string;
+  takenAt: number;
+}
+
+/**
+ * An operator at work on what a den gave up (sim/intel/exploit.ts): a captive
+ * vampire interrogated, or seized devices exploited (DOMEX).
+ */
+export interface Exploit {
+  id: string;
+  kind: "interrogation" | "domex";
+  agentId: string;
+  baseId: string;
+  /** The captive or the devices. */
+  materialId: string;
+  bloodline: string;
+  /** The den it came from. */
+  siteId: string;
+  startedAt: number;
+  doneAt: number;
 }
 
 /** A research project or engineering job under way at one base, worked by
@@ -738,6 +774,8 @@ export interface GameState {
   fallen: Fallen[];
   /** Cover-up offers and the ones under way. */
   coverUps: CoverUp[];
+  /** Operators interrogating captive vampires or exploiting seized devices (sim/intel/exploit.ts). */
+  exploits: Exploit[];
   /** Recent noise (secrecy lost lately, decaying): makes cover-up offers likelier. */
   heat: number;
   /** Where the last loud thing happened. */
@@ -822,7 +860,8 @@ export function isDeployed(s: GameState, a: Agent): boolean {
     s.missions.some(
       (m) => m.agentIds.includes(a.id) || !!m.wings?.some((w) => w.agentIds.includes(a.id)),
     ) ||
-    s.coverUps.some((c) => c.agentIds.includes(a.id))
+    s.coverUps.some((c) => c.agentIds.includes(a.id)) ||
+    s.exploits.some((x) => x.agentId === a.id)
   );
 }
 

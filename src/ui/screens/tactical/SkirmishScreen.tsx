@@ -66,6 +66,8 @@ import {
   commandShoot,
   throwBlocker,
   commandHeal,
+  commandInject,
+  injectable,
   patchable,
   commandShootAt,
 } from "../../../tactical/commands";
@@ -194,6 +196,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
   const activeItem = me ? activeOf(me, activeItems[me.id]) : undefined;
   const throwing = !!activeItem && ITEMS[activeItem].use === "throw";
   const healing = !!activeItem && ITEMS[activeItem].use === "heal";
+  const injecting = !!activeItem && ITEMS[activeItem].use === "inject";
   const hasGun = !!me && !WEAPONS[me.weapon].melee && !activeItem;
   const setActive = (item: ItemId | undefined) =>
     me && setActiveItems((x) => ({ ...x, [me.id]: item }));
@@ -300,7 +303,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     );
     v.setLoot([
       ...b.loot.filter((l) => !l.by),
-      ...(b.evidence ?? [])
+      ...[...(b.evidence ?? []), ...(b.devices ?? [])]
         .filter((e) => e.seen && !e.found)
         .map((e) => ({ ...e, evidence: true })),
     ]);
@@ -583,6 +586,8 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       if (!who) return;
       if (healing && me && patchable(b, me).includes(who))
         return void act(commandHeal(b, me, who, activeItem));
+      if (injecting && me && injectable(b, me).includes(who))
+        return void act(commandInject(b, me, who, activeItem));
       if (canCommand(who)) return select(who);
       if (!me) return;
       if (who === prisoner) return void act(commandFree(b, me, who));

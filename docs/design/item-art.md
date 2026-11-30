@@ -125,7 +125,11 @@ coyote) is the same builder with a palette map, registered with
 * Every type has its own icon, painted by one code (inventory.md,
   "Telling them apart"): small arms a staggered handful standing on their
   heads (three 9 mm, five rifle), 12 gauge three shells by hull colour,
-  bolts by head, 84 mm rounds by band.
+  bolts by head (sedative white, vampire sedative black with a chrome
+  point), 84 mm rounds by band.
+* Autoinjectors share one builder (`injector`), told apart by colour: haem
+  serum grey with red caps, sedative grey with blue, vampire sedative a
+  black pen with yellow caps.
 * View `rounds`: steeper than `upright` so the painted tips show.
 
 ## In the game

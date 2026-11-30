@@ -25,8 +25,9 @@ export function Containment({ base }: { base: Installation }) {
   return (
     <>
       <p className="prose dim">
-        Cells for thralls and vampires taken alive. Captives can be questioned (on the Research
-        screen), turned, released or destroyed.
+        Cells for thralls and vampires taken alive. Captives can be studied (on the Research
+        screen), turned, released or destroyed. A den&apos;s vampire can be interrogated: it knows
+        where its elder sleeps.
         {n > 0 && ` Upkeep ${money(n * FACILITIES.containment.upkeep!)} a month, full or empty.`}
       </p>
       <div className="cells">

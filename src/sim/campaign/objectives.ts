@@ -2,9 +2,12 @@
 // Worked out from the state, never stored, and never ahead of what the player knows.
 import { AGNES, BLOODLINES, bloodlineById } from "../../data/bloodlines";
 import { isDestroyed } from "./bloodlines";
-import { CLUES_PER_DEN, DENS_FOR_LAIR, densFound, densRaided, networkOf } from "../intel/networks";
+import { lairPinpointed, networkOf } from "../intel/networks";
+import { regionById } from "../../data/regions";
 import type { GameState } from "../core/state";
-import { isEurope, lesserBroken, SIGILS_TO_RETURN } from "./story";
+import { isEurope, lesserBroken, sigilsToReturn } from "./story";
+import { researched } from "../base/research";
+import { holdsHouseSample } from "../base/science";
 
 export interface Objective {
   text: string;
@@ -21,8 +24,8 @@ export function objectives(s: GameState): Objective[] {
 
   if (st.act === 2) {
     out.push({
-      text: `Destroy lesser bloodlines: ${lesserBroken(s)} of ${SIGILS_TO_RETURN}`,
-      tip: "Climb a house's network from nests to dens to its lair, and destroy the lair. Three broken sigils reopen Europe.",
+      text: `Destroy lesser bloodlines: ${lesserBroken(s)} of ${sigilsToReturn(s)}`,
+      tip: "Their elders' blood finishes what her sample began, and every sigil broken loosens her grip on the Holy See.",
     });
     out.push(
       st.exposed
@@ -41,17 +44,35 @@ export function objectives(s: GameState): Objective[] {
     const lair = s.sites.find((x) => x.bloodline === AGNES && x.kind === "lair");
     if (lair && !won) out.push({ text: `Assault the ${agnes} lair at ${lair.city}` });
     else if (!won) {
+      const lairAt = net.sites.find((x) => x.kind === "lair");
+      const narrowed = net.lairIntel.length > 0 && lairAt;
       if (st.act === 3)
         out.push({
-          text: `Find her lair: ${Math.min(densRaided(net), DENS_FOR_LAIR)} of ${DENS_FOR_LAIR} dens raided`,
-          tip: `Raiding ${DENS_FOR_LAIR} ${agnes} dens shows where she sleeps.`,
+          text: narrowed
+            ? `Pinpoint her lair: somewhere in ${regionById(lairAt.regionId)?.name ?? "her homelands"}`
+            : "Find her lair",
+          tip: "Her lieutenants know where she sleeps. One of them alive, or what they carry, will tell us.",
         });
       if (den) out.push({ text: `Raid the ${agnes} den in ${den.city}` });
-      else if (st.act === 1 || densRaided(net) < DENS_FOR_LAIR)
+      else if (st.act === 1 || !lairPinpointed(net))
         out.push({
-          text: `Find a ${agnes} den: ${Math.max(0, Math.min(CLUES_PER_DEN, net.clues - densFound(net) * CLUES_PER_DEN))} of ${CLUES_PER_DEN} clues`,
-          tip: "Den clues come from exploiting raided nests, snatching the house's people and questioning captives.",
+          text: `Find a ${agnes} den`,
+          tip: "Her nests answer to someone. What we take from them, and whom, leads up the line.",
         });
+      if (st.act === 1 && !researched(s, "perfecti-strain")) {
+        const held = s.installations.some((i) => holdsHouseSample(i, AGNES));
+        out.push(
+          held || s.projects.some((p) => p.projectId === "perfecti-strain")
+            ? {
+                text: "Sequence the Perfecti strain",
+                tip: "Her house's blood is the oldest there is. The laboratory can learn from it what she is.",
+              }
+            : {
+                text: "Bring home a Perfecti tissue sample",
+                tip: "Any of her house will do, in torpor or dead and not yet burned.",
+              },
+        );
+      }
     }
   }
 

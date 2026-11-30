@@ -436,6 +436,8 @@ export interface BattleMap {
   canopies: Canopy[];
   /** A dud: what was left behind in the empty hideout, to be searched (spawns.ts). */
   evidence?: Pt3[];
+  /** A den: where its phones and laptops lie (mapgen's `devices`). */
+  devices?: Pt3[];
   /** An escape: where the team starts (an alley by the meeting place); a defence: in the base's core and lobby. */
   start?: Pt3[];
   /** A defence: the base's rooms, by kind (tactical/map/basegen.ts), on the map. */

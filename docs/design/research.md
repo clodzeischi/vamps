@@ -30,18 +30,19 @@ productive or turns up leads ([intelligence.md](intelligence.md)).
 | Vatican Digital Archives I | — | Montségur 1244 and the Perfecti; the **Biopsy kit** |
 | Vatican Digital Archives II | Archives I | The houses spread worldwide: **fuel tanks** (a job on an aircraft: more reach) |
 | Vampire Physiology I | Archives I, a vampire sample (or remains, or a captive) | **Silver rounds**; tissue sells higher |
+| The Perfecti strain | Physiology I, any Perfecti sample | Her strain, nearly whole; at 70% it brings the fall (story.md); done, the hunt for other elders |
 | Vampire Physiology II | Physiology I | Why light and fire burn them; what the sleep is |
 | Biocontainment | Physiology II | The **BSL-4 suite** |
 | The Provirus | Biocontainment [BSL-4] | The viral genome: opens Strains, Lineages, Antisense, Metalloporphyrins |
 | Lineage: *house* (×6) | Provirus, that house's elder sample [BSL-4] | Where the house split from the root (a chronicle page) |
-| The Family Tree | Any two Lineages | One infection in 1244, Agnes its root; every discipline +5% |
-| The Root Strain | Family Tree, a Perfecti elder sample [BSL-4] | The **Montségur silencer** |
+| The Family Tree | Any two Lineages (three on Grand) | One infection in 1244, Agnes its root; every discipline +5% |
+| The Root Strain | Family Tree, the Perfecti strain, a Perfecti sample [BSL-4] | The **Montségur silencer** (each uses up a Perfecti sample) |
 
-Through the acts ([story.md](story.md)): Act I (Padua) Archives and
-Physiology, the first biopsy feeding Physiology I. Act II: Biocontainment
-and the Provirus; each lesser house's lair destroyed brings home the elder
-sample its Lineage needs. Act III: a Perfecti elder sample gives the Root
-Strain. Without the Montségur silencer, Agnes heals 15 a turn, rises after
+Through the acts ([story.md](story.md)): Act I (Padua) Archives,
+Physiology and the Perfecti strain, whose work brings the fall. Act II:
+Biocontainment and the Provirus; each lesser house's lair destroyed brings
+home the elder sample its Lineage needs (always, kit or none). Act III:
+the Root Strain, from the tree, her strain and her house's blood. Without the Montségur silencer, Agnes heals 15 a turn, rises after
 one turn of torpor and can't be finished; an auto-resolved strike on her
 lair fails without one.
 
@@ -132,7 +133,8 @@ suit (LED arrays + STF).
 
 **Senses and sleep**: Sensory physiology (strobe, flashbang) ·
 Thermoregulation (thermal sight) · Torpor metabolism (finishing costs
-less) · Pheromone resistance (vampires land fewer blows).
+less) → Vampire sedation (needs vampire material: the vampire sedative,
+an injector and a bolt, to take vampires alive) · Pheromone resistance (vampires land fewer blows).
 
 **Faith and the mind**: Spiritual Exercises (+5 Faith to all) · Domination
 neurology (needs a vampire captive: domination will −10) → Discernment of
@@ -196,6 +198,7 @@ from the start, and ours once we've sold the research and it's got out
 | Night optics, thermal sight | helmet slot, no armour: sight in the dark; vampires seen day or night |
 | Motion tracker, ISR drone | show enemies near for a turn; the open ground round for 3 turns |
 | Haem serum | heals 25, then 5 a turn for 3 |
+| Sedative, vampire sedative | injector or bolt: a thrall sleeps; a vampire badly hurt goes into torpor and stays down (tactical.md) |
 | Advanced trauma kit | heals 20, two uses |
 
 The helmet slot trades protection against sight on purpose; the crossbow
@@ -211,7 +214,7 @@ open only with samples of what they've fought.
 ## Not built
 
 * Bomb-pulse dating (it would give a lead's truth away), Digital forensics
-  (waits for phones and laptops as loot).
+  (phones and laptops come from dens now: it could shorten DOMEX).
 * Samples decaying outside a BSL-4 suite; the lumen gallery.
 * Bodies as targets (a haemolytic bolt finishing one from range, a lamp
   burning one); thin skin's longer burn; a feral's next target marked;

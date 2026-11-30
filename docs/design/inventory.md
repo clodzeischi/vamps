@@ -83,7 +83,7 @@ Rounds of a calibre, whatever gun takes them: 9 mm (Glocks, MPX), 5.56 mm
   ball, buckshot, standard bolts and HE plain; HP nickel (an open nose);
   AP black tip; INC orange; M (match) white tip; AG (silver) a silver
   bullet; HAE red; SLG blue; CT (coated) rust; EX yellow; CHL green; SIL
-  blue; SHR white. The tooltip gives the round through each gun that takes
+  blue; SHR white; SED (sedative) white; VSD (vampire sedative) black. The tooltip gives the round through each gun that takes
   it (harm range, spread), its damage class, how armour counts, and fire
   or blast (`ui/ammoInfo.ts`); not what each body resists, which tissue
   samples reveal (the Bloodlines screen).

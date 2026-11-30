@@ -1206,6 +1206,8 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .ammo-chelation { background: #3a7a4a; color: #fff; }
 .ammo-silencer { background: #2a4a7a; color: #fff; }
 .ammo-shrapnel { background: #e6e2d8; }
+.ammo-sedative { background: #f2eee4; }
+.ammo-vampire-sedative { background: #1d1e20; color: #d8dadc; outline: 1px solid #777; }
 .inv-unload { margin-top: 4px; width: 100%; font-size: 11px; padding: 2px 4px; }
 .inv-item.off { opacity: 0.3; cursor: not-allowed; }
 .inv-armoury-box .inv-ground-scroll { max-height: 250px; }
@@ -1362,3 +1364,6 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .pick-row { display: flex; align-items: center; gap: 8px; }
 .pick-row .pick { flex: 1; min-width: 0; }
 .th-pay, .td-pay { text-align: right; }
+.den-take .take-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 3px 0; font-size: 13px; }
+.den-take .take-job { display: flex; align-items: center; gap: 8px; }
+.den-take .take-job .lead-select { width: 250px; }

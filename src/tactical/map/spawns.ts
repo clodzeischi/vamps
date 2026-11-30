@@ -184,6 +184,20 @@ export function spawnsFor(
     }
     m.evidence = ev;
   }
+  // A den: its phones and laptops, in the hideout's rooms above where the vampires sleep, one a floor.
+  if (req.devices && hideout) {
+    const floors = hideout.storeys.map((z) => inRooms(hideout.rooms, z)).filter((f) => f.length);
+    const dv: Pt3[] = [];
+    for (let k = 0; k < req.devices && floors.length; k++) {
+      const pool =
+        floors[(floors.length - 1 - k + floors.length * 4) % floors.length]!.filter(free);
+      if (!pool.length) continue;
+      const p = r.pick(pool);
+      used.add(idx(m, p.x, p.y, p.z));
+      dv.push(p);
+    }
+    m.devices = dv;
+  }
   return out;
 }
 

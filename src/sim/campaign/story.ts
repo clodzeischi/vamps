@@ -5,7 +5,7 @@
 //   Act 2  The hostage years. The Vatican is held to ransom: a trickle of a
 //          stipend, Europe closed, and if secrecy breaks Agnes exposes the
 //          Order. A cell outside Europe fights the five lesser bloodlines.
-//   Act 3  Three sigils broken: Europe reopens, and the road ends at Montségur.
+//   Act 3  Two sigils broken: Europe reopens, and the road ends at Montségur.
 import { foughtResult, holdDefence, settlers, type DefenceOutcome } from "./defence";
 import { AGNES, BLOODLINES, bloodlineById } from "../../data/bloodlines";
 import { REGIONS, regionById } from "../../data/regions";
@@ -19,6 +19,11 @@ import { RATLINE_SPEEDUP, RATLINE_USE_FEE } from "../intel/humint";
 import { isHired } from "../missions/dispatch";
 import { startReturn } from "../missions/haul";
 import { rng } from "../core/rng";
+import { projectById } from "../../data/research";
+import { sampleOf, type ItemId } from "../../data/equipment";
+import { addStock } from "../people/equipment";
+
+const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import {
   addLog,
   post,
@@ -65,12 +70,14 @@ export const ACT_NAMES: Record<Act, string> = {
   3: "Act III · The return",
 };
 
-/** The fall is set by the hunt (docs/design/intelligence.md): the first raid on one of
- *  Agnes's dens, won or lost, brings the Serpenta Sigil down on Padua; with none, she
- *  comes on a random day in FALL_DAYS. Either way she strikes the first hour the team
- *  is home (FALL_TEAM operators at Padua, or all it has), and after FALL_DEADLINE_DAYS
- *  more whoever is there. */
-export const FALL_DAYS: [number, number] = [40, 50];
+/** The fall is set by the science (docs/design/story.md): once the work on the Perfecti
+ *  strain is STRAIN_FALL done, she knows how close we are and brings the Serpenta Sigil
+ *  down on Padua; if we never get that far, she comes on a random day in FALL_DAYS. Either
+ *  way she strikes the first hour the team is home (FALL_TEAM operators at Padua, or all
+ *  it has), and after FALL_DEADLINE_DAYS more whoever is there. */
+export const FALL_DAYS: [number, number] = [60, 75];
+/** The share of the Perfecti strain's work that brings her down on Padua. */
+export const STRAIN_FALL = 0.7;
 const FALL_TEAM = 3;
 export const FALL_DEADLINE_DAYS = 21;
 /** The fall day has a random stream of its own, so rolling it doesn't move the campaign's. */
@@ -144,17 +151,18 @@ function fallStand(defenders: number, held: number, saved: number, staff: number
 
 /** Support every European region loses when Padua falls. */
 const FALL_SUPPORT_HIT = 2.5;
-/** Lesser sigils to break before Europe reopens. */
-export const SIGILS_TO_RETURN = 3;
+/** Lesser sigils to break before Europe reopens: the elders the Root Strain needs (two; three on Grand). */
+export const sigilsToReturn = (s: GameState) => (s.difficulty === "grand" ? 3 : 2);
+const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"];
 /** Support every European region regains when it reopens. */
 export const RETURN_SUPPORT = 1;
 /** Share of the Holy See's stipend that gets through: by lesser sigils broken while hostage; after the return. */
-export const HOSTAGE_STIPEND = [0.2, 0.35, 0.5];
+export const HOSTAGE_STIPEND = [0.2, 0.35];
 export const RETURN_STIPEND = 0.75;
 
 const LESSER = BLOODLINES.filter((b) => b.id !== AGNES).map((b) => b.id);
 
-/** The day Agnes comes if no den of hers is raided first, from the campaign's seed. */
+/** The day Agnes comes if the work on her strain doesn't bring her first, from the campaign's seed. */
 export function fallDay(seed: number): number {
   return rng({ rng: (seed ^ FALL_SALT) | 0 }).real(FALL_DAYS[0], FALL_DAYS[1]);
 }
@@ -173,16 +181,18 @@ export function newStory(startTime: number, seed = 0): StoryState {
   };
 }
 
-/** A raid on one of Agnes's dens in Act I: she comes for Padua now (as soon as the team is home). */
-export function agnesProvoked(s: GameState, bloodline: string) {
-  if (bloodline === AGNES && s.story.act === 1) s.story.fallAt = Math.min(s.story.fallAt, s.time);
+/** The work on the Perfecti strain, under way, as a share done (0 if none). */
+function strainWork(s: GameState): number {
+  const a = s.projects.find((x) => x.projectId === "perfecti-strain");
+  const p = projectById("perfecti-strain");
+  return a && p ? a.progress / p.points : 0;
 }
 
 export const isEurope = (regionId: string) => regionById(regionId)?.group === "Europe";
 /** Act 2: no building or operations in Europe. */
 export const europeClosed = (s: GameState) => s.story.act === 2;
 export const EUROPE_CLOSED =
-  "Europe is closed to us while the Vatican is held hostage. Break three of the lesser sigils first.";
+  "Europe is closed to us while the Vatican is held hostage. Break the lesser sigils first.";
 export const lesserBroken = (s: GameState) => LESSER.filter((id) => isDestroyed(s, id)).length;
 
 /** Share of the Holy See's stipend that reaches the Order. */
@@ -321,6 +331,20 @@ export function theFall(
       burned.push(a.name);
     }
   }
+  // What we know is the Order's, not Padua's: the work in its laboratories, and its tissue samples,
+  // go out with the staff.
+  let carried = false;
+  for (const p of s.projects)
+    if (fallenIds.has(p.baseId) && projectById(p.projectId)?.kind === "research") {
+      p.baseId = refuge.id;
+      delete p.captiveId;
+    }
+  for (const b of fallenBases)
+    for (const [id, n] of Object.entries(b.armoury ?? {}))
+      if (n && sampleOf(id)) {
+        addStock(refuge, id as ItemId, n);
+        if (sampleOf(id)!.house === AGNES) carried = true;
+      }
   for (const i of lost) razeInstallation(s, i);
   // Teams out of Padua: those in Europe, or flying back into it, are stranded and must get out.
   const stranded: string[] = [];
@@ -354,7 +378,10 @@ export function theFall(
       (stranded.length
         ? `\n\nOur team in ${stranded.join(" and ")} is all that got out. With Europe closed, they will have to find their own way to ${refuge.name}.`
         : "") +
-      `\n\nWhat is left of the Order gathers at ${refuge.name}. Break three of the lesser bloodlines and her hold will weaken. Until then, whatever happens, the world must not learn of us: if the secret breaks, Agnes will make sure it breaks on the Church.`,
+      (carried
+        ? `\n\nWe got out with the Perfecti tissue sample, and with everything our laboratory had learned from it. That is what she came for.`
+        : "") +
+      `\n\nWhat is left of the Order gathers at ${refuge.name}. Break ${NUMBER_WORDS[sigilsToReturn(s)]} of the lesser bloodlines and her hold will weaken. Until then, whatever happens, the world must not learn of us: if the secret breaks, Agnes will make sure it breaks on the Church.`,
     regionId: refuge.regionId,
     pos: refuge.pos,
     refId: refuge.id,
@@ -497,7 +524,7 @@ export function exfiltrate(
   return days * 24;
 }
 
-/** Three sigils broken: Act 3. */
+/** Two sigils broken: Act 3. */
 function theReturn(s: GameState) {
   const st = s.story;
   st.act = 3;
@@ -508,7 +535,7 @@ function theReturn(s: GameState) {
     speaker: "cardinal",
     title: "Europe reopens",
     body:
-      `This is Valsecchi, on an open line, for the first time in a long time. Three sigils are broken, and her allies have learned what it costs to stand beside her. Cardinals who would not take my calls now ask for meetings. The Holy See has found the nerve to send us money again, and Europe is open to us.` +
+      `This is Valsecchi, on an open line, for the first time in a long time. ${cap(NUMBER_WORDS[lesserBroken(s)]!)} sigils are broken, and her allies have learned what it costs to stand beside her. Cardinals who would not take my calls now ask for meetings. The Holy See has found the nerve to send us money again, and Europe is open to us.` +
       `\n\nShe knows we are coming. Rebuild in Europe, learn where she sleeps, and end it at Montségur, where her line began.`,
   });
   addLog(s, "Europe reopens to the Order.", "good");
@@ -663,7 +690,7 @@ const BEATS: Beat[] = [
           `The archdiocese of Boston has found it for us: a house in Dorchester where three parishioners went in and came out wrong. Four thralls at least, and two of Ashgrove's own. They will move within the week.\n\n` +
           (reach
             ? "We have a base close enough to send an armed team."
-            : "This needs an armed team, and we have none on that side of the ocean. A chartered jet takes two agents, armed with nothing heavier than what fits under a coat; an airline seat takes one, unarmed. If nobody goes, Boston will pay for it."),
+            : "This needs an armed team, and we have none on that side of the ocean. A chartered jet could get two of ours there with what fits under a coat; on an airline, one goes with nothing at all. If nobody goes, Boston will pay for it."),
         regionId: where.regionId,
         pos: site.pos,
         refId: site.id,
@@ -695,7 +722,7 @@ const BEATS: Beat[] = [
         title: "Where would we go?",
         body:
           `A question, and I want you to sit with it: if something happened to Padua, where would the Order go? Everything we have is in Europe, and Europe is hers.\n\n` +
-          `An Operational Base outside Europe (Build new base) would keep the Order alive if the worst came. So would people of our own abroad, or at least a station listening there.`,
+          `A base of our own outside Europe would keep the Order alive if the worst came. So would people of our own abroad, or at least a station listening there.`,
       });
     },
   },
@@ -741,6 +768,9 @@ export function hourlyStory(s: GameState) {
   const st = s.story;
   if (st.act === 1) {
     if (s.time % DAY === 0 || !st.beats.length) playBeats(s);
+    // The work on her strain nearly done: she knows, and comes.
+    if (strainWork(s) >= STRAIN_FALL || s.research.done.includes("perfecti-strain"))
+      st.fallAt = Math.min(st.fallAt, s.time);
     if (s.time >= st.fallAt) {
       // They wait for the team to be home, and strike while it is.
       const bases = new Set(
@@ -753,10 +783,30 @@ export function hourlyStory(s: GameState) {
       )
         theFall(s);
     }
-  } else if (st.act === 2 && lesserBroken(s) >= SIGILS_TO_RETURN) theReturn(s);
+  } else if (st.act === 2 && lesserBroken(s) >= sigilsToReturn(s)) theReturn(s);
   else if (st.act === 2 && !st.exposed && st.nextDispatchAt !== null && s.time >= st.nextDispatchAt)
     playDispatch(s);
+  if (
+    !st.beats.includes("other-elders") &&
+    s.research.done.includes("perfecti-strain") &&
+    st.act !== 1
+  )
+    otherElders(s);
   if (!st.won && !s.gameOver && isDestroyed(s, AGNES)) victory(s);
+}
+
+/** The Perfecti strain done: what it lacks sets the hunt for the other houses' elders. */
+function otherElders(s: GameState) {
+  s.story.beats.push("other-elders");
+  const n = NUMBER_WORDS[sigilsToReturn(s)];
+  post(s, {
+    kind: "story",
+    speaker: "cardinal",
+    title: "The blood of other elders",
+    body:
+      `The laboratory has finished with her sample. We have learned a great deal about the Perfecti, the original strain, but some of the genetic data is incomplete: eight hundred years of her own repair have written over what we would need.\n\n` +
+      `If we want to defeat the Perfecti elder, we will need to supplement it with genetic material from at least ${n} other elders. Each house has kept a different part of what she lost. Find their lairs; bring their elders' blood home. Every one of them we destroy also loosens her grip on the Holy See.`,
+  });
 }
 
 // The night at Padua, held for the player, is settled here (sim/campaign/defence.ts).

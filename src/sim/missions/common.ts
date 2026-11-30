@@ -14,6 +14,11 @@ export const CAPTURE_CHANCE = {
   helicopter: { vampire: 0.3, thrall: 0.5 },
   carried: { vampire: 0.1, thrall: 0.25 },
 } as const;
+/** A den burned in the auto-combat: the chance its phones and laptops come out with the team. */
+export const DEVICES_CHANCE = 0.6;
+/** The capture odds, times this, with a sedative for its kind in the team's kit (at most CAPTURE_MOST). */
+export const SEDATED_CAPTURE = 2;
+export const CAPTURE_MOST = 0.8;
 
 export const SITE_KINDS: Record<
   SiteKind,

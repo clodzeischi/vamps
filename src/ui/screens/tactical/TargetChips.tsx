@@ -17,7 +17,11 @@ import {
   commandHeal,
   commandShoot,
   commandStabilize,
+  commandInject,
   forceBlocker,
+  injectable,
+  injectBlocker,
+  injectPlan,
   healBlocker,
   healOf,
   healPlan,
@@ -31,13 +35,14 @@ import {
   modesOf,
   TU_COST,
   finishCost,
+  sleepersInReach,
   type Battle,
   type BattleEvent,
   type Unit,
 } from "../../../tactical/battle";
 import { ITEMS, type ItemId } from "../../../data/equipment";
 import { stowedOf } from "../../../sim/people/inventory";
-import { Icon } from "../../components/Icon";
+import { Icon, itemGlyph } from "../../components/Icon";
 import { MODE_NAME, shotTip } from "./shotTip";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -62,6 +67,13 @@ export function ActionHints({
       : "Click where to throw";
     return (
       <div className="warn-text small battle-throw-hint">{what} · right click: the weapon</div>
+    );
+  }
+  if (activeItem && ITEMS[activeItem].use === "inject") {
+    return (
+      <div className="warn-text small battle-throw-hint">
+        Click the enemy to sedate (next to them) · right click: the weapon
+      </div>
     );
   }
   if (activeItem && ITEMS[activeItem].use === "heal") {
@@ -114,8 +126,37 @@ export function TargetChips(p: ChipProps) {
   const samples = kits.length ? samplable(b, me) : [];
   const biopsy = biopsyPlan(me);
   const left = kits.reduce((n, k) => n + kitUses(k), 0);
+  const injecting = !!p.activeItem && ITEMS[p.activeItem].use === "inject";
+  const injectCost = injectPlan(me, p.activeItem)?.cost ?? TU_COST.inject;
+  const sleepers = sleepersInReach(b, me);
   return (
     <div className="battle-targets">
+      {injecting &&
+        injectable(b, me).map((t) => {
+          const why = injectBlocker(b, me, t, p.activeItem);
+          return (
+            <button
+              key={`sedate-${t.id}`}
+              className={`target-chip finish${why ? " short" : ""}`}
+              data-tip={`${injectCost} TU: ${ITEMS[p.activeItem!].description}${why ? `\n${why}` : ""}`}
+              onClick={() => act(commandInject(b, me, t, p.activeItem))}
+            >
+              <Icon name={itemGlyph(p.activeItem!)} size={14} /> Sedate {t.name}{" "}
+              <span className="tu-cost">{injectCost} TU</span>
+            </button>
+          );
+        })}
+      {sleepers.map((f) => (
+        <button
+          key={`take-${f.id}`}
+          className={`target-chip finish${me.tu < TU_COST.capture ? " short" : ""}`}
+          data-tip={`${TU_COST.capture} TU: cuffs, a hood, out to the aircraft. A captive for containment, if a base has a free cell. With a win the team carries out any still asleep.`}
+          onClick={() => act(commandCapture(b, me, f))}
+        >
+          <Icon name="capture" size={14} /> Take {f.name} alive{" "}
+          <span className="tu-cost">{TU_COST.capture} TU</span>
+        </button>
+      ))}
       {healing &&
         patchable(b, me).map((t) => {
           const why = healBlocker(b, me, t, p.activeItem);

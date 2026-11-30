@@ -319,6 +319,11 @@ export function newSkirmish(
           ...(opts.hostage ? { rescue: true } : opts.escape ? { escape: true } : { horde: true }),
         }
       : {}),
+    ...(map.devices?.length
+      ? {
+          devices: map.devices.map((p, i) => ({ id: `d${i}`, ...p, found: false, seen: false })),
+        }
+      : {}),
     ...(opts.dud
       ? {
           dud: true,

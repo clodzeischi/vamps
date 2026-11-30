@@ -42,6 +42,8 @@ export interface MapRequest {
    * gone, and this many things left behind lie in its rooms to be searched.
    */
   evidence?: number;
+  /** A den: its phones and laptops, this many places in the hideout's rooms, above the vampires' floor. */
+  devices?: number;
   /** An escape: this many places for the team to start, in an alley by the meeting place (the hideout). */
   start?: number;
   /** A horde (a feeding): no hideout; any block stands in the town (stamped without its vampire layer). */

@@ -64,7 +64,7 @@ export interface ProjectDef {
   /** Research that must be done first. */
   requires: string[];
   /** Also needs this many of these done (the Family Tree: any two Lineages). */
-  requiresAny?: { of: string[]; n: number };
+  requiresAny?: { of: string[]; n: number; grand?: number };
   /** Engineering: the share of a sample (the one `needs` names) each unit uses up. */
   consumes?: number;
   needs?: Need;
@@ -297,10 +297,11 @@ export const PROJECTS: ProjectDef[] = [
     points: 300,
     cost: 0,
     requires: ["provirus"],
-    requiresAny: { of: BLOODLINES.map((b) => `lineage-${b.id}`), n: 2 },
+    // The elders' blood the Perfecti strain was missing (story.ts): two houses', three on Grand.
+    requiresAny: { of: BLOODLINES.map((b) => `lineage-${b.id}`), n: 2, grand: 3 },
     classification: "cdf",
     proposal:
-      "Two Lineages give us two branches. With them we can root the tree: count every house's mutations back to the copy they all share, and find out whose it was.",
+      "The other elders' Lineages give us branches. With enough of them we can root the tree: count every house's mutations back to the copy they all share, and fill in what her own sample left out.",
     findings:
       "Every house descends from one infection, in the spring of 1244, and the root of the tree is one woman. Agnes of Toulouse did not take the virus from anyone: it began in her. Everything since, every house on every continent, is her blood, passed on. Knowing the shape of the tree, our analysts know where to look for each branch.",
     outcome:
@@ -313,12 +314,12 @@ export const PROJECTS: ProjectDef[] = [
     skills: { biology: 1 },
     points: 600,
     cost: 0,
-    requires: ["family-tree"],
-    needs: "elder:carcassonne",
+    requires: ["family-tree", "perfecti-strain"],
+    needs: "sample:carcassonne",
     room: "bsl4",
     classification: "cdf",
     proposal:
-      "To stop her we need her own virus: the first copy, from which every other descends. A sample from one of her elders, the closest to her of anyone, will be nearly that.",
+      "To stop her we need her own virus whole: the first copy, from which every other descends. Her house's tissue gave us most of it; the tree fills the gaps. With both on the bench we can build against it.",
     findings:
       "Her copy carries the repair genes in full, with nothing yet lost to eight centuries of copying: that is why she heals as she does. It also carries the switch that every later copy lost. A sequence built against it, delivered into her blood, turns her repair off. We call it the Montségur silencer.",
     outcome: "The workshops can make the Montségur silencer: a bolt that stops Agnes's repair.",
@@ -460,6 +461,21 @@ export const PROJECTS: ProjectDef[] = [
     findings:
       "In torpor the blood pools in the great veins of the trunk. An injection there, not in a limb, reaches the heart in seconds.",
     outcome: "Finishing a vampire in torpor takes 2 TU less.",
+  },
+  {
+    id: "vampire-sedation",
+    kind: "research",
+    name: "Vampire sedation",
+    skills: { chemistry: 0.6, biology: 0.4 },
+    points: 140,
+    cost: 0,
+    requires: ["torpor-metabolism"],
+    needs: "vampire-material",
+    proposal:
+      "Their blood breaks down every anaesthetic we have in seconds. Something it can't break down, given in the great veins where torpor pools the blood, should keep one of them under for as long as it takes to carry it out.",
+    findings:
+      "A modified barbiturate, bound to a carrier their enzymes don't recognise: it reaches the heart and stays there. A vampire badly hurt goes under at once; one already in torpor stays down for hours, not minutes. A healthy one fights it, and is only slowed.",
+    outcome: "Vampire sedative: an injector and a crossbow bolt, to take vampires alive.",
   },
   {
     id: "domination-neurology",
@@ -907,6 +923,23 @@ export const PROJECTS: ProjectDef[] = [
       "We understand the enemy's body. The workshops can make silver frangible rounds. Its weapons, its scent and its blood can now be studied.",
   },
   {
+    id: "perfecti-strain",
+    kind: "research",
+    name: "The Perfecti strain",
+    skills: { biology: 1 },
+    points: 220,
+    cost: 0,
+    requires: ["vampire-physiology"],
+    needs: "sample:carcassonne",
+    classification: "cdf",
+    proposal:
+      "A sample of the Perfecti's own blood: the house of Agnes, the oldest line we know of. If the stories are true, its virus is the closest thing on earth to the first. Sequence it, and we learn what she is.",
+    findings:
+      "We have learned a great deal about the Perfecti, and about the original strain they carry, but some of the genetic data is incomplete: eight centuries of her own repair have overwritten what we would need to build against her. The gaps are in every other house too, but each in different places. If we want to defeat the Perfecti elder we will need to supplement her house's material with the blood of other elders.",
+    outcome:
+      "Her strain, nearly whole. To finish it: the elders of other houses, their samples, and their Lineages.",
+  },
+  {
     id: "bite-weave",
     kind: "research",
     name: "Bite-resistant weave",
@@ -1204,13 +1237,13 @@ export const PROJECTS: ProjectDef[] = [
     points: 40,
     cost: 50_000,
     requires: ["root-strain"],
-    needs: "elder:carcassonne",
+    needs: "sample:carcassonne",
     consumes: 1,
     repeatable: true,
     item: "montsegur-silencer",
     outcome: "The Montségur silencer, into the armoury.",
     proposal:
-      "A bolt built against the root strain itself, from a whole sample of one of her elders.",
+      "A bolt built against the root strain itself, from a whole sample of her house's tissue.",
     findings: "The Montségur silencer is in the armoury.",
   },
   {
@@ -1228,6 +1261,34 @@ export const PROJECTS: ProjectDef[] = [
     outcome: "Haem serum, into the armoury.",
     proposal: "Autoinjectors of the growth factors, a sixth of a tissue sample each.",
     findings: "Haem serum in the armoury.",
+  },
+  {
+    id: "make-sedative",
+    kind: "engineering",
+    name: "Sedative injectors",
+    skills: { chemistry: 1 },
+    points: 2,
+    cost: 250,
+    requires: [],
+    repeatable: true,
+    item: "sedative",
+    outcome: "Sedative injectors, into the armoury.",
+    proposal: "A fast anaesthetic in a spring-loaded autoinjector.",
+    findings: "Sedative injectors in the armoury.",
+  },
+  {
+    id: "make-vampire-sedative",
+    kind: "engineering",
+    name: "Vampire sedative",
+    skills: { chemistry: 1 },
+    points: 4,
+    cost: 1_000,
+    requires: ["vampire-sedation"],
+    repeatable: true,
+    item: "vampire-sedative",
+    outcome: "Vampire sedative injectors, into the armoury.",
+    proposal: "The bound barbiturate in a large-bore autoinjector, for the great veins.",
+    findings: "Vampire sedative in the armoury.",
   },
   {
     id: "make-sparkle",

@@ -99,6 +99,7 @@ const LISTS = [
   "sites",
   "fallen",
   "coverUps",
+  "exploits",
   "assets",
   "projects",
   "events",
@@ -210,6 +211,14 @@ function checkBases(s: GameState) {
       `captives at ${i.name}`,
     );
     need(
+      i.devices === undefined ||
+        (Array.isArray(i.devices) &&
+          i.devices.every(
+            (d) => isObject(d) && isBloodline(d.bloodline) && typeof d.siteId === "string",
+          )),
+      `devices at ${i.name}`,
+    );
+    need(
       i.kind !== "base" ||
         (Array.isArray(i.rooms) &&
           i.rooms.every(
@@ -308,6 +317,8 @@ function checkHouses(s: GameState) {
         ) &&
         isCount(n.clues) &&
         isCount(n.pages) &&
+        Array.isArray(n.lairIntel) &&
+        n.lairIntel.every((x) => typeof x === "string") &&
         isTime(n.nextAssaultAt),
       `network of ${b.name}`,
     );
@@ -499,6 +510,14 @@ function settle(s: GameState) {
   const missions = ids(s.missions);
   for (const x of [...s.leads, ...s.sites])
     if (x.missionId && !missions.has(x.missionId)) x.missionId = null;
+  // An operator's work on a den's captive or devices stops if they are gone.
+  s.exploits = s.exploits.filter(
+    (x) =>
+      agents.has(x.agentId) &&
+      (x.kind === "domex"
+        ? s.installations.some((i) => i.devices?.some((d) => d.id === x.materialId))
+        : s.installations.some((i) => i.captives?.some((c) => c.id === x.materialId))),
+  );
   // A running cover-up that lost its agents can't go on.
   for (const c of s.coverUps) c.agentIds = c.agentIds.filter((id) => agents.has(id));
   s.coverUps = s.coverUps.filter((c) => !c.startedAt || c.agentIds.length === c.agents);

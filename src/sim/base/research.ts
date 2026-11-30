@@ -94,7 +94,12 @@ function useSample(base: Installation, need: Need, share: number): boolean {
 /** Its prerequisites are done: every one it requires, and enough of any it needs some of. */
 export const prereqsMet = (s: GameState, p: ProjectDef) =>
   p.requires.every((r) => researched(s, r)) &&
-  (!p.requiresAny || p.requiresAny.of.filter((r) => researched(s, r)).length >= p.requiresAny.n);
+  (!p.requiresAny ||
+    p.requiresAny.of.filter((r) => researched(s, r)).length >= anyNeeded(s, p.requiresAny));
+
+/** How many of a topic's "any of" it needs, on this difficulty. */
+export const anyNeeded = (s: GameState, any: { n: number; grand?: number }) =>
+  s.difficulty === "grand" && any.grand !== undefined ? any.grand : any.n;
 
 export const researched = (s: GameState, id: string) =>
   s.research.done.includes(id) || s.engineering.done.includes(id);
@@ -140,6 +145,7 @@ export function holdCaptive(
   bloodline: string,
   city: string,
   regionId?: string,
+  siteId?: string,
 ): boolean {
   if (freeCells(base, s) <= 0) return false;
   (base.captives ??= []).push({
@@ -149,6 +155,7 @@ export function holdCaptive(
     takenAt: s.time,
     city,
     ...(regionId ? { regionId } : {}),
+    ...(siteId ? { siteId } : {}),
   });
   return true;
 }
@@ -158,7 +165,8 @@ export function findCaptive(s: GameState, captiveId: string) {
 }
 
 export const questioning = (s: GameState, captiveId: string) =>
-  s.projects.some((a) => a.captiveId === captiveId);
+  s.projects.some((a) => a.captiveId === captiveId) ||
+  s.exploits.some((x) => x.materialId === captiveId);
 
 /** Vampires can be destroyed; thralls are human, and can't be. */
 export function executeBlocker(s: GameState, captiveId: string): string | null {

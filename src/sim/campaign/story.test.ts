@@ -11,7 +11,6 @@ import { monthlyIncome } from "../economy/economy";
 import { changeSecrecy } from "./secrecy";
 import { OPENERS, surfaceLead } from "../intel/operations";
 import {
-  agnesProvoked,
   CELL_AGENTS,
   DISPATCHES,
   FALL_DAYS,
@@ -21,8 +20,12 @@ import {
   isEurope,
   RETURN_STIPEND,
   stipendShare,
+  STRAIN_FALL,
+  hourlyStory,
   theFall,
 } from "./story";
+import { addStock } from "../people/equipment";
+import { projectById } from "../../data/research";
 import { DAY } from "../core/time";
 import { occupantsAt, quartersOf } from "../people/personnel";
 import type { GameState } from "../core/state";
@@ -51,7 +54,7 @@ function playTo(s: GameState, day: number, kind?: string) {
 }
 
 describe("the story", () => {
-  it("a raid on one of Agnes's dens brings the fall at once, struck while the team is home; a bare church cell takes everyone", () => {
+  it("the work on her strain, 70% done, brings the fall, struck while the team is home; a bare church cell takes everyone, the sample and the work", () => {
     const s = quiet();
     s.story.beats = [
       "briefing",
@@ -108,11 +111,23 @@ describe("the story", () => {
       }),
     ).toBeNull();
     const agents = s.agents.length;
-    agnesProvoked(s, "huaca"); // only her own dens count
-    expect(s.story.fallAt).toBeGreaterThan(s.startTime + 30 * DAY);
-    agnesProvoked(s, "carcassonne"); // the raid on her den (sim/intel/networks.ts afterStrike)
+    const padua = s.installations.find((i) => i.id === "ob-padua")!;
+    addStock(padua, "sample-vampire-carcassonne", 1);
+    s.projects.push({
+      id: "proj-t",
+      projectId: "perfecti-strain",
+      baseId: "ob-padua",
+      progress: projectById("perfecti-strain")!.points * 0.5,
+      startedAt: s.time,
+    });
+    hourlyStory(s);
+    expect(s.story.fallAt).toBeGreaterThan(s.startTime + 30 * DAY); // half done: not yet
+    s.projects.find((p) => p.id === "proj-t")!.progress =
+      projectById("perfecti-strain")!.points * STRAIN_FALL;
+    hourlyStory(s);
     expect(s.story.fallAt).toBe(s.time);
     const fall = playTo(s, 12, "story")!;
+    expect(fall.body).toMatch(/Perfecti tissue sample/);
     expect(fall.title).toMatch(/fallen/);
     expect(fall.body).toMatch(/Milan/);
     expect(fall.body).toMatch(/by the roof/);
@@ -120,6 +135,8 @@ describe("the story", () => {
     expect(s.installations.filter((i) => isEurope(i.regionId))).toHaveLength(0);
     const cell = s.installations.find((i) => i.kind === "base")!;
     expect(cell.name).toMatch(/^Cell /);
+    expect(cell.armoury?.["sample-vampire-carcassonne"]).toBe(1);
+    expect(s.projects.find((p) => p.id === "proj-t")!.baseId).toBe(cell.id);
     expect(s.installations.some((i) => i.kind === "sigint")).toBe(false); // no SIGINT
     expect(s.aircraft.map((a) => a.id)).toEqual([heli.id]); // only the one in the air
     // Those at Padua held the stairs (the horde, auto-resolved): the fallen are remembered, the rest got out.
@@ -163,7 +180,7 @@ describe("the story", () => {
     );
   });
 
-  it("with no den of hers raided, Agnes comes on a random day 40 to 50, set by the seed", () => {
+  it("with the work on her strain never far enough, Agnes comes on a random day 60 to 75, set by the seed", () => {
     const days = [1, 2, 3, 4, 5, 6, 7, 8].map(fallDay);
     for (const d of days) expect(d >= FALL_DAYS[0] && d <= FALL_DAYS[1]).toBe(true);
     expect(new Set(days.map(Math.floor)).size).toBeGreaterThan(2);
@@ -243,17 +260,40 @@ describe("the story", () => {
     expect(monthlyIncome(s).stipend).toBe(0);
   });
 
-  it("three lesser sigils reopen Europe; Agnes's death wins", () => {
+  it("her strain done: the cardinal sends us after the other elders, two of them (three on Grand), and Grand reopens Europe only at three", () => {
+    for (const [diff, n] of [
+      ["inquisitor", "two"],
+      ["grand", "three"],
+    ] as const) {
+      const s = quiet();
+      s.difficulty = diff;
+      theFall(s);
+      s.events = [];
+      s.research.done.push("perfecti-strain");
+      hourlyStory(s);
+      const e = s.events.find((x) => x.title === "The blood of other elders")!;
+      expect(e.body).toMatch(new RegExp(`at least ${n} other elders`));
+      hourlyStory(s);
+      expect(s.events.filter((x) => x.title === "The blood of other elders")).toHaveLength(1);
+      s.events = [];
+      destroyBloodline(s, "jade");
+      destroyBloodline(s, "sahel");
+      s.events = [];
+      advance(s, DAY);
+      expect(s.story.act).toBe(diff === "grand" ? 2 : 3);
+    }
+  });
+
+  it("two lesser sigils reopen Europe; Agnes's death wins", () => {
     const s = quiet();
     theFall(s);
     s.events = [];
     destroyBloodline(s, "jade");
-    destroyBloodline(s, "sahel");
-    expect(stipendShare(s)).toBe(HOSTAGE_STIPEND[2]);
+    expect(stipendShare(s)).toBe(HOSTAGE_STIPEND[1]);
     s.events = [];
     advance(s, DAY);
     expect(s.story.act).toBe(2);
-    destroyBloodline(s, "huaca");
+    destroyBloodline(s, "sahel");
     s.events = [];
     advance(s, DAY);
     expect(s.story.act).toBe(3);
@@ -377,8 +417,10 @@ describe("the cardinal and the elders", () => {
 
   it("lets each elder speak when their lair is found and when they die", () => {
     const s = quiet();
-    for (const d of s.networks.huaca!.sites.filter((x) => x.kind === "den").slice(0, 2))
-      d.raided = true; // two dens burned
+    for (const d of s.networks.huaca!.sites.filter((x) => x.kind === "den").slice(0, 2)) {
+      d.raided = true; // two dens burned, and what came out of them exploited
+      s.networks.huaca!.lairIntel.push(d.id);
+    }
     s.events = [];
     advance(s, DAY);
     const found = s.events.find((e) => e.kind === "site")!;

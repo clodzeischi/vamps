@@ -20,10 +20,12 @@ const quiet = (seed = 1) => {
   return s;
 };
 
-/** Two of a house's dens burned: what finds its lair. */
+/** Two of a house's dens burned, and what came out of them exploited: what finds its lair. */
 const burnDens = (s: GameState, id: string) => {
-  for (const d of s.networks[id]!.sites.filter((x) => x.kind === "den").slice(0, 2))
+  for (const d of s.networks[id]!.sites.filter((x) => x.kind === "den").slice(0, 2)) {
     d.raided = true;
+    if (!s.networks[id]!.lairIntel.includes(d.id)) s.networks[id]!.lairIntel.push(d.id);
+  }
 };
 
 function until(s: GameState, kind: string, days = 5) {
@@ -40,9 +42,11 @@ function until(s: GameState, kind: string, days = 5) {
 }
 
 describe("bloodlines", () => {
-  it("two dens burned find the lair; Montségur for the Perfecti, but only in Act 3", () => {
+  it("two dens' intel finds the lair; Montségur for the Perfecti, but only in Act 3", () => {
     const s = quiet();
-    s.networks.carcassonne!.sites.find((x) => x.kind === "den")!.raided = true;
+    const first = s.networks.carcassonne!.sites.find((x) => x.kind === "den")!;
+    first.raided = true;
+    s.networks.carcassonne!.lairIntel.push(first.id);
     s.story.act = 3;
     until(s, "none", 2);
     expect(s.bloodlines.carcassonne!.lairId).toBeNull(); // one den isn't enough
@@ -99,6 +103,8 @@ describe("bloodlines", () => {
         expect(s.sites.some((x) => x.kind === "lair")).toBe(false);
         expect(aliveBloodlines(s).map((b) => b.id)).not.toContain("jade");
         expect(boldness(s)).toBeGreaterThan(1);
+        // Its elder's blood comes home, biopsy kit or none: the Root Strain needs it.
+        expect(s.installations.some((i) => (i.armoury?.["sample-elder-jade"] ?? 0) > 0)).toBe(true);
       } else {
         expect(debrief.title).toMatch(/Failure/);
         expect(isDestroyed(s, "jade")).toBe(false);

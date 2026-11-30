@@ -41,7 +41,16 @@ import {
   siteById,
 } from "../core/state";
 import { DAY, HOUR } from "../core/time";
-import { scaled, hoursUntilLocal, SPOILS, CAPTURE_CHANCE, SITE_KINDS } from "./common";
+import {
+  scaled,
+  hoursUntilLocal,
+  SPOILS,
+  CAPTURE_CHANCE,
+  CAPTURE_MOST,
+  DEVICES_CHANCE,
+  SEDATED_CAPTURE,
+  SITE_KINDS,
+} from "./common";
 import { missionCraft } from "./dispatch";
 
 export type Result = "success" | "partial" | "fail" | "abort";
@@ -64,6 +73,8 @@ export interface Ctx {
   revealed: Site | null;
   /** Someone taken alive, to hold in containment if there's a cell. */
   captive: "thrall" | "vampire" | null;
+  /** A den's phones and laptops seized (for DOMEX: sim/intel/exploit.ts). */
+  devices: boolean;
   /** Vampire remains recovered (only a helicopter lifts bodies out). */
   remains: number;
   /** Agents taken by the other side (a double's trap): lost, like the dead. */
@@ -93,6 +104,10 @@ export interface TacticalOutcome {
   vampiresKilled: number;
   /** Vampires taken in torpor. */
   captured: number;
+  /** Thralls sedated and taken alive. */
+  thrallsTaken?: number;
+  /** A den: its phones and laptops picked up. */
+  devices?: number;
   /** Share of the site's loot carried out (null: there was none). */
   lootShare: number | null;
   /** A rescue: did the prisoner get out? */
@@ -905,17 +920,35 @@ const siteOdds = (s: GameState, m: Mission, agents: Agent[], threat: Threat, adv
 const nightAdvantage = (agents: Agent[], kit: KitId) =>
   Math.max(-0.1, Math.min(0.2, (teamSkill(agents, "tradecraft", kit) - 45) / 150));
 
+/** The team carries a sedative for this kind (an injector, or a bolt for it). */
+function carriesSedative(c: Ctx, kind: "thrall" | "vampire"): boolean {
+  const which = layoutForKit(c.m.kit);
+  const ids =
+    kind === "vampire"
+      ? ["vampire-sedative", "bolt-vampire-sedative"]
+      : ["sedative", "bolt-sedative"];
+  return c.agents.some((a) => ids.some((id) => countOf(gearOf(a, which), id as ItemId) > 0));
+}
+
+/** The auto-combat's odds of taking one alive: better with a sedative for it in the kit. */
+function captureOdds(c: Ctx, base: { vampire: number; thrall: number }) {
+  const up = (kind: "thrall" | "vampire") =>
+    carriesSedative(c, kind) ? Math.min(CAPTURE_MOST, base[kind] * SEDATED_CAPTURE) : base[kind];
+  return { vampire: up("vampire"), thrall: up("thrall") };
+}
+
 /** Auto-combat: a won fight's vampire bodies are sampled with the team's biopsy kits (four samples a
- *  kit) before they burn, the samples to the home base. A lair's eldest gives an elder sample. */
+ *  kit) before they burn, the samples to the home base. A lair's eldest always comes home as a
+ *  sample, kit or none: the house's destruction is never wasted on the Root Strain. */
 function autoSamples(c: Ctx, killed: number) {
   const house = c.m.bloodline;
   if (!killed || !(house in SAMPLE_HOUSES)) return;
   const which = layoutForKit(c.m.kit);
   const kits = c.agents.reduce((n, a) => n + countOf(gearOf(a, which), "biopsy-kit"), 0);
-  const n = Math.min(killed, kits * (ITEMS["biopsy-kit"].uses ?? 0));
+  const elder = c.site?.kind === "lair" ? 1 : 0;
+  const n = Math.max(elder, Math.min(killed, kits * (ITEMS["biopsy-kit"].uses ?? 0)));
   const home = c.s.installations.find((i) => i.id === c.agents[0]?.baseId);
   if (!n || !home) return;
-  const elder = c.site?.kind === "lair" ? 1 : 0;
   if (elder) addStock(home, sampleId("elder", house as SampleHouse), elder);
   // A starving house's dead are partly feral (all but the elder, below the lower mark).
   const ferals = Math.round((n - elder) * feralShare(feedingOf(c.s, house)));
@@ -971,11 +1004,14 @@ function strike(c: Ctx, threat: Threat, advantage: number): Result {
     c.s.nextOperation[c.m.bloodline] = (c.s.nextOperation[c.m.bloodline] ?? c.s.time) + 3 * DAY;
     // What comes out with the team depends on what carries it.
     const byHeli = missionCraft(c.s, c.m).some((a) => a.kind === "helicopter");
-    const odds = byHeli ? CAPTURE_CHANCE.helicopter : CAPTURE_CHANCE.carried;
-    const taken = typeof c.mode === "object" ? c.mode.captured : 0;
-    if (typeof c.mode === "object" ? taken > 0 : threat.vampires > 0 && c.r.chance(odds.vampire))
+    const odds = captureOdds(c, byHeli ? CAPTURE_CHANCE.helicopter : CAPTURE_CHANCE.carried);
+    const fought = typeof c.mode === "object" ? c.mode : null;
+    if (fought ? fought.captured > 0 : threat.vampires > 0 && c.r.chance(odds.vampire))
       c.captive = "vampire";
-    else if (c.r.chance(odds.thrall)) c.captive = "thrall";
+    else if (fought ? (fought.thrallsTaken ?? 0) > 0 : c.r.chance(odds.thrall))
+      c.captive = "thrall";
+    if (c.site?.kind === "den")
+      c.devices = fought ? (fought.devices ?? 0) > 0 : c.r.chance(DEVICES_CHANCE);
     if (byHeli) c.remains = res.vampiresKilled;
     else if (res.vampiresKilled)
       c.text.push("With no way to lift the bodies out, the team burned them where they lay.");

@@ -3,8 +3,13 @@
 // starts. A site's people run the house's operations, so a lead points at a
 // real site. We climb: exploiting a raided nest, snatching one of its people
 // or questioning a captive gives a den clue; every CLUES_PER_DEN clues reveal
-// a den; DENS_FOR_LAIR dens raided reveal the lair. A found lair doesn't move:
+// a den. A den raided gives the lair only through what the team brings out of
+// it: a vampire taken alive and interrogated, or phones and laptops exploited
+// (sim/intel/exploit.ts); each den once, LAIR_INTEL dens to pinpoint it. A
+// den burned with nothing taken knew what it knew for nothing. A house that
+// runs out of dens before then sets up another. A found lair doesn't move:
 // the house strikes first, assaulting one of our bases until the lair is hit.
+// None of these counts is shown: the player reads where the hunt stands in words.
 import { noteActivity } from "./activity";
 import { BLOODLINES, type BloodlineDef, bloodlineById } from "../../data/bloodlines";
 import { LORE, LORE_STEP } from "../../data/lore";
@@ -42,7 +47,6 @@ import {
   agentById,
   missionById,
 } from "../core/state";
-import { agnesProvoked } from "../campaign/story";
 import {
   foughtResult,
   holdDefence,
@@ -56,8 +60,8 @@ export const DENS = 3;
 export const NESTS_PER_DEN = [2, 4] as const;
 /** Den clues that reveal one den. */
 export const CLUES_PER_DEN = 2;
-/** Dens raided that reveal the lair. */
-export const DENS_FOR_LAIR = 2;
+/** Dens whose captive or devices told us of the lair, to pinpoint it. */
+export const LAIR_INTEL = 2;
 /** Each page (raid, snatch, questioning) opens this much of the chronicle (data/lore.ts: 20..80; 100 is the lair). */
 export const PAGE_STEP = LORE_STEP;
 /** Once its lair is found, a house waits this long before it may strike, then tries on any day by this chance. */
@@ -144,7 +148,7 @@ function buildNetwork(r: Rng, b: BloodlineDef): HouseNetwork {
         raided: false,
       });
   }
-  return { sites, clues: 0, pages: 0, nextAssaultAt: null };
+  return { sites, clues: 0, pages: 0, lairIntel: [], nextAssaultAt: null };
 }
 
 /** Every house's network, from the campaign's seed. */
@@ -154,7 +158,7 @@ export function newNetworks(seed: number): Record<string, HouseNetwork> {
 }
 
 export const networkOf = (s: GameState, id: string): HouseNetwork =>
-  (s.networks[id] ??= { sites: [], clues: 0, pages: 0, nextAssaultAt: null });
+  (s.networks[id] ??= { sites: [], clues: 0, pages: 0, lairIntel: [], nextAssaultAt: null });
 
 /** A network site by id, with its house. */
 export function findNetSite(
@@ -296,27 +300,23 @@ export function addClues(s: GameState, bloodline: string, n: number): string[] {
     const den = nextDen(net);
     if (!den) break;
     const site = revealSite(s, den, bloodline);
-    lines.push(`The clues meet: a den of the ${shortOf(bloodline)} in ${den.city}`);
+    lines.push(`It all points one way: a den of the ${shortOf(bloodline)} in ${den.city}`);
+    const close = !s.bloodlines[bloodline]?.lairId && !lairPinpointed(net);
     post(s, {
       kind: "site",
       title: `A den of ${nameOf(bloodline)}: ${den.city}`,
       body:
         `What we have taken from ${nameOf(bloodline)} points to one address in ${den.city}: a den, where the nests send their blood and money. ` +
-        `About ${site.thralls} thralls and ${site.vampires === 1 ? "one of them" : `${site.vampires} of them`}. It will stay where it is until we hit it. ` +
-        `Burn ${DENS_FOR_LAIR} of the house's dens and we will know where its elder sleeps.`,
+        `About ${site.thralls} thralls and ${site.vampires === 1 ? "one of them" : `${site.vampires} of them`}. It will stay where it is until we hit it.` +
+        (close
+          ? `\n\nWe're getting close. We suspect there is a lieutenant at the den who is in contact with the house's elder. We have to capture him alive, or at least get our hands on his communication devices.`
+          : ""),
       regionId: den.regionId,
       pos: den.pos,
       refId: site.id,
     });
   }
-  if (!lines.length) {
-    const toward = net.clues - densFound(net) * CLUES_PER_DEN;
-    lines.push(
-      nextDen(net)
-        ? `Den clue on the ${shortOf(bloodline)} (${toward} of ${CLUES_PER_DEN})`
-        : `Den clue on the ${shortOf(bloodline)}`,
-    );
-  }
+  if (!lines.length) lines.push(`Something here points further up the ${shortOf(bloodline)} line`);
   return lines;
 }
 
@@ -386,32 +386,19 @@ export function afterStrike(
   if (!found || result === "abort") return [];
   const { bloodline, site: ns } = found;
   const net = networkOf(s, bloodline);
-  // Any raid on one of Agnes's dens, won or lost, brings her down on Padua (sim/campaign/story.ts).
-  if (ns.kind === "den") agnesProvoked(s, bloodline);
   if (result === "success") {
     ns.raided = true;
     ns.known = false;
     addPage(s, bloodline);
     if (ns.kind === "nest") return addClues(s, bloodline, 1);
-    if (ns.kind === "den") {
-      const done = densRaided(net);
-      if (done >= DENS_FOR_LAIR && !s.bloodlines[bloodline]?.lairId && !lairLocked(s, bloodline)) {
-        revealLair(s, bloodline);
-        return [`The lair of ${nameOf(bloodline)} is found`];
-      }
-      return [
-        done >= DENS_FOR_LAIR
-          ? `Dens of the ${shortOf(bloodline)} burned: ${done}`
-          : `Dens of the ${shortOf(bloodline)} burned: ${done} of ${DENS_FOR_LAIR}`,
-      ];
-    }
+    if (ns.kind === "den") return [`A den of the ${shortOf(bloodline)} burned`];
     return [];
   }
   if (ns.kind === "lair") return [];
   moveSite(s, ns, bloodline);
   if (ns.kind === "den") {
     net.clues = Math.max(0, net.clues - 1);
-    return [`The den has moved: one den clue lost`];
+    return [`The den has moved, and some of what led us to it is stale`];
   }
   return [];
 }
@@ -422,7 +409,56 @@ export function siteLapsed(s: GameState, site: Site) {
   if (found && !found.site.raided) moveSite(s, found.site, found.bloodline);
 }
 
-/** The lair, found by climbing: the elder's own words, and where. */
+/** Whether the lair is pinpointed: enough of its dens have told us. */
+export const lairPinpointed = (net: HouseNetwork) => net.lairIntel.length >= LAIR_INTEL;
+
+/**
+ * A den's captive or devices told us of the lair (sim/intel/exploit.ts). The
+ * first narrows it to a region; enough of them pinpoint it, and it goes on the
+ * map (once it may: Agnes's waits for Act III). Returns what was learnt, or
+ * null if that den had told us already.
+ */
+export function learnOfLair(
+  s: GameState,
+  bloodline: string,
+  denId: string,
+  how: "interrogation" | "domex",
+): "narrowed" | "pinpointed" | null {
+  const net = networkOf(s, bloodline);
+  const lair = net.sites.find((x) => x.kind === "lair");
+  if (!lair || net.lairIntel.includes(denId) || s.bloodlines[bloodline]?.lairId) return null;
+  net.lairIntel.push(denId);
+  addPage(s, bloodline);
+  const b = bloodlineById(bloodline)!;
+  const region = regionById(lair.regionId)?.name ?? "its homelands";
+  if (!lairPinpointed(net)) {
+    post(s, {
+      kind: "info",
+      heading: "The hunt for the lair",
+      title: `The lair of ${b.name}: somewhere in ${region}`,
+      body:
+        `We are confident that the lair is somewhere in ${region}. We will need more precise intel to pinpoint it: another of the house's dens, and whoever or whatever we can take out of it.\n\n` +
+        (how === "interrogation"
+          ? "They now know that one of theirs was taken. They may be looking for us as well."
+          : "By now they know what was taken from the den, and what is on it. They may be looking for us as well."),
+      regionId: lair.regionId,
+      pos: lair.pos,
+    });
+    return "narrowed";
+  }
+  if (lairLocked(s, bloodline)) {
+    addLog(
+      s,
+      `We know where the lair of ${b.name} is, but it is beyond our reach for now.`,
+      "neutral",
+    );
+    return "pinpointed";
+  }
+  revealLair(s, bloodline);
+  return "pinpointed";
+}
+
+/** The lair, pinpointed: the elder's own words, and where. */
 function revealLair(s: GameState, bloodline: string) {
   const b = bloodlineById(bloodline)!;
   const ns = networkOf(s, bloodline).sites.find((x) => x.kind === "lair");
@@ -435,12 +471,68 @@ function revealLair(s: GameState, bloodline: string) {
     title: `The lair of ${b.name}: ${ns.city}`,
     body:
       (elder ? `"${elder.reveal}"\n\n` : "") +
-      `Two dens burned, and everything in them points to one place: ${ns.city}. ${elder ? `${elder.name} sleeps there` : "Its eldest sleeps there"}, under the sigil, guarded by everything the line has. Destroy the lair and the bloodline dies with it. ` +
-      `It will not move. It will strike back: until the lair burns, ${b.name.replace(/^The /, "the ")} may come for any of our bases it can reach.`,
+      `We have a high-confidence grid for the lair: ${ns.city}. ${elder ? `${elder.name} sleeps there` : "Its eldest sleeps there"}, under the sigil, guarded by everything the line has. Destroy the lair and the bloodline dies with it. ` +
+      `It is better to raid as soon as possible: they are on high alert now. The lair will not move, but it will strike back: until it burns, ${b.name.replace(/^The /, "the ")} may come for any of our bases it can reach.`,
     regionId: ns.regionId,
     pos: site.pos,
     refId: site.id,
   });
+}
+
+/**
+ * A house that has lost every den before we pinpoint its lair sets up another
+ * in its homelands, with nests under it (a den burned with nothing taken from
+ * it leaves the hunt to start again). Not while what we took from a den may
+ * still tell us enough.
+ */
+function rebuildDens(s: GameState, bloodline: string, pending: number) {
+  const net = networkOf(s, bloodline);
+  if (lairPinpointed(net) || s.bloodlines[bloodline]?.lairId) return;
+  if (net.sites.some((x) => x.kind === "den" && !x.raided)) return;
+  if (net.lairIntel.length + pending >= LAIR_INTEL) return;
+  const b = bloodlineById(bloodline)!;
+  const lair = net.sites.find((x) => x.kind === "lair");
+  if (!lair) return;
+  const r = rng(s);
+  const den: NetSite = {
+    id: `net-${bloodline}-den-${s.nextId++}`,
+    kind: "den",
+    parentId: lair.id,
+    ...placeIn(r, r.pick(b.homeRegions)),
+    known: false,
+    raided: false,
+  };
+  net.sites.push(den);
+  for (let k = r.int(NESTS_PER_DEN[0], NESTS_PER_DEN[1]); k > 0; k--)
+    net.sites.push({
+      id: `net-${bloodline}-nest-${s.nextId++}`,
+      kind: "nest",
+      parentId: den.id,
+      ...placeIn(r, nearRegion(r, b, den.regionId)),
+      known: false,
+      raided: false,
+    });
+}
+
+/**
+ * Dens of the house that haven't told us of the lair yet but still may: a
+ * captive vampire from one held at a base or flying home, or its devices at a
+ * base or coming home with a team.
+ */
+export function pendingDens(s: GameState, bloodline: string): number {
+  const net = networkOf(s, bloodline);
+  const dens = new Set<string>();
+  const add = (siteId: string | undefined, house: string) => {
+    if (siteId && house === bloodline && !net.lairIntel.includes(siteId)) dens.add(siteId);
+  };
+  for (const i of s.installations) {
+    for (const c of i.captives ?? []) if (c.kind === "vampire") add(c.siteId, c.bloodline);
+    for (const d of i.devices ?? []) add(d.siteId, d.bloodline);
+  }
+  for (const a of s.aircraft)
+    for (const c of a.cargo?.captives ?? []) if (c.kind === "vampire") add(c.siteId, c.bloodline);
+  for (const m of s.missions) if (m.devices) add(m.devices.siteId, m.devices.bloodline);
+  return dens.size;
 }
 
 /** Bases a house can reach from its lair: in its homelands, or close enough. */
@@ -491,7 +583,8 @@ export function dailyNetworks(s: GameState) {
     const st = s.bloodlines[b.id];
     const net = s.networks[b.id];
     if (!st || !net) continue;
-    if (!st.lairId && !lairLocked(s, b.id) && densRaided(net) >= DENS_FOR_LAIR) revealLair(s, b.id);
+    if (!st.lairId && !lairLocked(s, b.id) && lairPinpointed(net)) revealLair(s, b.id);
+    if (!st.lairId) rebuildDens(s, b.id, pendingDens(s, b.id));
     if (
       !st.lairId ||
       isDormant(s, b.id) ||
@@ -559,7 +652,7 @@ export function assaultBase(
     fought === undefined &&
     holdDefence(s, "assault", bloodline, base, {
       title: `${base.name} under attack`,
-      body: `${name.charAt(0).toUpperCase() + name.slice(1)} ${name.startsWith("the ") ? "are" : "is"} at the gate of ${base.name}, in force, in the small hours. The fusion centre and the SIGINT room are being burned as the drill says. Hold the base while the staff get out by the roof, or leave it to the defenders.`,
+      body: `${name.charAt(0).toUpperCase() + name.slice(1)} ${name.startsWith("the ") ? "are" : "is"} at the gate of ${base.name}, in force, in the small hours. The fusion centre and the SIGINT room are being burned as the drill says. The staff are making for the roof.`,
     })
   )
     return;

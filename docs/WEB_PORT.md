@@ -95,7 +95,7 @@ scripts/        data builders, Blender scripts, batch runner, screenshots
 ## Open questions
 
 * **Escalation and open war**: how open war plays, what the houses do as
-  secrecy falls; base defence maps for a found lair's assault.
+  secrecy falls.
 * **One-year win**: bots don't win in 12 months; reach per base is the
   limit. Levers: base cost, jets, escalation.
 * **Night strikes**: the auto-combat is kinder than the tactical bot at

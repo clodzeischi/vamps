@@ -91,7 +91,7 @@ export function turnThrall(s: GameState, captiveId: string): string | null {
       body: `${who} sat with the thrall from ${captive.city} for three nights, and on the fourth it agreed. It goes back to ${bl?.name ?? "its masters"} as ours: a voice inside the bloodline, for as long as they don't notice.`,
       regionId,
       pos: a.pos,
-      effects: `Informant in ${region?.name}, now and then a den clue on the ${bl?.short ?? "bloodline"} · $${a.monthly.toLocaleString("en-US")}/mo`,
+      effects: `Informant in ${region?.name}, now and then word from inside the ${bl?.short ?? "bloodline"} · $${a.monthly.toLocaleString("en-US")}/mo`,
       improved,
     });
     return null;

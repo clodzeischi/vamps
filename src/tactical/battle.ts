@@ -121,8 +121,10 @@ export interface Unit extends Pt3 {
   blind?: number;
   /** Enemies: where it last heard one of the team, and when; `loud`: gunfire or a blast (movement.ts sound). */
   heard?: Pt3 & { turn: number; loud?: boolean };
-  /** Share of its next turn's TU lost (a haemolytic hit, a strobe). */
+  /** Share of its next turn's TU lost (a haemolytic hit, a strobe, a vampire sedative it fought off). */
   slowed?: number;
+  /** A thrall put to sleep by a sedative: out of the fight for good, to be taken alive. */
+  sedated?: boolean;
   /** Vampires: dropped by a haemolytic or coated hit: dies when its torpor ends instead of rising. */
   doomed?: boolean;
   /** Vampires: hit by a silencer of its own: no armour, no healing, and once down it never rises. */
@@ -294,6 +296,8 @@ export interface Battle {
   evidence?: Evidence[];
   /** Civilians who have seen one of ours (a dud: each costs secrecy). */
   witnesses?: string[];
+  /** A den: its phones and laptops, in the hideout's rooms, to pick up (for DOMEX). */
+  devices?: Evidence[];
   /** A helicopter dropped the team and left; it comes back for a win, and lifts every crate. */
   airlift: boolean;
   /** Items lying on the ground: dropped, or fallen with whoever carried them. */
@@ -399,6 +403,8 @@ export const DEFAULT_OPTIONS: SkirmishOptions = {
 export const TORPOR_TURNS = { night: 2, day: 3 };
 /** Things left behind in a dud's empty hideout, to be searched for. */
 export const DUD_EVIDENCE = 3;
+/** A den: places its phones and laptops lie (one is enough for DOMEX). */
+export const DEN_DEVICES = 2;
 /** A horde's town: people out on its streets. */
 export const HORDE_CIVILIANS = 6;
 /** Health a vampire rises with. */
@@ -415,6 +421,12 @@ export const FLASHBANG = { radius: 2, stun: 1, acoustic: 2 };
 export const STROBE = { range: 5, slow: 0.5, photic: 1 };
 /** A haemolytic hit: the share of a vampire's next turn lost (a slow-clotting house's, more). */
 export const HAEMOLYTIC = { damage: 0.9, slow: 0.2, slowClotting: 0.3 };
+/**
+ * A vampire sedative (an injector or a bolt): a vampire below this share of its
+ * health goes into torpor; one in torpor stays down this many turns longer; a
+ * fresher one loses this share of its next turn.
+ */
+export const VAMPIRE_SEDATION = { below: 0.5, longer: 3, slow: 0.3 };
 /** A coated round or blade against a vampire. */
 export const COATED = 2;
 /** A feral vampire: TU over a refined one's. */
@@ -505,6 +517,7 @@ export const TU_COST = {
   evacuate: 8,
   heal: 15,
   biopsy: 12,
+  inject: 12,
   door: 4,
 };
 
@@ -588,7 +601,7 @@ export const onMap = (u: Unit) => u.alive && !u.evacuated && !u.captured;
 /** Down: an agent bleeding out or stabilized on the ground. */
 export const isDown = (u: Unit) => u.bleeding > 0 || u.stable;
 /** On the map and able to act. */
-export const active = (u: Unit) => onMap(u) && u.torpor === 0 && !isDown(u);
+export const active = (u: Unit) => onMap(u) && u.torpor === 0 && !isDown(u) && !u.sedated;
 /** Our people on the map: the agents, and a prisoner once freed. */
 export const agents = (b: Battle) => b.units.filter((u) => u.side === "agent" && active(u));
 /** The agents the enemy knows of: all but the concealed (it hunts and aims at these alone). */
@@ -596,7 +609,8 @@ export const knownAgents = (b: Battle) => agents(b).filter((a) => !a.concealed);
 /** Agents still concealed. */
 export const concealedAgents = (b: Battle) => agents(b).filter((a) => a.concealed);
 /** Every enemy still to deal with, including vampires in torpor. */
-export const enemies = (b: Battle) => b.units.filter((u) => u.side === "enemy" && onMap(u));
+export const enemies = (b: Battle) =>
+  b.units.filter((u) => u.side === "enemy" && onMap(u) && !u.sedated);
 export const unitAt = (b: Battle, p: Pt3) =>
   b.units.find((u) => onMap(u) && u.x === p.x && u.y === p.y && u.z === p.z);
 export const hostile = (a: Unit, c: Unit) =>
@@ -826,7 +840,8 @@ export function seenTiles(b: Battle, u: Unit, z = u.z): Pt3[] {
 /** What the player is shown: anything an agent sees, and what a motion tracker or a drone shows. */
 /** A dud: what this agent can see of what was left behind is marked seen (shown from then on). */
 export function spotEvidence(b: Battle, a: Unit) {
-  for (const e of b.evidence ?? []) if (!e.seen && sees(b, a, e)) e.seen = true;
+  for (const e of [...(b.evidence ?? []), ...(b.devices ?? [])])
+    if (!e.seen && sees(b, a, e)) e.seen = true;
 }
 
 export function seenByAgents(b: Battle, p: Pt3, target?: Unit): boolean {
@@ -884,6 +899,9 @@ export function friendInLine(b: Battle, side: Side, from: Pt3, to: Pt3): boolean
 /** Bodies in torpor next to this unit, to finish. */
 export const bodiesInReach = (b: Battle, u: Unit) =>
   b.units.filter((o) => onMap(o) && o.torpor > 0 && adjacent(b.map, u, o));
+/** Sedated thralls next to this unit, to take alive. */
+export const sleepersInReach = (b: Battle, u: Unit) =>
+  b.units.filter((o) => onMap(o) && o.sedated && adjacent(b.map, u, o));
 
 /**
  * Where `u`, standing at `from`, shoots `t` from: there, or leaning out round

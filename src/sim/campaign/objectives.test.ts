@@ -9,7 +9,11 @@ const texts = (s: ReturnType<typeof newCampaign>) => objectives(s).map((o) => o.
 
 it("the objectives follow the acts, and what we know", () => {
   const s = newCampaign("inquisitor", 1);
-  expect(texts(s)).toEqual(["Destroy Agnes of Toulouse", "Find a Perfecti den: 0 of 2 clues"]);
+  expect(texts(s)).toEqual([
+    "Destroy Agnes of Toulouse",
+    "Find a Perfecti den",
+    "Bring home a Perfecti tissue sample",
+  ]);
   s.story.beats.push("where-would-we-go");
   expect(texts(s)).toContain("Build an Operational Base outside Europe");
 
@@ -19,7 +23,7 @@ it("the objectives follow the acts, and what we know", () => {
 
   theFall(s);
   expect(texts(s).slice(0, 2)).toEqual([
-    "Destroy lesser bloodlines: 0 of 3",
+    "Destroy lesser bloodlines: 0 of 2",
     "Keep the Order secret",
   ]);
   const lair = networkOf(s, "ashgrove").sites.find((x) => x.kind === "lair")!;
@@ -29,7 +33,7 @@ it("the objectives follow the acts, and what we know", () => {
   expect(objectives(s)[1]!.state).toBe("failed");
 
   s.story.act = 3;
-  expect(texts(s)).toContain("Find her lair: 0 of 2 dens raided");
+  expect(texts(s)).toContain("Find her lair");
   revealSite(
     s,
     networkOf(s, AGNES).sites.find((x) => x.kind === "lair")!,

@@ -11,6 +11,7 @@ import {
   DENS,
   densFound,
   knowledgeOf,
+  learnOfLair,
   NESTS_PER_DEN,
   newNetworks,
   revealFromLead,
@@ -81,12 +82,12 @@ describe("the houses' networks", () => {
     expect(revealFromLead(s, op.bloodline, op.siteId, op).text).toMatch(/already know/);
   });
 
-  it("climbs: a burned nest is a den clue, two clues find a den, two dens burned find the lair", () => {
+  it("climbs: a burned nest is a den clue, two clues find a den, two dens' intel finds the lair", () => {
     const s = quiet();
     const nests = kind(s, "huaca", "nest");
     const first = revealSite(s, nests[0]!, "huaca");
     expect(afterStrike(s, first, "success")).toEqual([
-      `Den clue on the Huaca (1 of ${CLUES_PER_DEN})`,
+      "Something here points further up the Huaca line",
     ]);
     expect(nests[0]!.raided).toBe(true);
     expect(knowledgeOf(s, "huaca")).toBe(20);
@@ -104,9 +105,46 @@ describe("the houses' networks", () => {
     expect(s.bloodlines.huaca!.lairId).toBeNull();
     const other = kind(s, "huaca", "den").find((x) => !x.raided)!;
     afterStrike(s, revealSite(s, other, "huaca"), "success");
+    // Burning dens isn't enough: what comes out of them is.
+    expect(s.bloodlines.huaca!.lairId).toBeNull();
+    s.events = [];
+    expect(learnOfLair(s, "huaca", den.id, "interrogation")).toBe("narrowed");
+    expect(s.events.at(-1)!.title).toMatch(/somewhere in/);
+    expect(s.events.at(-1)!.body).toMatch(/one of theirs was taken/);
+    expect(s.events.at(-1)!.body).not.toMatch(/\d/); // no counts shown
+    expect(learnOfLair(s, "huaca", den.id, "domex")).toBeNull(); // each den tells it once
+    expect(s.bloodlines.huaca!.lairId).toBeNull();
+    expect(learnOfLair(s, "huaca", other.id, "domex")).toBe("pinpointed");
     expect(s.bloodlines.huaca!.lairId).toBe("lair-huaca");
     expect(s.events.at(-1)!.title).toMatch(/The lair of The Huaca Line/);
+    expect(s.events.at(-1)!.body).toMatch(/high alert/);
     expect(knowledgeOf(s, "huaca")).toBe(100);
+  });
+
+  it("a house that loses every den before its lair is pinpointed sets up another; not while a den's captive may still tell", () => {
+    const s = quiet();
+    const dens = kind(s, "jade", "den");
+    for (const d of dens) d.raided = true;
+    const base = s.installations[0]!;
+    (base.captives ??= []).push({
+      id: "c1",
+      kind: "vampire",
+      bloodline: "jade",
+      takenAt: 0,
+      city: "x",
+      siteId: dens[0]!.id,
+    });
+    learnOfLair(s, "jade", dens[1]!.id, "domex");
+    s.events = [];
+    advance(s, DAY);
+    expect(kind(s, "jade", "den")).toHaveLength(DENS); // the captive may give the rest
+    base.captives = [];
+    advance(s, DAY);
+    const fresh = kind(s, "jade", "den").filter((x) => !x.raided);
+    expect(fresh).toHaveLength(1);
+    expect(
+      net(s, "jade").sites.filter((x) => x.parentId === fresh[0]!.id).length,
+    ).toBeGreaterThanOrEqual(NESTS_PER_DEN[0]);
   });
 
   it("a failed raid moves the site: a nest is lost from sight, a den costs a clue; a lair holds", () => {
@@ -124,7 +162,7 @@ describe("the houses' networks", () => {
         s.sites.find((x) => x.netId === den.id)!,
         "fail",
       ),
-    ).toEqual(["The den has moved: one den clue lost"]);
+    ).toEqual(["The den has moved, and some of what led us to it is stale"]);
     expect(den.known).toBe(false);
     expect(den.city + den.pos.lat).not.toBe(was);
     expect(net(s, "jade").clues).toBe(CLUES_PER_DEN - 1);
@@ -132,16 +170,19 @@ describe("the houses' networks", () => {
     expect(densFound(net(s, "jade"))).toBe(1); // found again, wherever it went
   });
 
-  it("raiding one of Agnes's dens in Act I, won or lost, brings her down on Padua", () => {
-    for (const result of ["success", "fail"] as const) {
-      const s = quiet();
-      const den = kind(s, "carcassonne", "den")[0]!;
-      afterStrike(s, revealSite(s, den, "carcassonne"), result);
-      expect(s.story.fallAt).toBe(s.time);
-    }
+  it("raiding one of Agnes's dens in Act I doesn't bring the fall (the work on her strain does: story.ts)", () => {
     const s = quiet();
-    afterStrike(s, revealSite(s, kind(s, "carcassonne", "nest")[0]!, "carcassonne"), "success");
-    expect(s.story.fallAt).toBe(8.64e15); // a nest doesn't
+    const den = kind(s, "carcassonne", "den")[0]!;
+    afterStrike(s, revealSite(s, den, "carcassonne"), "success");
+    expect(s.story.fallAt).toBe(8.64e15);
+  });
+
+  it("a den reveal tells of a lieutenant while the lair is still hidden, and shows no counts", () => {
+    const s = quiet();
+    addClues(s, "sahel", CLUES_PER_DEN);
+    const e = s.events.find((x) => x.kind === "site")!;
+    expect(e.body).toMatch(/lieutenant/);
+    expect(e.body).not.toMatch(/\b(two|2) dens?\b|of \d/);
   });
 
   it("a house with its lair found assaults a base in reach: held, it regroups; lost, the base is lost and its people get out", () => {
@@ -196,7 +237,10 @@ describe("the houses' networks", () => {
       advance(s, end - s.time);
     }
     expect(s.installations.some((i) => i.id === "ob-padua")).toBe(true); // no lair, no assault
-    for (const d of kind(s, "carcassonne", "den").slice(0, 2)) d.raided = true;
+    for (const d of kind(s, "carcassonne", "den").slice(0, 2)) {
+      d.raided = true;
+      net(s, "carcassonne").lairIntel.push(d.id);
+    }
     advance(s, DAY);
     expect(s.bloodlines.carcassonne!.lairId).not.toBeNull();
     expect(net(s, "carcassonne").nextAssaultAt).toBeGreaterThan(s.time + 3 * DAY);

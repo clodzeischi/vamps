@@ -57,6 +57,7 @@ import {
   unstoppable,
   UV_ON_BAND,
   LANTERN_BURN,
+  VAMPIRE_SEDATION,
 } from "./battle";
 import { silverRemarkable } from "../data/strains";
 import {
@@ -330,10 +331,46 @@ export function wound(
     ITEMS[t.gear.armour].lantern
       ? uvBurn(b, s, LANTERN_BURN)
       : [];
+  const down = t.hp <= 0 ? downed(b, t, crit, overkill) : [];
+  // A sedative bolt: after the hit, whatever it does.
+  const under = a?.sedates && t.alive ? sedate(b, t, a.sedates) : [];
   return {
     hit: { unit: t.id, damage, crit },
-    events: [...seen, ...(t.hp <= 0 ? downed(b, t, crit, overkill) : []), ...lit],
+    events: [...seen, ...down, ...under, ...lit],
   };
+}
+
+/**
+ * A sedative into an enemy (an injector, or a bolt's dose). The thralls'
+ * sedative puts a thrall to sleep; vampires burn it off. The vampires' puts a
+ * thrall to sleep too, and a vampire badly hurt into torpor (one in torpor
+ * stays down longer, long enough to be taken alive); a fresher one fights it
+ * and is only slowed. Agnes, unsilenced, shrugs off both.
+ */
+export function sedate(b: Battle, t: Unit, kind: "thrall" | "vampire"): BattleEvent[] {
+  const seen = seenByAgents(b, t, t);
+  const say = (text: string): BattleEvent => ({ kind: "status", unit: t.id, text, seen });
+  if (t.kind !== "vampire") {
+    if (!t.alive || isDown(t) || t.sedated || t.side !== "enemy") return [];
+    t.sedated = true;
+    t.overwatch = false;
+    t.tu = 0;
+    return [say("Sedated")];
+  }
+  if (kind !== "vampire") return [say("Burns it off")];
+  if (unstoppable(t)) return [say("Her blood won't take it")];
+  if (t.torpor > 0) {
+    t.torpor += VAMPIRE_SEDATION.longer;
+    return [say("Held under")];
+  }
+  if (t.hp <= t.maxHp * VAMPIRE_SEDATION.below) {
+    t.hp = Math.max(1, t.hp);
+    const events = downed(b, t);
+    t.torpor += VAMPIRE_SEDATION.longer;
+    return [...events, say("Sedated")];
+  }
+  t.slowed = Math.max(t.slowed ?? 0, VAMPIRE_SEDATION.slow);
+  return [say("Fights it off")];
 }
 
 /**

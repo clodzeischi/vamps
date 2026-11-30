@@ -24,6 +24,7 @@ import { dailyPersonnel, hourlyPersonnel } from "../people/personnel";
 import { dailyResearch } from "../base/research";
 import { aliveBloodlines, boldness } from "../campaign/bloodlines";
 import { dailyNetworks } from "../intel/networks";
+import { tickExploits } from "../intel/exploit";
 import { dailyIntel } from "../intel/intel";
 import { rng } from "./rng";
 import { hourlyStory } from "../campaign/story";
@@ -41,6 +42,7 @@ function hourly(s: GameState, prev: number) {
   hourlyPersonnel(s);
   hourlyTransfers(s);
   hourlyStory(s);
+  tickExploits(s);
   for (const i of s.installations)
     if (i.readyAt > prev && i.readyAt <= s.time)
       post(s, {

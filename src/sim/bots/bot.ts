@@ -14,6 +14,7 @@
 //             once it's ready, arms the new base, puts stations over the
 //             homelands of the bloodline it's closest to finishing, storms
 //             lairs, and in Act III rebuilds in Europe for Montségur.
+import { exploitOn, exploitOperators, materials, spentWhy, startExploit } from "../intel/exploit";
 import type { ItemId } from "../../data/equipment";
 import { issueBest, stockAt } from "../people/equipment";
 import { AIRCRAFT } from "../../data/aircraft";
@@ -70,7 +71,7 @@ import {
 } from "../people/personnel";
 import { projectBlocker, queueJob, startProject, visibleProjects } from "../base/research";
 import { engineeringQueue, teamOn, topOfQueue } from "../base/engineering";
-import { researchQueue, researchTeam, topOfResearch } from "../base/science";
+import { researchBlocked, researchQueue, researchTeam, topOfResearch } from "../base/science";
 import { projectById } from "../../data/research";
 import {
   demandOf,
@@ -406,7 +407,8 @@ function queueProjects(
   for (const base of bases) {
     const busy = engineeringQueue(s, base.id).some((a) => !projectById(a.projectId)?.product);
     if (kind === "engineering" && busy) continue;
-    if (kind === "research" && researchQueue(s).length >= 2) continue;
+    if (kind === "research" && researchQueue(s).filter((a) => !researchBlocked(s, a)).length >= 2)
+      continue;
     for (const p of options) {
       if (p.id === "build-helicopter") continue;
       if (p.cost && s.funds < p.cost + reserve(s)) continue;
@@ -745,10 +747,20 @@ function playCampaign(s: GameState, st: BotStats) {
   trade(s, st);
 }
 
+/** What a den gave up, held at a base: the best free operator there takes it on. */
+function exploitDens(s: GameState) {
+  for (const m of materials(s)) {
+    if (exploitOn(s, m.id) || spentWhy(s, m)) continue;
+    const op = exploitOperators(s, m)[0];
+    if (op) startExploit(s, m.id, op.id);
+  }
+}
+
 /** One hourly turn for a policy. The clock is stopped while events wait. */
 export function playTurn(s: GameState, policy: PolicyId, st: BotStats) {
   if (policy === "idle") return;
   reserveFloor = 1_500_000;
+  exploitDens(s);
   if (policy === "campaign") return playCampaign(s, st);
   respond(s, st);
   if (policy === "builder") {

@@ -240,10 +240,10 @@ for (const difficulty of difficulties)
       `  ${pad("first lair", 18)}${fmt.pct(lair1.length / rs.length)} of games${lair1.length ? `, found month ${q(lair1, 0.1)} · ${q(lair1, 0.5)} · ${q(lair1, 0.9)}` : ""}`,
     );
     const falls = rs.map((r) => r.fallDay).filter((d) => d !== null);
-    const dens = rs.map((r) => r.agnesDenDay).filter((d) => d !== null);
+    const dens = rs.map((r) => r.strainDay).filter((d) => d !== null);
     if (falls.length)
       console.log(
-        `  ${pad("the fall", 18)}day ${q(falls, 0.1)} · ${q(falls, 0.5)} · ${q(falls, 0.9)} · brought on by a Perfecti den raid ${fmt.pct(rs.filter((r) => r.agnesDenDay !== null && r.fallDay !== null && r.agnesDenDay <= r.fallDay).length / rs.length)}${dens.length ? ` (first den day ${q(dens, 0.5)})` : ""}`,
+        `  ${pad("the fall", 18)}day ${q(falls, 0.1)} · ${q(falls, 0.5)} · ${q(falls, 0.9)} · brought on by her strain's research ${fmt.pct(rs.filter((r) => r.strainDay !== null && r.fallDay !== null && r.strainDay <= r.fallDay).length / rs.length)}${dens.length ? ` (the mark reached day ${q(dens, 0.5)})` : ""}`,
       );
     const reached = (pred) =>
       rs.map((r) => r.snapshots.find(pred)?.month).filter((m) => m !== undefined);

@@ -343,6 +343,8 @@ export function effectWords(e: CovertEffect, tier?: Tier): string {
     case "counter-story":
       return `Support +${(Math.round(COUNTER_STORY_SUPPORT * k * 20) / 20).toFixed(2)}`;
     case "bait":
-      return `${k >= TIER_REWARD.hard ? "Two den clues" : "A den clue"} toward their lair`;
+      return k >= TIER_REWARD.hard
+        ? "A long step up the house's line"
+        : "A step up the house's line";
   }
 }

@@ -43,14 +43,25 @@ abroad:
 | 24 | "The name Agnes" |
 | 34 | "Where would we go?" (only with no base outside Europe) |
 
-**The fall** is set by the hunt ([intelligence.md](intelligence.md)): Agnes
-doesn't wait. **Raiding the first Perfecti den** (won or lost) brings the
-Sigil down on Padua, however early that is: a player who gets there fast
-gets hit fast. With no den raided, she attacks anyway on a random day
-between 40 and 50. The assault is timed for when the team is home (at
-least 3 operators): back injured from the first big hit, loot to sort,
-research to start, operators to rest, and then the assault, with heavy
-weapons.
+**The fall** is set by the science (user): a tissue sample from any of
+the Perfecti (a nest's, a den's) lets the laboratory study **the Perfecti
+strain**, and when that work is **70% done** she knows how close we are
+and brings the Sigil down on Padua (`STRAIN_FALL`). A player who gets
+there fast gets hit fast. If the work never gets that far, she attacks
+anyway on a random day between 60 and 75. The assault is timed for when
+the team is home (at least 3 operators). The staff carry out the sample
+and the research under way ("We got out with the Perfecti tissue
+sample"); research is the Order's, not Padua's.
+
+**The other elders.** When the Perfecti strain is finished (after the
+fall), the cardinal: "We have learned a great deal about the Perfecti, the
+original strain, but some of the genetic data is incomplete... we will
+need to supplement it with genetic material from at least two other
+elders" (three on Grand). That sets Act II's hunt: the same number of
+lesser houses destroyed reopens Europe, and their elders' samples (a won
+lair always brings its elder's home) give the Lineages the Family Tree
+needs, then the Root Strain and the Montségur silencer
+([research.md](research.md)).
 
 **The battle for Padua** is a doomed horde battle against Agnes's elites
 ([levels.md](levels.md), Defence), not one that can be won: the extraction
@@ -62,7 +73,7 @@ the operators at home fight three growing waves in the auto-combat, a share
 of the staff (as the refuge has beds) gets out for each wave held, the dead
 are mourned and the living leave by the roof. Tuned to be a slaughter: one
 wave held at most, now and then none. The random day comes from the seed
-(`fallDay`); a raid on a Perfecti den sets `fallAt` to now.
+(`fallDay`); the strain's work at 70% sets `fallAt` to now.
 
 Every installation in Europe is lost; operatives in the field and aircraft in
 the air survive. Stranded teams fly to the nearest base abroad if in
@@ -73,15 +84,15 @@ the aircraft is abandoned.
 is whatever the player built abroad. With nothing abroad, a **church cell**
 activates (4 rookies, 6 beds, room for one aircraft, nothing else, $60k a
 month) in the region of the best HUMINT agent, else the best-supported
-region outside Serpenta territory. Rules: stipend at 20/35/50% by lesser
+region outside Serpenta territory. Rules: stipend at 20/35% by lesser
 sigils broken; Europe pays nothing and is closed except through access
 agents; Agnes runs no operations. **Secrecy 0 = Agnes exposes the Order**:
 open war, stipend gone for good.
 
-**Act III: the return.** Three of the five lesser bloodlines destroyed
+**Act III: the return.** Two of the five lesser bloodlines destroyed (three on Grand)
 reopens Europe (+1 support, stipend 75%, Agnes active again) and unlocks
 her network again: her lair at Montségur is found by climbing the Perfecti
-like any other house's (den clues from Act I are kept). **Victory: Agnes's
+like any other house's (den clues and lair intel from Act I are kept). **Victory: Agnes's
 lair destroyed.** Remaining lines scatter. Agnes can't be kept down without
 the **Montségur silencer**, the end of the research spine (the Root Strain,
 from a Perfecti elder sample: [research.md](research.md)).

@@ -17,11 +17,23 @@ import { REGIONS, regionById } from "../../../data/regions";
 import { isDormant, lairLocked } from "../../../sim/campaign/bloodlines";
 import {
   CLUES_PER_DEN,
-  DENS_FOR_LAIR,
   densFound,
   densRaided,
   knowledgeOf,
+  lairPinpointed,
 } from "../../../sim/intel/networks";
+import {
+  exploitBlocker,
+  exploitDays,
+  exploitOn,
+  exploitOperators,
+  materials,
+  spentWhy,
+  startExploit,
+  stopExploit,
+  type Material,
+} from "../../../sim/intel/exploit";
+import { agentById, agentName } from "../../../sim/core/state";
 import { ACT_NAMES } from "../../../sim/campaign/story";
 import type { GameState, Lead, NetSite } from "../../../sim/core/state";
 import {
@@ -68,7 +80,8 @@ function statusWord(g: GameState, id: string) {
   const k = knowledge(g, id);
   if (k.destroyed) return `destroyed ${formatDate(k.st!.destroyedAt!)}`;
   if (k.lair) return "lair found";
-  if (lairLocked(g, id) && k.dens >= DENS_FOR_LAIR) return "lair out of reach";
+  if (lairLocked(g, id) && k.net && lairPinpointed(k.net)) return "lair out of reach";
+  if (k.net?.lairIntel.length) return "the lair narrowed down";
   if (!k.net) return "untouched";
   if (k.dens) return "a den burned";
   if (densFound(k.net)) return "a den found";
@@ -124,10 +137,11 @@ function Climb({ id }: { id: string }) {
   const net = g.networks[id]!;
   const st = g.bloodlines[id];
   const nests = net.sites.filter((x) => x.kind === "nest" && (x.known || x.raided));
-  const dens = net.sites.filter((x) => x.kind === "den");
+  const dens = net.sites.filter((x) => x.kind === "den" && (x.known || x.raided));
   const toward = Math.max(0, net.clues - densFound(net) * CLUES_PER_DEN);
-  const allDens = dens.every((x) => x.known || x.raided);
-  const raidedDens = densRaided(net);
+  const allDens = net.sites.filter((x) => x.kind === "den").every((x) => x.known || x.raided);
+  const lairNs = net.sites.find((x) => x.kind === "lair");
+  const narrowed = net.lairIntel.length > 0 && !st?.lairId;
   const state = (x: NetSite) => (x.raided ? "burned" : x.known ? "known" : "unknown");
   const show = (x: NetSite) => {
     const site = g.sites.find((y) => y.netId === x.id);
@@ -155,7 +169,7 @@ function Climb({ id }: { id: string }) {
         <span className="climb-label">Nests</span>
         <Segs
           parts={nests.length ? nests.map((x) => `nest ${state(x)}`) : ["empty"]}
-          tip="Nests we have found: burned, or on the map. Burning one gives a den clue."
+          tip="Nests we have found: burned, or on the map. What they keep leads up the line."
         />
         <span className="climb-note">
           {nests.length
@@ -169,10 +183,10 @@ function Climb({ id }: { id: string }) {
         </span>
       </div>
       <div className="climb-row">
-        <span className="climb-label">Den clues</span>
+        <span className="climb-label">Leads up</span>
         <Segs
-          parts={allDens || !toward ? ["empty"] : Array.from({ length: toward }, () => "clue")}
-          tip="From burned nests, snatches, questioned captives and sources. Enough of them find a den."
+          parts={[allDens || !toward ? "empty" : "clue"]}
+          tip="What burned nests, the house's people we have taken, and our sources say about who the nests answer to."
         />
         <span className="climb-note">
           {allDens ? "every den found" : toward ? "pointing to a den" : "none yet"}
@@ -181,36 +195,123 @@ function Climb({ id }: { id: string }) {
       <div className="climb-row">
         <span className="climb-label">Dens</span>
         <Segs
-          parts={dens.map((x) => `den ${state(x)}`)}
-          tip="The house's dens: burned, on the map, or still hidden. Burning them leads to the lair."
+          parts={dens.length ? dens.map((x) => `den ${state(x)}`) : ["empty"]}
+          tip="Dens we have found: burned, or on the map. A lieutenant at a den is in contact with the elder."
         />
         <span className="climb-note">
-          {dens.some((x) => x.known || x.raided)
-            ? dens
-                .filter((x) => x.known || x.raided)
-                .map((x, i) => (
-                  <span key={x.id}>
-                    {i ? ", " : ""}
-                    {place(x)}
-                  </span>
-                ))
+          {dens.length
+            ? dens.map((x, i) => (
+                <span key={x.id}>
+                  {i ? ", " : ""}
+                  {place(x)}
+                </span>
+              ))
             : "none found yet"}
         </span>
       </div>
       <div className="climb-row">
         <span className="climb-label">Lair</span>
         <Segs
-          parts={[st?.lairId ? "lair known" : "unknown"]}
-          tip="Its dens lead to it. A found lair doesn't move: the house strikes at our bases until it burns."
+          parts={[st?.lairId ? "lair known" : narrowed ? "clue" : "unknown"]}
+          tip="Where the elder sleeps. A found lair doesn't move, and the house strikes at our bases until it burns."
         />
         <span className={`climb-note${st?.lairId ? " warn-text" : ""}`}>
           {st?.lairId
             ? "found: the house may strike any of our bases it can reach"
-            : lockedLair && raidedDens >= DENS_FOR_LAIR
-              ? "found, but out of reach for now"
-              : "hidden"}
+            : lockedLair && lairPinpointed(net)
+              ? "pinpointed, but out of reach for now"
+              : narrowed && lairNs
+                ? `somewhere in ${regionById(lairNs.regionId)?.name ?? "its homelands"}: we need more precise intel`
+                : "hidden"}
         </span>
       </div>
+    </div>
+  );
+}
+
+/**
+ * What the house's dens gave up, held at our bases: captive vampires to
+ * interrogate, phones and laptops to exploit (DOMEX). An operator at the base
+ * takes it on; what comes out is what the den knew of the lair.
+ */
+function DenTake({ id }: { id: string }) {
+  const g = useGame();
+  const held = materials(g).filter((m) => m.bloodline === id);
+  if (!held.length) return null;
+  return (
+    <div className="climb den-take">
+      <h4 className="section-title">
+        <Icon name="interrogate-vampire" size={14} /> What its dens gave up
+      </h4>
+      {held.map((m) => (
+        <TakeRow key={m.id} m={m} />
+      ))}
+    </div>
+  );
+}
+
+function TakeRow({ m }: { m: Material }) {
+  const g = useGame();
+  const command = useStore((s) => s.command);
+  const job = exploitOn(g, m.id);
+  const spent = spentWhy(g, m);
+  const ops = exploitOperators(g, m);
+  const [pick, setPick] = useState<string>("");
+  const op = ops.find((a) => a.id === pick) ?? ops[0];
+  const what =
+    m.kind === "interrogation" ? `Vampire taken in ${m.city}` : `Phones and laptops from ${m.city}`;
+  const verb = m.kind === "interrogation" ? "Interrogate" : "DOMEX";
+  const who = job ? agentById(g, job.agentId) : undefined;
+  return (
+    <div className="take-row">
+      <span className="take-what">
+        {what}
+        <span className="td-dim"> · at {m.base.name}</span>
+      </span>
+      {job ? (
+        <span className="take-job">
+          <span className="td-dim">
+            {who ? agentName(who) : "Someone"}, {timeLeft(job.doneAt - g.time)} left
+          </span>
+          <ActionButton
+            mini
+            label="Stop"
+            tip={["They stop. What they have done so far is lost."]}
+            onClick={() => command((s) => stopExploit(s, job.id))}
+          />
+        </span>
+      ) : spent ? (
+        <span className="td-dim">{spent}</span>
+      ) : (
+        <span className="take-job">
+          <select
+            className="lead-select"
+            value={op?.id ?? ""}
+            disabled={!ops.length}
+            onChange={(e) => setPick(e.target.value)}
+          >
+            {!ops.length && <option value="">Nobody free at {m.base.name}</option>}
+            {ops.map((a) => (
+              <option key={a.id} value={a.id}>
+                {`${agentName(a)} (${exploitDays(a, m.kind)} days)`}
+              </option>
+            ))}
+          </select>
+          <ActionButton
+            mini
+            primary
+            label={verb}
+            tip={[
+              m.kind === "interrogation"
+                ? "Days in the room with it: it will lie, bargain and try their mind."
+                : "Days of document and media exploitation: cracking the locks, reading the messages, mapping who called whom.",
+              "What comes out is what this den knew of the lair.",
+            ]}
+            blocker={op ? exploitBlocker(g, m.id, op.id) : `Nobody is free at ${m.base.name}.`}
+            onClick={() => op && command((s) => startExploit(s, m.id, op.id))}
+          />
+        </span>
+      )}
     </div>
   );
 }
@@ -365,6 +466,7 @@ function Line({ id }: { id: string }) {
       </header>
 
       {k.net && !k.destroyed && <Climb id={id} />}
+      {!k.destroyed && <DenTake id={id} />}
 
       <Weaknesses id={id} />
 

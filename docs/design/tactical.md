@@ -144,6 +144,20 @@ vampires and dazzles people (blind a turn).
 * **Torpor**: bullets and blades drop a vampire for 2 turns (3 by day); it
   rises at 40%. A neighbour **finishes** it (quiet) or **takes it alive**.
   Fire or the sun destroys a body in torpor.
+* **Taking them alive**: sedatives, an autoinjector into an enemy next to
+  you (12 TU) or a crossbow bolt. The **sedative** puts a thrall to sleep for
+  the rest of the battle (vampires burn it off); the **vampire sedative**
+  (research: Vampire sedation) puts a vampire at half health or less into
+  torpor and keeps it there 3 turns longer, holds one already in torpor 3
+  more, and only slows a fresh one; it sleeps a thrall too. A sleeping
+  thrall is out of the fight; a neighbour takes it alive (20 TU), and with
+  a win the team carries out any still asleep. Without a sedative a thrall
+  can't be taken in battle. In the auto-combat a sedative for the kind in
+  the team's kit doubles the capture odds (at most 80%).
+* **A den's phones and laptops** lie in two of its rooms; an agent walking
+  over them takes them. They, or a vampire taken alive there, are what tells
+  us where the lair is ([intelligence.md](intelligence.md), Climbing); the
+  auto-combat brings them out 60% of the time.
 * **Fire**: an incendiary burns 3 × 3 for 2 turns, double to vampires
   through armour.
 * **The sun**: by day vampires keep indoors; one caught out burns. Below
@@ -352,7 +366,7 @@ after human playtesting.
 * Smoke, frag grenade; more stealth (daytime raids, stacking on a door);
   encumbrance (what it's measured against is open); finishing a body from
   range.
-* Later: destructible terrain beyond doors and glass; base defence maps;
+* Later: destructible terrain beyond doors and glass;
   infiltration missions for cover-ups.
 
 **Rejected**: morale, panic and berserk; spreading fire; Molotovs and

@@ -27,6 +27,7 @@ import {
   unitAt,
   TU_COST,
   bodiesInReach,
+  sleepersInReach,
   onMap,
   RUMMAGE_TU,
   INCENDIARY,
@@ -62,7 +63,7 @@ import {
   alertPod,
   wakeWhoSpots,
 } from "./movement";
-import { attack, burst, fire, burn, dropItem, uvBurn } from "./harm";
+import { attack, burst, fire, burn, dropItem, sedate, uvBurn } from "./harm";
 import { checkEnd } from "./turns";
 import { wreckVehicles } from "./setup";
 import { shatter, glassAround } from "./doors";
@@ -230,10 +231,17 @@ export function commandStabilize(b: Battle, u: Unit, t: Unit): BattleEvent[] | C
   return [{ kind: "status", unit: t.id, text: "Stabilized", seen: true }];
 }
 
-/** Bind a vampire in torpor and carry it off: a captive, if a base has a cell for it. */
+/** Bind a vampire in torpor (or a sedated thrall) and carry it off: a captive, if a base has a cell for it. */
 export function commandCapture(b: Battle, u: Unit, t: Unit): BattleEvent[] | CommandError {
   const tired = holding(u) ?? short(u, TU_COST.capture);
   if (tired) return tired;
+  if (t.sedated) {
+    if (!sleepersInReach(b, u).includes(t)) return "Get next to them first";
+    u.tu -= TU_COST.capture;
+    t.captured = true;
+    face(u, t);
+    return [{ kind: "status", unit: t.id, text: "Taken alive", seen: true }, ...checkEnd(b)];
+  }
   if (t.torpor <= 0) return "Not in torpor";
   if (unstoppable(t)) return "Her blood won't take it";
   if (!bodiesInReach(b, u).includes(t)) return "Get next to it first";
@@ -241,6 +249,43 @@ export function commandCapture(b: Battle, u: Unit, t: Unit): BattleEvent[] | Com
   t.captured = true;
   face(u, t);
   return [{ kind: "status", unit: t.id, text: "Taken alive", seen: true }, ...checkEnd(b)];
+}
+
+/** Enemies next to this unit a sedative can go into: up, or a vampire in torpor (not one already asleep). */
+export const injectable = (b: Battle, u: Unit) =>
+  b.units.filter(
+    (o) => o.side === "enemy" && onMap(o) && !o.sedated && !o.captured && adjacent(b.map, u, o),
+  );
+
+/** The injector it would use (the one given, or the first sedative, pockets first), and the cost. */
+export function injectPlan(u: Unit, what?: ItemId): { kit: Stowed; cost: number } | null {
+  const k = stowedOf(u.gear, (x) => (what ? x === what : ITEMS[x].use === "inject"))[0];
+  return k ? { kit: k, cost: TU_COST.inject + (k.in === "pack" ? RUMMAGE_TU : 0) } : null;
+}
+
+export function injectBlocker(b: Battle, u: Unit, t: Unit, what?: ItemId): string | null {
+  const plan = injectPlan(u, what);
+  if (!plan) return "No sedative";
+  const tired = holding(u) ?? short(u, plan.cost);
+  if (tired) return tired;
+  if (!injectable(b, u).includes(t)) return "Get next to it first";
+  return null;
+}
+
+/** A sedative injector into an enemy next to us (harm.ts sedate). Used up. */
+export function commandInject(
+  b: Battle,
+  u: Unit,
+  t: Unit,
+  what?: ItemId,
+): BattleEvent[] | CommandError {
+  const why = injectBlocker(b, u, t, what);
+  if (why) return why;
+  const plan = injectPlan(u, what)!;
+  u.tu -= plan.cost;
+  u.gear.stowed = u.gear.stowed.filter((x) => x !== plan.kit);
+  face(u, t);
+  return [...sedate(b, t, ITEMS[plan.kit.item].sedates ?? "thrall"), ...checkEnd(b)];
 }
 
 /** The tiles an incendiary at `p` sets alight: it and the eight round it, where there's ground to burn. */

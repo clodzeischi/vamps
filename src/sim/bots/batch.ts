@@ -10,7 +10,9 @@ import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
 import type { GameState } from "../core/state";
 import { DAY, HOUR } from "../core/time";
-import { AGNES } from "../../data/bloodlines";
+
+import { STRAIN_FALL } from "../campaign/story";
+import { projectById } from "../../data/research";
 import { densRaided } from "../intel/networks";
 
 export interface BatchJob {
@@ -76,7 +78,8 @@ interface GameResult {
   /** Wall-clock milliseconds the game took to simulate. */
   ms: number;
   /** Day the first den of the Perfecti (Agnes's line) was burned, or null. */
-  agnesDenDay: number | null;
+  /** The day the work on the Perfecti strain reached the mark that brings the fall. */
+  strainDay: number | null;
   /** Day Padua fell, or null. */
   fallDay: number | null;
 }
@@ -146,7 +149,7 @@ export function runGame(job: BatchJob): GameResult {
   const snapshots: Snapshot[] = [snapshot(s, 0, home)];
   let gameOverMonth: number | null = null;
   let gameOverTitle: string | null = null;
-  let agnesDenDay: number | null = null;
+  let strainDay: number | null = null;
 
   while (s.monthIndex < job.months) {
     // Handle what's waiting: orders for teams on the ground, everything else read and dismissed.
@@ -187,8 +190,16 @@ export function runGame(job: BatchJob): GameResult {
       const src = s.events.some((e) => e.kind === "research") ? "clues_research" : "clues_field";
       counts[src] = (counts[src] ?? 0) + gained;
     }
-    if (agnesDenDay === null && s.networks[AGNES]?.sites.some((x) => x.kind === "den" && x.raided))
-      agnesDenDay = Math.floor((s.time - s.startTime) / DAY);
+    if (
+      strainDay === null &&
+      (s.research.done.includes("perfecti-strain") ||
+        s.projects.some(
+          (p) =>
+            p.projectId === "perfecti-strain" &&
+            p.progress >= STRAIN_FALL * (projectById(p.projectId)?.points ?? Infinity),
+        ))
+    )
+      strainDay = Math.floor((s.time - s.startTime) / DAY);
     if (s.monthIndex !== month) snapshots.push(snapshot(s, s.monthIndex, home));
   }
   for (const k of Object.keys(counts)) if (k.startsWith("_")) delete counts[k];
@@ -200,7 +211,7 @@ export function runGame(job: BatchJob): GameResult {
     gameOverTitle,
     counts,
     ms: Date.now() - t0,
-    agnesDenDay,
+    strainDay,
     fallDay: s.story.fellAt === null ? null : Math.floor((s.story.fellAt - s.startTime) / DAY),
   };
 }

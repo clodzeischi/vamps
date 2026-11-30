@@ -253,5 +253,6 @@ export function home(s: GameState, m: Mission) {
     if (m.agentIds.includes(a.id)) {
       a.baseId = base.id;
     }
+  if (m.devices) (base.devices ??= []).push(m.devices);
   addLog(s, `${missionCraftName(s, m)} ${m.escorts?.length ? "are" : "is"} back at ${base.name}.`);
 }

@@ -23,6 +23,8 @@ const TAGS: Record<string, string> = {
   chelation: "CHL",
   silencer: "SIL",
   shrapnel: "SHR",
+  sedative: "SED",
+  "vampire-sedative": "VSD",
 };
 
 export function ammoTag(id: AmmoId): { text: string; kind: string } | null {
@@ -56,6 +58,9 @@ function effects(id: AmmoId): string[] {
   if (a.ignites) out.push("Sets the ground alight");
   if (a.blast)
     out.push(`Blast, radius ${a.blast.radius} (${CLASS[a.blast.class ?? "blast"].toLowerCase()})`);
+  if (a.sedates === "thrall") out.push("Puts a thrall to sleep, to be taken alive");
+  if (a.sedates === "vampire")
+    out.push("A vampire badly hurt goes into torpor and stays down; a fresh one is slowed");
   return out;
 }
 

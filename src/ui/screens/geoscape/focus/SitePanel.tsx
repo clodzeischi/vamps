@@ -1,12 +1,7 @@
 // A known vampire site in focus: what's there, and burning it.
 import { pct, timeLeft } from "../../../format";
 import { ELDERS } from "../../../../data/people";
-import {
-  basesUnderThreat,
-  DENS_FOR_LAIR,
-  densRaided,
-  moveChance,
-} from "../../../../sim/intel/networks";
+import { basesUnderThreat, moveChance } from "../../../../sim/intel/networks";
 import { SITE_KINDS } from "../../../../sim/missions/common";
 import { siteTitle } from "../../../../sim/missions/dispatch";
 import { basesInReach } from "../../../../sim/people/personnel";
@@ -19,11 +14,9 @@ import { bloodline, DispatchButton } from "./shared";
 function burnGives(g: GameState, site: Site): string {
   const net = g.networks[site.bloodline];
   if (site.kind === "lair") return "the end of the bloodline";
-  if (site.kind === "nest") return "a den clue, from what's inside";
-  const done = net ? densRaided(net) : 0;
-  return done + 1 >= DENS_FOR_LAIR
-    ? "with the dens already burned, the lair"
-    : `a den burned (${done + 1} of ${DENS_FOR_LAIR} toward the lair)`;
+  if (site.kind === "nest") return "whatever they keep there may lead up the line";
+  if (net?.lairIntel.includes(site.netId ?? "")) return "it has told us what it knew";
+  return "its lieutenant, or his phones, may tell us where the elder sleeps";
 }
 
 export function SitePanel({ site }: { site: Site }) {

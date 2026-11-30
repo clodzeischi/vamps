@@ -1,3 +1,4 @@
+import { revealSite } from "../intel/networks";
 import { openCase } from "../intel/intel";
 import { setRooms } from "../base/building";
 import { isCraftDeployed, isDeployed } from "../core/state";
@@ -457,6 +458,46 @@ describe("sites and strikes", () => {
     // Eight aboard one helicopter leaves no room; a second one carries the haul.
     expect(one).toBe(0);
     expect(two).toBeGreaterThan(5);
+  });
+});
+
+describe("a den's phones and laptops", () => {
+  it("come home with the team from a den burned in the auto-combat, often; with neither them nor a vampire, the debrief says so", () => {
+    let brought = 0,
+      lost = 0;
+    for (let seed = 1; seed <= 16; seed++) {
+      const s = withLead("capture", seed);
+      s.funds = 1e8;
+      s.agents.push(...["x"].flatMap((t) => s.agents.map((a) => ({ ...a, id: a.id + t }))));
+      const den = s.networks.ashgrove!.sites.find((x) => x.kind === "den")!;
+      const site = revealSite(s, den, "ashgrove");
+      Object.assign(site, {
+        thralls: 2,
+        vampires: 1,
+        regionId: "italy",
+        city: "Milan",
+        pos: MILAN,
+      });
+      s.events = [];
+      expect(
+        dispatch(s, { ...plan(s, 8, "tactical"), target: { kind: "site", id: site.id } }),
+      ).toBeNull();
+      until(s, "arrival");
+      decide(s, s.missions[0]!.id, "midday");
+      const debrief = until(s, "debrief", 2);
+      if (!debrief || !/^Success/.test(debrief.title)) continue;
+      until(s, "never", 4);
+      const home = s.installations.flatMap((i) => i.devices ?? []);
+      if (home.length) {
+        brought++;
+        expect(home[0]!.siteId).toBe(den.id);
+      } else if (!s.installations.some((i) => i.captives?.some((c) => c.siteId === den.id))) {
+        expect(debrief.body).toMatch(/We will need another den/);
+        lost++;
+      }
+    }
+    expect(brought).toBeGreaterThan(3);
+    expect(brought + lost).toBeGreaterThan(5);
   });
 });
 

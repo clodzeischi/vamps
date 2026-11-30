@@ -7,6 +7,7 @@
 // out); a jet or a hired flight means arriving by road. Everyone starts
 // concealed.
 // The same mission always gets the same map.
+import { SAMPLE_HOUSES, sampleId, type SampleHouse } from "../data/equipment";
 import { carried } from "../sim/people/equipment";
 import { agentName, craftById } from "../sim/core/state";
 import { missionAgents, SITE_KINDS } from "../sim/missions/common";
@@ -27,6 +28,7 @@ import {
   agentAim,
   agentTu,
   DUD_EVIDENCE,
+  DEN_DEVICES,
   HORDE_CIVILIANS,
   isDown,
   type Battle,
@@ -224,6 +226,8 @@ export function battleForMission(
     vampires: pending.escape || pending.horde ? 0 : pending.vampires,
     civilians,
     ...(pending.dud ? { evidence: DUD_EVIDENCE } : {}),
+    // A den: its phones and laptops, for DOMEX (sim/intel/exploit.ts).
+    ...(pending.site === "den" && !pending.dud ? { devices: DEN_DEVICES } : {}),
     ...(pending.escape ? { start: missionAgents(s, m).length } : {}),
     ...(pending.horde ? { horde: true } : {}),
     basement: pending.site ? pending.site !== "nest" || seed % 2 === 0 : false,
@@ -340,7 +344,15 @@ export function battleOutcome(b: Battle): TacticalOutcome {
     health,
     thrallsKilled: b.units.filter((u) => u.kind === "thrall" && !u.alive).length,
     vampiresKilled: b.units.filter((u) => u.kind === "vampire" && !u.alive).length,
-    captured: b.units.filter((u) => u.captured).length,
+    captured: b.units.filter((u) => u.captured && u.kind === "vampire").length,
+    // Thralls bound and carried out; with a win, those still asleep too.
+    thrallsTaken: b.units.filter(
+      (u) =>
+        u.kind === "thrall" &&
+        u.alive &&
+        (u.captured || (b.result === "won" && u.sedated && !u.evacuated)),
+    ).length,
+    ...(b.devices ? { devices: b.devices.filter((e) => e.found).length } : {}),
     lootShare: b.loot.length ? lootShare(b) : null,
     hostage: hostageFate(b),
     gear: Object.fromEntries(
@@ -354,6 +366,10 @@ export function battleOutcome(b: Battle): TacticalOutcome {
         ? [
             ...b.floor.filter((f) => f.ours).map((f) => f.item),
             ...(b.drones ?? []).map(() => "isr-drone" as const),
+            // A lair's elder, beaten, always comes home as a sample (if nobody took one in the fight).
+            ...b.units
+              .filter((u) => u.elder && !u.sampled && b.bloodline in SAMPLE_HOUSES)
+              .map(() => sampleId("elder", b.bloodline as SampleHouse)),
           ]
         : [],
     noticed: [...(b.noticed ?? [])],

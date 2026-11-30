@@ -25,6 +25,7 @@ for (const f of fs.readdirSync(dir)) fs.unlinkSync(`${dir}/${f}`);
 const keep = (name: string, s: GameState) =>
   void (saves.has(name) || saves.set(name, serialize(s)));
 
+const reached: Record<number, number[]> = {};
 for (const seed of [1, 2, 3, 4]) {
   const s = newCampaign(seed % 2 ? "novice" : "inquisitor", seed);
   const st: BotStats = {};
@@ -46,8 +47,15 @@ for (const seed of [1, 2, 3, 4]) {
     playTurn(s, "campaign", st);
     advance(s, HOUR);
     const day = Math.floor((s.time - s.startTime) / DAY);
-    if (seed <= 2 && !s.events.length)
-      for (const d of [30, 100, 200, 320]) if (day >= d) keep(`day-${d}-${seed}`, s);
+    // Each day's two saves come from the first two campaigns that live to it.
+    if (!s.events.length)
+      for (const d of [30, 100, 200, 320]) {
+        const got = (reached[d] ??= []);
+        if (day >= d && !got.includes(seed) && got.length < 2) {
+          got.push(seed);
+          keep(`day-${d}-${got.length}`, s);
+        }
+      }
     if (!s.events.length && s.missions.some((m) => m.phase === "outbound")) keep("mission-out", s);
     if (!s.events.length && s.leads.length && s.agents.length > 4) keep("with-lead", s);
     if (!s.events.length && s.installations.some((i) => (i.captives?.length ?? 0) > 0))

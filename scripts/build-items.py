@@ -1481,7 +1481,8 @@ for _t, _look in SHELL_LOOK.items():
 
 # Bolts: the head's colour (standard plain steel, explosive yellow with a black point, incendiary orange).
 for _name, _head, _tip in (("bolt-standard", "steel", "steel"), ("bolt-explosive", "safety_yellow", "black_paint"),
-                           ("bolt-incendiary", "hazard_orange", "steel")):
+                           ("bolt-incendiary", "hazard_orange", "steel"), ("bolt-sedative", "paint_white", "steel"),
+                           ("bolt-vampire-sedative", "black_paint", "chrome")):
     ammo(_name, "upright", (1, 2))(lambda k, h=_head, t=_tip: bolt(k, head=h, tip=t))
 
 
@@ -1581,18 +1582,29 @@ def isr_drone(k):
     return {}
 
 
-@item(view="upright")
-def haem_serum(k):
-    """An autoinjector (after the EpiPen): a 16 mm grey pen 150 mm long standing cap down, a dark window
-    showing the red dose, a red safety cap on top."""
-    k.vcyl("signal_red", 0, 16, 7.5, 6.5, segs=12)
-    k.vcyl("plastic_grey", 16, 120, 8, segs=12)
+def injector(k, cap="signal_red", body="plastic_grey", dose="fabric_red"):
+    """An autoinjector (after the EpiPen): a 16 mm pen 150 mm long standing cap down, a dark window
+    showing the dose, a safety cap on top. The colours tell which: haem serum red, sedative blue, the
+    vampire sedative a black pen with yellow caps."""
+    k.vcyl(cap, 0, 16, 7.5, 6.5, segs=12)
+    k.vcyl(body, 16, 120, 8, segs=12)
     k.vcyl("glass_dark", 70, 100, 8.3, segs=12)
     with k.detail():
-        k.vcyl("fabric_red", 74, 96, 8.5, segs=12)
-    k.vcyl("plastic_grey", 120, 140, 8, 7, segs=12)
-    k.vcyl("signal_red", 140, 152, 7, 6, segs=12)
+        k.vcyl(dose, 74, 96, 8.5, segs=12)
+    k.vcyl(body, 120, 140, 8, 7, segs=12)
+    k.vcyl(cap, 140, 152, 7, 6, segs=12)
     return {}
+
+
+@item(view="upright")
+def haem_serum(k):
+    """The haem serum: the autoinjector in grey with red caps, the dose red."""
+    return injector(k)
+
+
+variant("sedative", injector, "upright", "haem-serum", cap="municipal_blue", dose="fabric_blue")
+variant("vampire-sedative", injector, "upright", "haem-serum", cap="safety_yellow", body="plastic_black",
+        dose="bin_green")
 
 
 @item(view="three-quarter")

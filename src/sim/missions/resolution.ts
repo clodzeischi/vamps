@@ -120,6 +120,7 @@ function newContext(s: GameState, m: Mission, mode: Ctx["mode"]): Ctx {
     used: new Set(),
     revealed: null,
     captive: null,
+    devices: false,
     remains: 0,
     lost: new Set(),
     spoils: 0,
@@ -149,6 +150,7 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
 
   const dead = new Set([...(c.fought?.dead ?? []), ...c.lost]);
   const aboard = loadHaul(s, c, dead);
+  aboard.push(...takeDevices(s, c, result));
 
   if (c.support) changeSupport(s, m.regionId, c.support);
   if (c.secrecy) changeSecrecy(s, c.secrecy, `operation in ${m.city}`, m);
@@ -248,6 +250,7 @@ function loadCaptive(s: GameState, c: Ctx, home: Installation, hold: Hold): stri
     takenAt: s.time,
     city: m.city,
     regionId: m.regionId,
+    ...(c.site?.netId ? { siteId: c.site.netId } : {}),
   };
   // A captive goes on an aircraft bound for a base with a free cell (a jet
   // first: helicopters keep room for bodies).
@@ -283,7 +286,7 @@ function loadCaptive(s: GameState, c: Ctx, home: Installation, hold: Hold): stri
     cargoOf(craft).captives.push(taken);
     hold.find((h) => h.a === craft)!.room -= LOAD.captive;
     aboard.push(`${what} taken alive, aboard ${craft.name} for ${dest.name}`);
-  } else if (holdCaptive(s, home, kind, m.bloodline, m.city, m.regionId)) {
+  } else if (holdCaptive(s, home, kind, m.bloodline, m.city, m.regionId, c.site?.netId)) {
     aboard.push(`${what} taken alive, held at ${home.name}`);
   }
   c.text.push(
@@ -292,6 +295,41 @@ function loadCaptive(s: GameState, c: Ctx, home: Installation, hold: Hold): stri
       : "The thrall is coming back with them for longer questioning.",
   );
   return aboard;
+}
+
+/**
+ * A den burned: its phones and laptops come home with the team, for DOMEX
+ * (sim/intel/exploit.ts). With neither them nor a vampire taken alive, what
+ * the den knew of the lair burned with it.
+ */
+function takeDevices(s: GameState, c: Ctx, result: Result): string[] {
+  const site = c.site;
+  if (result !== "success" || site?.kind !== "den" || !site.netId) return [];
+  if (s.bloodlines[site.bloodline]?.lairId) return [];
+  // A vampire from it actually taken (in a cell, or aboard for one), not merely caught.
+  const held = (x: { kind: string; siteId?: string }) =>
+    x.kind === "vampire" && x.siteId === site.netId;
+  const captive =
+    s.installations.some((i) => i.captives?.some(held)) ||
+    s.aircraft.some((a) => a.cargo?.captives.some(held));
+  if (c.devices) {
+    c.m.devices = {
+      id: `devices-${s.nextId++}`,
+      bloodline: site.bloodline,
+      siteId: site.netId,
+      city: site.city,
+      takenAt: s.time,
+    };
+    c.text.push(
+      "Their phones and laptops came out in a bag: whatever the den knew is on them, for whoever can get it off.",
+    );
+    return ["phones and laptops seized, for DOMEX"];
+  }
+  if (!captive)
+    c.text.push(
+      "Nobody was taken alive, and nothing they kept came out: whatever this den knew of its elder burned with it. We will need another den.",
+    );
+  return [];
 }
 
 /** Sensitive site exploitation: the bodies go wherever a helicopter has room. */

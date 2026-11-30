@@ -59,7 +59,10 @@ export function ResultCard({
 }) {
   const lost = b.units.filter((u) => u.side === "agent" && !u.alive).length;
   const killed = b.units.filter((u) => u.side === "enemy" && !u.alive).length;
-  const taken = b.units.filter((u) => u.captured).length;
+  const taken = b.units.filter(
+    (u) => u.captured || (b.result === "won" && u.sedated && u.alive),
+  ).length;
+  const phones = (b.devices ?? []).some((e) => e.found);
   const hostage = b.units.find((u) => u.kind === "hostage");
   const won = b.result === "won";
   const hostageSafe = hostageFate(b) === "saved";
@@ -107,6 +110,13 @@ export function ResultCard({
       )}
       {b.escape && (
         <p className="small">{won ? "The team got out." : "The team didn't get out."}</p>
+      )}
+      {b.devices && (
+        <p className="small">
+          {phones
+            ? "Their phones and laptops came out with us."
+            : "Their phones and laptops were left behind."}
+        </p>
       )}
       {b.loot.length > 0 && (
         <p className="small">

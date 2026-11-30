@@ -65,30 +65,52 @@ Clues pool **per house**:
 * A nest burned (exploited), a snatch, a captive questioned, a turned
   thrall, HUMINT bait: **den clues**. Every 2 reveal a den as a strong
   lead.
-* Every **2 dens** raided reveal the **lair**. Killing the elder destroys
-  the house.
+* **The lair** (user): whoever runs a den knows where the elder sleeps.
+  Burning a den isn't enough; what the team brings out of it is. A
+  **vampire taken alive** there ([tactical.md](tactical.md), Taking them
+  alive) is **interrogated**, or its **phones and laptops** are exploited
+  (**DOMEX**): an operator at the base where it's held sits down with it
+  (Intelligence, Houses: "What its dens gave up"). Interrogation draws on
+  Insight and Faith, DOMEX on Tradecraft; 10 days for an operator of 50,
+  4 to 20. The operator is busy meanwhile; the devices are used up, the
+  vampire stays in its cell.
+* Each den tells it **once**; it takes **two dens'** intel. The first:
+  "We are confident that the lair is somewhere in X. We will need more
+  precise intel to pinpoint it. They now know that one of theirs was
+  taken. They may be looking for us as well." The second: "We have a
+  high-confidence grid for the lair... better to raid as soon as possible:
+  they are on high alert." A den burned with neither a vampire nor its
+  devices taken counts for nothing ("we will need another den"); two dens
+  are never waived. A house left without dens before its lair is
+  pinpointed (and with nothing from a den still to exploit) sets up a new
+  den, with nests under it, in its homelands.
+* Killing the elder destroys the house.
 * A failed raid moves a nest or den out of sight (a den loses a clue); a
   lair holds.
-* A chronicle page per site burned, snatch or questioning; the last when
-  the lair is found.
+* A chronicle page per site burned, snatch or questioning, and per den's
+  intel; the last when the lair is found.
 
 **A found lair strikes first**: from a few days after it's found, the house
-may assault one of our bases in reach. Until base defence maps exist this
-is auto-resolved (everyone home, full kit, a home edge); held or lost, the
-house waits before trying again. Lose and the base is lost.
+may assault one of our bases in reach: a defence battle, or left to the
+defenders ([levels.md](levels.md), Defence); held or lost, the house waits
+before trying again. Lose and the base is lost.
 
-**Agnes**: in Act I the first Perfecti den raided brings the assault on
-Padua (the fall, [story.md](story.md)); if none is, she attacks anyway
-around day 40–50. Her network goes quiet in Act II and reopens in Act III,
-the den clues kept.
+**Agnes**: in Act I the laboratory's work on a Perfecti sample brings the
+assault on Padua (the fall, [story.md](story.md)); if it never gets far
+enough, she attacks anyway around day 60–75. Her network goes quiet in Act II and reopens in Act III,
+the den clues and lair intel kept.
 
-A house takes about 6 raids; Act III needs three lesser houses destroyed
-(about 18 raids), then Montségur, with feedings and rescues between.
+A house takes about 6 raids; Act III needs two lesser houses destroyed,
+three on Grand (about 12 or 18 raids), then Montségur, with feedings and rescues between.
 
 **UI**: the Intelligence screen's Section tab (analysts, the Find picker,
 the lead being fixed, open leads by confidence) and Houses tab (the climb
-as segmented bars, what we know). Thresholds and pace are internal: no
-"N of M" shown.
+as segmented bars, what its dens gave up with an operator to put on it,
+what we know). The 3 → 2 → 1 of nests, dens and the lair is masked (user):
+no counts anywhere, and every text in the intel register ("We're getting
+close. We suspect there is a lieutenant at the den who is in contact with
+the house's elder. We have to capture him alive, or at least get our hands
+on his communication devices."); no text names a screen or a stat.
 
 ## Research
 
@@ -96,8 +118,9 @@ The section has no tree of its own; science improves it for good
 ([research.md](research.md)): SIGINT centre level 2, more follow-ups,
 leads more often real, stronger SIGINT evidence, CI +10, feeding
 operations easier to find, HUMINT leads from relatives, tagged thralls,
-discipline boosts. Research never gives intel points. Interrogation is
-paused until it's designed as a mechanic.
+discipline boosts. Research never gives intel points. Interrogation as an
+operator's job covers a den's vampire and the lair (above); anything more is
+paused until designed.
 
 ## Later
 
@@ -107,8 +130,8 @@ paused until it's designed as a mechanic.
   Church** as a HUMINT network, at real risk to its people.
 * **Expeditionary operations** (in on airlines, kit bought locally, safe
   houses); finishing in a closed country (tip off an official, a proxy).
-* Phones and laptops as loot that gives leads; HUMINT agent levels;
-  concordats.
+* Phones and laptops from nests and elsewhere as loot that gives leads
+  (dens' are built); HUMINT agent levels; concordats.
 * **Not in the game**: INTERPOL, money trails, offender profiling.
 
 ## Open questions

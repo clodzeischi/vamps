@@ -10,6 +10,7 @@ import { HORDE_WAVES } from "../../../tactical/waves";
 import type { BaseRoom } from "../../../tactical/map/basegen";
 import {
   DUD_EVIDENCE,
+  DEN_DEVICES,
   HORDE_CIVILIANS,
   seenByAgents,
   type Battle,
@@ -48,6 +49,7 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
     civilians: lair ? 0 : horde ? HORDE_CIVILIANS : dud ? 4 : 2,
     ...(horde ? { horde: true } : {}),
     ...(dud ? { evidence: DUD_EVIDENCE } : {}),
+    ...(mission === "den" ? { devices: DEN_DEVICES } : {}),
     ...(escape ? { start: 4 } : {}),
     winter: setup.winter,
     rain: setup.rain,

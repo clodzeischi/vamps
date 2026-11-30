@@ -49,6 +49,8 @@ export type AmmoId =
   | "bolt-incendiary"
   | "bolt-haemolytic"
   | "bolt-chelation"
+  | "bolt-sedative"
+  | "bolt-vampire-sedative"
   | `silencer-${SampleHouse}`
   | "montsegur-silencer"
   | "84mm-he"
@@ -79,6 +81,8 @@ export interface AmmoDef {
   blast?: { radius: number; class?: DamageClass };
   /** A chelation bolt: the vampire it hits goes feral a while. */
   chelation?: boolean;
+  /** A sedative bolt: the thrall it hits sleeps; a vampire hit by its own kind goes down and stays down. */
+  sedates?: "thrall" | "vampire";
   /** A silencer bolt: the house it was built against ("agnes": the Montségur silencer). */
   silences?: string;
   /** Price a round (a batch costs batch × this). */
@@ -278,6 +282,33 @@ const LIST: AmmoDef[] = [
     requires: "haem-chelation",
     description:
       "A bolt that strips the haem from a vampire's blood: it goes feral for a while, its will gone.",
+  },
+  {
+    id: "bolt-sedative",
+    calibre: "bolt",
+    name: "Sedative bolt",
+    damage: 4,
+    spread: 1.2,
+    class: "ballistic",
+    armour: 1,
+    sedates: "thrall",
+    cost: 150,
+    description:
+      "A dart with a dose of the anaesthetic in its head: a thrall it hits goes to sleep, to be taken alive. Vampires burn it off.",
+  },
+  {
+    id: "bolt-vampire-sedative",
+    calibre: "bolt",
+    name: "Vampire sedative bolt",
+    damage: 6,
+    spread: 1.2,
+    class: "ballistic",
+    armour: 1,
+    sedates: "vampire",
+    cost: 900,
+    requires: "vampire-sedation",
+    description:
+      "A dart with the sedative their blood can't break down: a vampire badly hurt goes into torpor and stays there long enough to be taken alive; one in torpor stays down longer; a fresh one is only slowed.",
   },
   ...(Object.keys(SILENCER_HOUSES) as SampleHouse[]).map((house): AmmoDef => ({
     id: `silencer-${house}`,

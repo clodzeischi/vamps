@@ -299,16 +299,24 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
     if (u.side === "agent") events.push(...wakeWhoSpots(b, u));
     else events.push(...look(b, u));
     if (sound(b, p, stepSound(u), u)) heardAt = p;
-    // A dud: an agent stepping on what was left behind searches it (no time: it's found as they pass).
-    if (u.kind === "agent" && b.evidence) {
+    // A dud's leavings, a den's phones and laptops: an agent stepping on them takes them (no time: as they pass).
+    if (u.kind === "agent" && (b.evidence || b.devices)) {
       spotEvidence(b, u);
-      const ev = b.evidence?.find((e) => !e.found && e.x === p.x && e.y === p.y && e.z === p.z);
+      const at = (e: { x: number; y: number; z: number; found: boolean }) =>
+        !e.found && e.x === p.x && e.y === p.y && e.z === p.z;
+      const ev = b.evidence?.find(at) ?? b.devices?.find(at);
       if (ev) {
         if (!corner) seg.push({ ...p });
         shown = p;
         flush();
         ev.found = true;
-        events.push({ kind: "status", unit: u.id, text: "Found something", seen: true });
+        const phones = b.devices?.includes(ev);
+        events.push({
+          kind: "status",
+          unit: u.id,
+          text: phones ? "Took their phones" : "Found something",
+          seen: true,
+        });
       }
     }
     // An agent with free hands picks up a crate on the way.

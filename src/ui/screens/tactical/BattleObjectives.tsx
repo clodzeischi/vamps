@@ -51,6 +51,15 @@ export function Objectives({ b, title, lineName }: { b: Battle; title: string; l
       tip: "A vampire stands guard over them and never leaves its post. Win with the prisoner alive, or cut them loose (stand next to them) and get them to the landing zone.",
     });
   }
+  if (b.devices?.length) {
+    const took = b.devices.some((e) => e.found);
+    lines.push({
+      text: took ? "Their phones and laptops: taken" : "Take their phones and laptops",
+      state: took ? "done" : undefined,
+      optional: true,
+      tip: "They're somewhere in the den's rooms: walk over them to take them. They, or a vampire taken alive here, are what tells us where the lair is; burn the den with neither and what it knew is gone.",
+    });
+  }
   if (b.loot.length)
     lines.push({
       text: `Recover the crates: ${carried} of ${b.loot.length} carried`,

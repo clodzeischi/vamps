@@ -37,6 +37,8 @@ export type ItemId =
   | "flashbang"
   | "strobe"
   | "haem-serum"
+  | "sedative"
+  | "vampire-sedative"
   | "sparkle"
   | "lumen-365"
   | "lumen-405"
@@ -94,7 +96,9 @@ interface ItemDef {
   /** What it is on the battlescape. */
   weapon?: WeaponId;
   /** What it does when used from a pocket or the backpack. */
-  use?: "throw" | "heal" | "device";
+  use?: "throw" | "heal" | "device" | "inject";
+  /** A sedative injector: the kind of enemy it puts under. */
+  sedates?: "thrall" | "vampire";
   /** Used up when used (incendiaries thrown, medkits opened, magazines loaded). */
   consumable?: boolean;
   /** May travel by courier between bases (no weapons). */
@@ -527,6 +531,35 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     requires: "tissue-regeneration",
     description:
       "An autoinjector of their repair, borrowed: 25 health at once, then 5 a turn for three turns. Used up.",
+  },
+  sedative: {
+    id: "sedative",
+    name: "Sedative injector",
+    slot: "carried",
+    size: [1, 1],
+    kit: "civilian",
+    cost: 400,
+    use: "inject",
+    sedates: "thrall",
+    consumable: true,
+    courier: true,
+    description:
+      "An autoinjector of a fast anaesthetic, into a thrall next to you: it sleeps, to be taken alive. Vampires burn it off. Used up.",
+  },
+  "vampire-sedative": {
+    id: "vampire-sedative",
+    name: "Vampire sedative",
+    slot: "carried",
+    size: [1, 1],
+    kit: "plainclothes",
+    cost: 1_500,
+    use: "inject",
+    sedates: "vampire",
+    consumable: true,
+    courier: true,
+    requires: "vampire-sedation",
+    description:
+      "An autoinjector of the sedative their blood can't break down, into a vampire next to you: badly hurt, it goes into torpor and stays there long enough to be taken alive; in torpor, it stays down longer; fresh, it's only slowed. Used up.",
   },
   sparkle: {
     id: "sparkle",
