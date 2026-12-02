@@ -1,3 +1,4 @@
+import { dressFor } from "../testing";
 import { describe, expect, it } from "vitest";
 import { deserialize, serialize } from "../../save/format";
 import { BLOODLINES } from "../../data/bloodlines";
@@ -89,8 +90,8 @@ describe("bloodlines", () => {
         baseId: "ob-padua",
         aircraftId: jet.id,
         agentIds: s.agents.slice(0, strong ? 12 : 2).map((a) => a.id),
-        kit: strong ? "tactical" : "civilian",
       };
+      dressFor(s, p.agentIds, strong ? "tactical" : "civilian");
       expect(dispatch(s, p), label).toBeNull();
       until(s, "arrival");
       decide(s, s.missions[0]!.id, "night");

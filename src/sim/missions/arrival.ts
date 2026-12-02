@@ -110,11 +110,11 @@ export function refreshOrders(s: GameState, m: Mission) {
   postArrival(s, m, landed.at(-1)?.aircraftId ?? m.aircraftId);
 }
 
-/** How a team got in, for the arrival picture: our jet drops it in free fall, a helicopter
- *  sets down on a roof, a hired flight (charter or airline) lands at an airport. */
-function arrivalScene(s: GameState, aircraftId: string): SceneId {
-  if (hiredFlight(aircraftId)) return "passport";
-  return craftById(s, aircraftId)?.kind === "jet" ? "freefall" : "rooftop";
+/** How a team got in, for the arrival picture: a tactical team jumps from our transport,
+ *  anyone else comes through an airport (an airline, or our jet at a quiet airfield). */
+function arrivalScene(s: GameState, m: Mission, aircraftId: string): SceneId {
+  if (hiredFlight(aircraftId) || !craftById(s, aircraftId)) return "passport";
+  return m.kit === "tactical" ? "freefall" : "passport";
 }
 
 /** "Brother Anselm, Sister Clare and 3 others" */
@@ -131,7 +131,7 @@ function postArrival(s: GameState, m: Mission, aircraftId: string) {
   const agents = missionAgents(s, m);
   post(s, {
     kind: "arrival",
-    scene: arrivalScene(s, aircraftId),
+    scene: arrivalScene(s, m, aircraftId),
     heading: "Begin mission?",
     title: `${teamNames(agents)} arrived in ${m.city}`,
     body: m.decision!.situation,

@@ -121,7 +121,7 @@ export function ResultCard({
       {b.loot.length > 0 && (
         <p className="small">
           Crates recovered: {Math.round(lootShare(b) * b.loot.length)} of {b.loot.length}
-          {b.airlift && won ? " (the helicopter came back for the lot)" : ""}
+          {b.airlift && won ? " (the rest was taken out after the fight)" : ""}
         </p>
       )}
       <button className="mini primary" onClick={onDone}>

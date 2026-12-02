@@ -15,13 +15,13 @@ import { distanceNm } from "../core/geo";
 import { reachOf } from "../../data/aircraft";
 import { enlist, occupantsAt, quartersOf } from "../people/personnel";
 import { furnish } from "../base/building";
-import { RATLINE_SPEEDUP, RATLINE_USE_FEE } from "../intel/humint";
+import { FACILITATOR_FEE, facilitatorIn, RATLINE_SPEEDUP } from "../intel/humint";
 import { isHired } from "../missions/dispatch";
 import { startReturn } from "../missions/haul";
 import { rng } from "../core/rng";
 import { projectById } from "../../data/research";
 import { sampleOf, type ItemId } from "../../data/equipment";
-import { addStock } from "../people/equipment";
+import { issueBest, addStock } from "../people/equipment";
 
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 import {
@@ -100,6 +100,8 @@ export const FALL_WAVES: Threat[] = [
 
 /** The defence of Padua, fought out: how many waves were held, and the whole night as one fight. */
 function holdPadua(s: GameState, defenders: Agent[]): { held: number; res: FightResult } {
+  // The enemy at the gate: everyone takes the best the armoury has.
+  for (const a of defenders) issueBest(s, a.id, "tactical");
   const r = rng(s);
   const res: FightResult = {
     won: false,
@@ -113,14 +115,7 @@ function holdPadua(s: GameState, defenders: Agent[]): { held: number; res: Fight
   for (const wave of FALL_WAVES) {
     const standing = defenders.filter((a) => a.hp > 0 && !res.dead.includes(a.id));
     if (!standing.length) break;
-    const w = fight(
-      r,
-      standing,
-      "tactical",
-      scaled(s, wave),
-      HOME_ADVANTAGE,
-      combatMods(s, "tactical", AGNES),
-    );
+    const w = fight(r, standing, scaled(s, wave), HOME_ADVANTAGE, combatMods(s, "tactical", AGNES));
     res.rounds += w.rounds;
     res.dead.push(...w.dead);
     res.wounded.push(...w.wounded.filter((id) => !res.wounded.includes(id)));
@@ -505,11 +500,11 @@ export function exfiltrate(
     return null;
   }
   m.overland = true;
-  // A ratline of ours in the region takes them out by its own roads, much faster.
-  const ratline = s.assets.find((a) => a.kind === "ratline" && a.regionId === m.regionId);
+  // Our facilitator in the region takes them out along the ratline, by their own roads, much faster.
+  const ratline = facilitatorIn(s, m.regionId);
   const plain = OVERLAND_EXTRA_DAYS + Math.round(distance / OVERLAND_NM_PER_DAY);
   const days = ratline ? Math.max(2, Math.round(plain * RATLINE_SPEEDUP)) : plain;
-  if (ratline) s.funds -= RATLINE_USE_FEE;
+  if (ratline) s.funds -= FACILITATOR_FEE;
   post(s, {
     kind: "story",
     title: `Out of Europe: the team from ${m.city}`,
@@ -690,7 +685,7 @@ const BEATS: Beat[] = [
           `The archdiocese of Boston has found it for us: a house in Dorchester where three parishioners went in and came out wrong. Four thralls at least, and two of Ashgrove's own. They will move within the week.\n\n` +
           (reach
             ? "We have a base close enough to send an armed team."
-            : "This needs an armed team, and we have none on that side of the ocean. A chartered jet could get two of ours there with what fits under a coat; on an airline, one goes with nothing at all. If nobody goes, Boston will pay for it."),
+            : "This needs an armed team, and we have none on that side of the ocean. On an airline, two of ours could go, with nothing at all. If nobody goes, Boston will pay for it."),
         regionId: where.regionId,
         pos: site.pos,
         refId: site.id,

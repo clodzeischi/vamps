@@ -5,11 +5,9 @@ import { deserialize, serialize } from "../../save/format";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
 import { detectionChance, sigintRates } from "../core/commands";
-import { monthlyIncome } from "../economy/economy";
 import {
   accessBlocker,
   ASSET_KINDS,
-  assetFee,
   dailyHumint,
   humintRates,
   INFORMANT_RATE,
@@ -19,8 +17,7 @@ import {
 import { turnBlocker, turnThrall } from "./turned";
 import { abortCoverUp, hourlyCoverUps, startCoverUp } from "../campaign/coverups";
 import { holdCaptive } from "../base/research";
-import { decide } from "../missions/arrival";
-import { dispatch, dispatchBlocker, type DispatchPlan } from "../missions/dispatch";
+import { dispatchBlocker, type DispatchPlan } from "../missions/dispatch";
 import { theFall } from "../campaign/story";
 import { surfaceLead } from "./operations";
 import type { GameState, LeadKind, Agent } from "../core/state";
@@ -69,27 +66,6 @@ function withSource(kind: LeadKind = "source", asset: AssetKind = "informant", s
   return s;
 }
 
-const plan = (s: GameState, n: number, kit: DispatchPlan["kit"]): DispatchPlan => ({
-  target: { kind: "lead", id: "lead-t" },
-  baseId: "ob-padua",
-  aircraftId: s.aircraft.find((a) => a.kind === "helicopter")!.id,
-  agentIds: s.agents.slice(0, n).map((a) => a.id),
-  kit,
-});
-
-/** Flies the team out and gives the order on arrival; returns the debrief. */
-function meet(s: GameState, n: number, kit: DispatchPlan["kit"], order: string) {
-  expect(dispatch(s, plan(s, n, kit))).toBeNull();
-  for (let i = 0; i < 200; i++) {
-    const e = s.events[0];
-    if (e?.kind === "arrival") decide(s, e.refId!, order);
-    else if (e?.kind === "debrief") return e;
-    else if (e) dismissEvent(s);
-    else advance(s, DAY);
-  }
-  throw new Error("no debrief");
-}
-
 describe("HUMINT", () => {
   it("volunteers come forward where no station listens, and they are sources", () => {
     const s = newCampaign("inquisitor", 3);
@@ -110,40 +86,6 @@ describe("HUMINT", () => {
     }
   });
 
-  it("recruits a source as an asset with a fee, paid every month", () => {
-    let recruited = 0;
-    for (let seed = 1; seed <= 12; seed++) {
-      const s = withSource("source", "access", seed);
-      for (const a of s.agents) a.aptitudes.tradecraft = 90;
-      meet(s, 2, "plainclothes", "recruit");
-      if (!s.assets.length) continue;
-      recruited++;
-      const a = s.assets[0]!;
-      expect(a.kind).toBe("access");
-      expect(a.regionId).toBe("italy");
-      expect(a.monthly).toBe(assetFee(s, "access", "italy"));
-      expect(monthlyIncome(s).humint).toBe(a.monthly);
-      expect(deserialize(serialize(s)).assets).toHaveLength(1);
-    }
-    expect(recruited).toBeGreaterThan(8);
-  });
-
-  it("a double takes the unarmed agent; an armed team fights its way out", () => {
-    const s = withSource("double");
-    const n = s.agents.length;
-    const e = meet(s, 2, "civilian", "recruit");
-    expect(e.title).toMatch(/Failure/);
-    expect(s.agents).toHaveLength(n - 1);
-    expect(s.assets).toHaveLength(0);
-
-    const t = withSource("double", "informant", 2);
-    for (const a of t.agents) a.aptitudes.combat = 90;
-    const n2 = t.agents.length;
-    const e2 = meet(t, 4, "plainclothes", "recruit");
-    expect(e2.body).toMatch(/came armed/);
-    expect(t.agents.length).toBeGreaterThanOrEqual(n2 - 4);
-  });
-
   it("an informant hears like a weaker station, sharing one detection rate", () => {
     const s = newCampaign("inquisitor", 1);
     s.installations = s.installations.filter((i) => i.kind !== "sigint");
@@ -155,10 +97,13 @@ describe("HUMINT", () => {
   });
 
   it("access opens hostile regions, and Europe while the Vatican is hostage", () => {
-    const s = withSource();
+    const s = withSource("capture");
     s.regions.brazil!.support = -4;
     expect(accessBlocker(s, "brazil")).toMatch(/hostile/);
-    recruitAsset(s, "access", "customs officer", "brazil", "Santos", { lat: -23.9, lon: -46.3 });
+    recruitAsset(s, "facilitator", "customs officer", "brazil", "Santos", {
+      lat: -23.9,
+      lon: -46.3,
+    });
     expect(accessBlocker(s, "brazil")).toBeNull();
 
     theFall(s);
@@ -172,10 +117,9 @@ describe("HUMINT", () => {
       baseId: cell.id,
       aircraftId: "air-j",
       agentIds: ["agent-x0"],
-      kit: "plainclothes",
     };
     expect(dispatchBlocker(s, p)).toMatch(/Europe is closed/);
-    recruitAsset(s, "access", "customs officer", "italy", "Milan", MILAN);
+    recruitAsset(s, "facilitator", "customs officer", "italy", "Milan", MILAN);
     expect(dispatchBlocker(s, p) ?? "").not.toMatch(/closed/);
   });
 });
@@ -327,24 +271,6 @@ describe("HUMINT actions", () => {
     }
     expect(turned).toBeGreaterThan(6);
   });
-
-  it("spotting a double is Insight", () => {
-    let walked = 0;
-    for (let seed = 1; seed <= 20; seed++) {
-      const s = withSource("double", "informant", seed);
-      for (const a of s.agents) {
-        a.aptitudes.insight = 95;
-        a.aptitudes.tradecraft = 5;
-      }
-      const n = s.agents.length;
-      const e = meet(s, 2, "civilian", "watch");
-      if (/walked away/.test(e.body)) {
-        walked++;
-        expect(s.agents).toHaveLength(n);
-      }
-    }
-    expect(walked).toBeGreaterThan(10);
-  });
 });
 
 describe("who's who stays consistent", () => {
@@ -377,7 +303,7 @@ describe("who's who stays consistent", () => {
       );
       expect(l.text).toContain(`The source is ${/^[aeiou]/.test(l.who!) ? "an" : "a"} ${l.who}.`);
       expect(l.text).not.toMatch(/\ba [aeiou]/i);
-      if (/detective/.test(l.text))
+      if (/^A detective/.test(l.title))
         expect([l.who, l.whoFemale]).toEqual(["police detective", false]);
       if (/^A nurse/.test(l.text))
         expect([l.who, l.whoFemale]).toEqual(["night-shift nurse", true]);
@@ -393,11 +319,11 @@ describe("who's who stays consistent", () => {
       s.story.fallAt = 8.64e15;
       s.coverUps = [];
       s.regions.italy!.support = -3; // eroded: counter-stories are on offer
-      for (const k of ["ratline", "pr", "informant", "access"] as AssetKind[])
+      for (const k of ["facilitator", "pr", "informant"] as AssetKind[])
         recruitAsset(
           s,
           k,
-          k === "ratline" ? "parish priest near the border" : ASSET_KINDS[k].roles[0]!,
+          k === "facilitator" ? "parish priest near the border" : ASSET_KINDS[k].roles[0]!,
           "italy",
           "Milan",
           MILAN,
@@ -409,8 +335,8 @@ describe("who's who stays consistent", () => {
       for (const c of s.coverUps) {
         const a = s.assets.find((x) => x.id === c.assetId)!;
         if (c.effect === "counter-story") expect(a.kind).toBe("pr");
-        if (c.effect === "false-trail") expect(["informant", "access"]).toContain(a.kind);
-        if (a.kind === "ratline")
+        if (c.effect === "false-trail") expect(["informant", "facilitator"]).toContain(a.kind);
+        if (a.kind === "facilitator")
           expect(c.text).not.toMatch(/Mass again|new car|confession for the first time|daughter/);
       }
     }

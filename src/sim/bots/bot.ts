@@ -38,13 +38,22 @@ import {
 } from "../intel/intel";
 import { distanceNm } from "../core/geo";
 import { isEurope } from "../campaign/story";
-import type { LatLon } from "../core/time";
+import { DAY, type LatLon } from "../core/time";
 import { build, buildBlocker } from "../core/commands";
 import { coverUpAgents, coverUpBlocker, startCoverUp } from "../campaign/coverups";
 import { primaryStat } from "../intel/judged";
 import { monthlyIncome } from "../economy/economy";
 import { setMedia } from "../campaign/media";
 import { dismissAsset } from "../intel/humint";
+import {
+  arrangeMeeting,
+  isCaught,
+  meetingBlocker,
+  nextMeeting,
+  openFile,
+  PITCH_AFTER,
+  type Purpose,
+} from "../intel/sources";
 import {
   availableAgents,
   availableAircraft,
@@ -321,16 +330,17 @@ function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
       baseId: b.base.id,
       aircraftId: air.id,
       agentIds: agents.slice(0, n).map((a) => a.id),
-      kit: strike || all ? "tactical" : "plainclothes",
     };
     const c = dispatchCost(s, p);
     if (!c || c.lateBy > 0) continue;
-    for (const id of p.agentIds) issueBest(s, id, p.kit); // kit up from the armoury
+    // Kit up from the armoury for the posture wanted (what it wouldn't carry stays home).
+    for (const id of p.agentIds) issueBest(s, id, strike || all ? "tactical" : "plainclothes");
     if (!dispatch(s, p)) {
       bump(st, "dispatched");
       bump(st, "noise", c.secrecy);
     }
   }
+  workSources(s, st);
   for (const c of s.coverUps) {
     // Cover-ups only when secrecy needs it; asset calls and disinformation whenever money allows.
     if (
@@ -348,6 +358,30 @@ function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
     startCoverUp(s, c.id, ids);
     bump(st, "coverups");
     bump(st, "coverSpend", c.cost / 1e6);
+  }
+}
+
+/** HUMINT as a careful player runs it: a file on every source lead, meetings until the pitch, a
+ *  debrief every couple of weeks, caught doubles dropped (sim/intel/sources.ts). */
+function workSources(s: GameState, st: BotStats) {
+  for (const l of [...s.leads])
+    if (
+      (l.kind === "source" || l.kind === "double") &&
+      !l.trap &&
+      typeof openFile(s, l.id) !== "string"
+    )
+      bump(st, "files");
+  for (const a of [...s.assets]) {
+    if (a.bloodline) continue;
+    if (isCaught(a)) {
+      dismissAsset(s, a.id);
+      bump(st, "doubles_caught");
+      continue;
+    }
+    const purpose: Purpose =
+      a.stage === "agent" ? "debrief" : a.meetings >= PITCH_AFTER ? "pitch" : nextMeeting(a);
+    if (purpose === "debrief" && s.time - a.lastMet < 14 * DAY) continue;
+    if (!meetingBlocker(s, a.id, purpose)) arrangeMeeting(s, a.id, purpose);
   }
 }
 
@@ -440,7 +474,7 @@ function queueProjects(
     if (kind === "research" && researchQueue(s).filter((a) => !researchBlocked(s, a)).length >= 2)
       continue;
     for (const p of options) {
-      if (p.id === "build-helicopter") continue;
+      if (p.id === "build-jet") continue;
       if (p.cost && s.funds < p.cost + reserve(s)) continue;
       // One line per product, and only while the shelf is nearly empty.
       if (p.product) {
@@ -644,16 +678,15 @@ function runMedia(s: GameState, st: BotStats) {
 // The campaign bot
 // ---------------------------------------------------------------------------
 
-const JET_REACH = AIRCRAFT.jet.reachNm;
 const serpenta = new Set(bloodlineById(AGNES)!.homeRegions);
 const lesserAlive = (s: GameState) =>
   BLOODLINES.filter((b) => b.id !== AGNES && !isDestroyed(s, b.id));
 
 /** How far the bot looks for work around a base: a region and its neighbours (with some slack, regions are big).
- *  Fixed, not tied to the helicopter's reach: a longer reach shouldn't make the bot spread itself thinner. */
+ *  Fixed, not tied to the jet's reach: a longer reach shouldn't make the bot spread itself thinner. */
 const NEAR = 585;
 
-/** Homeland regions of the living lesser bloodlines near a point (where a helicopter could work). */
+/** Homeland regions of the living lesser bloodlines near a point (where a team could work). */
 function reachScore(s: GameState, pos: LatLon): number {
   let n = 0;
   for (const b of lesserAlive(s))
@@ -735,42 +768,17 @@ function campaignPlan(s: GameState, st: BotStats) {
     if (r && !build(s, "base", r.id, r.label)) bump(st, "built_base_europe");
   }
 
-  // 2. Arm the bases we fight from with a helicopter. A jet only while a lair we've found is
-  //    beyond every helicopter, sold once it isn't.
+  // 2. Arm the bases we fight from with a jet.
   const fighting = bases.filter((x) => isReady(s, x) && !(act === 1 && isEurope(x.regionId)));
   for (const b of fighting) {
     const air = s.aircraft.filter((a) => a.baseId === b.id);
     if (
-      !air.some((a) => a.kind === "helicopter") &&
-      s.funds > AIRCRAFT.helicopter.price + 300_000 &&
-      !acquireBlocker(s, b.id, "helicopter")
-    )
-      if (!acquireAircraft(s, b.id, "helicopter")) bump(st, "bought_heli");
-  }
-  const lairs = s.sites.filter((x) => x.kind === "lair" && !x.missionId);
-  const heliReach = (pos: LatLon) =>
-    s.aircraft.some(
-      (a) =>
-        a.kind === "helicopter" &&
-        distanceNm(installationById(s, a.baseId)?.pos ?? pos, pos) <= AIRCRAFT.helicopter.reachNm,
-    );
-  const needJet = act >= 2 && lairs.some((l) => !heliReach(l.pos));
-  const jets = s.aircraft.filter((a) => a.kind === "jet");
-  if (needJet && !jets.length) {
-    const b = fighting
-      .map((x) => ({ x, d: Math.min(...lairs.map((l) => distanceNm(x.pos, l.pos))) }))
-      .filter((y) => y.d <= JET_REACH)
-      .sort((p, q) => p.d - q.d)[0]?.x;
-    if (
-      b &&
+      !air.length &&
       s.funds > AIRCRAFT.jet.price + 300_000 &&
       !acquireBlocker(s, b.id, "jet") &&
       !acquireAircraft(s, b.id, "jet")
     )
       bump(st, "bought_jet");
-  } else if (act >= 2 && !needJet) {
-    for (const j of jets)
-      if (!isCraftDeployed(s, j) && !sellAircraft(s, j.id)) bump(st, "sold_jet");
   }
 
   // 3. Stations over the quarry's homelands, in reach of a base we fight from; more as the war goes on.
@@ -778,9 +786,9 @@ function campaignPlan(s: GameState, st: BotStats) {
   const q = quarry(s, from);
   const stations = s.installations.filter((i) => i.kind === "sigint").length;
   const want = 2 + Math.floor(s.monthIndex / 2);
-  // Stations once the base abroad has its helicopter (in Act I the money goes to base and helicopter first).
+  // Stations once the base abroad has its jet (in Act I the money goes to base and jet first).
   const armedAbroad = abroad.some((b) =>
-    s.aircraft.some((a) => a.baseId === b.id && a.kind === "helicopter"),
+    s.aircraft.some((a) => a.baseId === b.id && a.kind === "jet"),
   );
   const spare = act === 1 ? (armedAbroad ? 400_000 : 1e12) : 100_000;
   const armedFrom = from.some((b) => s.aircraft.some((a) => a.baseId === b.id));
@@ -788,7 +796,7 @@ function campaignPlan(s: GameState, st: BotStats) {
     const heard = new Set(
       s.installations.filter((i) => i.kind === "sigint").map((i) => i.regionId),
     );
-    // Act III: listen around Agnes. Otherwise any living lesser homeland a helicopter from our bases can work, the quarry's first.
+    // Act III: listen around Agnes. Otherwise any living lesser homeland a team from our bases can work, the quarry's first.
     const lesserHomes = new Set(lesserAlive(s).flatMap((b) => b.homeRegions));
     const targets =
       act === 3 ? new Set(["france_benelux", ...neighboursOf("france_benelux")]) : lesserHomes;
@@ -808,24 +816,25 @@ function campaignPlan(s: GameState, st: BotStats) {
 }
 
 function playCampaign(s: GameState, st: BotStats) {
-  // Until the base abroad has its helicopter, keep the money for it.
+  // Until the base abroad has its jet, keep the money for it.
   const armedAbroad = s.installations.some(
     (b) =>
       b.kind === "base" &&
       !isEurope(b.regionId) &&
-      s.aircraft.some((a) => a.baseId === b.id && a.kind === "helicopter"),
+      s.aircraft.some((a) => a.baseId === b.id && a.kind === "jet"),
   );
-  reserveFloor = s.story.act === 1 && !armedAbroad ? 1_300_000 : tycoon ? 300_000 : 600_000;
+  reserveFloor =
+    s.story.act === 1 && !armedAbroad ? AIRCRAFT.jet.price + 400_000 : tycoon ? 300_000 : 600_000;
   campaignPlan(s, st);
   const act = s.story.act;
   const ready = (b: { readyAt: number }) => b.readyAt <= s.time;
-  // Somewhere for the survivors to go (they fly out on Padua's own jet), with a helicopter waiting.
+  // Somewhere for the survivors to go (they fly out on Padua's own jet), with a jet waiting.
   const abroadReady = s.installations.some(
     (b) =>
       b.kind === "base" &&
       !isEurope(b.regionId) &&
       ready(b) &&
-      s.aircraft.some((a) => a.baseId === b.id && a.kind === "helicopter"),
+      s.aircraft.some((a) => a.baseId === b.id && a.kind === "jet"),
   );
   const european = (id: string) => isEurope(installationById(s, id)?.regionId ?? "");
   const nearFall = act === 1 && s.time >= s.story.fallAt - 15 * 86_400_000;

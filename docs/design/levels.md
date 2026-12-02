@@ -84,7 +84,7 @@ high-Tradecraft operative missions where they're the right pick.
   country), and three things left behind in its rooms, one a floor, the
   cellar or the top storey first. They show once one of ours has seen the
   spot; walking onto one finds it. Every civilian who sees one of ours is a
-  witness (secrecy: 0.25 each, 0.6 in tactical kit); a dead one costs 1.5
+  witness (secrecy by the profile they saw: [inventory.md](inventory.md), Profile); a dead one costs 1.5
   secrecy and 0.3 support. It ends when the team has evacuated. Two of
   three found says where they went: the moved site back on the map at its
   new place (or, if it's gone, a den clue), and a page of the chronicle;

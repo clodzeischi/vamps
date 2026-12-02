@@ -49,6 +49,11 @@ answering everything); `CALIBRATE=1` for the tactical calibration.
   `~/Documents/Blends/Vamps/geoscape/` to `public/assets/models/` (the rule
   each .blend follows is at its top; mesh material names pick the game's
   shader).
+* `build-medallions.mjs` (with `build-medallion.py`): the globe's marker
+  medallions, each a game-icons emblem in relief on the HUMINT medallion's
+  coin, straight to `public/assets/models/` (the .blend kept in
+  `geoscape/medallions/`). The base and SIGINT ones replace the old
+  tower models, which `export-geo-models.sh` no longer exports.
 * `build-props.py` / `export-props.py`: the battlescape prop kit, built
   from code into `props.blend`, exported as GLBs without images. The rules
   (scale, grid, anchors) are at the top of build-props.py. Rebuilding

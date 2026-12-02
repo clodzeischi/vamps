@@ -19,20 +19,19 @@ import {
   stockAt,
   toArmoury,
   useMedkits,
+  agentProfile,
+  postureOf,
 } from "./equipment";
-import { cloneGear, countOf, stowedAt } from "./inventory";
+import { countOf, stowedAt } from "./inventory";
 import { dismiss } from "./personnel";
 import { rng } from "../core/rng";
 import { fight } from "../missions/combat";
 
-/** A campaign with everyone on standard issue (both loadouts) and the founding armoury untouched. */
+/** A campaign with everyone on standard issue and the founding armoury untouched. */
 const setup = () => {
   const s = newCampaign("inquisitor", 9);
   const b = s.installations.find((i) => i.kind === "base")!;
-  for (const a of s.agents) {
-    a.gear = standardIssue();
-    a.lowViz = standardIssue();
-  }
+  for (const a of s.agents) a.gear = standardIssue();
   b.armoury = { ...FOUNDING_ARMOURY };
   return { s, b, a: s.agents[0]! };
 };
@@ -65,23 +64,14 @@ describe("per-agent equipment", () => {
     expect(equip(s, a.id, "armour", "rifle")).toMatch(/doesn't go/);
   });
 
-  it("takes along the kit's loadout, only what the kit allows; a knife when the weapon stays home", () => {
+  it("takes the whole loadout; a knife when nothing is in the hand", () => {
     const { s, a } = setup();
     equip(s, a.id, "weapon", "rifle");
     fromArmoury(s, a.id, "incendiary");
-    expect(carried(a, "tactical")).toMatchObject({
-      weapon: "rifle",
-      armour: "soft-vest",
-      leftBehind: [],
-    });
-    expect(carried(a, "tactical").stowed.map((x) => x.item)).toContain("incendiary");
-    expect(carried(a, "plainclothes")).toMatchObject({
-      weapon: "pistol",
-      armour: "soft-vest",
-      leftBehind: [],
-    });
-    expect(carried(a, "civilian")).toMatchObject({ weapon: "knife", armour: null });
-    expect(carried(a, "civilian").leftBehind).toContain("pistol");
+    expect(carried(a)).toMatchObject({ weapon: "rifle", armour: "soft-vest" });
+    expect(carried(a).stowed.map((x) => x.item)).toContain("incendiary");
+    a.gear = { stowed: [] };
+    expect(carried(a)).toMatchObject({ weapon: "knife", armour: null });
   });
 
   it("issues the best the armoury has for a kit", () => {
@@ -92,12 +82,12 @@ describe("per-agent equipment", () => {
     // The rifle loaded from the armoury, and two loads more of its rounds.
     expect(gearOf(a)).toMatchObject({ ammo: 8, loaded: "556-ball" });
     expect(countOf(gearOf(a), "556-ball")).toBe(16);
-    const b2 = s.agents[1]!;
-    issueBest(s, b2.id, "plainclothes"); // into the low-viz loadout
-    expect(gearOf(b2, "lowViz")).toMatchObject({ weapon: "pistol", armour: "soft-vest" }); // nothing better that hides
-    expect(gearOf(b2, "lowViz").helmet).toBeUndefined();
-    expect(countOf(gearOf(b2, "lowViz"), "medkit")).toBe(1);
-    expect(countOf(gearOf(b2), "medkit")).toBe(0);
+    // For plainclothes: the tactical things go back, and nothing better that hides comes out.
+    expect(issueBest(s, a.id, "plainclothes")).toBeNull();
+    expect(gearOf(a)).toMatchObject({ weapon: "pistol", armour: "soft-vest" });
+    expect(gearOf(a).helmet).toBeUndefined();
+    expect(countOf(gearOf(a), "incendiary")).toBe(0);
+    expect(countOf(gearOf(a), "medkit")).toBe(1);
   });
 
   it("buys for a base, and a released agent's kit comes back", () => {
@@ -112,24 +102,24 @@ describe("per-agent equipment", () => {
     equip(s, a.id, "weapon", "smg");
     expect(dismiss(s, a.id)).toBeNull();
     expect(stockAt(b, "smg")).toBe(2);
-    expect(stockAt(b, "soft-vest")).toBe(2); // one from each loadout
+    expect(stockAt(b, "soft-vest")).toBe(1);
   });
 
   it("fights better kitted, burns incendiaries, and patches wounds with medkits", () => {
     const { s } = setup();
     const team = s.agents.slice(0, 4);
     const threat = { thralls: 4, vampires: 2 };
-    const before = winChance(team, "tactical", threat, 0, 3);
+    const before = winChance(team, threat, 0, 3);
     for (const a of team) issueBest(s, a.id, "tactical");
-    expect(winChance(team, "tactical", threat, 0, 3)).toBeGreaterThan(before);
+    expect(winChance(team, threat, 0, 3)).toBeGreaterThan(before);
     // The estimate never touches the real kit; a real fight uses the incendiaries up.
     expect(countOf(gearOf(team[0]!), "incendiary")).toBe(1);
-    fight(rng({ rng: 5 }), team, "tactical", threat, 0);
+    fight(rng({ rng: 5 }), team, threat, 0);
     expect(team.every((a) => countOf(gearOf(a), "incendiary") === 0)).toBe(true);
     const hurt = team.find((a) => a.hp > 0 && a.hp < a.vitality);
     if (hurt) {
       const hp = hurt.hp;
-      expect(useMedkits(s, team, "tactical")).toBeGreaterThan(0);
+      expect(useMedkits(s, team)).toBeGreaterThan(0);
       expect(hurt.hp).toBeGreaterThan(hp);
       expect(hurt.hp - hp).toBeLessThanOrEqual(MEDKIT_HEAL * 4);
     }
@@ -146,75 +136,41 @@ describe("per-agent equipment", () => {
     );
   });
 
-  it("brings home what was carried out, and what the kit left behind", () => {
-    const { s, a } = setup();
-    equip(s, a.id, "weapon", "rifle");
-    fromArmoury(s, a.id, "incendiary");
-    // Tactical in civilian clothes: everything but a knife stays home. In the fight they picked up a pistol.
-    a.gear = cloneGear(gearOf(a, "lowViz"));
-    const fought = carried(a, "civilian").gear;
-    fought.weapon = "pistol";
-    bringHome(s, a, "civilian", fought);
-    expect(gearOf(a, "lowViz").weapon).toBe("pistol");
-    expect(countOf(gearOf(a, "lowViz"), "pistol")).toBe(2); // theirs went back in the backpack
-    expect(countOf(gearOf(a, "lowViz"), "9mm-ball")).toBe(32 - 6);
+  it("brings home what was carried out", () => {
+    const { a } = setup();
+    const fought = carried(a).gear;
+    fought.weapon = "rifle";
+    bringHome(a, fought);
+    expect(gearOf(a).weapon).toBe("rifle");
   });
 });
 
-describe("two loadouts each: Low viz and Full tactical", () => {
-  it("the team's kit picks the loadout; low viz takes plainclothes things only", () => {
+describe("one loadout, and its profile", () => {
+  it("what they carry sets their profile, and the team's posture follows from the highest", () => {
     const { s, b, a } = setup();
-    const founders = newCampaign("inquisitor", 9).agents; // the founding armoury kits the founders out
-    expect(
-      founders.every(
-        (x) => gearOf(x).weapon === "rifle" && gearOf(x, "lowViz").weapon === "pistol",
-      ),
-    ).toBe(true);
-    equip(s, a.id, "weapon", "rifle");
+    expect(agentProfile(a)).toBe(2); // a pistol and a soft vest
+    expect(postureOf([a])).toBe("plainclothes");
+    a.gear = { stowed: [] };
     fromArmoury(s, a.id, "medkit");
-    expect(carried(a, "tactical").weapon).toBe("rifle");
-    expect(carried(a, "plainclothes").weapon).toBe("pistol");
-    expect(carried(a, "civilian").weapon).toBe("knife");
-    expect(fromArmoury(s, a.id, "rifle", { slot: "weapon" }, "lowViz")).toMatch(/low viz/i);
-    expect(fromArmoury(s, a.id, "medkit", undefined, "lowViz")).toBeNull();
-    expect(carried(a, "plainclothes").stowed.some((x) => x.item === "medkit")).toBe(true);
-    expect(carried(a, "tactical").stowed.filter((x) => x.item === "medkit")).toHaveLength(1);
-    // Released: both loadouts go back to the armoury.
-    const before = stockAt(b, "pistol");
-    const pistols = allGear(a).filter((x) => x === "pistol").length;
+    expect(agentProfile(a)).toBe(0);
+    expect(postureOf([a])).toBe("civilian");
+    equip(s, a.id, "weapon", "rifle");
+    equip(s, a.id, "armour", "tactical-vest");
+    equip(s, a.id, "helmet", "helmet");
+    expect(agentProfile(a)).toBe(7);
+    expect(postureOf([a, s.agents[1]!])).toBe("tactical");
+    // Released: what they carried goes back to the armoury.
+    const before = stockAt(b, "rifle");
     returnGear(s, a);
-    expect(stockAt(b, "pistol")).toBe(before + pistols);
+    expect(stockAt(b, "rifle")).toBe(before + 1);
+    expect(allGear(a)).toEqual([]);
   });
 
-  it("uses up and brings home in the loadout that went", () => {
+  it("uses up what was carried", () => {
     const { s, a } = setup();
-    fromArmoury(s, a.id, "medkit", undefined, "lowViz");
     fromArmoury(s, a.id, "medkit");
     a.hp = 10;
-    useMedkits(s, [a], "plainclothes");
-    expect(countOf(gearOf(a, "lowViz"), "medkit")).toBe(0);
-    expect(countOf(gearOf(a), "medkit")).toBe(1);
-    // A carbine picked up in a plainclothes fight goes to the armoury, not into low viz; a magazine stays.
-    const fought = {
-      ...gearOf(a, "lowViz"),
-      stowed: [
-        ...gearOf(a, "lowViz").stowed,
-        { item: "556-ball" as const, in: "pack" as const, x: 0, y: 0, count: 16 },
-        { item: "rifle" as const, in: "pack" as const, x: 2, y: 0 },
-      ],
-    };
-    const rifles = stockAt(
-      s.installations.find((i) => i.kind === "base")!,
-      "rifle",
-    );
-    bringHome(s, a, "plainclothes", fought);
-    expect(countOf(gearOf(a, "lowViz"), "556-ball")).toBe(16);
-    expect(countOf(gearOf(a, "lowViz"), "rifle")).toBe(0);
-    expect(
-      stockAt(
-        s.installations.find((i) => i.kind === "base")!,
-        "rifle",
-      ),
-    ).toBe(rifles + 1);
+    useMedkits(s, [a]);
+    expect(countOf(gearOf(a), "medkit")).toBe(0);
   });
 });

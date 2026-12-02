@@ -1,4 +1,5 @@
 // Balance probe, not a test: PROBE=1 npx vitest run src/sim/bots/probe.test.ts
+import { dressFor } from "../testing";
 import { primaryStat } from "../intel/judged";
 import { it } from "vitest";
 import { REGIONS } from "../../data/regions";
@@ -47,8 +48,8 @@ function bot(s: GameState, stats: Record<string, number>) {
       baseId: b.base.id,
       aircraftId: air.id,
       agentIds: agents.slice(0, n).map((a) => a.id),
-      kit: strike ? "tactical" : "plainclothes",
     };
+    dressFor(s, p.agentIds, strike ? "tactical" : "plainclothes");
     const c = dispatchCost(s, p);
     if (!c || c.lateBy > 0) continue;
     if (!dispatch(s, p)) {

@@ -24,7 +24,6 @@ export type Need =
   | "thrall-captive"
   | "vampire-captive"
   | "free-hangar"
-  | "helicopter-tanks"
   | "jet-tanks"
   /** A feral vampire's tissue sample, of any house. */
   | "feral-sample"
@@ -163,7 +162,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "The Order's memory is in the Apostolic Archive: eight centuries of inquisitors' registers, letters and depositions, most of them read once and never again. The digitisation begun in 2012 has reached the Languedoc fonds of the thirteenth century. We propose to read what the Church wrote down at the start of this war, at Montségur, with modern eyes, and see what our predecessors could not.",
     findings:
-      "In March 1244 the crusaders burned more than two hundred of the Cathar Perfect at the foot of Montségur. The depositions taken that summer describe what the inquisitors did not understand: prisoners who lived through wounds that should have killed them, who would not eat, and who sickened in daylight; and a fever that passed from the condemned to two of their guards. The register of Bernard de Caux records that the guards were burned too. Not all of the Perfect were. Whatever they carried left the mountain with them and has passed from body to body ever since. To learn what it is we need it under a microscope: tissue, taken cold, from one of them.",
+      "In March 1244 the crusaders burned more than two hundred of the Cathar Perfect at the foot of Montségur. The depositions taken that summer describe what the inquisitors did not understand: prisoners who lived through wounds that should have killed them, who would not eat, and who sickened in daylight; and a fever that passed from the condemned to two of their guards. The register of Bernard de Caux records that the guards were burned too. The register does not account for all of the Perfect. Assessment: the condition left Montségur with the unaccounted survivors and has been transmitted since. Identifying it requires laboratory analysis: a tissue sample, kept cold, from one of them.",
     outcome:
       "The workshops can make biopsy kits: an operative next to a vampire's body takes a tissue sample for the laboratories.",
   },
@@ -177,11 +176,10 @@ const WRITTEN: ProjectDef[] = [
     requires: ["archives-1"],
     classification: "cdf",
     proposal:
-      "The Languedoc registers stop at the Pyrenees. The survivors of Montségur did not. Letters in the Archive's later fonds, from nuncios, missionaries and merchants' confessors, describe the same signs in places the Perfect never preached. We propose to follow them.",
+      "The Languedoc registers end at the Pyrenees. The movements of the Montségur survivors do not. Letters in the Archive's later fonds, from nuncios, missionaries and merchants' confessors, describe the same signs in places the Perfect never preached. We propose to follow them.",
     findings:
-      "They went everywhere. A Perfectus took the Silk Road east within a generation of the fire; others went south with the salt caravans, west with the Genoese silver, and over the sea with the Dutch. Each line settled, hid, and grew into a house of its own, and every one of them is a long way from Padua. Our helicopter reaches nine hundred nautical miles and our jet two thousand six hundred. Auxiliary tanks of the kind fitted to search-and-rescue aircraft would take both a good deal further.",
-    outcome:
-      "The workshops can fit auxiliary fuel tanks to a helicopter (reach 1,300 nm) and extended tanks to a jet (3,600 nm).",
+      "Reports place the survivors' descendants on four continents. A Perfectus is recorded on the Silk Road within a generation of 1244; others went south with the salt caravans, west with the Genoese silver, and over the sea with the Dutch. Each established a separate line. All six lie well beyond Padua's reach. Our transports reach two thousand six hundred nautical miles. Extended-range tanks of the kind fitted to tanker aircraft would take them a good deal further.",
+    outcome: "The workshops can fit extended-range tanks to a jet (reach 3,600 nm).",
   },
   {
     id: "vampire-physiology-2",
@@ -195,7 +193,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "We know what they are. We do not yet know why fire and daylight destroy them when bullets do not, or what the sleep is that takes them when they are badly hurt. We propose a second, longer study: their skin under light, and their bodies in torpor.",
     findings:
-      "Their skin is loaded with free porphyrins, the molecules behind the porphyrias in people. Light at the right wavelength excites them, and an excited porphyrin turns the oxygen around it into a poison that burns the cell from inside: daylight is a slow fire to them, and fire a fast one, because the repair cannot rebuild what has been cooked. The torpor is the repair taking everything: the heart slows to a few beats a minute while the body spends its stores on mending. Woken before it is done, a vampire rises weak; left alone, it rises whole.",
+      "Their skin is loaded with free porphyrins, the molecules behind the porphyrias in people. Light at the absorbing wavelengths excites them, and an excited porphyrin converts surrounding oxygen into reactive species that destroy the cell from within. Daylight causes this damage slowly; fire causes thermal damage faster than the repair can reverse. Torpor is the repair mechanism drawing on all available resources: heart rate falls to a few beats a minute while stores are spent on tissue repair. A subject roused early is measurably weaker; one left undisturbed recovers fully.",
     outcome:
       "We understand why light and fire destroy them, and what the sleep is. Their light, their senses and their sleep can now be studied.",
   },
@@ -211,7 +209,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "The infection passed from the condemned to their guards in 1244. Before we culture it, we need to be able to hold it: the protocols, the suits and the airlocks of a maximum-containment laboratory.",
     findings:
-      "The virus survives outside a body for hours, not days, and passes in blood and in saliva through a wound; not on the air. That is enough to make every bench a risk. We have written the protocols a containment suite needs, and trained the staff to them.",
+      "The virus survives outside a body for hours, not days, and passes in blood and in saliva through a wound; not on the air. That is sufficient to make every bench a contamination risk. We have written the protocols a containment suite needs, and trained the staff to them.",
     outcome: "We can handle live virus safely. The Provirus can now be studied.",
   },
   {
@@ -305,7 +303,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "The other elders' Lineages give us branches. With enough of them we can root the tree: count every house's mutations back to the copy they all share, and fill in what her own sample left out.",
     findings:
-      "Every house descends from one infection, in the spring of 1244, and the root of the tree is one woman. Agnes of Toulouse did not take the virus from anyone: it began in her. Everything since, every house on every continent, is her blood, passed on. Knowing the shape of the tree, our analysts know where to look for each branch.",
+      "All six lines descend from a single infection in the spring of 1244, and the tree roots in one individual: Agnes of Toulouse. There is no evidence she acquired the virus from another host; the mutation record indicates it originated in her. Every line on every continent carries her strain. With the tree mapped, analysts can predict where each branch is likely to operate.",
     outcome:
       "Agnes is the root. The section's every discipline is 5% more productive. Her own sequence is next.",
   },
@@ -339,7 +337,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "Each house's copy of the virus differs a little. A strand built against one copy's repair genes would shut them off in that house's vampires and no other's.",
     findings:
-      "Antisense strands, packed into a bolt's head, reach the repair genes within seconds. A vampire hit by one of its own house goes down and does not get up, and its hardened skin goes soft. Each house needs its own: we can build one for every house whose Strain we have sequenced.",
+      "Antisense strands, packed into a bolt's head, reach the repair genes within seconds. A vampire struck by its own house's variant is incapacitated within seconds, and its hardened skin loses its resistance. Each house needs its own: we can build one for every house whose Strain we have sequenced.",
     outcome:
       "The workshops can make silencer bolts, one kind for each house whose Strain is done. Each takes a quarter of one of that house's samples.",
   },
@@ -446,7 +444,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "Their repair runs on haem, and the virus has rewired the enzymes that make and break it. A porphyrin with the wrong metal at its heart might jam those enzymes. We propose to find one.",
     findings:
-      "Tin protoporphyrin binds the repair enzyme and will not let go. On a blade or a bolt it does twice the harm a clean wound would, and a vampire that goes down with it in its blood stays down. It is the first thing we have that kills them quietly.",
+      "Tin protoporphyrin binds the repair enzyme and will not let go. On a blade or a bolt it does twice the harm a clean wound would, and a vampire that falls into torpor with it in its blood does not recover. It is our first silent means of killing them.",
     outcome:
       "The workshops can make the coated knife and coated bolts: silent, double harm to vampires, and the ones they drop never rise.",
   },
@@ -490,7 +488,7 @@ const WRITTEN: ProjectDef[] = [
     needs: "vampire-captive",
     classification: "sensitive",
     proposal:
-      "When a vampire takes a mind, something passes between them: a scent, a sound below hearing, a look held too long. With one in containment we can watch it try, and measure what it does.",
+      "When a vampire takes a mind, a signal passes between them: chemical, acoustic or visual. We do not know which. With one in containment we can watch it try, and measure what it does.",
     findings:
       "It is mostly scent, carried on the breath, and partly the voice: a cadence that brings on the half-trance of a hypnotic induction. Knowing the cues, operatives can be trained to break them: breathe through the mouth, look at the hands, count.",
     outcome: "Vampires' domination is weaker: will −10.",
@@ -536,7 +534,7 @@ const WRITTEN: ProjectDef[] = [
     classification: "sensitive",
     proposal: "Fire is the one thing that reliably finishes them. A shotgun shell can carry fire.",
     findings:
-      "Magnesium burns hotter than anything they can heal through, and a shell can carry enough of it to set a man alight for a few seconds. On them, a few seconds is enough.",
+      "Magnesium burns hotter than anything they can heal through, and a shell can carry enough of it to ignite a target for several seconds. Against their tissue, several seconds is lethal.",
     outcome: "The workshops can make magnesium shells: whoever they hit stands in fire for a turn.",
   },
   {
@@ -597,7 +595,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "They claw at whoever is closest. Armour that lit up when struck would teach them not to.",
     findings:
-      "Panels of UV diodes behind the plates, wired to pressure sensors: a blow lights them for a second, full in the face of whatever struck. They learn fast.",
+      "Panels of UV diodes behind the plates, wired to pressure sensors: a blow lights them for one second, directed at the attacker. In trials, subjects stopped striking after the first exposure.",
     outcome:
       "The workshops can make the Lantern suit: armour that burns the vampire that claws it.",
   },
@@ -612,7 +610,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "A body that barely needs oxygen barely needs heat. If they run cold, a thermal camera should show it.",
     findings:
-      "They sit a few degrees above the air around them, colder than any living person and warmer than a corpse. On a thermal imager they are dark shapes among bright ones, and no trick of the Jade Court hides that.",
+      "They sit a few degrees above the air around them, colder than any living person and warmer than a corpse. On a thermal imager they read as cold figures among warm ones. No concealment method we have observed defeats this, including the Jade Court's.",
     outcome:
       "The workshops can make the thermal sight: it finds vampires at 14 tiles, day or night.",
   },
@@ -688,7 +686,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "Some of them come at us like animals: no guns, no words, no will to bend anyone. The sample we took from one is unlike the others. We propose to find out what hunger does to them.",
     findings:
-      "Starved of blood, the repair does not stop: it takes haem from wherever it can, and the first place it takes it from is the forebrain. What is left is fast, strong and stupid. A house that cannot feed its vampires turns them into this, and a house in that state cannot hide what it is doing. We can now read, from the record of its operations, how well each house is eating.",
+      "Starved of blood, the repair does not stop: it takes haem from wherever it can, and it draws first on the forebrain. The result retains speed and strength but loses planning, speech and the ability to dominate. A house that cannot feed its vampires turns them into this, and a house in that state cannot hide what it is doing. We can now read, from the record of its operations, how well each house is eating.",
     outcome: "Each house's feeding level is shown on the Bloodlines screen.",
   },
   {
@@ -703,7 +701,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "If hunger makes them feral, then taking the haem out of their blood should do the same, at once, to a vampire that has eaten well.",
     findings:
-      "A chelating agent in a bolt's head binds the free haem in their blood within seconds. The vampire hit forgets its plans and its will and goes for the nearest throat. It lasts minutes, until the repair finds more haem.",
+      "A chelating agent in a bolt's head binds the free haem in their blood within seconds. The subject loses higher function and attacks the nearest person, friend or foe. It lasts minutes, until the repair finds more haem.",
     outcome: "The workshops can make chelation bolts: a vampire hit goes feral for 3 turns.",
   },
   {
@@ -780,7 +778,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "Now that we know what a nest's rhythm looks like, the harder question is what it looks like when it is trying not to be seen. The older houses have been hiding for centuries and their thralls are trained to keep normal hours. We propose to model the traffic that is missing: who never calls whom, and what that silence says.",
     findings:
-      "Every network has a shape, and a careful one has a hole where its centre should be. A den's thralls call one another constantly but never call the same two numbers, which belong to people who call no one at all. Graphed over three months the gap stands out like a missing tooth. The method works on any covert network, which is why the people who run hedge funds will pay for it.",
+      "Every network has a shape, and a careful one has a hole where its centre should be. A den's thralls call one another constantly but never call the same two numbers, which belong to people who call no one at all. Graphed over three months, the gap is unambiguous. The method works on any covert network, which is why the people who run hedge funds will pay for it.",
     outcome: "Evidence for a lead turns up a follow-up lead 30% of the time, not 20%.",
   },
   {
@@ -885,7 +883,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "Between 1318 and 1325 Jacques Fournier, later Pope Benedict XII, questioned the last Cathars of the Pyrenees. His register follows the survivors of Montségur and their families for eighty years. The families are still there.",
     findings:
-      "The register names every household that sheltered the Perfect, village by village. Many of those surnames are still on the same farms. Agnes has drawn on those families for seven hundred years, and some of them have had enough.",
+      "The register names every household that sheltered the Perfect, village by village. Many of those surnames are still on the same farms. Agnes has drawn on those families for seven hundred years. Several are assessed as willing to talk.",
     outcome: "The section's HUMINT is 10% more productive.",
   },
   {
@@ -1058,21 +1056,6 @@ const WRITTEN: ProjectDef[] = [
     findings: "SIGINT stations now hear more, in their own region and next door.",
   },
   {
-    id: "build-helicopter",
-    kind: "engineering",
-    name: "Build a helicopter",
-    skills: { avionics: 0.6, electronics: 0.4 },
-    points: 200,
-    cost: 450_000,
-    requires: [],
-    needs: "free-hangar",
-    repeatable: true,
-    outcome: "A helicopter, at half the price of buying one.",
-    proposal:
-      "Assemble and fit out a helicopter in our own workshops: half the price of buying one.",
-    findings: "A new helicopter is ready in its hangar.",
-  },
-  {
     id: "build-jet",
     kind: "engineering",
     name: "Build a jet",
@@ -1082,9 +1065,9 @@ const WRITTEN: ProjectDef[] = [
     requires: [],
     needs: "free-hangar",
     repeatable: true,
-    outcome: "A business jet, at half the price of buying one.",
+    outcome: "A transport jet, at half the price of buying one.",
     proposal:
-      "Assemble and fit out a business jet in our own workshops: half the price of buying one.",
+      "Assemble and fit out a transport jet in our own workshops: half the price of buying one.",
     findings: "A new jet is ready in its hangar.",
   },
   {
@@ -1432,21 +1415,6 @@ const WRITTEN: ProjectDef[] = [
     outcome: "ISR drones, into the armoury.",
     proposal: "Quadcopters with a thermal core.",
     findings: "ISR drones in the armoury.",
-  },
-  {
-    id: "helicopter-tanks",
-    kind: "engineering",
-    name: "Helicopter fuel tanks",
-    skills: { avionics: 0.7, electronics: 0.3 },
-    points: 40,
-    cost: 120_000,
-    requires: ["archives-2"],
-    needs: "helicopter-tanks",
-    repeatable: true,
-    outcome: "A helicopter at the base reaches 1,300 nm.",
-    proposal:
-      "Auxiliary tanks in the cabin of one of the base's helicopters, as on search-and-rescue aircraft.",
-    findings: "Auxiliary tanks are fitted.",
   },
   {
     id: "jet-tanks",

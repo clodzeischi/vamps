@@ -333,10 +333,11 @@ export function newSkirmish(
             found: false,
             seen: false,
           })),
-          witnesses: [],
         }
       : {}),
-    airlift: opts.arrival === "helicopter",
+    // Civilians who see us cost secrecy after (not the townspeople a horde is after: they know).
+    ...(opts.horde ? {} : { witnesses: [], witnessProfile: {} }),
+    airlift: opts.airlift ?? opts.arrival === "helicopter",
     floor: [],
     nextItem: 0,
   };

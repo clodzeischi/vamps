@@ -21,6 +21,7 @@ import { rng, type Rng } from "../core/rng";
 import { changeSecrecy } from "./secrecy";
 import { effectWords } from "../intel/humint";
 import { ignoredCall, rollHumint, settleHumint } from "../intel/assetCalls";
+import { isSourceTemplate, rollSource, settleSource, sourceReward } from "../intel/sources";
 import { isHumintTemplate } from "../intel/humintTemplates";
 import {
   addLog,
@@ -77,7 +78,7 @@ export const coverUpAgents = (s: GameState) =>
 
 export function coverUpBlocker(s: GameState, c: CoverUp, agentIds: string[]): string | null {
   if (s.gameOver) return "The campaign is over.";
-  if (s.openWar) return "There is nothing left to cover up.";
+  if (s.openWar && c.kind === "coverup") return "There is nothing left to cover up.";
   if (c.startedAt) return "Already under way.";
   if (c.expiresAt <= s.time) return "The chance has passed.";
   if (s.funds < c.cost) return "Not enough funds.";
@@ -210,11 +211,23 @@ export function coverUpTerms(c: CoverUp): string {
 
 /** "Cover-up", "Asset call", "Disinformation". */
 export const covertLabel = (c: CoverUp) =>
-  c.kind === "call" ? "Agent call" : c.kind === "disinfo" ? "Disinformation" : "Cover-up";
+  c.kind === "call"
+    ? "Agent call"
+    : c.kind === "disinfo"
+      ? "Disinformation"
+      : c.kind === "meeting"
+        ? "Source meeting"
+        : c.kind === "spot"
+          ? "Looking for a source"
+          : "Cover-up";
 
 /** What success brings, in a few words. */
 export const coverUpReward = (c: CoverUp) =>
-  c.effect ? effectWords(c.effect, c.tier) : `Secrecy +${c.gain}`;
+  c.kind === "meeting" || c.kind === "spot"
+    ? sourceReward(c)
+    : c.effect
+      ? effectWords(c.effect, c.tier)
+      : `Secrecy +${c.gain}`;
 
 /** A cover-up's roll: success, or a failure that may backfire. */
 function rollCoverUp(c: CoverUp, p: number, r: Rng): CovertResult {
@@ -273,10 +286,22 @@ const RESULTS: Record<CovertKind, Partial<Record<CovertResult, [string, LogEntry
     fail: ["Burned", "bad"],
     catastrophe: ["Network blown", "bad"],
   },
+  meeting: {
+    success: ["Met", "good"],
+    shaken: ["It went badly", "neutral"],
+    fail: ["They walked away", "bad"],
+    catastrophe: ["A trap", "bad"],
+  },
+  spot: {
+    success: ["Found someone", "good"],
+    fail: ["Nobody found", "neutral"],
+  },
 };
 const COVERT_HEADINGS: Partial<Record<CovertKind, string>> = {
   call: "An agent calls",
   disinfo: "Disinformation",
+  meeting: "HUMINT",
+  spot: "HUMINT",
 };
 
 /** Agents back from off-screen work go to their base, or the first one if theirs is gone. */
@@ -291,12 +316,18 @@ function finish(s: GameState, c: CoverUp) {
   const agents = s.agents.filter((a) => c.agentIds.includes(a.id));
   s.coverUps = s.coverUps.filter((x) => x !== c);
   const p = coverUpChance(c, agents, s.research.done.includes("trace-evidence"));
-  const asset = c.kind !== "coverup";
-  const result = asset ? rollHumint(s, c, p, r) : rollCoverUp(c, p, r);
+  const source = c.kind === "meeting" || c.kind === "spot";
+  const asset = c.kind === "call" || c.kind === "disinfo";
+  const result = source
+    ? rollSource(s, c, p, r)
+    : asset
+      ? rollHumint(s, c, p, r)
+      : rollCoverUp(c, p, r);
 
   const stat = primaryStat(c.weights);
   const improved: string[] = [];
   for (const a of agents) {
+    if (!s.agents.includes(a)) continue; // taken in a trap
     backToBase(s, a);
     const line = improvementLine(a, {
       [stat]: train(a, stat, result === "success" ? r.int(1, 2) : r.int(0, 1)),
@@ -305,9 +336,11 @@ function finish(s: GameState, c: CoverUp) {
     a.missions++;
   }
 
-  const { body, effects } = asset
-    ? settleHumint(s, c, result, agents, r)
-    : settleCoverUp(s, c, result, agents, r);
+  const { body, effects } = source
+    ? settleSource(s, c, result, agents, r)
+    : asset
+      ? settleHumint(s, c, result, agents, r)
+      : settleCoverUp(s, c, result, agents, r);
   const [word, tone] = RESULTS[c.kind][result]!;
   const heading = COVERT_HEADINGS[c.kind];
   post(s, {
@@ -336,6 +369,7 @@ export function hourlyCoverUps(s: GameState) {
     else if (!c.startedAt && c.expiresAt <= s.time) {
       s.coverUps = s.coverUps.filter((x) => x !== c);
       if (c.kind === "call") ignoredCall(s, c);
+      else if (c.kind === "meeting") addLog(s, `Not kept: ${c.title}.`);
       else addLog(s, `The chance passed: ${c.title}.`);
     }
   }
@@ -350,4 +384,5 @@ export function dailyCoverUps(s: GameState) {
   if (open < MAX_OFFERS && r.chance(offerChance(s))) offer(s);
 }
 
-export const isCoverUpTemplate = (id: string) => !!templateById(id) || isHumintTemplate(id);
+export const isCoverUpTemplate = (id: string) =>
+  !!templateById(id) || isHumintTemplate(id) || isSourceTemplate(id);

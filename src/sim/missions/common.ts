@@ -7,11 +7,11 @@ import { DAY, HOUR } from "../core/time";
 /** Briefing, kit and boarding before wheels-up. */
 export const PREP_HOURS = 1;
 
-/** Taking one alive from a won strike: a helicopter lifts out whoever is taken;
- *  a jet team has to carry them to extraction. Vampire remains come back only
- *  by helicopter (a jet team burns the bodies on site). */
+/** Taking one alive from a won strike: our own transport takes home whoever is
+ *  taken; a team on an airline has to get them out some other way. Vampire
+ *  remains come back only on our own aircraft. */
 export const CAPTURE_CHANCE = {
-  helicopter: { vampire: 0.3, thrall: 0.5 },
+  aircraft: { vampire: 0.3, thrall: 0.5 },
   carried: { vampire: 0.1, thrall: 0.25 },
 } as const;
 /** A den burned in the auto-combat: the chance its phones and laptops come out with the team. */
@@ -63,7 +63,7 @@ export const SPOILS: Record<SiteKind, [number, number]> = {
   haven: [250_000, 350_000],
   lair: [1_500_000, 2_000_000],
 };
-/** Share of the spoils a team carries out without a helicopter. */
+/** Share of the spoils a team carries out without our own aircraft. */
 export const SPOILS_CARRIED = 0.5;
 
 export const ceilHour = (t: number) => Math.ceil(t / HOUR) * HOUR;

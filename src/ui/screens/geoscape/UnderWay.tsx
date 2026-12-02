@@ -237,7 +237,7 @@ function projects(g: GameState): Item[] {
       key: a.id,
       dot: "dot-research",
       title: p.name,
-      note: `${where}, ${stalled(a) ? "waiting for a free hangar" : a.short ? "no money for the materials" : Number.isFinite(left) ? `${left} day${left === 1 ? "" : "s"} left` : p.kind === "engineering" ? "no engineers" : "nobody on it"}`,
+      note: `${where}, ${stalled(a) ? (a.full ? "waiting for storage space" : "waiting for a free hangar") : a.short ? "no money for the materials" : Number.isFinite(left) ? `${left} day${left === 1 ? "" : "s"} left` : p.kind === "engineering" ? "no engineers" : "nobody on it"}`,
       progress: a.progress / p.points,
       end: Number.isFinite(left) ? g.time + left * 86_400_000 : Infinity,
       onClick: () =>

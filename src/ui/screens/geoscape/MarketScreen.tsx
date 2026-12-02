@@ -3,6 +3,7 @@
 // the tumbler's fee, one payment). Sell: what the war brings back, what our
 // workshops make, spare kit, our research, and the vault. Prices are the same
 // either way; the fee is what stops buying and selling back from paying.
+import { itemTip } from "../../itemTip";
 import { useState } from "react";
 import { bloodlineById } from "../../../data/bloodlines";
 import { ITEM_IDS, ITEMS, type ItemId } from "../../../data/equipment";
@@ -10,6 +11,7 @@ import { AIRCRAFT, type AircraftKind } from "../../../data/aircraft";
 import { stockAt } from "../../../sim/people/equipment";
 import { projectById, PROJECTS, type ProjectDef } from "../../../data/research";
 import { regionById } from "../../../data/regions";
+import { byGroup } from "../../../data/itemGroups";
 import {
   ARTIFACT_SECRECY,
   artifactOffer,
@@ -132,33 +134,40 @@ function Catalogue({ order }: { order: Order }) {
           );
         })}
       </div>
-      <h4 className="section-title" data-tip={`Shipped to the base in ${SHIPPING_HOURS} hours.`}>
-        Equipment
-      </h4>
-      <div className="table market-items">
-        {items.map((x) => {
-          const d = ITEMS[x];
-          const n = order.items[x] ?? 0;
-          return (
-            <div key={x} className="tr" data-tip={d.description}>
-              <span className="td-name">
-                <Icon name={itemGlyph(x)} size={16} /> {d.name}
-                {lotOf(x) > 1 ? ` (box of ${lotOf(x)})` : ""}
-              </span>
-              <span className="td-dim">{KIT_SHORT[d.kit]}</span>
-              <span>{money(itemPrice(x))}</span>
-              <button
-                className={`mini${n ? "" : " primary"}`}
-                disabled={n >= CART_MAX}
-                title={`Add one to the cart${n ? ` (${n} in it)` : ""}`}
-                onClick={() => setCartItem(x, n + 1)}
-              >
-                {n ? `In cart: ${n} +` : "Add"}
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      {byGroup(items, (x) => x).map((grp) => (
+        <div key={grp.id}>
+          <h4
+            className="section-title"
+            data-tip={`Shipped to the base in ${SHIPPING_HOURS} hours.`}
+          >
+            {grp.name} <span className="tab-count">{grp.items.length}</span>
+          </h4>
+          <div className="table market-items">
+            {grp.items.map((x) => {
+              const d = ITEMS[x];
+              const n = order.items[x] ?? 0;
+              return (
+                <div key={x} className="tr" data-tip={itemTip(x, { price: itemPrice(x) })}>
+                  <span className="td-name">
+                    <Icon name={itemGlyph(x)} size={16} /> {d.name}
+                    {lotOf(x) > 1 ? ` (box of ${lotOf(x)})` : ""}
+                  </span>
+                  <span className="td-dim">{KIT_SHORT[d.kit]}</span>
+                  <span>{money(itemPrice(x))}</span>
+                  <button
+                    className={`mini${n ? "" : " primary"}`}
+                    disabled={n >= CART_MAX}
+                    title={`Add one to the cart${n ? ` (${n} in it)` : ""}`}
+                    onClick={() => setCartItem(x, n + 1)}
+                  >
+                    {n ? `In cart: ${n} +` : "Add"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
       <h4 className="section-title" data-tip="Ours the moment it's paid for.">
         Research
       </h4>
@@ -611,31 +620,36 @@ function SellEquipment() {
         </p>
       ) : (
         <div className="table market-items market-sell">
-          {items.map((x: ItemId) => {
-            const d = ITEMS[x];
-            const why = sellItemBlocker(g, base.id, x);
-            const offer = itemOffer(g, x);
-            return (
-              <div key={x} className="tr" data-tip={d.description}>
-                <span className="td-name">
-                  <Icon name={itemGlyph(x)} size={16} /> {d.name}
-                </span>
-                <span className="td-dim">{stockAt(base, x)} here</span>
-                <Demand d={demandOf(g, itemMarket(x))} />
-                <span>{money(offer)}</span>
-                <button
-                  className="mini primary"
-                  disabled={!!why}
-                  title={
-                    why ?? `Sell one for ${money(offer)} (${money(itemPrice(x))} at full demand)`
-                  }
-                  onClick={() => command((s) => sellItem(s, base.id, x))}
-                >
-                  Sell
-                </button>
-              </div>
-            );
-          })}
+          {byGroup(items, (x) => x).flatMap((grp) => [
+            <span key={`g-${grp.id}`} className="market-group">
+              {grp.name}
+            </span>,
+            ...grp.items.map((x: ItemId) => {
+              const d = ITEMS[x];
+              const why = sellItemBlocker(g, base.id, x);
+              const offer = itemOffer(g, x);
+              return (
+                <div key={x} className="tr" data-tip={itemTip(x, { price: offer })}>
+                  <span className="td-name">
+                    <Icon name={itemGlyph(x)} size={16} /> {d.name}
+                  </span>
+                  <span className="td-dim">{stockAt(base, x)} here</span>
+                  <Demand d={demandOf(g, itemMarket(x))} />
+                  <span>{money(offer)}</span>
+                  <button
+                    className="mini primary"
+                    disabled={!!why}
+                    title={
+                      why ?? `Sell one for ${money(offer)} (${money(itemPrice(x))} at full demand)`
+                    }
+                    onClick={() => command((s) => sellItem(s, base.id, x))}
+                  >
+                    Sell
+                  </button>
+                </div>
+              );
+            }),
+          ])}
         </div>
       )}
     </>

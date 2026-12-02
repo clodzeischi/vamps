@@ -7,6 +7,8 @@ import {
   addClues,
   afterStrike,
   assaultBase,
+  ASSAULT_CHANCE,
+  ASSAULT_GRACE_DAYS,
   CLUES_PER_DEN,
   DENS,
   densFound,
@@ -244,6 +246,9 @@ describe("the houses' networks", () => {
     advance(s, DAY);
     expect(s.bloodlines.carcassonne!.lairId).not.toBeNull();
     expect(net(s, "carcassonne").nextAssaultAt).toBeGreaterThan(s.time + 3 * DAY);
+    // A week's grace, then a one-in-ten chance a day: a player who waits ten days more has guests.
+    expect(ASSAULT_GRACE_DAYS).toBe(7);
+    expect(1 - (1 - ASSAULT_CHANCE) ** 10).toBeGreaterThan(0.6);
   });
 
   it("the nest a source points to is in their region when one is there; a runner is never a burned site", () => {

@@ -7,12 +7,12 @@
 // out); a jet or a hired flight means arriving by road. Everyone starts
 // concealed.
 // The same mission always gets the same map.
+import { facilitatorIn } from "../sim/intel/humint";
 import { SAMPLE_HOUSES, sampleId, type SampleHouse } from "../data/equipment";
 import { carried } from "../sim/people/equipment";
 import { agentName, craftById } from "../sim/core/state";
 import { missionAgents, SITE_KINDS } from "../sim/missions/common";
 import { type TacticalOutcome } from "../sim/missions/plays";
-import { missionCraft } from "../sim/missions/dispatch";
 import { combatMods, researched } from "../sim/base/research";
 import { RESEARCH_EFFECTS } from "../data/research";
 import { AGNES } from "../data/bloodlines";
@@ -92,7 +92,7 @@ export function battleForDefence(s: GameState): { battle: Battle; title: string;
   });
   const mods = combatMods(s, "tactical", d.bloodline);
   const squad: SquadMember[] = defendersOf(s, base).map((a) => {
-    const { gear } = carried(a, "tactical");
+    const { gear } = carried(a);
     return {
       id: a.id,
       name: agentName(a),
@@ -241,7 +241,7 @@ export function battleForMission(
   const mods = combatMods(s, m.kit, m.bloodline);
   const people = missionAgents(s, m);
   const squad: SquadMember[] = people.map((a) => {
-    const { gear } = carried(a, m.kit);
+    const { gear } = carried(a);
     // HP is Vitality; a wounded agent goes in with what they have left.
     const maxHp = a.vitality;
     return {
@@ -258,8 +258,8 @@ export function battleForMission(
       tu: agentTu(a.aptitudes.combat),
     };
   });
-  const craft =
-    missionCraft(s, m).find((x) => x.kind === "helicopter") ?? craftById(s, m.aircraftId);
+  // Our own transport waits at an airfield; its crew clears the site after a win. An airline team carries out what it can.
+  const craft = craftById(s, m.aircraftId);
   const night = isNight(s.time, m.pos.lon);
   const strain = s.bloodlines[m.bloodline]?.strain;
   const battle = newSkirmish(map, seed, {
@@ -268,7 +268,8 @@ export function battleForMission(
     moon: moonPhase(s.time).lit,
     kit: m.kit,
     // An escape ends at the road out (the car), however the team came.
-    arrival: craft?.kind === "helicopter" && !pending.escape ? "helicopter" : "jet",
+    arrival: "jet",
+    airlift: (!!craft || !!facilitatorIn(s, m.regionId)) && !pending.escape,
     difficulty: s.difficulty,
     // Elite guards show up once the first elder has fallen.
     guards: Object.values(s.bloodlines).some((x) => x.destroyedAt !== null) ? 0.34 : 0,
@@ -379,9 +380,10 @@ export function battleOutcome(b: Battle): TacticalOutcome {
             found: (b.evidence ?? []).filter((e) => e.found).length,
             of: (b.evidence ?? []).length,
           },
-          witnesses: (b.witnesses ?? []).length,
         }
       : {}),
+    witnesses: (b.witnesses ?? []).length,
+    witnessed: Object.values(b.witnessProfile ?? {}).reduce((t, p) => t + p, 0),
     civiliansKilled: b.units.filter((u) => u.kind === "civilian" && !u.alive).length,
     ...(b.horde
       ? {

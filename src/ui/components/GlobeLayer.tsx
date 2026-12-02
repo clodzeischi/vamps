@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { regionTints } from "../overlays";
-import { AIRCRAFT, hiredFlight } from "../../data/aircraft";
+import { AIRCRAFT, hiredFlight, reachOf } from "../../data/aircraft";
 import { REGIONS, regionById } from "../../data/regions";
 import { GlobeView } from "../../render/globe/GlobeView";
 import { hasGeoModel } from "../../render/globe/geoModels";
@@ -29,12 +29,6 @@ export function GlobeLayer() {
       if (st.ordering) return void st.orderTo(id);
       const f = st.game ? focusFor(st.game, id) : null;
       if (f) return st.focusOn(f);
-      // An asset: show its region (where the HUMINT section lists it).
-      const a = st.game?.assets.find((x) => x.id === id);
-      if (a) {
-        st.focusOn(null);
-        st.selectRegion(a.regionId, a.pos);
-      }
     };
 
     let lastRev = -1;
@@ -79,7 +73,16 @@ export function GlobeLayer() {
           pos: x.pos,
           kind: x.kind === "lair" ? ("lair" as const) : ("site" as const),
         })),
-        ...g.assets.map((a) => ({ id: a.id, pos: a.pos, kind: "asset" as const, asset: a.kind })),
+        // Sources: an agent bright, a contact still being developed dimmed.
+        ...g.assets.map((a) => ({
+          id: a.id,
+          pos: a.pos,
+          kind: "asset" as const,
+          asset: a.kind,
+          pending: a.stage === "contact",
+        })),
+        // Cover-ups: offered or under way, each where the trouble is.
+        ...g.coverUps.map((c) => ({ id: c.id, pos: c.pos, kind: "coverup" as const })),
         // Where the player is about to build.
         ...(draft ? [{ id: "draft", pos: draft.pos, kind: draft.kind }] : []),
       ]);
@@ -142,38 +145,38 @@ export function GlobeLayer() {
             : [];
         }),
       ]);
-      // Reach rings: helicopter (solid) and jet (dashed) for each ready base.
+      // Reach rings: how far the jets of each ready base go (with tanks, if any has them).
       const rings = [];
       for (const b of g.installations) {
         if (b.kind !== "base" || !isReady(g, b)) continue;
-        const kinds = new Set(g.aircraft.filter((a) => a.baseId === b.id).map((a) => a.kind));
-        for (const k of kinds)
+        const air = g.aircraft.filter((a) => a.baseId === b.id);
+        if (air.length)
           rings.push({
-            id: `${b.id}-${k}`,
+            id: `${b.id}-reach`,
             center: b.pos,
-            radiusNm: AIRCRAFT[k].reachNm,
-            color: k === "jet" ? 0xb8c4d6 : 0xe8c987,
-            dashed: k === "jet",
+            radiusNm: Math.max(...air.map(reachOf)),
+            color: 0xe8c987,
+            dashed: false,
             strong: s.focus?.id === b.id,
           });
       }
-      // Refuelling stations: how far a helicopter can go on from there (the jet reaches most places anyway).
-      if (g.aircraft.some((a) => a.kind === "helicopter"))
+      // Refuelling stations: how far a jet can go on from there.
+      if (g.aircraft.length)
         for (const f of g.installations)
           if (f.kind === "fuel" && isReady(g, f))
             rings.push({
-              id: `${f.id}-heli`,
+              id: `${f.id}-reach`,
               center: f.pos,
-              radiusNm: AIRCRAFT.helicopter.reachNm,
+              radiusNm: AIRCRAFT.jet.reachNm,
               color: 0xf0a050,
               dashed: true,
               strong: s.focus?.id === f.id,
             });
       view.setRings(rings);
-      // Ratlines run from the asset to our nearest base.
+      // Ratlines run from each facilitator to our nearest base.
       view.setRoutes(
         g.assets
-          .filter((a) => a.kind === "ratline")
+          .filter((a) => a.kind === "facilitator" && a.stage === "agent")
           .flatMap((a) => {
             const end = ratlineEnd(g, a);
             return end ? [{ id: a.id, from: a.pos, to: end.pos }] : [];

@@ -173,6 +173,18 @@ export const traitsOf = (role: Role): Trait[] => [
     : []),
 ];
 
+/** Each aptitude's colour, by its place in its role (the same four hues in every role, so a column keeps its
+ *  colour), and Vitality its own. Shown on bars, column heads, and wherever a task names what it tests. */
+const APT_HUES = ["#c8694e", "#5f9fc0", "#c9a55a", "#9b85c9"];
+export const aptColor = (id: string): string => {
+  if (id === "vitality") return "#86ad6c";
+  for (const list of Object.values(APTITUDES)) {
+    const i = list.findIndex((a) => a.id === id);
+    if (i >= 0) return APT_HUES[i]!;
+  }
+  return "var(--gold)";
+};
+
 /** A trait's value for a person (whole numbers on screen; staff grow in fractions). */
 export const traitValue = (p: Person & { vitality?: number }, id: string): number =>
   Math.floor(id === "vitality" ? (p.vitality ?? 0) : aptitude(p, id as Aptitude));

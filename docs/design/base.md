@@ -49,7 +49,7 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
   **waste**: an expert team uses less (×0.75 at 100, ×1.25 at the bottom).
   No money, no work that day. Abandoning loses the unit under way.
 * Each item's requirement is weights over the engineers' aptitudes (a
-  magazine: Ballistics; a helicopter: Avionics 0.6, Electronics 0.4). A
+  magazine: Ballistics; a jet: Avionics 0.6, Electronics 0.4). A
   lead is chosen for the whole requirement: an all-rounder can beat the
   best specialist.
 * The workshop never says goods can be sold; the dark web's Sell tab is
@@ -59,10 +59,19 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
   ordered and given back if the order is cut. Materials, work and the list
   of feeders: [economy.md](economy.md), Arms dealing.
 
+## The workshop screen
+
+`base/Workshop.tsx`, worked like the dark web's cart: the catalogue on the
+left, by shelf (the item groups of `data/itemGroups.ts`, then Aircraft,
+Goods, Upgrades), each job's specification in its tooltip; on the right
+the lead engineer, the **work order** (how many of each; materials at
+today's team, feeders, storage space, days after the queue) and
+**Confirm**, which queues it all or none (`queueWorkOrder`). The queue
+sits under it: drag to reprioritise, change how many, abandon.
+
 ## The research screen
 
-`ResearchScreen.tsx`: one layout for Research (the Order's) and a base's
-Workshops.
+`ResearchScreen.tsx`: the Order's research.
 
 * **The list**: Active (the queue, top first, drag to reprioritise; days
   left or what holds it up), Available (days at today's staff), Complete.
@@ -81,7 +90,7 @@ Workshops.
   and won strikes bring thralls or vampires (taken from torpor).
 * Vampires can be **destroyed** (remains to cold storage); thralls are
   human: **released**, or **turned** into informants ([covert.md](covert.md)).
-* Remains travel only by helicopter; a jet team burns the bodies.
+* Remains travel on our own jets; a team that came by airline burns the bodies.
 
 ## The building
 
@@ -97,9 +106,15 @@ sight.
   labs, workshops, fusion centres, containment and quarters.
 * **Rooms**: quarters (8 beds; everyone at a base keeps one, hiring needs
   one free), lab, workshop, fusion centre, containment, SIGINT centre
-  (listens like a station; level 2 after research), storage (one a base:
-  the armoury, and where shipments go), the training rooms and the
-  researched rooms ([research.md](research.md)).
+  (listens like a station; level 2 after research), storage (the armoury
+  and cold storage, and where shipments go; see Storage), the training
+  rooms and the researched rooms ([research.md](research.md)).
+* **Storage** (`sim/base/storage.ts`): each room holds 300 cells. Kit takes
+  its inventory cells (rounds by the full stack), remains 12 each; what an
+  operative carries doesn't count. Nothing is bought, couriered or ferried
+  into a full store, a finished workshop job waits on the bench, and
+  remains that find no room are burned. What teams carry home and kit
+  taken off an operative always go in. The Stores tile shows the fill.
 * **Training rooms**, one of each a base: each whole week (168 hours in a
   row) an operative spends at home gives +1 in its aptitude, up to 70; any
   hour away restarts the week. Tradecraft academy, Battle academy, Chapel
@@ -116,7 +131,7 @@ sight.
 
 `sim/base/transfers.ts`, Phoenix Point style.
 
-* **Capacity** is one number (helicopter 8): a person 1, remains or a
+* **Capacity** is one number (a jet 12): a person 1, remains or a
   captive 2, an armoury crate 0.25; a segmented load bar.
 * **Ferry flights** move an aircraft and its load (space reserved at
   departure; they can turn in the air). **Airline transfers** move people
@@ -132,17 +147,13 @@ sight.
 ([economy.md](economy.md)), shipped to a base with storage in 40 hours;
 researched items are made.
 
-* Each operative has **two loadouts**, each a grid (hand, armour, helmet,
-  two pockets, backpack; [inventory.md](inventory.md)): **Low viz**
-  (plainclothes items only) and **Full tactical**. The team's kit picks
-  which everyone takes (civilian: Low viz less all but a knife). Both hold
-  real items, so stock is tied up in both.
-* Edited in the base's **Armoury**: operatives on the left, the chosen
-  loadout over the stock (drawn like the ground in battle, a stack a
-  kind), what the loadout can't take dimmed.
-* **Kit decides what goes**: civilian items with any kit, plainclothes
-  items (pistols, compact SMG, soft vest, kits, magazines) with
-  plainclothes or tactical, tactical items (long guns, plate carrier,
-  helmet, incendiaries) only with tactical.
+* Each operative has **one loadout**, a grid (hand, armour, helmet, two
+  pockets, backpack; [inventory.md](inventory.md)), and takes all of it.
+  What they carry sets their **profile** and the team's posture
+  ([inventory.md](inventory.md), Profile).
+* Edited in the base's **Armoury**: operatives on the left, the loadout
+  over the stock (drawn like the ground in battle, a stack a kind), the
+  profile as a segmented bar (green to 3, red beyond), each stock item's
+  profile in its note.
 * A recruit's standard issue: a pistol (loaded), 32 rounds of 9 mm ball, a soft vest. Gear
   travels and dies with the operative; consumables are used up.

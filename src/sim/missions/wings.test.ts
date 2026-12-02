@@ -1,3 +1,5 @@
+import type { KitId } from "../../data/kit";
+import { dressFor } from "../testing";
 import { describe, expect, it } from "vitest";
 import { furnish, setRooms } from "../base/building";
 import { isCraftDeployed, isDeployed } from "../core/state";
@@ -5,7 +7,7 @@ import { deserialize, serialize } from "../../save/format";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
 import { decide, startMission } from "./arrival";
-import { dispatch, dispatchBlocker, joinable, type DispatchPlan } from "./dispatch";
+import { dispatch, joinable, type DispatchPlan } from "./dispatch";
 import { dropHaul, finishHaul, recallTeam, haulSeats, moveHaul } from "./haul";
 import { acquireAircraft, enlist } from "../people/personnel";
 import type { GameState, Installation } from "../core/state";
@@ -38,7 +40,7 @@ function setup(seed = 1, lifeDays = 12) {
   furnish(belgrade, { quarters: 16, containment: 1 });
   s.installations.push(belgrade);
   setRooms(padua, "containment", 1);
-  expect(acquireAircraft(s, belgrade.id, "helicopter", true)).toBeNull();
+  expect(acquireAircraft(s, belgrade.id, "jet", true)).toBeNull();
   while (s.agents.length < 6) enlist(s, padua.id, "operator"); // three a side
   for (const a of s.agents.slice(3)) a.baseId = belgrade.id;
   s.sites.push({
@@ -56,14 +58,17 @@ function setup(seed = 1, lifeDays = 12) {
     netId: "net-t",
   });
   const heliAt = (b: Installation) =>
-    s.aircraft.find((a) => a.baseId === b.id && a.kind === "helicopter")!.id;
-  const plan = (b: Installation, kit: DispatchPlan["kit"] = "tactical"): DispatchPlan => ({
-    target: { kind: "site", id: "site-t" },
-    baseId: b.id,
-    aircraftId: heliAt(b),
-    kit,
-    agentIds: s.agents.filter((a) => a.baseId === b.id).map((a) => a.id),
-  });
+    s.aircraft.find((a) => a.baseId === b.id && a.kind === "jet")!.id;
+  const plan = (b: Installation, kit: KitId = "tactical"): DispatchPlan => {
+    const agentIds = s.agents.filter((a) => a.baseId === b.id).map((a) => a.id);
+    dressFor(s, agentIds, kit);
+    return {
+      target: { kind: "site", id: "site-t" },
+      baseId: b.id,
+      aircraftId: heliAt(b),
+      agentIds,
+    };
+  };
   return { s, padua, belgrade, plan };
 }
 /** Runs until an event of `kind` is first (dismissing others), or the days run out. */
@@ -84,7 +89,6 @@ describe("teams joining a mission (Phoenix Point style)", () => {
   it("lands, waits for the second team, then starts with everyone; each flies home to its own base", () => {
     const { s, padua, belgrade, plan } = setup();
     expect(dispatch(s, plan(padua))).toBeNull();
-    expect(dispatchBlocker(s, plan(belgrade, "civilian"))).toMatch(/same kit/);
     expect(dispatch(s, plan(belgrade))).toBeNull();
     const m = s.missions[0]!;
     expect(m.wings).toHaveLength(1);

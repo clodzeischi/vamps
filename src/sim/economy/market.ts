@@ -7,6 +7,7 @@
 // who floods one market. Buying is a cart: equipment shipped to a base in 40
 // hours, information at once, and a crypto tumbler's 20% on top.
 import { countRooms } from "../base/building";
+import { itemSpace, storageBlocker } from "../base/storage";
 import { BLOODLINES } from "../../data/bloodlines";
 import { difficulty } from "../../data/difficulty";
 import { regionById } from "../../data/regions";
@@ -470,6 +471,12 @@ export function orderBlocker(s: GameState, o: Order): string | null {
     const to = s.installations.find((b) => b.id === o.baseId && b.kind === "base" && isReady(s, b));
     if (!to) return "Choose where it ships.";
     if (!countRooms(to, "storage")) return `${to.name} has no storage to take it.`;
+    const space = (Object.entries(o.items) as [ItemId, number][]).reduce(
+      (t, [x, n]) => t + itemSpace(x, (n ?? 0) * lotOf(x)),
+      0,
+    );
+    const full = storageBlocker(s, to, space);
+    if (full) return full;
   }
   if (aircraftCount(o) > 0) {
     const to = s.installations.find((b) => b.id === o.baseId && b.kind === "base" && isReady(s, b));

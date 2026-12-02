@@ -2,6 +2,14 @@
 // elder, how far up its network we have climbed (nests, den clues, dens, the
 // lair: sim/intel/networks.ts), and what we know of it, one marked paragraph
 // that grows with every raid, snatch or questioning (data/lore.ts).
+import { SourcesTab } from "./SourcesTab";
+import { ASSET_KINDS, type AssetKind } from "../../../sim/intel/humint";
+import {
+  REQUIREMENT_LEADS,
+  REQUIREMENT_POINTS,
+  requirementWords,
+  setRequirement,
+} from "../../../sim/intel/requirements";
 import { useState } from "react";
 import { BANDS, SILVER, WEAKNESSES } from "../../../data/strains";
 import { strainView } from "../../../sim/campaign/strains";
@@ -489,6 +497,7 @@ const VIA_SHORT: Record<LeadVia, string> = {
   humint: "HUMINT",
   osint: "OSINT",
   sigint: "SIGINT",
+  news: "News",
 };
 
 /** The section: who works it, what it looks for (Find), and the lead it is working (Fix). */
@@ -580,6 +589,7 @@ function SectionControls() {
           )}
         </>
       )}
+      <SourceRequirement />
       <h4 className="section-title">Fix</h4>
       {fixing ? (
         <div className="kv">
@@ -593,6 +603,99 @@ function SectionControls() {
         <p className="small dim">
           No lead being worked. Choose one from the list, then Work this lead.
         </p>
+      )}
+    </>
+  );
+}
+
+/** Asking the analysts for a kind of source in a region: "find me a facilitator in South China". */
+function SourceRequirement() {
+  const g = useGame();
+  const command = useStore((s) => s.command);
+  const req = g.section?.requirement ?? null;
+  const [asset, setAsset] = useState<AssetKind>(req?.asset ?? "facilitator");
+  const [regionId, setRegionId] = useState(req?.regionId ?? "");
+  const groups = [...new Set(REGIONS.map((r) => r.group))];
+  return (
+    <>
+      <h4
+        className="section-title"
+        data-tip="Tell the analysts who you need and where. They put forward candidates as source leads: make contact with them like any other source. Shares Find's effort while it runs."
+      >
+        Source requirement
+      </h4>
+      {req ? (
+        <>
+          <div className="kv">
+            <span>Tasked</span>
+            <span>
+              {requirementWords(req)} · {req.found} of {REQUIREMENT_LEADS} candidates
+            </span>
+          </div>
+          <div className="kv">
+            <span>Next candidate</span>
+            <span className="req-bar">
+              <span
+                className="req-fill"
+                style={{
+                  width: `${Math.min(100, (100 * g.section.reqPoints) / REQUIREMENT_POINTS)}%`,
+                }}
+              />
+            </span>
+          </div>
+          <div className="row">
+            <ActionButton
+              icon="close"
+              label="Stand down"
+              tip={["The analysts go back to Find."]}
+              onClick={() => command((s) => setRequirement(s, null))}
+            />
+          </div>
+        </>
+      ) : (
+        <div className="lead-box req-box">
+          <select
+            className="lead-select"
+            value={asset}
+            onChange={(e) => setAsset(e.target.value as AssetKind)}
+          >
+            {(Object.keys(ASSET_KINDS) as AssetKind[]).map((k) => (
+              <option key={k} value={k} title={ASSET_KINDS[k].gives}>
+                {ASSET_KINDS[k].name}
+              </option>
+            ))}
+          </select>
+          <select
+            className="lead-select"
+            value={regionId}
+            onChange={(e) => setRegionId(e.target.value)}
+          >
+            <option value="">Where?</option>
+            {groups.map((grp) => (
+              <optgroup key={grp} label={grp}>
+                {REGIONS.filter((r) => r.group === grp).map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <ActionButton
+            icon="asset"
+            label="Task"
+            blocker={regionId ? null : "Choose a region."}
+            tip={[
+              `Find ${ASSET_KINDS[asset].name.toLowerCase()} candidates: ${ASSET_KINDS[asset].gives}.`,
+            ]}
+            onClick={() =>
+              command(
+                (s) => setRequirement(s, { asset, regionId }),
+                `Analysts tasked: ${requirementWords({ asset, regionId })}.`,
+              )
+            }
+          />
+        </div>
       )}
     </>
   );
@@ -623,7 +726,7 @@ function LeadList() {
           <div className="tr">
             <span className="th">Lead</span>
             <span className="th">From</span>
-            <span className="th">Real?</span>
+            <span className="th">Confidence estimate</span>
             <span className="th">Evidence</span>
             <span className="th">Cold in</span>
           </div>
@@ -688,6 +791,13 @@ export function BloodlinesScreen() {
             <Icon name="findings" size={18} />
             Section
           </button>
+          <button
+            className={`rtab${tab === "sources" ? " on" : ""}`}
+            onClick={() => open("sources")}
+          >
+            <Icon name="asset" size={18} />
+            Sources
+          </button>
           <button className={`rtab${tab === "houses" ? " on" : ""}`} onClick={() => open("houses")}>
             <Icon name="bloodlines" size={18} />
             Houses
@@ -702,7 +812,9 @@ export function BloodlinesScreen() {
           </span>
         )}
       </header>
-      {tab === "section" ? (
+      {tab === "sources" ? (
+        <SourcesTab />
+      ) : tab === "section" ? (
         <div className="research-body">
           <div className="panel rlist-panel">
             <SectionControls />

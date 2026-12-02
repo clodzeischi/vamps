@@ -47,7 +47,7 @@ const through = (f: Fire) =>
   `${f.damage[0]}–${f.damage[1]} harm${f.pellets ? ` × ${f.pellets} pellets` : ""}, spread ${f.spread}°`;
 
 /** The round's effects, whatever gun fires it. */
-function effects(id: AmmoId): string[] {
+export function ammoEffects(id: AmmoId): string[] {
   const a = AMMO[id];
   // What each body resists isn't shown: tissue samples tell it (the Bloodlines screen).
   const out = [`${CLASS[a.class]} damage`];
@@ -68,10 +68,10 @@ function effects(id: AmmoId): string[] {
 export function ammoTipLines(id: AmmoId): string[] {
   const a = AMMO[id];
   const guns = Object.values(WEAPONS).filter((w) => w.calibre === a.calibre);
-  return [...guns.map((w) => `${w.name}: ${through(fireOf(w.id, id))}`), ...effects(id)];
+  return [...guns.map((w) => `${w.name}: ${through(fireOf(w.id, id))}`), ...ammoEffects(id)];
 }
 
 /** The tooltip lines for a gun loaded with a round. */
 export function loadedTipLines(weapon: WeaponId, id: AmmoId): string[] {
-  return [through(fireOf(weapon, id)), ...effects(id)];
+  return [through(fireOf(weapon, id)), ...ammoEffects(id)];
 }

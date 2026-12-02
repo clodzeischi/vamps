@@ -11,18 +11,18 @@ import { planRoute, REFUEL_HOURS } from "./routes";
 import { HOUR } from "../core/time";
 
 const PADUA = { lat: 45.41, lon: 11.88 };
-// Lisbon, about 1,000 nm from Padua: out of a helicopter's 900 nm.
-const LISBON = { lat: 38.72, lon: -9.14 };
-// Barcelona: about halfway.
-const BARCELONA = { lat: 41.39, lon: 2.17 };
+// Nairobi, about 3,000 nm from Padua: out of a jet's 2,600 nm.
+const LISBON = { lat: -1.29, lon: 36.82 };
+// Cairo: on the way.
+const BARCELONA = { lat: 30.04, lon: 31.24 };
 
 function withStation() {
   const s = newCampaign("inquisitor", 1);
   s.installations.push({
     id: "fuel-t",
     kind: "fuel",
-    name: "Airstrip Barcelona",
-    regionId: "iberia",
+    name: "Airstrip Cairo",
+    regionId: "nile",
     pos: BARCELONA,
     readyAt: 0,
     evictionWarned: false,
@@ -31,16 +31,16 @@ function withStation() {
 }
 
 describe("refuelling stations", () => {
-  it("let a helicopter reach past its range, with a stop on the way", () => {
-    expect(distanceNm(PADUA, LISBON)).toBeGreaterThan(AIRCRAFT.helicopter.reachNm);
+  it("let a jet reach past its range, with a stop on the way", () => {
+    expect(distanceNm(PADUA, LISBON)).toBeGreaterThan(AIRCRAFT.jet.reachNm);
     const bare = newCampaign("inquisitor", 1);
-    expect(planRoute(bare, PADUA, LISBON, "helicopter")).toBeNull();
+    expect(planRoute(bare, PADUA, LISBON, "jet")).toBeNull();
     const s = withStation();
-    const r = planRoute(s, PADUA, LISBON, "helicopter")!;
+    const r = planRoute(s, PADUA, LISBON, "jet")!;
     expect(r.stops.map((x) => x.id)).toEqual(["fuel-t"]);
-    expect(r.hours).toBeCloseTo(r.distance / AIRCRAFT.helicopter.speedKn + REFUEL_HOURS, 5);
+    expect(r.hours).toBeCloseTo(r.distance / AIRCRAFT.jet.speedKn + REFUEL_HOURS, 5);
     // In reach direct: no stop.
-    expect(planRoute(s, PADUA, BARCELONA, "helicopter")!.stops).toHaveLength(0);
+    expect(planRoute(s, PADUA, BARCELONA, "jet")!.stops).toHaveLength(0);
   });
 
   it("route a mission through the stop, out and home, and show it on the globe leg by leg", () => {
@@ -49,9 +49,9 @@ describe("refuelling stations", () => {
       id: "lead-t",
       opId: "op-t",
       kind: "surveillance",
-      regionId: "iberia",
+      regionId: "east_africa",
       pos: LISBON,
-      city: "Lisbon",
+      city: "Nairobi",
       appearedAt: s.time,
       expiresAt: s.time + 400 * HOUR,
       intel: 0.6,
@@ -65,19 +65,19 @@ describe("refuelling stations", () => {
       id: "op-t",
       bloodline: "carcassonne",
       kind: "feeding",
-      regionId: "iberia",
+      regionId: "east_africa",
       pos: LISBON,
-      city: "Lisbon",
+      city: "Nairobi",
       startedAt: s.time,
       endsAt: s.time + 400 * HOUR,
       leadId: "lead-t",
     });
     expect(basesInReach(s, LISBON).map((b) => b.base.id)).toContain("ob-padua");
-    const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
+    const craft = s.aircraft.find((a) => a.kind === "jet")!;
     const plan = {
       target: { kind: "lead" as const, id: "lead-t" },
       baseId: "ob-padua",
-      aircraftId: heli.id,
+      aircraftId: craft.id,
       agentIds: [s.agents[0]!.id],
       kit: "plainclothes" as const,
     };
@@ -100,9 +100,9 @@ describe("refuelling stations", () => {
       id: "lead-t",
       opId: "op-t",
       kind: "surveillance",
-      regionId: "iberia",
+      regionId: "nile",
       pos: BARCELONA,
-      city: "Barcelona",
+      city: "Cairo",
       appearedAt: s.time,
       expiresAt: s.time + 400 * HOUR,
       intel: 0.6,
@@ -116,21 +116,20 @@ describe("refuelling stations", () => {
       id: "op-t",
       bloodline: "carcassonne",
       kind: "feeding",
-      regionId: "iberia",
+      regionId: "nile",
       pos: BARCELONA,
-      city: "Barcelona",
+      city: "Cairo",
       startedAt: s.time,
       endsAt: s.time + 400 * HOUR,
       leadId: "lead-t",
     });
-    const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
+    const craft = s.aircraft.find((a) => a.kind === "jet")!;
     expect(
       dispatch(s, {
         target: { kind: "lead", id: "lead-t" },
         baseId: "ob-padua",
-        aircraftId: heli.id,
+        aircraftId: craft.id,
         agentIds: [s.agents[0]!.id],
-        kit: "plainclothes",
       }),
     ).toBeNull();
     const own = s.missions.at(-1)!;
@@ -138,8 +137,8 @@ describe("refuelling stations", () => {
     startReturn(s, own);
     expect(own.phase).toBe("returning");
     expect(s.missions).toContain(own);
-    // The same, but they flew charter: nobody flies home.
-    own.aircraftId = "charter";
+    // The same, but they flew commercial: nobody flies home.
+    own.aircraftId = "commercial";
     startReturn(s, own);
     expect(s.missions).not.toContain(own);
   });

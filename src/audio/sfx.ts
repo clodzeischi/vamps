@@ -62,6 +62,7 @@ const EVENT_SOUNDS: Record<EventKind, SoundId | null> = {
   battle: "vampire",
   defence: "vampire",
   coverup: "coverup",
+  patron: "coverup",
   monthly: "monthly",
   vampire: "vampire",
   "eviction-warning": "vampire",

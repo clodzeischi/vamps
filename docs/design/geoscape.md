@@ -57,19 +57,17 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
 
 * Aircraft are **owned**: bought on the dark web ([economy.md](economy.md)),
   kept up by the month, sold for half in the base's Hangars. Padua starts
-  with one of each.
-* **Helicopter**: $900k, $35k a month. Reach 900 nm,
-  slow, lands anywhere, discreet. It drops the team, leaves, and comes back after a win to lift
-  out every body and all loot; never at risk.
-* **Jet**: $1.5M, $80k a month. Long range, fast, noisier. Waits at an
-  airfield, never at risk; the team burns the bodies and carries out what it
-  can.
-* **Hired flights**, anywhere from any base, for any target:
-  * Charter: 2 operatives, civilian or plainclothes **armed**, 430 kn, 4 h prep,
-    $25k + $35/nm each way, noise 0.5.
-  * Commercial: 1 operative, civilian and unarmed, 380 kn, 8 h prep, a tenth of
-    a charter, noise 0.2.
-  A team lost on a hired flight is a sunk cost.
+  with **two jets** (user: the helicopter's reach made it of little use).
+* **Transport jet** (drawn as the C-17 model): $1.5M, $80k a month, 12
+  seats, reach 2,600 nm (3,600 with tanks), noise 1.5. Flies a team in any
+  posture, waits at an airfield, never at risk, and brings home what the
+  team took: bodies, captives, and (on the battlescape, after a win) every
+  crate left on the map.
+* **Commercial** (the one hired flight; the charter went, user): anywhere
+  from any base, 2 operatives, civilian and unarmed (profile 0), 380 kn, 6 h
+  prep, a ticket each ($2,500 + $3.5/nm each way), noise 0.2. No bodies, no
+  captives; on the battlescape only what the team carries out counts. A team
+  lost on an airline is a sunk cost.
 * A base fields as many teams as its aircraft and seats allow (about 6 when
   fully built out).
 
@@ -84,18 +82,19 @@ ignored real ones complete and cost support.
   ambush posing as a source), surveillance, recovery, rescue (often a
   parish's tip: someone missing the police won't look for), feeding (a
   feeding party gathering: intel, or a parish asking for security).
-* **Dispatch** (`sim/missions/missions.ts`): the player picks operatives, kit (civilian,
-  plainclothes, tactical; `data/kit.ts`) and aircraft. Size, kit and aircraft
-  set the secrecy cost; one or two operatives in civilian clothes travel unseen.
+* **Dispatch** (`sim/missions/missions.ts`): the player picks operatives and aircraft;
+  what the team carries sets its profile and posture (civilian, plainclothes,
+  tactical; [inventory.md](inventory.md), Profile). Profile, size and aircraft
+  set the secrecy cost; one or two operatives at profile 0 travel unseen.
   Several aircraft can fly together; teams from several bases can join one
   objective (wait for each other, start any time, no reinforcements).
 * **On arrival** the player makes one short decision (2–4 plays per kind,
   some taking hours, such as a stakeout or waiting for daylight). Odds shown
   use only what the player can see, so a double never shows through them;
   its tells also appear as false alarms. The dispatch ("Begin mission?",
-  "<operatives> arrived in <city>") shows how the team got in: our jet drops it
-  in free fall, a helicopter sets down on a roof, a hired flight (charter or
-  airline) goes through passport control.
+  "<operatives> arrived in <city>") shows how the team got in: a tactical
+  team jumps from our jet in free fall; anyone else goes through passport
+  control.
 * Every house is a **network** of nests, dens and a lair
   ([intelligence.md](intelligence.md)); its operations are run from those
   sites. Leads produce a capture, a recruit, a den clue, or the **nest**
@@ -104,7 +103,7 @@ ignored real ones complete and cost support.
   strikes our bases.
 * Strikes and ambushes open the battlescape (or auto-resolve). Won strikes
   seize the bloodline's money (nest ~$100k, den ~$200k, lair ~$1.75M; half
-  without a helicopter), and can take captives and remains. (A haven is a
+  for a team that came by airline), and can take captives and remains. (A haven is a
   skirmish size only.)
 
 ## Operatives
@@ -134,20 +133,38 @@ ignored real ones complete and cost support.
   consequences come from the bloodline that was hit). Loud actions cost it;
   it recovers 0.1 a day; cover-ups restore it ([covert.md](covert.md)).
 * **Secrecy 0 forces open war, one-way.** In Act II it means exposure.
-* **Not built yet: escalation and open war.** Intent (user): open war
-  is the game changing gear, not only a penalty. The player answers "you
-  want to throw down? Let's throw down": the suppressors come off,
-  rocket launchers and heavy machine guns come in, after a first half of
-  cloak and dagger. To be designed as its own effort. Draft:
-  * As secrecy falls the bloodlines escalate: explosives, rockets, car
-    bombs, then **assaults on OPV installations**.
-  * A bloodline that was hit goes on alert: moves sites, strikes back nearby,
-    pushes its media.
-  * In open war the secrecy meter goes; regions openly take sides; vampires
-    act overtly; the OPV gets open recruitment, heavier kit and allied
-    cooperation; civilian harm costs support.
-  * Pacing target: a careful player stays hidden until about month 8, a
-    reckless one breaks the Masquerade around month 4.
+* **Open war** (user, 2026-11-29; `sim/intel/operations.ts`): it works
+  both ways. The secrecy meter goes, so noise, jets, tactical kit, rocket
+  launchers and blown doors cost nothing; cover-ups end. But the houses stop
+  hiding, and the pressure comes from every side:
+  * Every house runs its operations **twice as often** (`OPEN_WAR_TEMPO`),
+    mostly feedings (75%; recruitment 15%, infiltration 10%).
+  * **Everything is on the news**: each operation is a lead at once, by the
+    news channel ("On the news", the newscast picture), nobody has to find
+    it. No sources and no traps: rescues, feedings and recoveries mostly.
+  * Each one we can't reach is an operation we knew of and let run: 2.5×
+    its support damage and a pledge cut. Spread too thin costs money.
+  * A found lair's assault on a base is twice as likely
+    ([intelligence.md](intelligence.md)).
+  * In Act II it comes with exposure: Agnes outs the Order, the Holy See
+    disowns it ([story.md](story.md)).
+* **Patrons** (user; `sim/economy/patrons.ts`): in open war (any act; in
+  Act II it makes up for the stipend lost to exposure) the authorities of
+  the region the houses' operations have bled worst (support lost 0.6 or
+  more) offer cooperation at month end, one a month: "willing to increase
+  monthly contributions and offer intelligence sharing in exchange for a
+  guaranteed response to all vampire incidents." Purely on performance, no
+  politics between patrons:
+  * Taken: their contribution ×2; our results there move the pledge twice
+    as much; each month (and on agreeing) their services hand over a nest
+    or den in the region.
+  * Each incident there we let run is a strike, each success takes one
+    back; three and they end it. A declined or ended offer may come again
+    after 90 days. The region panel shows the standing.
+* Not built: the houses escalating as secrecy falls (before zero); open
+  recruitment.
+* Pacing target: a careful player stays hidden until about month 8, a
+  reckless one breaks the Masquerade around month 4 (to measure).
 
 ## Time
 

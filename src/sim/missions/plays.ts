@@ -12,7 +12,7 @@ import { countOf } from "../people/inventory";
 import { AGNES } from "../../data/bloodlines";
 import { feedingOf, feralShare } from "../campaign/feeding";
 import { genealogyLead } from "../intel/intel";
-import { addStock, gearOf, layoutForKit } from "../people/equipment";
+import { addStock, gearOf } from "../people/equipment";
 import type { OperatorAptitude } from "../../data/aptitudes";
 import { type KitId } from "../../data/kit";
 import { fight, winChance, type FightResult, type Threat } from "./combat";
@@ -21,12 +21,11 @@ import { type Rng } from "../core/rng";
 import { addClues, addPage, findNetSite, revealFromLead, revealSite } from "../intel/networks";
 import {
   TRAP_BONUS,
-  ASSET_KINDS,
   hasAsset,
   RATLINE_ESCAPE,
   RATLINE_FIGHT_BONUS,
-  RATLINE_USE_FEE,
-  recruitAsset,
+  FACILITATOR_FEE,
+  facilitatorIn,
 } from "../intel/humint";
 import { combatMods } from "../base/research";
 import {
@@ -75,7 +74,7 @@ export interface Ctx {
   captive: "thrall" | "vampire" | null;
   /** A den's phones and laptops seized (for DOMEX: sim/intel/exploit.ts). */
   devices: boolean;
-  /** Vampire remains recovered (only a helicopter lifts bodies out). */
+  /** Vampire remains recovered (only our own aircraft carry bodies). */
   remains: number;
   /** Agents taken by the other side (a double's trap): lost, like the dead. */
   lost: Set<string>;
@@ -120,8 +119,10 @@ export interface TacticalOutcome {
   noticed?: Suspicion[];
   /** A dud: what was left behind, and how much of it the team found. */
   evidence?: { found: number; of: number };
-  /** A dud: civilians who saw the team. */
+  /** Civilians who saw the team (none counted in a horde: the townspeople know what they saw). */
   witnesses?: number;
+  /** Their worst sight of us, summed: each witness's highest profile among those they saw. */
+  witnessed?: number;
   /** Civilians killed. */
   civiliansKilled?: number;
   /** A horde: the town's people alive at the end, of how many. */
@@ -152,14 +153,7 @@ export type Gameplay = "dud" | "escape" | "horde" | null;
 function settle(c: Ctx, threat: Threat, advantage: number, gameplay: Gameplay = null): FightResult {
   if (c.mode === "probe") throw new BattleNeeded(threat, advantage, gameplay);
   if (c.mode === "auto")
-    return fight(
-      c.r,
-      c.agents,
-      c.m.kit,
-      threat,
-      advantage,
-      combatMods(c.s, c.m.kit, c.m.bloodline),
-    );
+    return fight(c.r, c.agents, threat, advantage, combatMods(c.s, c.m.kit, c.m.bloodline));
   const o = c.mode;
   return {
     won: o.won,
@@ -229,7 +223,6 @@ const fightOdds =
   (threat: Threat, advantage: number) => (s: GameState, m: Mission, agents: Agent[]) =>
     winChance(
       agents,
-      m.kit,
       scaled(s, threat),
       advantage,
       m.agentIds.length + Math.round(m.arriveAt / HOUR),
@@ -281,14 +274,14 @@ function interrogate(c: Ctx, bonus = 0) {
  * ratline is waiting. Winning takes the double alive.
  */
 function compromised(c: Ctx, advantage: number, bonus = 5): Result {
-  const ratline = hasAsset(c.s, c.m.regionId, "ratline");
+  const ratline = hasAsset(c.s, c.m.regionId, "facilitator");
   if (c.m.kit === "civilian") {
     const victim = [...c.agents].sort((a, b) => b.aptitudes.insight - a.aptitudes.insight)[0];
     c.secrecy -= 2;
     if (!victim) return "fail";
     const who = `${agentName(victim)}`;
     if (ratline && c.r.chance(RATLINE_ESCAPE)) {
-      c.s.funds -= RATLINE_USE_FEE;
+      c.s.funds -= FACILITATOR_FEE;
       c.text.push(
         `It was a setup: the door opened behind ${who} and the room filled. ${who} went out through the kitchen and into our ratline, and was over the border by morning.`,
       );
@@ -303,7 +296,7 @@ function compromised(c: Ctx, advantage: number, bonus = 5): Result {
   c.text.push("It was a setup, but the team came armed. They fought their way out.");
   if (ratline) {
     c.text.push("Our ratline had a car waiting two streets over.");
-    c.s.funds -= RATLINE_USE_FEE;
+    c.s.funds -= FACILITATOR_FEE;
   }
   // An escape (docs/design/levels.md, Extraction): the team fights its way out across the map.
   const won = brawl(
@@ -331,9 +324,6 @@ const HORDE_THREAT: Threat = { thralls: 4, vampires: 1 };
 const HORDE_EDGE = 0.15;
 /** Support in the region for each of the town's people alive at the end, or dead. */
 const HORDE_CIVILIAN = { saved: 0.05, lost: 0.1 } as const;
-
-/** Recruiting a source as an asset: a tradecraft pitch. */
-const RECRUIT_DIFFICULTY = 45;
 
 const ABORT: Play = {
   id: "abort",
@@ -397,45 +387,8 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
     ABORT,
   ],
 
+  // A caught double's trap, turned on them by an armed team (sim/intel/sources.ts, springTrap).
   source: [
-    {
-      id: "recruit",
-      label: "Recruit them",
-      detail:
-        "Make the pitch: they work for us from now on, for a monthly fee. Tradecraft. Less to learn tonight.",
-      odds: odds({ tradecraft: 1 }, RECRUIT_DIFFICULTY),
-      run(c) {
-        if (c.m.leadKind === "double") return compromised(c, -0.2);
-        const res = check(c, { tradecraft: 1 }, RECRUIT_DIFFICULTY);
-        if (res === "fail") {
-          c.secrecy -= 1;
-          c.text.push(
-            "The pitch went wrong: the source took it as a threat, and left. Who will they tell?",
-          );
-          return "fail";
-        }
-        if (res === "partial") {
-          c.text.push(
-            "The source talked, but wouldn't sign on. Not yet, they said; maybe not ever.",
-          );
-          return "partial";
-        }
-        const kind = c.m.asset ?? "informant";
-        const a = recruitAsset(
-          c.s,
-          kind,
-          c.m.who ?? ASSET_KINDS[kind].roles[0]!,
-          c.m.regionId,
-          c.m.city,
-          c.m.pos,
-          c.m.whoFemale,
-        );
-        c.text.push(
-          `${a.name}, ${a.role}, is ours: ${ASSET_KINDS[kind].name.toLowerCase()} in ${c.m.city}, for $${a.monthly.toLocaleString("en-US")} a month. The team leaves a number, and goes home.`,
-        );
-        return "success";
-      },
-    },
     {
       id: "meet",
       label: "Meet as arranged",
@@ -855,17 +808,8 @@ function search(c: Ctx): number {
   c.used.add("tradecraft");
   if (o === "probe") throw new BattleNeeded({ thralls: 0, vampires: 0 }, 0, "dud");
   if (typeof o === "object") {
-    // The neighbours: each who saw an armed stranger is a story; a dead one is a scandal.
-    const seen = o.witnesses ?? 0;
+    // The neighbours who saw us are counted after every fight (sim/missions/resolution.ts); a dead one is a scandal.
     const dead = o.civiliansKilled ?? 0;
-    if (seen) {
-      c.secrecy -= seen * (c.m.kit === "tactical" ? DUD_WITNESS.tactical : DUD_WITNESS.quiet);
-      c.text.push(
-        seen === 1
-          ? "A neighbour saw the team come and go."
-          : `${seen} neighbours saw the team come and go.`,
-      );
-    }
     if (dead) {
       c.secrecy -= dead * DUD_CIVILIAN.secrecy;
       c.support -= dead * DUD_CIVILIAN.support;
@@ -879,8 +823,6 @@ function search(c: Ctx): number {
   return res === "success" ? 1 : res === "partial" ? 1 / 3 : 0;
 }
 
-/** Secrecy each civilian who saw the team costs: more for a team in tactical kit. */
-const DUD_WITNESS = { quiet: 0.25, tactical: 0.6 } as const;
 /** A civilian killed in a dud. */
 const DUD_CIVILIAN = { secrecy: 1.5, support: 0.3 } as const;
 
@@ -910,7 +852,6 @@ function followTrail(c: Ctx) {
 const siteOdds = (s: GameState, m: Mission, agents: Agent[], threat: Threat, advantage: number) =>
   winChance(
     agents,
-    m.kit,
     threat,
     advantage + (siteById(s, m.target.id)?.trapped ? TRAP_BONUS : 0),
     m.agentIds.length + Math.round(m.arriveAt / HOUR),
@@ -922,12 +863,11 @@ const nightAdvantage = (agents: Agent[], kit: KitId) =>
 
 /** The team carries a sedative for this kind (an injector, or a bolt for it). */
 function carriesSedative(c: Ctx, kind: "thrall" | "vampire"): boolean {
-  const which = layoutForKit(c.m.kit);
   const ids =
     kind === "vampire"
       ? ["vampire-sedative", "bolt-vampire-sedative"]
       : ["sedative", "bolt-sedative"];
-  return c.agents.some((a) => ids.some((id) => countOf(gearOf(a, which), id as ItemId) > 0));
+  return c.agents.some((a) => ids.some((id) => countOf(gearOf(a), id as ItemId) > 0));
 }
 
 /** The auto-combat's odds of taking one alive: better with a sedative for it in the kit. */
@@ -943,8 +883,7 @@ function captureOdds(c: Ctx, base: { vampire: number; thrall: number }) {
 function autoSamples(c: Ctx, killed: number) {
   const house = c.m.bloodline;
   if (!killed || !(house in SAMPLE_HOUSES)) return;
-  const which = layoutForKit(c.m.kit);
-  const kits = c.agents.reduce((n, a) => n + countOf(gearOf(a, which), "biopsy-kit"), 0);
+  const kits = c.agents.reduce((n, a) => n + countOf(gearOf(a), "biopsy-kit"), 0);
   const elder = c.site?.kind === "lair" ? 1 : 0;
   const n = Math.max(elder, Math.min(killed, kits * (ITEMS["biopsy-kit"].uses ?? 0)));
   const home = c.s.installations.find((i) => i.id === c.agents[0]?.baseId);
@@ -969,8 +908,7 @@ function strike(c: Ctx, threat: Threat, advantage: number): Result {
   c.fought = res;
   // Agnes, unsilenced, heals and rises from anything: without a Montségur silencer the team can't finish her.
   if (res.won && c.mode === "auto" && c.site?.kind === "lair" && c.m.bloodline === AGNES) {
-    const which = layoutForKit(c.m.kit);
-    if (!c.agents.some((a) => countOf(gearOf(a, which), "montsegur-silencer") > 0)) {
+    if (!c.agents.some((a) => countOf(gearOf(a), "montsegur-silencer") > 0)) {
       res.won = false;
       c.text.push(
         "Agnes went down three times and rose three times, whole. Nothing the team carried could keep her down.",
@@ -1003,8 +941,9 @@ function strike(c: Ctx, threat: Threat, advantage: number): Result {
     c.burned = k;
     c.s.nextOperation[c.m.bloodline] = (c.s.nextOperation[c.m.bloodline] ?? c.s.time) + 3 * DAY;
     // What comes out with the team depends on what carries it.
-    const byHeli = missionCraft(c.s, c.m).some((a) => a.kind === "helicopter");
-    const odds = captureOdds(c, byHeli ? CAPTURE_CHANCE.helicopter : CAPTURE_CHANCE.carried);
+    // Our own jet takes it all home; otherwise our facilitator there gets it out.
+    const ours = missionCraft(c.s, c.m).length > 0 || !!facilitatorIn(c.s, c.m.regionId);
+    const odds = captureOdds(c, ours ? CAPTURE_CHANCE.aircraft : CAPTURE_CHANCE.carried);
     const fought = typeof c.mode === "object" ? c.mode : null;
     if (fought ? fought.captured > 0 : threat.vampires > 0 && c.r.chance(odds.vampire))
       c.captive = "vampire";
@@ -1012,9 +951,11 @@ function strike(c: Ctx, threat: Threat, advantage: number): Result {
       c.captive = "thrall";
     if (c.site?.kind === "den")
       c.devices = fought ? (fought.devices ?? 0) > 0 : c.r.chance(DEVICES_CHANCE);
-    if (byHeli) c.remains = res.vampiresKilled;
+    if (ours) c.remains = res.vampiresKilled;
     else if (res.vampiresKilled)
-      c.text.push("With no way to lift the bodies out, the team burned them where they lay.");
+      c.text.push(
+        "With no aircraft of ours to carry the bodies, the team burned them where they lay.",
+      );
     c.text.push(
       `The ${SITE_KINDS[c.site!.kind].name.toLowerCase()} is burned out: ${res.thrallsKilled} thralls dead, ${res.vampiresKilled} of them destroyed. What they kept there is ours now: phones, ledgers, a map with pins in it.`,
     );

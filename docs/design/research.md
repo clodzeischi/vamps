@@ -226,8 +226,5 @@ open only with samples of what they've fought.
 * **Salaries**: 25 scientists at $20k is more than a working base earns;
   X-COM spent about a quarter of income on research. Proposal: $12k for
   scientists and engineers; re-check with `npm run batch`.
-* **Montségur's guard**: the Duval brothers, two refined elders with
-  sabres, melee only, never feral.
-* **Elders met outside lairs** would give Lineages earlier.
 * **Bots** research almost nothing in a batch and don't use the new items:
   they need a research order and item use, or the batch numbers drift.

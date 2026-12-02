@@ -40,12 +40,40 @@ import {
   LeadVia,
 } from "../core/state";
 import { DAY, HOUR, type LatLon } from "../core/time";
+import { noteBleeding, patronFailed } from "../economy/patrons";
 
 const OP_KINDS: { kind: OperationKind; weight: number; damage: number }[] = [
   { kind: "feeding", weight: 0.5, damage: 0.06 },
   { kind: "recruitment", weight: 0.3, damage: 0.05 },
   { kind: "infiltration", weight: 0.2, damage: 0.08 },
 ];
+
+/** Open war (docs/design/geoscape.md): the houses stop hiding. They mostly feed, and run their
+ *  operations this many times as often; every one is on the news. */
+const OPEN_WAR_KINDS: Record<OperationKind, number> = {
+  feeding: 0.75,
+  recruitment: 0.15,
+  infiltration: 0.1,
+};
+export const OPEN_WAR_TEMPO = 2;
+
+/** What the news makes of each operation: no sources, mostly rescues and feedings. */
+const NEWS_LEADS: Record<OperationKind, [NewsKind, number][]> = {
+  feeding: [
+    ["rescue", 0.45],
+    ["feeding", 0.35],
+    ["recovery", 0.2],
+  ],
+  recruitment: [
+    ["capture", 0.5],
+    ["surveillance", 0.5],
+  ],
+  infiltration: [
+    ["surveillance", 0.6],
+    ["capture", 0.4],
+  ],
+};
+type NewsKind = Exclude<LeadKind, "source" | "double">;
 
 /** What kind of lead each operation tends to produce. */
 const LEADS_BY_OP: Record<OperationKind, [LeadKind, number][]> = {
@@ -183,6 +211,56 @@ const TEMPLATES: Record<Exclude<LeadKind, "double">, LeadTemplate[]> = {
   ],
 };
 
+/** On the news (open war): what everyone saw, as the anchors put it. */
+const NEWS_TEMPLATES: Record<NewsKind, LeadTemplate[]> = {
+  rescue: [
+    {
+      title: "Missing, {city}",
+      text: "Local news in {city} leads with a missing woman, twenty-six, last seen leaving a night shift. The police have found her car. Her phone still answers from somewhere in the city, and only at night. We have hours, not days.",
+    },
+    {
+      title: "A child taken, {city}",
+      text: "Every channel in {city} is running the same school photograph: a boy taken from a bus stop, a white van on a doorbell camera. The van is registered to a company that does not exist.",
+    },
+    {
+      title: "The top two floors, {city}",
+      text: "Live from {city}: a police cordon round an apartment block. Residents say nobody has come down from the top two floors in three days. The police are waiting for a negotiator. Nobody up there is going to negotiate.",
+    },
+  ],
+  feeding: [
+    {
+      title: "A district in the dark, {city}",
+      text: "Rolling coverage from {city}: a district without power, residents told to stay indoors, the emergency rooms reporting bite wounds. It is still going on. A team that goes in tonight can end it.",
+    },
+    {
+      title: "Curfew, {city}",
+      text: "The mayor of {city} has declared a curfew after a third night of disappearances in one neighbourhood. The footage is short and shaky. It is a feeding, and it will happen again tonight.",
+    },
+  ],
+  recovery: [
+    {
+      title: "The video, {city}",
+      text: "A phone video from {city} is gaining a hundred thousand views an hour: something crossing a lit car park that moves wrong. The original is on the phone, and the phone is in a police evidence room.",
+    },
+    {
+      title: "Cameras at the morgue, {city}",
+      text: "News crews outside the morgue in {city}. The police have a body they will not describe. We want it before the cameras get in.",
+    },
+  ],
+  capture: [
+    {
+      title: "In a holding cell, {city}",
+      text: "Police in {city} arrested a man found feeding on a stranger in a tram shelter. He will not be in his cell at dawn: either someone comes for him or he walks out. We want him first.",
+    },
+  ],
+  surveillance: [
+    {
+      title: "Who bought the block, {city}",
+      text: "A business reporter in {city} is asking who bought a city block overnight, for cash, through four shell companies. The story runs tomorrow. We should be watching the block tonight.",
+    },
+  ],
+};
+
 function launchOperation(s: GameState, bloodlineId: string) {
   const r = rng(s);
   // Run by the people of one of its sites (sim/intel/networks.ts): near it, sometimes further afield, but only in the homelands.
@@ -201,7 +279,9 @@ function launchOperation(s: GameState, bloodlineId: string) {
     id: `op-${s.nextId++}`,
     bloodline: bloodlineId,
     siteId: site.id,
-    kind: r.weighted(OP_KINDS.map((k) => [k.kind, k.weight] as const)),
+    kind: r.weighted(
+      OP_KINDS.map((k) => [k.kind, s.openWar ? OPEN_WAR_KINDS[k.kind] : k.weight] as const),
+    ),
     regionId,
     city: city.name,
     pos: { lat: city.lat + r.real(-0.2, 0.2), lon: city.lon + r.real(-0.2, 0.2) },
@@ -210,6 +290,8 @@ function launchOperation(s: GameState, bloodlineId: string) {
     leadId: null,
   };
   s.operations.push(op);
+  // In open war nobody has to find it: it's on the news.
+  if (s.openWar) surfaceLead(s, op, "news");
 }
 
 /** A volunteer, in their own words: who they are and why they came to us.
@@ -249,7 +331,13 @@ export function composeLead(
   const r = rng(s);
   const opKind = src.op?.kind ?? r.pick(OP_KINDS.map((k) => k.kind));
   // A volunteer is always a person who wants to meet; the analysts and informants hear all kinds of things.
-  let k: LeadKind = kind ?? (via === "volunteer" ? "source" : r.weighted(LEADS_BY_OP[opKind]));
+  let k: LeadKind =
+    kind ??
+    (via === "volunteer"
+      ? "source"
+      : via === "news"
+        ? r.weighted(NEWS_LEADS[opKind])
+        : r.weighted(LEADS_BY_OP[opKind]));
   // Only real activity sets traps: a double needs someone behind it.
   if (k === "source" && src.op && r.chance(DOUBLE_SHARE[via])) k = "double";
   const isSource = k === "source" || k === "double";
@@ -259,6 +347,8 @@ export function composeLead(
     profile = sourceProfile(r);
     const role = profile.role;
     template = r.pick(VOLUNTEER_TEMPLATES.filter((t) => !t.laity || !CLERGY.test(role)));
+  } else if (via === "news" && k !== "source" && k !== "double") {
+    template = r.pick(NEWS_TEMPLATES[k]);
   } else {
     template = r.pick(TEMPLATES[k === "double" ? "source" : k]);
     if (isSource) profile = template.who ?? sourceProfile(r);
@@ -285,7 +375,7 @@ export function composeLead(
     text:
       fill(template.text) +
       (profile
-        ? `\n\nThe source is ${withArticle(profile.role)}. Recruited, they would be an agent: ${ASSET_KINDS[profile.asset].name.toLowerCase()} (${ASSET_KINDS[profile.asset].gives}).`
+        ? `\n\nThe source is ${withArticle(profile.role)}. Developed and recruited, they could work for us as ${withArticle(ASSET_KINDS[profile.asset].name.toLowerCase())} agent (${ASSET_KINDS[profile.asset].gives}).`
         : ""),
     missionId: null,
     via,
@@ -316,14 +406,16 @@ export function announceLead(s: GameState, lead: Lead) {
         ? "From an informant"
         : via === "osint"
           ? "Open sources"
-          : undefined;
+          : via === "news"
+            ? "On the news"
+            : undefined;
   // Every lead comes across the cardinal's desk: a line of his, then the intelligence.
   const lines = OPENERS[s.story.act === 2 ? "hostage" : "open"][via];
   const opener = lines[s.nextId % lines.length]!;
   post(s, {
     kind: "lead",
     speaker: "cardinal",
-    scene: via === "sigint" || via === "osint" ? "sigint" : "humint",
+    scene: via === "news" ? "newscast" : via === "sigint" || via === "osint" ? via : "humint",
     ...(heading ? { heading } : {}),
     title: `New lead: ${lead.title}`,
     body: `${opener}\n\n${lead.text}`,
@@ -349,7 +441,9 @@ function finishOperation(s: GameState, op: Operation, ignored: boolean) {
   if (op.kind === "feeding") changeFeeding(s, op.bloodline, FEEDING.fed);
   const hit = def.damage * b.pr * difficulty(s.difficulty).vampirePressure * (ignored ? 2.5 : 1);
   changeSupport(s, op.regionId, -hit);
+  noteBleeding(s, op.regionId, hit);
   if (ignored) {
+    patronFailed(s, op.regionId);
     creditRegion(s, op.regionId, PLEDGE.ignored);
     addLog(
       s,
@@ -367,10 +461,9 @@ export function hourlyOperations(s: GameState) {
     if (s.time < due || isDormant(s, b.id)) continue;
     if (due > 0) launchOperation(s, b.id);
     // Busier as the war goes on, and bolder for every bloodline that has fallen.
+    const wait = (r.real(0.7, 1.5) / ((1 + 0.08 * s.monthIndex) * boldness(s))) * DAY;
     s.nextOperation[b.id] =
-      s.time +
-      (r.real(0.7, 1.5) / ((1 + 0.08 * s.monthIndex) * boldness(s))) * DAY +
-      r.int(0, 23) * HOUR;
+      s.time + (wait + r.int(0, 23) * HOUR) / (s.openWar ? OPEN_WAR_TEMPO : 1);
   }
 
   // Leads go cold, unless a team is working them right now.
@@ -412,6 +505,11 @@ export const OPENERS: Record<"open" | "hostage", Record<LeadVia, string[]>> = {
       "Nothing secret about this one. Somebody just had to read it all.",
       "Open sources. Thin, maybe. Read it and decide.",
     ],
+    news: [
+      "It's on every channel. Nobody needed to find this one.",
+      "The whole world is watching this. So are they.",
+      "Live, on the news. Decide quickly.",
+    ],
     volunteer: [
       "Someone came forward. They were frightened, and they came anyway.",
       "A parish priest passed this up the chain. He asked for nothing.",
@@ -433,6 +531,10 @@ export const OPENERS: Record<"open" | "hostage", Record<LeadVia, string[]>> = {
     osint: [
       "Reserve channel. Our analysts read the papers so you don't have to.",
       "Valsecchi. From the open sources. Worth a look, perhaps no more.",
+    ],
+    news: [
+      "Reserve channel. You will have seen this already. Everyone has.",
+      "Valsecchi. It's on the news. They are not even hiding now.",
     ],
     volunteer: [
       "Reserve channel. Someone still trusts the Church. Don't make them regret it.",

@@ -1,4 +1,5 @@
 // Small pieces the base views share: aptitude bars, pay, status tags, the expand button.
+import type { CSSProperties } from "react";
 import { PAY_AT_MIDDLE } from "../../../../data/agents";
 import { bloodlineById } from "../../../../data/bloodlines";
 import { FACILITIES, givesOf, STAFF, type BaseUpgradeKind } from "../../../../data/installations";
@@ -17,7 +18,7 @@ import { Icon } from "../../../components/Icon";
 import { ActionButton } from "../../../components/ActionButton";
 import { money } from "../../../format";
 import { globe } from "../../../globe";
-import { STATUS_TONE, type Status, traitValue, traitsOf } from "../../../status";
+import { aptColor, STATUS_TONE, type Status, traitValue, traitsOf } from "../../../status";
 import { useGame, useStore } from "../../../store";
 
 export const bloodlineName = (id: string) => bloodlineById(id)?.name ?? id;
@@ -31,11 +32,16 @@ export function AptCells({ p }: { p: Person & { vitality?: number } }) {
   return (
     <>
       {traitsOf(p.role).map((x) => (
-        <span key={x.id} className="stat-cell" title={`${x.name}: ${x.covers}`}>
+        <span
+          key={x.id}
+          className="stat-cell"
+          title={`${x.name}: ${x.covers}`}
+          style={{ "--apt": aptColor(x.id) } as CSSProperties}
+        >
+          <span className="stat-num">{traitValue(p, x.id)}</span>
           <span className="stat-bar">
             <span style={{ width: `${traitValue(p, x.id)}%` }} />
           </span>
-          <span className="stat-num">{traitValue(p, x.id)}</span>
         </span>
       ))}
     </>
@@ -54,7 +60,12 @@ export const PayCell = ({ p }: { p: Person }) => (
 export const AptHeader = ({ role }: { role: Role }) => (
   <>
     {traitsOf(role).map((x) => (
-      <span key={x.id} className="th th-stat" title={`${x.name}: ${x.covers}`}>
+      <span
+        key={x.id}
+        className="th th-stat"
+        title={`${x.name}: ${x.covers}`}
+        style={{ "--apt": aptColor(x.id) } as CSSProperties}
+      >
         {x.icon && <Icon name={x.icon} size={14} />}
         {x.short}
       </span>

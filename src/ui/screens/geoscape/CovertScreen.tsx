@@ -4,7 +4,7 @@
 // Cover-ups, asset calls and disinformation (docs/design/covert.md), and every
 // HUMINT asset we pay.
 import { regionById } from "../../../data/regions";
-import { ASSET_KINDS, dismissAsset, monthlyHumintCost } from "../../../sim/intel/humint";
+import { ASSET_KINDS, monthlyHumintCost, type Asset } from "../../../sim/intel/humint";
 import { money } from "../../format";
 import {
   ABORT_SECRECY,
@@ -79,48 +79,49 @@ function Offer({ c }: { c: CoverUp }) {
   );
 }
 
-/** Every asset we pay, by region. */
+/** Every source: agents we pay, then contacts we are developing. */
 function Assets() {
   const g = useGame();
-  const command = useStore((s) => s.command);
   const close = useStore((s) => s.closeOverlay);
   const selectRegion = useStore((s) => s.selectRegion);
+  const focusOn = useStore((s) => s.focusOn);
+  const order = (a: Asset) => (a.stage === "agent" ? 0 : 1);
   const assets = [...g.assets].sort(
-    (a, b) => a.regionId.localeCompare(b.regionId) || a.kind.localeCompare(b.kind),
+    (a, b) => order(a) - order(b) || a.regionId.localeCompare(b.regionId),
   );
+  const agents = assets.filter((a) => a.stage === "agent").length;
   return (
     <div className="covert-assets">
       <h4 className="section-title">
-        Agents{" "}
+        Sources{" "}
         <span className="tab-count">
-          {assets.length}
-          {assets.length ? `, ${money(monthlyHumintCost(g))}/mo` : ""}
+          {agents} agents{agents ? `, ${money(monthlyHumintCost(g))}/mo` : ""} ·{" "}
+          {assets.length - agents} contacts
         </span>
       </h4>
       {assets.length ? (
         <ul className="list compact">
           {assets.map((a) => (
             <li key={a.id} className="asset-row">
-              <span className={`dot dot-asset dot-asset-${a.kind}`} />
+              <span
+                className={`dot dot-asset dot-asset-${a.kind}${a.stage === "contact" ? " dim" : ""}`}
+              />
               <button
                 className="asset-who link"
                 onClick={() => {
                   close();
                   globe()?.flyTo(a.pos, 2.2);
                   selectRegion(a.regionId, a.pos);
+                  focusOn({ kind: "asset", id: a.id });
                 }}
               >
                 {a.name}, {a.role}, {a.city}{" "}
                 <span className="row-note">
-                  {ASSET_KINDS[a.kind].name} · {regionById(a.regionId)?.name} · {money(a.monthly)}
-                  /mo
+                  {a.stage === "agent"
+                    ? `${ASSET_KINDS[a.kind].name} · ${money(a.monthly)}/mo`
+                    : `contact · ${a.meetings ? `${a.meetings} met` : "not yet met"}`}{" "}
+                  · {regionById(a.regionId)?.name}
                 </span>
-              </button>
-              <button
-                className="mini"
-                onClick={() => command((s) => dismissAsset(s, a.id), `${a.name} let go.`)}
-              >
-                Let go
               </button>
             </li>
           ))}
@@ -128,7 +129,7 @@ function Assets() {
       ) : (
         <p
           className="small dim"
-          data-tip="When a source comes forward (through SIGINT, an informant or a volunteer), the team can recruit them instead of debriefing them."
+          data-tip="Make contact when a source lead comes in, or look for someone around a known nest or den."
         >
           None.
         </p>

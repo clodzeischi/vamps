@@ -29,11 +29,14 @@ import { dailyIntel } from "../intel/intel";
 import { rng } from "./rng";
 import { hourlyStory } from "../campaign/story";
 import { dailyHumint } from "../intel/humint";
+import { dailySources } from "../intel/sources";
+import { dailyRequirements } from "../intel/requirements";
 import { mediaDamping } from "../intel/turned";
 import { dailyMarket } from "../economy/market";
 import { post, type GameState } from "./state";
 import { DAY, HOUR } from "./time";
 import { changeSecrecy } from "../campaign/secrecy";
+import { monthlyPatrons } from "../economy/patrons";
 
 function hourly(s: GameState, prev: number) {
   hourlyMissions(s);
@@ -66,11 +69,13 @@ function daily(s: GameState) {
   dailyOperations(s);
   dailyFeeding(s);
   dailyIntel(s);
+  dailyRequirements(s);
   dailyPersonnel(s);
   dailyResearch(s);
   dailyNetworks(s);
   dailyMedia(s);
   dailyHumint(s);
+  dailySources(s);
   dailyMarket(s);
   dailyCoverUps(s);
   dailyActivity(s);
@@ -134,7 +139,10 @@ export function advance(s: GameState, ms: number): number {
     if (s.time !== nextHour) break;
     hourly(s, prev);
     if (s.time % DAY === 0) daily(s);
-    if (new Date(prev).getUTCMonth() !== new Date(s.time).getUTCMonth()) monthEnd(s);
+    if (new Date(prev).getUTCMonth() !== new Date(s.time).getUTCMonth()) {
+      monthEnd(s);
+      monthlyPatrons(s);
+    }
     checkGameOver(s);
   }
   return s.time - start;

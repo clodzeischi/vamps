@@ -206,9 +206,11 @@ export const FACILITIES: Record<BaseUpgradeKind, FacilityDef> = {
     start: 1,
     startNew: 0,
     step: 1,
-    max: 1,
+    max: ROOM_CAP,
+    holds: 300,
     startAt: { floor: -1, slot: 6 },
-    gives: () => "holds the base's armoury and stores: equipment can be shipped here",
+    gives: (f) =>
+      `${f.holds} cells of space for the armoury and cold storage (remains take 12); equipment can be shipped here`,
   },
   fusion: {
     kind: "fusion",

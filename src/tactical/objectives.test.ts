@@ -130,7 +130,12 @@ describe("objectives", () => {
     const m = field();
     m.spawns = [];
     m.start = [P(16, 16), P(16, 15)];
-    const b = newSkirmish(m, 4, { ...DEFAULT_OPTIONS, arrival: "jet", escape: true });
+    const b = newSkirmish(m, 4, {
+      ...DEFAULT_OPTIONS,
+      kit: "plainclothes",
+      arrival: "jet",
+      escape: true,
+    });
     const team = agents(b);
     expect(team[0]).toMatchObject({ x: 16, y: 16, concealed: true });
     expect(b.escape).toBe(true);

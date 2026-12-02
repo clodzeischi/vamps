@@ -17,11 +17,11 @@ type GlobeMode = "menu" | "geoscape";
 interface MarkerSpec {
   id: string;
   pos: LatLon;
-  kind: "base" | "sigint" | "fuel" | "lead" | "site" | "lair" | "asset";
-  /** Under construction: dimmed, no pulse. */
+  kind: "base" | "sigint" | "fuel" | "lead" | "site" | "lair" | "asset" | "coverup";
+  /** Under construction: dimmed, no pulse. A HUMINT contact (not yet ours): the contact hologram. */
   pending?: boolean;
   /** HUMINT assets: which kind, for its glyph. */
-  asset?: "access" | "pr" | "ratline" | "informant";
+  asset?: "facilitator" | "pr" | "informant";
 }
 
 /** A ratline: an escape route over the ground, from an asset to where it leads. */
@@ -52,6 +52,7 @@ const MARKER_COLORS: Record<MarkerSpec["kind"], number> = {
   site: 0xff2a3a,
   lair: 0xc23cff,
   asset: 0x8fd39a,
+  coverup: 0xff5030,
 };
 
 const ROUTE_COLOR = 0x8fd39a;
@@ -140,6 +141,7 @@ class Marker {
   private readonly ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private readonly phase = Math.random();
   private readonly speed: number;
+  private readonly ringScale: number;
   private readonly core: THREE.Mesh;
   /** Installations with a model (SIGINT stations) stand it on the ground in place of the disc. */
   private model: THREE.Object3D | null = null;
@@ -155,9 +157,11 @@ class Marker {
             ? 0.45
             : spec.kind === "asset"
               ? 0.25
-              : 0.6;
+              : spec.kind === "coverup"
+                ? 1.3
+                : 0.6;
     const core = new THREE.Mesh(
-      // Leads are diamonds, sites triangles, lairs pentagons, installations discs.
+      // Leads are diamonds, sites triangles, lairs pentagons, cover-ups squares, installations discs.
       // Assets are small and green: access a square, PR a hexagon, a ratline a triangle, an informant a diamond.
       spec.kind === "lead"
         ? new THREE.CircleGeometry(0.0085, 4)
@@ -167,13 +171,15 @@ class Marker {
             ? new THREE.CircleGeometry(0.012, 5)
             : spec.kind === "fuel"
               ? new THREE.CircleGeometry(0.0065, 4, Math.PI / 4)
-              : spec.kind === "asset"
-                ? new THREE.CircleGeometry(
-                    0.0055,
-                    spec.asset === "pr" ? 6 : spec.asset === "ratline" ? 3 : 4,
-                    spec.asset === "access" ? Math.PI / 4 : Math.PI / 2,
-                  )
-                : new THREE.CircleGeometry(0.0065, 24),
+              : spec.kind === "coverup"
+                ? new THREE.CircleGeometry(0.0085, 4, Math.PI / 4)
+                : spec.kind === "asset"
+                  ? new THREE.CircleGeometry(
+                      0.0055,
+                      spec.asset === "pr" ? 6 : spec.asset === "facilitator" ? 3 : 4,
+                      Math.PI / 2,
+                    )
+                  : new THREE.CircleGeometry(0.0065, 24),
       new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1, depthWrite: false }),
     );
     core.material.color.multiplyScalar(2.2); // above the bloom threshold
@@ -190,7 +196,9 @@ class Marker {
       core.material.color.multiplyScalar(0.25);
       this.ring.visible = false;
     }
-    if (spec.kind === "asset") this.ring.scale.setScalar(0.6);
+    // Medallions (every marker with a model) pulse small, as the HUMINT one always has.
+    this.ringScale = hasGeoModel(spec.kind) ? 0.6 : 1;
+    this.ring.scale.setScalar(this.ringScale);
     this.core = core;
     this.group.add(core, this.ring);
     const p = latLonToVector3(spec.pos, 1.002);
@@ -201,7 +209,11 @@ class Marker {
 
   update(t: number) {
     if (!this.model && hasGeoModel(this.spec.kind)) {
-      this.model = geoModel(this.spec.kind, this.spec.pending);
+      // A HUMINT contact is drawn as an unconfirmed hologram, not a dimmed one.
+      const contact = this.spec.kind === "asset" && this.spec.pending;
+      this.model = contact
+        ? geoModel(this.spec.kind, false, "contact")
+        : geoModel(this.spec.kind, this.spec.pending);
       if (this.model) {
         this.model.rotation.x = Math.PI / 2; // its up (+Y) along the group's +Z, away from the globe
         this.group.add(this.model);
@@ -209,7 +221,7 @@ class Marker {
       }
     }
     const k = (t * this.speed + this.phase) % 1;
-    this.ring.scale.setScalar((this.spec.kind === "asset" ? 0.6 : 1) * (1 + k * 2.4));
+    this.ring.scale.setScalar(this.ringScale * (1 + k * 2.4));
     this.ring.material.opacity = (1 - k) * 0.85;
   }
 
@@ -982,7 +994,12 @@ export class GlobeView {
       consider(
         m.position,
         m.spec.id,
-        m.spec.kind === "lead" || m.spec.kind === "site" || m.spec.kind === "lair" ? 3 : 0,
+        m.spec.kind === "lead" ||
+          m.spec.kind === "site" ||
+          m.spec.kind === "lair" ||
+          m.spec.kind === "coverup"
+          ? 3
+          : 0,
       );
     for (const f of this.flights.values()) consider(f.position, f.spec.id, 4);
     return best;

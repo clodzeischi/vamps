@@ -1,10 +1,11 @@
 // An item drawn as a box of its grid cells, and packing loose items into a grid.
-import { AMMO, isAmmo, type AmmoId } from "../../data/ammo";
+import { isAmmo, type AmmoId } from "../../data/ammo";
 import { ITEMS, type ItemId } from "../../data/equipment";
 import { sizeOf } from "../../sim/people/inventory";
 import { WEAPONS } from "../../tactical/rules";
 import { ItemPicture } from "./ItemPicture";
-import { ammoTag, ammoTipLines, loadedTipLines } from "../ammoInfo";
+import { ammoTag } from "../ammoInfo";
+import { itemTipLines } from "../itemTip";
 
 /** A grid cell's size on screen (pixels). */
 export const CELL = 34;
@@ -47,14 +48,13 @@ export function ItemBox({
   const clip = d.weapon ? WEAPONS[d.weapon].clip : 0;
   const round = isAmmo(item) ? item : clip > 0 ? loaded : undefined;
   const tag = round ? ammoTag(round) : null;
-  const tip = [
-    `${d.name} (${ww} × ${hh})${count !== undefined ? `, ${count} in the armoury` : ""}${stack !== undefined ? `, ${stack} round${stack === 1 ? "" : "s"} (Shift-drag splits)` : ""}`,
-    ...(isAmmo(item) ? ammoTipLines(item) : []),
-    ...(clip > 0 ? [`Loaded: ${ammo ?? 0} × ${loaded ? AMMO[loaded].name : "nothing"}`] : []),
-    ...(clip > 0 && loaded && d.weapon ? loadedTipLines(d.weapon, loaded) : []),
-    d.description,
-    ...(note ? [note] : []),
-  ];
+  const tip = itemTipLines(item, {
+    ...(clip > 0 ? { ammo: ammo ?? 0 } : {}),
+    ...(loaded ? { loaded } : {}),
+    ...(count !== undefined ? { count } : {}),
+    ...(stack !== undefined ? { stack } : {}),
+    ...(note ? { note } : {}),
+  });
   return (
     <div
       className={`inv-item ${kindClass(item)}${held ? " held" : ""}${off ? " off" : ""}`}

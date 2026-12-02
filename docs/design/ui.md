@@ -7,10 +7,23 @@
 * **Labels only** on tabs, tiles and buttons; cost, time, consequences and
   why it's blocked go in the tooltip (`TooltipLayer`). Blocked buttons
   stay hoverable. Buttons whose label changes keep a fixed width.
+* **Item tooltips are cards** (user: not a wall of text; `ui/itemTip.ts`):
+  the name, a dim line of group, size and kit, figures as rows with
+  coloured values (profile green to red, harm red, price gold), effects as
+  bullets, the description last under a rule. The tooltip's markup (`## `
+  title, `~ ` subtitle, `@ label⇥value⇥tone` row, `* ` effect, `> `
+  prose) is open to any other tooltip.
 * **Closing** is one ✕ in the top right corner, everywhere.
 * Internal mechanics (rates, thresholds, odds) stay hidden: the player
   sees state, not the formula.
 * Visual indicators over bare numbers: segmented bars, coloured by kind.
+  Each aptitude has a colour (by its place in its role, so a column keeps
+  it): the number sits against its own bar, both in that colour, and
+  wherever a task names what it tests it uses the same colour.
+* Everything that wants an answer on the globe has a pin: leads, sites,
+  cover-ups (red squares).
+* Equipment lists (workshop, dark web) are grouped by shelf: Weapons,
+  Ammunition, Armour, Grenades, Medical, Equipment, Samples.
 * No browser menu on right click, except in text fields.
 
 ## Structure
@@ -25,6 +38,13 @@
   Operations, 3 Research, 4 Intelligence, 5 Dark web, 6 Ledger); a gold dot
   marks one that wants attention. Sub-tabs at a fixed height, the area
   below a fixed size. Opens on the last tab used.
+* **Intelligence** has Section (Find, the source requirement, Fix, leads),
+  **Sources** and Houses. Sources lists our agents, contacts and caught
+  doubles; the picked one's **dossier** is set out as a document (user):
+  OPV ONLY banners top and bottom, a cryptonym and file number, numbered
+  paragraphs each marked (OPV), what we don't know written as not yet
+  established; meetings are arranged at its foot. Any link to a source (its
+  medallion, a region's list, a meeting) opens it.
 * **Top bar**: funds and secrecy left; **Control** in the middle (the only
   gold on the bar); the map overlay and **Menu** (also Esc) right.
 * **Map overlays** colour the regions only, one at a time: Support, SIGINT,
@@ -70,9 +90,14 @@ holograms (additive, bright at the edge, in the bloom), by
 * The material name picks the palette: Holo Gold (aircraft), Blue (SIGINT),
   Brass (bases), Green (HUMINT agents). Installations are dimmer.
 
-Built: airliner, business jet, military transport, helicopter, SIGINT
-tower, base compound, the HUMINT medallion. Sources outside the repo;
-export in [tooling.md](tooling.md).
+Built: airliner, military transport (our jets), and the **medallions**
+(user: every map marker in the HUMINT medallion's style and size): the
+HUMINT one by hand; base (castle), SIGINT (dish), airfield (aircraft),
+cover-up (mask), lead (glass), site (fangs), lair (the vampire) built by
+`scripts/build-medallions.mjs` from game-icons emblems, each in its
+marker's colour, with the small pulse. A **contact** (a source not yet
+ours) is drawn pale and in scan lines; a recruited asset solid green.
+Sources outside the repo; export in [tooling.md](tooling.md).
 
 ## Keys
 

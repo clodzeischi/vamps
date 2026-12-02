@@ -2,7 +2,8 @@
 // aircraft (a ferry flight, limited by its capacity), or by airline (a fee a
 // head, no aircraft needed). Everyone keeps a bed: the new base's, reserved
 // at departure. Cargo: vampire remains and captives, by our own aircraft only
-// (remains by helicopter only); a mission's haul rides home the same way.
+// (remains on our own aircraft); a mission's haul rides home the same way.
+import { itemsSpace, REMAINS_SPACE, remainsRoom, storageBlocker } from "./storage";
 import { AMMO, CALIBRES, isAmmo } from "../../data/ammo";
 import { countRooms } from "./building";
 import { AIRCRAFT, type AircraftKind } from "../../data/aircraft";
@@ -38,8 +39,8 @@ import { DAY, HOUR } from "../core/time";
 
 /** Load each thing takes against an aircraft's capacity (docs/design/base.md). */
 export const LOAD = { person: 1, remains: 2, captive: 2 };
-/** Only a helicopter lifts bodies (a jet lands at airports, with customs). */
-export const carriesRemains = (kind: keyof typeof AIRCRAFT) => kind === "helicopter";
+/** Our own aircraft carry bodies (a military transport, not an airline). */
+export const carriesRemains = (kind: keyof typeof AIRCRAFT) => kind in AIRCRAFT;
 /** Items in a load: rounds count by the box (a batch), the rest one each. */
 export const itemCount = (items: Partial<Record<ItemId, number>> | undefined) =>
   (Object.entries(items ?? {}) as [ItemId, number][]).reduce(
@@ -118,7 +119,7 @@ function cargoBlocker(
 ): string | null {
   if (pick.remains < 0 || !Number.isInteger(pick.remains)) return "Choose how many remains.";
   if (pick.remains > (from.remains ?? 0)) return "Not that many remains here.";
-  if (pick.remains && !carriesRemains(c.kind)) return "Only a helicopter lifts bodies.";
+  if (pick.remains && !carriesRemains(c.kind)) return "Only our own aircraft carry bodies.";
   const here = new Set((from.captives ?? []).map((x) => x.id));
   if (pick.captives.some((id) => !here.has(id))) return "That captive isn't here.";
   if (pick.captives.some((id) => questioning(s, id)))
@@ -127,6 +128,8 @@ function cargoBlocker(
   for (const [x, n] of Object.entries(pick.items ?? {}) as [ItemId, number][])
     if (!Number.isInteger(n) || n < 0 || n > stockAt(from, x))
       return `Not that many ${ITEMS[x].name.toLowerCase()}s in the armoury.`;
+  const space = itemsSpace(pick.items) + pick.remains * REMAINS_SPACE;
+  if (space > 0) return storageBlocker(s, to, space);
   return null;
 }
 
@@ -319,6 +322,8 @@ export function courierBlocker(
   if (!countRooms(to, "storage")) return `${to.name} has no storage to take it.`;
   const n = itemCount(items);
   if (!n) return "Choose what to send.";
+  const full = storageBlocker(s, to, itemsSpace(items));
+  if (full) return full;
   for (const [x, k] of Object.entries(items) as [ItemId, number][]) {
     if (!ITEMS[x].courier) return `${ITEMS[x].name}s can't go by courier.`;
     if (!Number.isInteger(k) || k < 0 || k > stockAt(from, x))
@@ -410,10 +415,19 @@ export function unloadCargo(s: GameState, c: Aircraft, base: Installation): stri
     addStock(base, x, n ?? 0);
   if (itemCount(cargo.items)) out.push(`${itemCount(cargo.items)} items to the armoury`);
   if (cargo.remains) {
-    base.remains = (base.remains ?? 0) + cargo.remains;
-    out.push(
-      `${cargo.remains === 1 ? "vampire remains" : `${cargo.remains} sets of vampire remains`} to cold storage`,
-    );
+    // What finds no drawer in cold storage is burned.
+    const fit = Math.min(cargo.remains, remainsRoom(s, base));
+    base.remains = (base.remains ?? 0) + fit;
+    if (fit)
+      out.push(
+        `${fit === 1 ? "vampire remains" : `${fit} sets of vampire remains`} to cold storage`,
+      );
+    if (cargo.remains > fit)
+      addLog(
+        s,
+        `Storage at ${base.name} is full: ${cargo.remains - fit === 1 ? "one set" : `${cargo.remains - fit} sets`} of remains burned.`,
+        "bad",
+      );
   }
   for (const x of cargo.captives) {
     if (freeCells(base, s) > 0) {

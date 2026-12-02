@@ -11,7 +11,7 @@ import { globe } from "../../../globe";
 import { agentName } from "../../../status";
 import { useGame, useStore, type BaseView } from "../../../store";
 import { Armoury } from "../../../components/Gear";
-import { Workshop } from "../ResearchScreen";
+import { Workshop } from "./Workshop";
 import { tiles, VIEW_NAMES, TileNav } from "./TileNav";
 import { PersonnelTabs, Personnel, Hiring } from "./Personnel";
 import { Overview } from "./Overview";

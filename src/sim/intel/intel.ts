@@ -9,6 +9,8 @@
 // honest: the prior is the share of real leads from its discipline, and each
 // piece of evidence moves it by the likelihood ratio it was drawn with, so a
 // lead at 90% is wrong one time in ten. False leads are noise, never planted.
+/** Kept here (not imported from requirements.ts, which imports this file). */
+export const REQUIREMENT_SHARE = 2 / 3;
 import { DISCIPLINE_BOOSTS, RESEARCH_EFFECTS } from "../../data/research";
 import { fieldsFerals } from "../campaign/feeding";
 import {
@@ -47,6 +49,8 @@ export const PRIOR: Record<LeadVia, number> = {
   humint: 0.55,
   volunteer: 0.6,
   sigint: 0.75,
+  /** Open war: it happened in front of the cameras. */
+  news: 0.95,
 };
 /** The share of leads that are real, with research: Chronobiology sharpens SIGINT and OSINT. */
 export function priorOf(s: GameState, via: LeadVia, house?: string): number {
@@ -434,8 +438,15 @@ export function dailyIntel(s: GameState) {
   if (sec.fixing && !s.leads.some((l) => l.id === sec.fixing)) sec.fixing = null;
   const { rate } = sectionPace(s);
   const fixing = sec.fixing ? leadById(s, sec.fixing)! : null;
+  // What would go to Find; a source requirement takes its share first (sim/intel/requirements.ts).
+  let budget = rate * (fixing ? FIND_TRICKLE : 1);
+  if (sec.requirement) {
+    const share = sec.find ? REQUIREMENT_SHARE : 1;
+    sec.reqPoints += budget * share;
+    budget *= 1 - share;
+  }
   if (sec.find) {
-    sec.findPoints += rate * (fixing ? FIND_TRICKLE : 1);
+    sec.findPoints += budget;
     while (sec.findPoints >= FIND_POINTS) {
       sec.findPoints -= FIND_POINTS;
       if (!findOne(s)) {
@@ -445,7 +456,7 @@ export function dailyIntel(s: GameState) {
     }
   }
   if (fixing) {
-    sec.fixPoints += rate * (1 - (sec.find ? FIND_TRICKLE : 0));
+    sec.fixPoints += rate * (1 - (sec.find || sec.requirement ? FIND_TRICKLE : 0));
     let found = 0;
     while (sec.fixPoints >= FIX_POINTS && s.leads.includes(fixing)) {
       sec.fixPoints -= FIX_POINTS;

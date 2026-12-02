@@ -274,7 +274,7 @@ function loadItems(
   ];
 }
 
-/** Vampire remains from cold storage (helicopters only) and captives, for an aircraft to carry. */
+/** Vampire remains from cold storage and captives, for an aircraft to carry. */
 function BioCargo({
   base,
   aircraft,
@@ -302,7 +302,7 @@ function BioCargo({
           <span />
           <span>
             Vampire remains ({stored} in cold storage)
-            {lifts ? "" : " — helicopter only"}
+            {lifts ? "" : " — our own aircraft only"}
           </span>
           <Stepper value={bodies} max={stored} noMore={!lifts} onChange={setBodies} />
         </>

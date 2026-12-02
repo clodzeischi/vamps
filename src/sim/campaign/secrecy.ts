@@ -36,6 +36,7 @@ export function changeSecrecy(
     if (s.story.act === 2) return exposeOrder(s);
     post(s, {
       kind: "open-war",
+      scene: "newscast",
       title: "The Masquerade is broken",
       body: "The world knows. Eight centuries of secrecy end tonight. The Holy See acknowledges the Order, and the bloodlines stop pretending. This is open war.",
     });

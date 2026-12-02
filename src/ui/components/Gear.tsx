@@ -1,20 +1,20 @@
 // Per-agent equipment in the UI: the base's armoury (X-COM style: pick an
-// operative and one of their two loadouts, Low viz or Full tactical, and drag
-// and drop between it and the stock), gear icons, the courier.
+// operative, drag and drop between their loadout and the stock), the
+// operative's profile, gear icons, the courier.
 import { isAmmo } from "../../data/ammo";
-import { ITEM_IDS, ITEMS, type ItemId } from "../../data/equipment";
-import { KIT, type KitId } from "../../data/kit";
+import { ITEM_IDS, ITEMS, profileOf, type ItemId } from "../../data/equipment";
+import { KIT } from "../../data/kit";
 import {
+  agentProfile,
   carried,
   fromArmoury,
   gearOf,
-  LAYOUT_NAMES,
-  layoutBlocker,
   moveGear,
+  PLAINCLOTHES_PROFILE,
+  postureOf,
   unloadGear,
   stockAt,
   toArmoury,
-  type Layout,
 } from "../../sim/people/equipment";
 import { canPut, cloneGear, moveWithin, slotTakes } from "../../sim/people/inventory";
 import { isReady, type Agent, type Installation, isDeployed } from "../../sim/core/state";
@@ -30,23 +30,30 @@ import { Icon, itemGlyph } from "./Icon";
 import { Inventory, StatSheet, type Ref } from "./Inventory";
 import { traitsOf, traitValue } from "../status";
 
-const KIT_SHORT: Record<KitId, string> = {
-  civilian: "any kit",
-  plainclothes: "plainclothes or tactical",
-  tactical: "tactical only",
-};
+/** An operative's profile as a segmented bar: green while it passes for plainclothes, red beyond. */
+export function ProfileBar({ n, max = 12 }: { n: number; max?: number }) {
+  return (
+    <span
+      className="profile-bar"
+      data-tip={`Profile ${n}: ${n === 0 ? "nothing shows" : n <= PLAINCLOTHES_PROFILE ? "armed, but it passes for plainclothes" : "tactical: nobody mistakes it for anything else"}`}
+    >
+      {Array.from({ length: Math.max(max, n) }, (_, i) => (
+        <i key={i} className={i < n ? (i < PLAINCLOTHES_PROFILE ? "on" : "on loud") : ""} />
+      ))}
+      <b>{n}</b>
+    </span>
+  );
+}
 
-/** Moving things between one of an agent's loadouts and their base's armoury: what's allowed, and doing it. */
-function useArmouryMoves(a: Agent, which: Layout) {
+/** Moving things between an agent's loadout and their base's armoury: what's allowed, and doing it. */
+function useArmouryMoves(a: Agent) {
   const command = useStore((s) => s.command);
-  const gear = gearOf(a, which);
+  const gear = gearOf(a);
   const blocker = (from: Ref, to: Ref, split = false): string | null => {
     if ("floor" in from || "floor" in to) return "Not here";
     if ("armoury" in from && "armoury" in to) return "";
     if ("armoury" in to) return null;
     if ("armoury" in from) {
-      const why = layoutBlocker(which, from.armoury);
-      if (why) return why;
       // Rounds: a stack onto the gun loads it, onto a stack of their own kind merges (fromArmoury says if not).
       if (isAmmo(from.armoury))
         return "slot" in to && to.slot !== "weapon" ? "That doesn't go there" : null;
@@ -58,26 +65,26 @@ function useArmouryMoves(a: Agent, which: Layout) {
   const onMove = (from: Ref, to: Ref, split = false) => {
     if ("floor" in from || "floor" in to) return;
     if ("armoury" in from)
-      command((s) => fromArmoury(s, a.id, from.armoury, "armoury" in to ? undefined : to, which));
-    else if ("armoury" in to) command((s) => toArmoury(s, a.id, from, which));
-    else command((s) => moveGear(s, a.id, from, to, which, split));
+      command((s) => fromArmoury(s, a.id, from.armoury, "armoury" in to ? undefined : to));
+    else if ("armoury" in to) command((s) => toArmoury(s, a.id, from));
+    else command((s) => moveGear(s, a.id, from, to, split));
   };
-  const onUnload = () => command((s) => unloadGear(s, a.id, which));
+  const onUnload = () => command((s) => unloadGear(s, a.id));
   return { gear, blocker, onMove, onUnload };
 }
 
-/** The equip panel: one of an operative's two loadouts over the base's armoury. */
+/** The equip panel: an operative's loadout over the base's armoury, and the profile it gives them. */
 function Equip({ a, base }: { a: Agent; base: Installation }) {
   const g = useGame();
-  const [which, setWhich] = useState<Layout>("tactical");
-  const { gear, blocker, onMove, onUnload } = useArmouryMoves(a, which);
+  const { gear, blocker, onMove, onUnload } = useArmouryMoves(a);
   const away = isDeployed(g, a);
   const stock = ITEM_IDS.filter((x) => x !== "knife" && stockAt(base, x) > 0).map((x) => ({
     item: x,
     count: stockAt(base, x),
-    note: KIT_SHORT[ITEMS[x].kit],
-    off: !!layoutBlocker(which, x),
+    note: `profile ${profileOf(x)}`,
+    off: false,
   }));
+  const profile = agentProfile(a);
   return (
     <Inventory
       gear={gear}
@@ -101,20 +108,12 @@ function Equip({ a, base }: { a: Agent; base: Installation }) {
         <>
           <span className="loadout-head">
             <b>{agentName(a)}</b>
-            {(["lowViz", "tactical"] as Layout[]).map((k) => (
-              <button
-                key={k}
-                className={`choice${which === k ? " on" : ""}`}
-                onClick={() => setWhich(k)}
-                data-tip={
-                  k === "lowViz"
-                    ? "Goes with plainclothes kit (civilian: a knife). Plainclothes things only."
-                    : "Goes with tactical kit."
-                }
-              >
-                {LAYOUT_NAMES[k]}
-              </button>
-            ))}
+            <span
+              className="loadout-profile"
+              data-tip="Everything they carry goes with them. Each item adds to their profile: more secrecy lost getting there, more for each civilian who sees them, and thralls spot them further off. A team's posture (civilian, plainclothes, tactical) follows from the highest profile in it."
+            >
+              Profile <ProfileBar n={profile} /> {KIT[postureOf([a])].name}
+            </span>
           </span>
           {away && <span>{a.name} is away: their kit changes when they're home.</span>}
         </>
@@ -158,9 +157,9 @@ function Roster({ base, chosen }: { base: Installation; chosen?: Agent }) {
   );
 }
 
-/** What an agent takes with a kit, as icons; what stays behind is struck through. */
-export function GearIcons({ a, kit }: { a: Agent; kit: KitId }) {
-  const c = carried(a, kit);
+/** What an agent carries, as icons; "knife only" when nothing is in the hand. */
+export function GearIcons({ a }: { a: Agent }) {
+  const c = carried(a);
   return (
     <span className="gear-icons">
       {[c.weapon, c.armour, c.helmet, ...c.stowed.map((x) => x.item)]
@@ -170,20 +169,8 @@ export function GearIcons({ a, kit }: { a: Agent; kit: KitId }) {
             <Icon name={itemGlyph(x)} size={14} />
           </span>
         ))}
-      {c.leftBehind.map((x, i) => (
-        <span
-          key={`l${i}`}
-          className="left-behind"
-          title={`${ITEMS[x].name}: stays behind with ${KIT[kit].name.toLowerCase()}`}
-        >
-          <Icon name={itemGlyph(x)} size={14} />
-        </span>
-      ))}
-      {kit !== "civilian" && c.weapon === "knife" && (
-        <span
-          className="warn-text"
-          data-tip={`Nothing in the hand of their ${kit === "tactical" ? "Full tactical" : "Low viz"} loadout: kit them out in the Armoury`}
-        >
+      {c.weapon === "knife" && (
+        <span className="warn-text" data-tip="Nothing in the hand: kit them out in the Armoury">
           knife only
         </span>
       )}

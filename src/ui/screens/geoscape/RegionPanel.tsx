@@ -1,4 +1,5 @@
 import { regionById } from "../../../data/regions";
+import { PATRON } from "../../../sim/economy/patrons";
 import { formatLatLon } from "../../../render/globe/geo";
 import { coveredRegions, detectionChance, sigintRates } from "../../../sim/core/commands";
 import {
@@ -16,13 +17,7 @@ import {
 } from "../../../sim/economy/economy";
 import { isReady } from "../../../sim/core/state";
 import { formatDate } from "../../../sim/core/time";
-import {
-  accessBlocker,
-  ASSET_KINDS,
-  dismissAsset,
-  humintRates,
-  ratlineEnd,
-} from "../../../sim/intel/humint";
+import { accessBlocker, ASSET_KINDS, humintRates, ratlineEnd } from "../../../sim/intel/humint";
 import { Panel } from "../../components/Panel";
 import { SupportBar } from "../../components/SupportBar";
 import { money } from "../../format";
@@ -82,6 +77,19 @@ export function RegionPanel() {
         <span>Monthly contribution</span>
         <span>{money(regionalContribution(g, region.id))}</span>
       </div>
+      {st.patron && (
+        <div
+          className={`kv ${st.patron.strikes ? "bad" : "good"}`}
+          data-tip={`Their authorities pay twice and share what they know, for a response to every incident here. ${PATRON.strikes} let run and it ends.`}
+        >
+          <span>Cooperation</span>
+          <span>
+            {st.patron.strikes
+              ? `${st.patron.strikes} incident${st.patron.strikes === 1 ? "" : "s"} let run`
+              : "in good standing"}
+          </span>
+        </div>
+      )}
       {(st.pledge ?? 1) !== 1 && (
         <div
           className={`kv ${(st.pledge ?? 1) > 1 ? "good" : "bad"}`}
@@ -156,11 +164,13 @@ export function RegionPanel() {
   );
 }
 
-/** Our assets in this region, and whether our teams can work here at all. */
+/** Our sources in this region (contacts and agents), and whether our teams can work here at all. */
 function HumintSection({ regionId }: { regionId: string }) {
   const g = useGame();
-  const command = useStore((s) => s.command);
-  const assets = g.assets.filter((a) => a.regionId === regionId);
+  const focusOn = useStore((s) => s.focusOn);
+  const assets = g.assets
+    .filter((a) => a.regionId === regionId)
+    .sort((a, b) => (a.stage === b.stage ? 0 : a.stage === "agent" ? -1 : 1));
   const blocked = accessBlocker(g, regionId);
   return (
     <section className="humint">
@@ -169,23 +179,23 @@ function HumintSection({ regionId }: { regionId: string }) {
       {assets.length ? (
         <ul className="list compact">
           {assets.map((a) => {
-            const end = a.kind === "ratline" ? ratlineEnd(g, a) : null;
+            const end = a.kind === "facilitator" && a.stage === "agent" ? ratlineEnd(g, a) : null;
             return (
               <li key={a.id} className="asset-row">
-                <span className={`dot dot-asset dot-asset-${a.kind}`} />
-                <span className="asset-who" title={ASSET_KINDS[a.kind].gives}>
+                <span
+                  className={`dot dot-asset dot-asset-${a.kind}${a.stage === "contact" ? " dim" : ""}`}
+                />
+                <button
+                  className="asset-who link"
+                  title={ASSET_KINDS[a.kind].gives}
+                  onClick={() => focusOn({ kind: "asset", id: a.id })}
+                >
                   {a.name}, {a.role}{" "}
                   <span className="row-note">
-                    {ASSET_KINDS[a.kind].name}
-                    {end ? ` → ${end.name}` : ""} · {money(a.monthly)}/mo
+                    {a.stage === "agent"
+                      ? `${ASSET_KINDS[a.kind].name}${end ? ` → ${end.name}` : ""} · ${money(a.monthly)}/mo`
+                      : `contact · ${a.meetings ? `${a.meetings} met` : "not yet met"}`}
                   </span>
-                </span>
-                <button
-                  className="mini"
-                  onClick={() => command((s) => dismissAsset(s, a.id), `${a.name} let go.`)}
-                  title="Stop paying them; they stop working for us"
-                >
-                  Let go
                 </button>
               </li>
             );
@@ -193,7 +203,8 @@ function HumintSection({ regionId }: { regionId: string }) {
         </ul>
       ) : (
         <p className="small dim">
-          No agents here. Recruit one when a source comes forward in this region.
+          No sources here. Make contact when a source lead comes in, or look for one around a known
+          nest or den.
         </p>
       )}
     </section>

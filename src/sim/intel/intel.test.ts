@@ -1,3 +1,4 @@
+import { dressFor } from "../testing";
 import { describe, expect, it } from "vitest";
 import { setStaffLead, staffAtWork, staffLead } from "../people/personnel";
 import { deserialize, serialize } from "../../save/format";
@@ -181,14 +182,15 @@ describe("the intelligence section", () => {
         pos: { lat: 45.42, lon: 11.9 },
       });
       s.events = [];
-      const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
+      const heli = s.aircraft.find((a) => a.kind === "jet")!;
+      const team = s.agents.slice(0, 2).map((a) => a.id);
+      dressFor(s, team, kit);
       expect(
         dispatch(s, {
           target: { kind: "lead", id: lead.id },
           baseId: "ob-padua",
           aircraftId: heli.id,
-          agentIds: s.agents.slice(0, 2).map((a) => a.id),
-          kit,
+          agentIds: team,
         }),
       ).toBeNull();
       const support = s.regions.italy!.support;

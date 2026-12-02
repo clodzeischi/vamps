@@ -1,5 +1,6 @@
 // The list of open leads.
 import { timeLeft } from "../../../format";
+import { NEVER } from "../../../../sim/intel/networks";
 import { siteTitle } from "../../../../sim/missions/dispatch";
 import { Panel } from "../../../components/Panel";
 import { globe } from "../../../globe";
@@ -69,11 +70,13 @@ export function LeadsPanel() {
             x.pos,
             "dot-site",
             siteTitle(x),
-            x.kind === "lair"
-              ? x.missionId
-                ? "team sent"
-                : "lair"
-              : timeLeft(x.expiresAt - g.time),
+            x.missionId
+              ? "team sent"
+              : x.kind === "lair"
+                ? "lair"
+                : x.expiresAt >= NEVER
+                  ? x.kind // no deadline: it may move any day
+                  : timeLeft(x.expiresAt - g.time),
             x.kind !== "lair" && x.expiresAt - g.time < 2 * day,
           ),
         )}

@@ -548,15 +548,15 @@ describe("the spine (docs/design/research.md)", () => {
     const b = padua(s);
     s.funds = 1e9;
     s.research.done.push("archives-1", "archives-2");
-    const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
-    expect(reachOf(heli)).toBe(AIRCRAFT.helicopter.reachNm);
-    expect(queueJob(s, "helicopter-tanks", b.id)).toBeNull();
-    expect(queueBlocker(s, "helicopter-tanks", b.id)).toMatch(/helicopter without fuel tanks/); // promised
-    days(s, 60);
-    expect(heli.tanks).toBe(true);
-    expect(reachOf(heli)).toBe(AIRCRAFT.helicopter.tankReachNm);
-    expect(queueBlocker(s, "helicopter-tanks", b.id)).toMatch(/helicopter without fuel tanks/);
-    expect(deserialize(serialize(s)).aircraft.find((a) => a.id === heli.id)!.tanks).toBe(true);
+    const [jet, other] = s.aircraft.filter((a) => a.kind === "jet");
+    expect(reachOf(jet!)).toBe(AIRCRAFT.jet.reachNm);
+    expect(queueJob(s, "jet-tanks", b.id, 2)).toBeNull();
+    expect(queueBlocker(s, "jet-tanks", b.id)).toMatch(/jet without fuel tanks/); // both promised
+    days(s, 120);
+    expect(jet!.tanks && other!.tanks).toBe(true);
+    expect(reachOf(jet!)).toBe(AIRCRAFT.jet.tankReachNm);
+    expect(queueBlocker(s, "jet-tanks", b.id)).toMatch(/jet without fuel tanks/);
+    expect(deserialize(serialize(s)).aircraft.find((a) => a.id === jet!.id)!.tanks).toBe(true);
   });
 });
 
@@ -582,27 +582,27 @@ describe("engineering", () => {
     expect(funds - s.funds).toBeGreaterThan(245_000);
   });
 
-  it("builds helicopters into the base's own free hangars, one per hangar, one after another", () => {
+  it("builds jets into the base's own free hangars, one per hangar, one after another", () => {
     const s = quiet();
     s.funds = 1e9;
     const b = padua(s);
-    engineers(s, b, 4); // 6 points a day: 34 days a helicopter
-    expect(projectBlocker(s, "build-helicopter", b.id)).toMatch(/hangar/);
+    engineers(s, b, 4); // 6 points a day: 50 days a jet
+    expect(projectBlocker(s, "build-jet", b.id)).toMatch(/hangar/);
     b.hangars = 3;
-    expect(startProject(s, "build-helicopter", b.id)).toBeNull();
-    expect(projectBlocker(s, "build-helicopter", b.id)).toMatch(/hangar/); // that hangar is promised
+    expect(startProject(s, "build-jet", b.id)).toBeNull();
+    expect(projectBlocker(s, "build-jet", b.id)).toMatch(/hangar/); // that hangar is promised
     b.hangars = 4;
-    expect(startProject(s, "build-helicopter", b.id)).toBeNull(); // a second: the order is for two
+    expect(startProject(s, "build-jet", b.id)).toBeNull(); // a second: the order is for two
     expect(s.projects.map((a) => a.count)).toEqual([2]);
     s.aircraft.push({ id: "air-x", kind: "jet", name: "SERAPH-9", baseId: b.id }); // a hangar filled meanwhile
-    days(s, 70);
-    expect(s.aircraft.filter((a) => a.kind === "helicopter")).toHaveLength(2); // one built, one waiting
+    days(s, 102);
+    expect(s.aircraft).toHaveLength(4); // two at the start, the stray, one built; one waiting
     expect(stalled(s.projects[0]!)).toBe(true);
     s.aircraft = s.aircraft.filter((a) => a.id !== "air-x");
     const titles = days(s, 2);
-    expect(titles).toContain("Engineering complete: Build a helicopter");
-    expect(s.aircraft.filter((a) => a.kind === "helicopter")).toHaveLength(3);
-    expect(AIRCRAFT.helicopter.price).toBeGreaterThan(450_000); // cheaper than buying
+    expect(titles).toContain("Engineering complete: Build a jet");
+    expect(s.aircraft).toHaveLength(4);
+    expect(AIRCRAFT.jet.price).toBeGreaterThan(projectById("build-jet")!.cost!); // cheaper than buying
   });
 
   it("pheromone research changes fights; armour and weapons come from items", () => {
@@ -615,8 +615,8 @@ describe("engineering", () => {
       up = 0;
     for (let i = 0; i < 200; i++) {
       const team = () => s.agents.slice(0, 3).map((a) => ({ ...a, stats: { ...a.aptitudes } }));
-      if (fight(rng({ rng: i }), team(), "tactical", { thralls: 3, vampires: 2 }, 0).won) base++;
-      if (fight(rng({ rng: i }), team(), "tactical", { thralls: 3, vampires: 2 }, 0, m).won) up++;
+      if (fight(rng({ rng: i }), team(), { thralls: 3, vampires: 2 }, 0).won) base++;
+      if (fight(rng({ rng: i }), team(), { thralls: 3, vampires: 2 }, 0, m).won) up++;
     }
     expect(up).toBeGreaterThanOrEqual(base);
   });
@@ -714,7 +714,7 @@ describe("engineers", () => {
     const { s, b, id } = example();
     const plate = projectById("make-heavy-plate")!,
       retrofit = projectById("station-retrofit")!,
-      heli = projectById("build-helicopter")!;
+      heli = projectById("build-jet")!;
     const rate = (p: typeof plate, lead: string | null) =>
       teamOn(s, b, p, lead === null ? null : id(lead)).rate;
     expect(rate(plate, null)).toBeCloseTo(6.84); // ballistics 228 × 1.5 / 50

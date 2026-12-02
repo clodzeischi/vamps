@@ -86,10 +86,13 @@ export function CoverUpPanel({ c }: { c: CoverUp }) {
       </div>
       {asset && (
         <div className="kv">
-          <span>Through</span>
-          <span>
+          <span>{c.kind === "meeting" ? "With" : "Through"}</span>
+          <button
+            className="asset-who link"
+            onClick={() => focusOn({ kind: "asset", id: asset.id })}
+          >
             {asset.name}, {asset.role}
-          </span>
+          </button>
         </div>
       )}
       <div className="kv">
@@ -139,11 +142,15 @@ export function CoverUpPanel({ c }: { c: CoverUp }) {
         <p className="small dim">Money and the Church's contacts only; no operatives needed.</p>
       )}
       <p className="small dim">
-        {c.kind === "call" || c.kind === "disinfo"
-          ? `If it goes badly, we could lose ${asset?.name ?? "the agent"}, or more.${c.kind === "call" ? " Ignored, the agent may be lost anyway." : ""}`
-          : c.agents > 0
-            ? "Read it carefully, and send the right person. If it goes badly, the money is wasted, or worse."
-            : "If it goes badly, the money is wasted, or worse."}
+        {c.kind === "meeting"
+          ? "Read what we know of them, and send the right handler. A meeting that goes badly can cool them toward us, or lose them; a double may be waiting."
+          : c.kind === "spot"
+            ? "Records and patience. If nobody suitable turns up, only the money is lost."
+            : c.kind === "call" || c.kind === "disinfo"
+              ? `If it goes badly, we could lose ${asset?.name ?? "the agent"}, or more.${c.kind === "call" ? " Ignored, the agent may be lost anyway." : ""}`
+              : c.agents > 0
+                ? "Read it carefully, and send the right person. If it goes badly, the money is wasted, or worse."
+                : "If it goes badly, the money is wasted, or worse."}
       </p>
       <div className="build-actions">
         <ActionButton
@@ -163,7 +170,9 @@ export function CoverUpPanel({ c }: { c: CoverUp }) {
             focusOn(null);
           }}
         >
-          <span className="action-title">Decline</span>
+          <span className="action-title">
+            {c.kind === "meeting" || c.kind === "spot" ? "Not now" : "Decline"}
+          </span>
         </button>
       </div>
     </Panel>

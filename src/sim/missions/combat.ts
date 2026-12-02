@@ -9,7 +9,6 @@
 // the field finishes the job with fire.
 import { AMMO, isAmmo } from "../../data/ammo";
 import { calibreOf } from "../people/inventory";
-import type { KitId } from "../../data/kit";
 import type { ItemId } from "../../data/equipment";
 import { SILVER } from "../../data/strains";
 import { agentArmour, agentFirepower, carried, useUp } from "../people/equipment";
@@ -37,8 +36,8 @@ export interface CombatMods {
 }
 
 /** An agent carrying silver rounds for their gun loads them against vampires. */
-const firesSilver = (a: Agent, kit: KitId) => {
-  const c = carried(a, kit);
+const firesSilver = (a: Agent) => {
+  const c = carried(a);
   const cal = calibreOf(c.weapon);
   const silver = (x: ItemId) => isAmmo(x) && AMMO[x].calibre === cal && AMMO[x].class === "silver";
   return (
@@ -69,31 +68,30 @@ const INCENDIARY_DAMAGE = 18;
 export function fight(
   r: Rng,
   agents: readonly Agent[],
-  kit: KitId,
   threat: Threat,
   advantage: number,
   mods: CombatMods = {},
 ): FightResult {
-  // Each agent's own weapon and armour, as the kit lets them carry it.
-  const firepower = new Map(agents.map((a) => [a.id, agentFirepower(a, kit)]));
+  // Each agent's own weapon and armour.
+  const firepower = new Map(agents.map((a) => [a.id, agentFirepower(a)]));
   const silver = new Map(
-    agents.map((a) => [a.id, firesSilver(a, kit) ? SILVER.vampire * (mods.silver ?? 1) : 1]),
+    agents.map((a) => [a.id, firesSilver(a) ? SILVER.vampire * (mods.silver ?? 1) : 1]),
   );
-  const armourOf = new Map(agents.map((a) => [a.id, Math.min(0.8, agentArmour(a, kit))]));
+  const armourOf = new Map(agents.map((a) => [a.id, Math.min(0.8, agentArmour(a))]));
   const foes = [
     ...Array.from({ length: threat.thralls }, () => ({ hp: THRALL.hp, vampire: false })),
     ...Array.from({ length: threat.vampires }, () => ({ hp: VAMPIRE.hp, vampire: true })),
   ];
   // Incendiaries go first: at the vampires (fire burns them twice as hard), or at whoever is there.
   for (const a of agents) {
-    for (const x of carried(a, kit)
+    for (const x of carried(a)
       .stowed.filter((y) => y.item === "incendiary")
       .map((y) => y.item)) {
       const live = foes.filter((f) => f.hp > 0);
       if (!live.length) break;
       const target = live.find((f) => f.vampire) ?? r.pick(live);
       target.hp -= INCENDIARY_DAMAGE * (target.vampire ? (mods.thinSkin ? 3 : 2) : 1);
-      useUp(a as Agent, x, kit);
+      useUp(a as Agent, x);
     }
   }
   let thrallsKilled = foes.filter((f) => !f.vampire && f.hp <= 0).length;
@@ -159,6 +157,7 @@ export function fight(
       }
       a.hp = 1;
     }
+    a.hp = Math.max(1, a.hp); // standing, if only just
     if (a.hp < a.vitality * 0.75) wounded.push(a.id);
   }
   return { won, rounds, dead, wounded, thrallsKilled, vampiresKilled };
@@ -167,7 +166,6 @@ export function fight(
 /** Share of fights like this the team wins, by simulation on copies (doesn't touch the game's RNG). */
 export function winChance(
   agents: readonly Agent[],
-  kit: KitId,
   threat: Threat,
   advantage: number,
   seed = 1,
@@ -180,9 +178,8 @@ export function winChance(
     const copies = agents.map((a) => ({
       ...a,
       ...(a.gear ? { gear: cloneGear(a.gear) } : {}),
-      ...(a.lowViz ? { lowViz: cloneGear(a.lowViz) } : {}),
     }));
-    if (fight(r, copies, kit, threat, advantage, mods).won) wins++;
+    if (fight(r, copies, threat, advantage, mods).won) wins++;
   }
   return wins / trials;
 }

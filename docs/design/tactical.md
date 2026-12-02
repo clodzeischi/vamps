@@ -317,8 +317,10 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   mostly at a hospital or supermarket, on the long map.
 * **Weather**: snow in winter months away from the equator (`snowy()`);
   otherwise rain about one battle in four (`rainy()`).
-* The **helicopter** drops the team and leaves; after a win it lifts all
-  loot. By jet or hired flight, only the crates operatives carry.
+* In the campaign the team comes by road from our jet's airfield; after a
+  win the jet's crew takes out every crate left (`airlift`). By airline,
+  only the crates operatives carry. The helicopter arrival (rooftop drop,
+  every pod on guard) is left to the skirmish.
 * **Saving**: a campaign battle under way is saved with the campaign
   (autosave after every command, the whole map kept); loading goes
   straight back in. One that won't unpack restarts from its Contact event.
@@ -364,7 +366,7 @@ after human playtesting.
 ## Still to build
 
 * Smoke, frag grenade; more stealth (daytime raids, stacking on a door);
-  encumbrance (what it's measured against is open); finishing a body from
+  encumbrance (against Vitality); finishing a body from
   range.
 * Later: destructible terrain beyond doors and glass;
   infiltration missions for cover-ups.

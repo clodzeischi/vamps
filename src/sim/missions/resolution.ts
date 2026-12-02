@@ -1,4 +1,5 @@
 // Resolution: running a play to its end, the debrief, sites revealed, wounds and spoils.
+import { patronServed } from "../economy/patrons";
 import { changeFeeding, FEEDING } from "../campaign/feeding";
 import { useMedkits } from "../people/equipment";
 import type { OperatorAptitude } from "../../data/aptitudes";
@@ -37,6 +38,8 @@ import { missionAgents, regionName, SPOILS_CARRIED } from "./common";
 import { startReturn, homeBase, haulSeats } from "./haul";
 import { nothingThere } from "./missions";
 import { missionCraft } from "./dispatch";
+import { FACILITATOR_FEE, facilitatorIn } from "../intel/humint";
+import { REMAINS_SPACE, storageFree } from "../base/storage";
 
 const RESULT_WORDS: Record<Result, string> = {
   success: "Success",
@@ -141,6 +144,7 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
   if (c.lead && play.id !== "abort" && !isReal(s, c.lead)) return nothingThere(s, m, c.lead);
 
   const result = play.run(c);
+  witnessed(c);
   settleTarget(s, c, result);
   if (result === "abort") {
     addLog(s, `${m.city}: the team stands down and heads home.`);
@@ -165,6 +169,7 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
     if (c.burned) pledge += PLEDGE.strike;
     if (c.burned === "lair") pledge += PLEDGE.lair;
     creditAround(s, m.regionId, pledge);
+    patronServed(s, m.regionId);
   }
   for (const h of aboard) effects.push(h.charAt(0).toUpperCase() + h.slice(1));
 
@@ -182,6 +187,22 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
   addLog(s, `${RESULT_WORDS[result]}: ${m.title}.`, RESULT_TONE[result]);
   if (c.site?.kind === "lair" && result === "success") destroyBloodline(s, c.site.bloodline);
   leaveSite(s, m);
+}
+
+/** Secrecy each witness costs for each point of the highest profile they saw (docs/design/inventory.md):
+ *  an operative who passes for anyone costs nothing; a man in plate with a rifle, a story. */
+export const WITNESS_SECRECY = 0.07;
+
+/** A fight the player commanded: the civilians who saw us, by what they saw. */
+function witnessed(c: Ctx) {
+  const o = c.mode;
+  if (typeof o !== "object" || !o.witnesses) return;
+  const cost = Math.round((o.witnessed ?? 0) * WITNESS_SECRECY * 10) / 10;
+  c.secrecy -= cost;
+  c.text.push(
+    (o.witnesses === 1 ? "One civilian saw the team" : `${o.witnesses} civilians saw the team`) +
+      (cost ? "." : ", and saw nothing worth telling."),
+  );
 }
 
 const RESULT_TONE = { success: "good", partial: "neutral", fail: "bad", abort: "neutral" } as const;
@@ -232,7 +253,30 @@ function loadHaul(s: GameState, c: Ctx, dead: Set<string>): string[] {
   const aboard: string[] = [];
   if (c.captive) aboard.push(...loadCaptive(s, c, home, hold));
   if (c.remains > 0 && hold.length) aboard.push(...loadRemains(s, c, home, hold));
+  else if (c.remains > 0) aboard.push(...smuggleRemains(s, c, home));
   return aboard;
+}
+
+/** No aircraft of ours: our facilitator in the region ships the bodies home as freight, for a fee. */
+function smuggleRemains(s: GameState, c: Ctx, home: Installation): string[] {
+  const f = facilitatorIn(s, c.m.regionId);
+  if (!f) return [];
+  const fit = Math.min(c.remains, Math.floor(storageFree(s, home) / REMAINS_SPACE));
+  if (!fit) {
+    c.text.push(
+      `${f.name} could have shipped the bodies, but ${home.name} has no room in storage.`,
+    );
+    return [];
+  }
+  home.remains = (home.remains ?? 0) + fit;
+  s.funds -= FACILITATOR_FEE;
+  c.text.push(
+    `${f.name}, our ${f.role} in ${f.city}, had the bodies crated as medical freight and shipped to ${home.name}.`,
+  );
+  const what = fit === 1 ? "Vampire remains" : `${fit} sets of vampire remains`;
+  return [
+    `${what} shipped by ${f.name} to cold storage at ${home.name} ($${FACILITATOR_FEE.toLocaleString("en-US")})`,
+  ];
 }
 
 type Hold = ReturnType<typeof haulSeats>;
@@ -252,18 +296,13 @@ function loadCaptive(s: GameState, c: Ctx, home: Installation, hold: Hold): stri
     regionId: m.regionId,
     ...(c.site?.netId ? { siteId: c.site.netId } : {}),
   };
-  // A captive goes on an aircraft bound for a base with a free cell (a jet
-  // first: helicopters keep room for bodies).
+  // A captive goes on an aircraft bound for a base with a free cell.
   const cellAt = (a: Aircraft) => {
     const b = installationById(s, a.baseId);
     return !!b && freeCells(b, s) > 0;
   };
   const fits = hold.filter((h) => h.room >= LOAD.captive && cellAt(h.a));
-  const craft =
-    fits.find((h) => h.a.kind !== "helicopter")?.a ??
-    fits[0]?.a ??
-    hold.find((h) => cellAt(h.a))?.a ??
-    hold[0]?.a;
+  const craft = fits[0]?.a ?? hold.find((h) => cellAt(h.a))?.a ?? hold[0]?.a;
   const room = hold.reduce((t, h) => t + (h.a === craft ? h.room : 0), 0);
   const dest = craft ? (installationById(s, craft.baseId) ?? home) : home;
 
@@ -287,7 +326,13 @@ function loadCaptive(s: GameState, c: Ctx, home: Installation, hold: Hold): stri
     hold.find((h) => h.a === craft)!.room -= LOAD.captive;
     aboard.push(`${what} taken alive, aboard ${craft.name} for ${dest.name}`);
   } else if (holdCaptive(s, home, kind, m.bloodline, m.city, m.regionId, c.site?.netId)) {
-    aboard.push(`${what} taken alive, held at ${home.name}`);
+    const f = facilitatorIn(s, m.regionId);
+    if (f) s.funds -= FACILITATOR_FEE;
+    aboard.push(
+      f
+        ? `${what} taken alive, moved by ${f.name} to ${home.name} ($${FACILITATOR_FEE.toLocaleString("en-US")})`
+        : `${what} taken alive, held at ${home.name}`,
+    );
   }
   c.text.push(
     kind === "vampire"
@@ -332,7 +377,7 @@ function takeDevices(s: GameState, c: Ctx, result: Result): string[] {
   return [];
 }
 
-/** Sensitive site exploitation: the bodies go wherever a helicopter has room. */
+/** Sensitive site exploitation: the bodies go wherever our aircraft have room. */
 function loadRemains(s: GameState, c: Ctx, home: Installation, hold: Hold): string[] {
   const aboard: string[] = [];
   let left = c.remains;
@@ -364,7 +409,6 @@ function settlePeople(s: GameState, c: Ctx, result: Result, dead: Set<string>) {
     useMedkits(
       s,
       c.agents.filter((a) => !dead.has(a.id)),
-      m.kit,
     );
   const out = { dead: [] as string[], wounded: [] as string[], improved: [] as string[] };
   for (const a of c.agents) {
@@ -408,13 +452,13 @@ function regionEffects(c: Ctx): string[] {
   return out;
 }
 
-/** The money found on site: all of it by helicopter, what the team can carry otherwise. */
+/** The money found on site: all of it on our own aircraft, what the team can carry otherwise. */
 function takeSpoils(s: GameState, c: Ctx): string | null {
   if (c.spoils <= 0) return null;
   // Fought by hand: what the team actually got out. Otherwise the rule of thumb.
   let share = SPOILS_CARRIED;
   if (typeof c.mode === "object" && c.mode.lootShare !== null) share = c.mode.lootShare;
-  else if (missionCraft(s, c.m).some((a) => a.kind === "helicopter")) share = 1;
+  else if (missionCraft(s, c.m).length) share = 1;
   const seized = Math.round((c.spoils * share) / 1_000) * 1_000;
   s.funds += seized;
   if (seized <= 0) return "The spoils were left behind";

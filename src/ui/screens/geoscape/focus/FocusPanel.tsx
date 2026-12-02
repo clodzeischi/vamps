@@ -1,5 +1,5 @@
 // The focus panel: whatever is selected on the globe (a lead, a site, a team,
-// an installation, a cover-up, an aircraft), one panel for each kind.
+// an installation, a cover-up, an aircraft, a HUMINT source), one panel for each kind.
 import { craftById, leadById, missionById, siteById } from "../../../../sim/core/state";
 import { Panel } from "../../../components/Panel";
 import { useGame, useStore } from "../../../store";

@@ -303,7 +303,7 @@ describe("personnel", () => {
     const s = newCampaign("inquisitor", 4);
     expect(s.agents).toHaveLength(STARTING_AGENTS);
     expect(s.agents.every((a) => a.baseId === "ob-padua")).toBe(true);
-    expect(s.aircraft.map((a) => a.name).sort()).toEqual(["CHERUB-1", "SERAPH-1"]);
+    expect(s.aircraft.map((a) => a.name).sort()).toEqual(["SERAPH-1", "SERAPH-2"]);
     expect(candidatesOf(s, "operator")).toHaveLength(6);
     expect(new Set([...s.agents, ...s.staff, ...s.candidates].map((a) => a.name)).size).toBe(
       s.agents.length + s.staff.length + s.candidates.length,
@@ -325,47 +325,44 @@ describe("personnel", () => {
   it("needs a free hangar to buy, and hangars take time to build", () => {
     const s = newCampaign("inquisitor", 4);
     s.funds = 1e9;
-    expect(acquireBlocker(s, "ob-padua", "helicopter")).toMatch(/hangar/);
+    expect(acquireBlocker(s, "ob-padua", "jet")).toMatch(/hangar/);
     expect(upgradeBase(s, "ob-padua", "hangar")).toBeNull();
     play(s, 11);
     const funds = s.funds;
-    expect(acquireAircraft(s, "ob-padua", "helicopter")).toBeNull();
-    expect(s.aircraft.at(-1)!.name).toBe("CHERUB-2");
-    expect(s.funds).toBe(funds - AIRCRAFT.helicopter.price); // bought outright
+    expect(acquireAircraft(s, "ob-padua", "jet")).toBeNull();
+    expect(s.aircraft.at(-1)!.name).toBe("SERAPH-3");
+    expect(s.funds).toBe(funds - AIRCRAFT.jet.price); // bought outright
   });
 
-  it("owns its helicopter and its jet, each sold on the dark web at list price while demand is full", () => {
+  it("owns its two jets, sold on the dark web at list price while demand is full, less for the next", () => {
     const s = newCampaign("inquisitor", 4);
-    const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
-    const jetCraft = s.aircraft.find((a) => a.kind === "jet")!;
-    expect(monthlyPersonnelCost(s).aircraft).toBe(
-      AIRCRAFT.helicopter.monthly + AIRCRAFT.jet.monthly,
-    );
+    const [first, second] = s.aircraft;
+    expect(monthlyPersonnelCost(s).aircraft).toBe(2 * AIRCRAFT.jet.monthly);
     let funds = s.funds;
-    expect(sellAircraft(s, heli.id)).toBeNull();
-    expect(s.funds).toBe(funds + AIRCRAFT.helicopter.price);
-    funds = s.funds;
-    expect(sellAircraft(s, jetCraft.id)).toBeNull();
+    expect(sellAircraft(s, first!.id)).toBeNull();
     expect(s.funds).toBe(funds + AIRCRAFT.jet.price);
+    funds = s.funds;
+    expect(sellAircraft(s, second!.id)).toBeNull();
+    expect(s.funds - funds).toBeLessThan(AIRCRAFT.jet.price); // the market has one already
     expect(s.aircraft).toHaveLength(0);
   });
 
   it("buys aircraft on the dark web: a free hangar kept for each, flown in 40 hours later", () => {
     const s = newCampaign("inquisitor", 4);
     s.funds = 1e9;
-    const order = { items: {}, info: [], aircraft: { helicopter: 1 }, baseId: "ob-padua" };
+    const order = { items: {}, info: [], aircraft: { jet: 1 }, baseId: "ob-padua" };
     expect(orderBlocker(s, order)).toMatch(/no free hangar/);
     expect(upgradeBase(s, "ob-padua", "hangar")).toBeNull();
     play(s, 11);
-    expect(orderBlocker(s, { ...order, aircraft: { helicopter: 2 } })).toMatch(/room for 1/);
+    expect(orderBlocker(s, { ...order, aircraft: { jet: 2 } })).toMatch(/room for 1/);
     const funds = s.funds;
     expect(placeOrder(s, order)).toBeNull();
-    expect(s.funds).toBe(funds - AIRCRAFT.helicopter.price * (1 + TUMBLER_FEE));
+    expect(s.funds).toBe(funds - AIRCRAFT.jet.price * (1 + TUMBLER_FEE));
     expect(orderBlocker(s, { ...order, aircraft: { jet: 1 } })).toMatch(/no free hangar/);
     const before = s.aircraft.length;
     play(s, 2);
     expect(s.aircraft).toHaveLength(before + 1);
-    expect(s.aircraft.at(-1)).toMatchObject({ kind: "helicopter", baseId: "ob-padua" });
+    expect(s.aircraft.at(-1)).toMatchObject({ kind: "jet", baseId: "ob-padua" });
   });
 
   it("draws recruits from where support and presence are", () => {

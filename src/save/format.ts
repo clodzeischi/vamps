@@ -13,7 +13,7 @@ import { isProjectId, projectById } from "../data/research";
 import { areAptitudes } from "../sim/people/aptitudes";
 import { ROOM_KINDS } from "../sim/base/building";
 import { isCoverUpTemplate } from "../sim/campaign/coverups";
-import { isAssetKind } from "../sim/intel/humint";
+import { isAssetKind, US_STANCES } from "../sim/intel/humint";
 import { PRIOR } from "../sim/intel/intel";
 import { isGear } from "../sim/people/inventory";
 import { TIER_DIFFICULTY } from "../sim/intel/judged";
@@ -181,6 +181,13 @@ function checkWorld(s: GameState) {
     if (r.pledge !== undefined) num(r.pledge, `pledge of ${id}`);
     if (r.credit !== undefined) num(r.credit, `record of ${id}`);
     if (r.activity !== undefined) num(r.activity, `activity in ${id}`);
+    if (r.bled !== undefined) num(r.bled, `harm in ${id}`);
+    if (r.offeredAt !== undefined) num(r.offeredAt, `offer from ${id}`);
+    if (r.patron !== undefined) {
+      need(isObject(r.patron), `cooperation with ${id}`);
+      num(r.patron.since, `cooperation with ${id}`);
+      num(r.patron.strikes, `cooperation with ${id}`);
+    }
   }
   for (const key of [
     "installations",
@@ -256,7 +263,6 @@ function checkPeopleAndAircraft(s: GameState) {
     num(a.vitality, `${a.name}'s Vitality`);
     num(a.hp, `${a.name}'s health`);
     need(a.gear === undefined || isGear(a.gear, isItemId), `${a.name}'s gear`);
-    need(a.lowViz === undefined || isGear(a.lowViz, isItemId), `${a.name}'s low-viz gear`);
   }
   for (const c of s.aircraft) {
     need(c.kind in AIRCRAFT, `unknown aircraft "${c.kind}"`);
@@ -354,6 +360,16 @@ function checkHouses(s: GameState) {
   need(find === null || isFindTarget(find), "section find");
   num(s.section.findPoints, "section findPoints");
   num(s.section.fixPoints, "section fixPoints");
+  num(s.section.reqPoints, "section reqPoints");
+  const req = s.section.requirement;
+  need(
+    req === null ||
+      (typeof req === "object" &&
+        isAssetKind(req.asset) &&
+        isRegionId(req.regionId) &&
+        typeof req.found === "number"),
+    "section requirement",
+  );
 }
 
 /** Teams in the field, cover-ups and HUMINT assets. */
@@ -379,7 +395,7 @@ function checkFieldWork(s: GameState) {
     need(
       isCoverUpTemplate(c.template) &&
         Array.isArray(c.agentIds) &&
-        ["coverup", "call", "disinfo"].includes(c.kind) &&
+        ["coverup", "call", "disinfo", "meeting", "spot"].includes(c.kind) &&
         c.tier in TIER_DIFFICULTY &&
         isObject(c.weights),
       "coverUps",
@@ -389,7 +405,16 @@ function checkFieldWork(s: GameState) {
   }
   for (const a of s.assets)
     need(
-      isAssetKind(a.kind) && Number.isFinite(a.monthly) && Number.isFinite(a.pos?.lat),
+      isAssetKind(a.kind) &&
+        (a.stage === "contact" || a.stage === "agent") &&
+        Number.isFinite(a.monthly) &&
+        Number.isFinite(a.meetings) &&
+        Number.isFinite(a.lastMet) &&
+        typeof a.habits === "string" &&
+        US_STANCES.includes(a.us) &&
+        isObject(a.known) &&
+        isObject(a.read) &&
+        Number.isFinite(a.pos?.lat),
       "assets",
     );
 }

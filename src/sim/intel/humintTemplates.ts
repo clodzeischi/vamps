@@ -196,7 +196,7 @@ export const HUMINT_TEMPLATES: HumintTemplate[] = [
     effect: "intel",
     cost: [40_000, 80_000],
     days: [2, 4],
-    through: ["access", "pr", "informant"],
+    through: ["facilitator", "pr", "informant"],
     title: "{name} has something to sell",
     judged: {
       text: "{name} has copied a file in {city} that they swear is worth a great deal of money.",
@@ -272,7 +272,7 @@ export const HUMINT_TEMPLATES: HumintTemplate[] = [
     effect: "false-trail",
     cost: [80_000, 150_000],
     days: [4, 7],
-    through: ["informant", "access"],
+    through: ["informant", "facilitator"],
     title: "A false trail for {bloodline}, {region}",
     judged: {
       text: "Through {name}, our {role} in {city}, we can feed {bloodline} a story: that we are closing in, from the wrong direction. They will move, and wait, and we will know where.",

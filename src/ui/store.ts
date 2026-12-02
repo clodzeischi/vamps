@@ -1,5 +1,7 @@
 // UI store. The campaign (GameState) is mutated in place by sim/ functions;
 // `rev` is bumped after every change so subscribed components re-render.
+import { globe } from "./globe";
+import { MAX_QUANTITY, type WorkLine } from "../sim/base/research";
 import type { ControlTab } from "./control";
 import type { MapOverlay } from "./overlays";
 import { craftById, installationById, leadById, missionById, siteById } from "../sim/core/state";
@@ -65,7 +67,7 @@ interface Selection {
 
 /** A specific thing on the globe the side panel is showing. */
 export type Focus = {
-  kind: "lead" | "installation" | "site" | "mission" | "coverup" | "aircraft";
+  kind: "lead" | "installation" | "site" | "mission" | "coverup" | "aircraft" | "asset";
   id: string;
 };
 
@@ -77,6 +79,7 @@ export function focusFor(g: GameState, id: string): Focus | null {
   if (g.installations.some((i) => i.id === id)) return { kind: "installation", id };
   if (g.coverUps.some((c) => c.id === id)) return { kind: "coverup", id };
   if (g.aircraft.some((a) => a.id === id)) return { kind: "aircraft", id };
+  if (g.assets.some((a) => a.id === id)) return { kind: "asset", id };
   return null;
 }
 
@@ -90,6 +93,8 @@ function focusPos(g: GameState, f: Focus): { pos: LatLon; regionId: string } | n
       return installationById(g, f.id) ?? null;
     case "coverup":
       return g.coverUps.find((c) => c.id === f.id) ?? null;
+    case "asset":
+      return g.assets.find((a) => a.id === f.id) ?? null;
     case "mission": {
       const m = missionById(g, f.id);
       return m ? { pos: m.pos, regionId: m.regionId } : null;
@@ -151,10 +156,14 @@ interface Store {
   /** Research: the topic shown. */
   researchItem: string | null;
   /** The intelligence screen's tab: the section (analysts, Find, Fix, leads) or the houses (the climb, lairs, the fallen sigils). */
-  bloodlinesTab: "section" | "houses";
+  bloodlinesTab: "section" | "sources" | "houses";
+  /** The source whose dossier the Sources tab shows. */
+  sourceId: string | null;
   /** The dark web's tab, and the cart (kept while the screen is closed; not saved). */
   marketTab: "buy" | "sell";
   cart: Order;
+  /** Each base's workshop work order, jobs and how many, before it's confirmed (not saved). */
+  workOrders: Record<string, WorkLine[]>;
   /** The Order's books (Details, from Funds and Secrecy): which tab opens first. */
   detailsTab: "funds" | "support" | "secrecy";
   /** The team builder, open for a lead or site. */
@@ -192,7 +201,9 @@ interface Store {
   closeOverlay(): void;
   openResearch(item?: string): void;
   showResearchItem(id: string | null): void;
-  openBloodlines(tab?: "section" | "houses"): void;
+  openBloodlines(tab?: "section" | "sources" | "houses"): void;
+  /** A source's dossier, in the Intelligence screen. */
+  openSource(id: string): void;
   /** Opens the dark web; with a base, on the Buy tab shipping there. */
   openMarket(shipTo?: string): void;
   setMarketTab(tab: "buy" | "sell"): void;
@@ -204,6 +215,9 @@ interface Store {
   toggleCartInfo(id: string): void;
   setCartBase(baseId: string): void;
   clearCart(): void;
+  /** Sets how many of a job are on a base's work order (0 takes it off). */
+  setWorkLine(baseId: string, projectId: string, n: number): void;
+  clearWorkOrder(baseId: string): void;
   openDetails(tab?: "funds" | "support" | "secrecy"): void;
   /** Plans a mission; `aircraftId` (from an aircraft's "Fly to") is chosen first. */
   openDispatch(target: DispatchPlan["target"], aircraftId?: string): void;
@@ -277,8 +291,10 @@ export const useStore = create<Store>((set, get) => {
     lastControl: "installations",
     researchItem: null,
     bloodlinesTab: "section",
+    sourceId: null,
     marketTab: "buy",
     cart: emptyCart(),
+    workOrders: {},
     detailsTab: "funds",
     dispatch: null,
     hoverRegion: null,
@@ -306,6 +322,7 @@ export const useStore = create<Store>((set, get) => {
         focus: null,
         overlay: null,
         cart: emptyCart(),
+        workOrders: {},
         dispatch: null,
         hoverRegion: null,
         placing: null,
@@ -497,6 +514,8 @@ export const useStore = create<Store>((set, get) => {
     focusOn(focus) {
       const g = get().game;
       if (!g || !focus) return set({ focus: null });
+      // A source opens their dossier, a screen of its own (docs/design/ui.md).
+      if (focus.kind === "asset") return get().openSource(focus.id);
       const thing = focusPos(g, focus);
       if (!thing) return set({ focus: null });
       set({
@@ -527,6 +546,15 @@ export const useStore = create<Store>((set, get) => {
     openBloodlines(tab) {
       set({
         bloodlinesTab: tab ?? get().bloodlinesTab,
+        overlay: { kind: "bloodlines" },
+        lastControl: "bloodlines",
+        paused: true,
+      });
+    },
+    openSource(id) {
+      set({
+        sourceId: id,
+        bloodlinesTab: "sources",
         overlay: { kind: "bloodlines" },
         lastControl: "bloodlines",
         paused: true,
@@ -571,6 +599,20 @@ export const useStore = create<Store>((set, get) => {
     },
     clearCart() {
       set({ cart: { ...emptyCart(), baseId: get().cart.baseId } });
+    },
+    setWorkLine(baseId, projectId, n) {
+      const lines = get().workOrders[baseId] ?? [];
+      const k = Math.min(MAX_QUANTITY, Math.floor(n));
+      const next: WorkLine[] = lines.some(([id]) => id === projectId)
+        ? lines.map(([id, q]): WorkLine => (id === projectId ? [id, k] : [id, q]))
+        : [...lines, [projectId, k]];
+      set({
+        workOrders: { ...get().workOrders, [baseId]: next.filter(([, q]) => q > 0) },
+      });
+    },
+    clearWorkOrder(baseId) {
+      const { [baseId]: _, ...rest } = get().workOrders;
+      set({ workOrders: rest });
     },
     openDetails(tab) {
       set({
@@ -729,4 +771,5 @@ if (import.meta.env.DEV)
     advanceSim,
     dispatchSim,
     decideSim,
+    globe,
   };

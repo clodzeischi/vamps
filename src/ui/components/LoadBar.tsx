@@ -4,30 +4,49 @@ export interface LoadItem {
   id: string;
   label: string;
   load: number;
-  kind: "operative" | "scientist" | "engineer" | "analyst" | "bio" | "goods" | "kit";
+  kind:
+    | "operative"
+    | "scientist"
+    | "engineer"
+    | "analyst"
+    | "bio"
+    | "goods"
+    | "kit"
+    | "weapons"
+    | "ammo"
+    | "armour";
 }
 
-export function LoadBar({ items, capacity }: { items: LoadItem[]; capacity: number }) {
+export function LoadBar({
+  items,
+  capacity,
+  ticks = true,
+}: {
+  items: LoadItem[];
+  capacity: number;
+  /** A tick at every unit (an aircraft's seats); off for a big capacity (storage). */
+  ticks?: boolean;
+}) {
   const used = items.reduce((t, i) => t + i.load, 0);
   const over = used > capacity;
   const scale = Math.max(capacity, used);
   return (
-    <div className={`loadbar${over ? " over" : ""}`} title={`${used} of ${capacity}`}>
+    <div className={`loadbar${over ? " over" : ""}`} title={`${Math.ceil(used)} of ${capacity}`}>
       <div className="loadbar-track">
         {items.map((i) => (
           <span
             key={i.id}
             className={`seg ${i.kind}`}
             style={{ width: `${(100 * i.load) / scale}%` }}
-            title={`${i.label} (${i.load})`}
+            title={`${i.label} (${Math.ceil(i.load)})`}
           />
         ))}
-        {Array.from({ length: Math.ceil(scale) - 1 }, (_, k) => (
+        {Array.from({ length: ticks ? Math.ceil(scale) - 1 : 0 }, (_, k) => (
           <span key={`t${k}`} className="tick" style={{ left: `${(100 * (k + 1)) / scale}%` }} />
         ))}
       </div>
       <span className="loadbar-num">
-        {used} / {capacity}
+        {Math.ceil(used)} / {capacity}
       </span>
     </div>
   );

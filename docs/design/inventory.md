@@ -22,12 +22,33 @@ the machine guns and the rocket launcher 2 × 5, a vest 2 × 3).
 
 * **Ammunition** is rounds of a calibre, not magazines (Paradise Cracked):
   see Ammunition below.
-* **Kit** still decides what goes along, item by item, wherever it sits.
-  Ammunition goes with plainclothes; helmets and long guns only with tactical.
-* Standard issue: a pistol, 32 rounds of 9 mm ball, a soft vest. Each
-  operative has a Low viz and a Full tactical loadout ([base.md](base.md),
-  "Equipment"); the bots fill them with the best the armoury
-  has for the kit.
+* **One loadout** an operative, and all of it goes along. Standard issue:
+  a pistol, 32 rounds of 9 mm ball, a soft vest. The founders start on it;
+  Padua's armoury holds a strike team's tactical kit.
+
+## Profile (user)
+
+Each item has a **profile** (`profileOf`, `data/equipment.ts`): how much
+it makes its carrier look like what they are. Anything that passes in
+street clothes is 0 (a knife, a sedative injector, rounds, kits that
+fit a pocket), a pistol or a soft vest 1, an SMG, a tactical vest or a
+helmet 2, a long gun or plate 3, a machine gun, the launcher or the
+lance 4. An operative's profile is the sum of what they carry.
+
+* **Posture** follows from the highest profile in the team: 0 civilian,
+  up to 3 plainclothes, above it tactical (`postureOf`). It is no longer
+  chosen. It still decides what an airline lets aboard (profile 0 only)
+  and the posture's skill bonuses.
+* **Getting there** costs secrecy by the team's total profile (0.1 a
+  point, 0.1 an operative beyond two, plus the aircraft's noise; one or two
+  at profile 0 on one aircraft travel unseen).
+* **In battle**, thralls and vampires pick an operative out further the
+  higher their profile (×0.85 at 0, ×1 at 3, up to ×1.4), and **every
+  civilian who sees us** costs secrecy after: 0.07 for each point of the
+  highest profile they saw (none for an operative at 0). Not counted in a
+  horde: the townspeople know what came for them.
+* Picked up in a fight, an item counts at once and comes home with them.
+* Bases under attack: everyone at home takes the best the armoury has.
 
 ## Weapons
 
@@ -146,6 +167,6 @@ fire; not one round). Vampires regenerate each turn (a vampire 4, a feral
 
 ## Open
 
-* Encumbrance (still undecided what weight is measured against).
+* Encumbrance: weight is measured against **Vitality** (user, 2026-11-29); not built.
 * Smoke and frag grenades (same "use item" path as the rest).
 * Worn armour and helmets on the figures: waiting for the characters (item art: [item-art.md](item-art.md)).

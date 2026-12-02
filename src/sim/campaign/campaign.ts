@@ -41,6 +41,8 @@ export function newCampaign(diff: DifficultyId, seed: number): GameState {
       fixing: null,
       findPoints: 0,
       fixPoints: 0,
+      requirement: null,
+      reqPoints: 0,
     },
     cases: [],
     fallen: [],

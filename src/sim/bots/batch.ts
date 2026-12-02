@@ -14,6 +14,7 @@ import { DAY, HOUR } from "../core/time";
 import { STRAIN_FALL } from "../campaign/story";
 import { projectById } from "../../data/research";
 import { densRaided } from "../intel/networks";
+import { acceptPatron } from "../economy/patrons";
 
 export interface BatchJob {
   difficulty: DifficultyId;
@@ -179,6 +180,9 @@ export function runGame(job: BatchJob): GameResult {
       if (e.kind === "game-over") gameOverTitle = e.title;
       if (e.kind === "debrief" || e.kind === "coverup-result" || e.kind === "research")
         count(`${e.kind}: ${e.title.split(":")[0]}`);
+      // A region's offer of cooperation: every bot but the idle one takes it.
+      if (e.kind === "patron" && e.refId && job.policy !== "idle" && !acceptPatron(s, e.refId))
+        count("patron");
       if (e.kind === "arrival" && job.policy !== "idle") {
         decideArrivals(s, counts, job.policy === "campaign" || job.policy === "tycoon");
         if (s.events[0] === e) dismissEvent(s);

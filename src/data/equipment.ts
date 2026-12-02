@@ -693,6 +693,31 @@ const KIT_ORDER: KitId[] = ["civilian", "plainclothes", "tactical"];
 export const allowedWith = (item: ItemId, kit: KitId) =>
   KIT_ORDER.indexOf(ITEMS[item].kit) <= KIT_ORDER.indexOf(kit);
 
+/** Profile (docs/design/inventory.md, "Profile"): how much an item makes its carrier look like what
+ *  they are. Most go by their kit (anything that passes in civilian clothes 0); these are their own. */
+const PROFILE: Partial<Record<ItemId, number>> = {
+  "coated-knife": 0,
+  smg: 2,
+  crossbow: 2,
+  "night-optics": 1,
+  m249: 4,
+  m240b: 4,
+  rpg: 4,
+  "excimer-lance": 4,
+  "lumen-365": 2,
+  "lumen-405": 2,
+  "heavy-plate": 3,
+  "lantern-suit": 3,
+};
+export function profileOf(item: ItemId): number {
+  const d = ITEMS[item];
+  if (!d || d.kit === "civilian" || sampleOf(item) || item in AMMO) return 0;
+  const own = PROFILE[item];
+  if (own !== undefined) return own;
+  if (d.kit === "plainclothes") return d.slot === "carried" ? 0 : 1;
+  return d.slot === "weapon" ? 3 : d.slot === "carried" ? 1 : 2;
+}
+
 /** What a new agent is issued (free): a pistol, 32 rounds of 9 mm ball, a soft vest. */
 export const STANDARD_ISSUE = {
   weapon: "pistol" as ItemId,
@@ -700,7 +725,7 @@ export const STANDARD_ISSUE = {
   carried: [] as ItemId[],
   rounds: [["9mm-ball", 32]] as [AmmoId, number][],
 };
-/** Padua's armoury at the start: a full helicopter team in tactical kit. */
+/** Padua's armoury at the start: a full strike team in tactical kit. */
 export const FOUNDING_ARMOURY: Partial<Record<ItemId, number>> = {
   rifle: 6,
   shotgun: 2,

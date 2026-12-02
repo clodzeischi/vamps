@@ -39,7 +39,11 @@ export function objectives(s: GameState): Objective[] {
       out.push({ text: "Bring the team stranded in Europe home", optional: true });
   } else {
     const won = isDestroyed(s, AGNES);
-    out.push({ text: "Destroy Agnes of Toulouse", state: won ? "done" : undefined });
+    // Act I starts with the order and nothing more: what it takes is learned on the way.
+    out.push({
+      text: st.act === 1 ? "Find and destroy Agnes of Toulouse" : "Destroy Agnes of Toulouse",
+      state: won ? "done" : undefined,
+    });
     const den = s.sites.find((x) => x.bloodline === AGNES && x.kind === "den");
     const lair = s.sites.find((x) => x.bloodline === AGNES && x.kind === "lair");
     if (lair && !won) out.push({ text: `Assault the ${agnes} lair at ${lair.city}` });
@@ -54,12 +58,13 @@ export function objectives(s: GameState): Objective[] {
           tip: "Her lieutenants know where she sleeps. One of them alive, or what they carry, will tell us.",
         });
       if (den) out.push({ text: `Raid the ${agnes} den in ${den.city}` });
-      else if (st.act === 1 || !lairPinpointed(net))
+      else if (st.act !== 1 && !lairPinpointed(net))
         out.push({
           text: `Find a ${agnes} den`,
           tip: "Her nests answer to someone. What we take from them, and whom, leads up the line.",
         });
-      if (st.act === 1 && !researched(s, "perfecti-strain")) {
+      // The archives tell us we need her blood under a microscope; until then we don't know to ask.
+      if (st.act === 1 && researched(s, "archives-1") && !researched(s, "perfecti-strain")) {
         const held = s.installations.some((i) => holdsHouseSample(i, AGNES));
         out.push(
           held || s.projects.some((p) => p.projectId === "perfecti-strain")

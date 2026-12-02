@@ -1,5 +1,6 @@
-// Kit profiles: what a team wears and carries. Louder kit wins fights and
-// costs secrecy; quiet kit opens doors and loses gunfights.
+// Postures: what a team looks like, from the highest profile among them
+// (sim/people/equipment.ts postureOf; the secrecy cost is the profile's, sim/missions/dispatch.ts).
+// Louder wins fights; quieter opens doors and loses gunfights.
 import type { OperatorAptitude } from "./aptitudes";
 
 export type KitId = "civilian" | "plainclothes" | "tactical";
@@ -8,9 +9,6 @@ interface KitDef {
   id: KitId;
   name: string;
   description: string;
-  /** Secrecy cost of deploying: base, plus this per agent beyond the first. */
-  noiseBase: number;
-  noisePerAgent: number;
   /** Damage dealt in a fight (1 = a pistol each). */
   firepower: number;
   /** Share of incoming damage stopped. */
@@ -23,8 +21,6 @@ export const KIT: Record<KitId, KitDef> = {
   civilian: {
     id: "civilian",
     name: "Civilian clothes",
-    noiseBase: 0,
-    noisePerAgent: 0.15,
     firepower: 0.55,
     armour: 0,
     bonus: { tradecraft: 10, insight: 8 },
@@ -33,8 +29,6 @@ export const KIT: Record<KitId, KitDef> = {
   plainclothes: {
     id: "plainclothes",
     name: "Plainclothes, armed",
-    noiseBase: 0.3,
-    noisePerAgent: 0.3,
     firepower: 0.9,
     armour: 0.15,
     bonus: {},
@@ -44,8 +38,6 @@ export const KIT: Record<KitId, KitDef> = {
   tactical: {
     id: "tactical",
     name: "Tactical",
-    noiseBase: 1.5,
-    noisePerAgent: 0.6,
     firepower: 1.3,
     armour: 0.4,
     bonus: { tradecraft: -20, insight: -10 },

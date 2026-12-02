@@ -48,6 +48,7 @@ import {
   missionById,
 } from "../core/state";
 import {
+  armDefenders,
   foughtResult,
   holdDefence,
   settleStaff,
@@ -64,9 +65,11 @@ export const CLUES_PER_DEN = 2;
 export const LAIR_INTEL = 2;
 /** Each page (raid, snatch, questioning) opens this much of the chronicle (data/lore.ts: 20..80; 100 is the lair). */
 export const PAGE_STEP = LORE_STEP;
-/** Once its lair is found, a house waits this long before it may strike, then tries on any day by this chance. */
-const ASSAULT_GRACE_DAYS = 5;
-const ASSAULT_CHANCE = 0.05;
+/** Once its lair is found, a house waits this long before it may strike, then tries on any day by
+ *  this chance (user: a player who waits ten days more has guests); twice as likely in open war. */
+export const ASSAULT_GRACE_DAYS = 7;
+export const ASSAULT_CHANCE = 0.1;
+const OPEN_WAR_ASSAULT = 2;
 /** After an assault, won or lost, the house regroups this long. */
 const ASSAULT_RESPITE_DAYS = 20;
 /** A house strikes bases in its homelands or this close to its lair. */
@@ -592,7 +595,7 @@ export function dailyNetworks(s: GameState) {
       s.time < net.nextAssaultAt
     )
       continue;
-    if (!r.chance(ASSAULT_CHANCE)) continue;
+    if (!r.chance(ASSAULT_CHANCE * (s.openWar ? OPEN_WAR_ASSAULT : 1))) continue;
     const target = basesUnderThreat(s, b.id)[0];
     if (target) assaultBase(s, b.id, target);
   }
@@ -659,19 +662,13 @@ export function assaultBase(
   const r = rng(s);
   const net = networkOf(s, bloodline);
   net.nextAssaultAt = s.time + ASSAULT_RESPITE_DAYS * DAY;
+  if (!fought) armDefenders(s, base);
   const defenders = s.agents.filter((a) => a.baseId === base.id && !isDeployed(s, a) && a.hp > 0);
   const threat = scaled(s, ASSAULT_THREAT);
   const res = fought
     ? foughtResult(s, fought)
     : defenders.length
-      ? fight(
-          r,
-          defenders,
-          "tactical",
-          threat,
-          HOME_ADVANTAGE,
-          combatMods(s, "tactical", bloodline),
-        )
+      ? fight(r, defenders, threat, HOME_ADVANTAGE, combatMods(s, "tactical", bloodline))
       : { won: false, rounds: 0, dead: [], wounded: [], thrallsKilled: 0, vampiresKilled: 0 };
   const { dead, wounded, improved } = afterDefence(s, r, defenders, res, base.name);
   changeSecrecy(s, -ASSAULT_SECRECY, `a battle at ${base.name}`, {

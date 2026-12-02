@@ -49,7 +49,9 @@ function ProjectLines({ base, kind }: { base: Installation; kind: "research" | "
         const when = blocked
           ? `waiting: ${blocked.replace(/^Needs/, "needs")}`
           : stalled(a)
-            ? "waiting for a free hangar"
+            ? a.full
+              ? "waiting for storage space"
+              : "waiting for a free hangar"
             : a.short
               ? "stopped: no money for the materials"
               : Number.isFinite(left)

@@ -34,6 +34,7 @@ import {
   notice,
   friendInLine,
   spotEvidence,
+  unitProfile,
 } from "./battle";
 import type { DifficultyId } from "../data/difficulty";
 import { openDoor } from "./doors";
@@ -360,10 +361,14 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
 /** Enemies who see this agent find it (out of concealment); an unaware one wakes its pod. */
 export function wakeWhoSpots(b: Battle, a: Unit): BattleEvent[] {
   const events: BattleEvent[] = [];
-  // A dud: a civilian who sees one of ours is a witness (secrecy, after).
+  // A civilian who sees one of ours is a witness: secrecy after, by the highest profile they saw.
   if (b.witnesses)
     for (const c of b.units) {
-      if (c.kind !== "civilian" || b.witnesses.includes(c.id) || !detects(b, c, a)) continue;
+      if (c.kind !== "civilian" || !detects(b, c, a)) continue;
+      const p = unitProfile(a);
+      b.witnessProfile ??= {};
+      b.witnessProfile[c.id] = Math.max(b.witnessProfile[c.id] ?? 0, p);
+      if (b.witnesses.includes(c.id)) continue;
       b.witnesses.push(c.id);
       events.push({ kind: "status", unit: a.id, text: "Seen by a civilian", seen: true });
     }

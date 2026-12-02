@@ -36,6 +36,12 @@ interface RegionState {
   credit?: number;
   /** Vampire activity as we assess it, fading (sim/intel/activity.ts). */
   activity?: number;
+  /** Open war: support the houses' operations have taken here (sim/economy/patrons.ts). */
+  bled?: number;
+  /** When its authorities last offered cooperation. */
+  offeredAt?: number;
+  /** Cooperation agreed: since when, and incidents let run (net of results). */
+  patron?: { since: number; strikes: number };
 }
 
 /** Goods sold on the dark web (sim/economy/market.ts). */
@@ -153,10 +159,8 @@ export interface Agent extends Member {
   drilled?: number;
   missions: number;
   kills: number;
-  /** Their Full tactical loadout (sim/people/equipment.ts), what goes with tactical kit. Missing weapon: a knife. */
+  /** Their loadout (sim/people/equipment.ts): all of it goes with them. Missing weapon: a knife. */
   gear?: Gear;
-  /** Their Low viz loadout, plainclothes things only: what goes with plainclothes and civilian kit. */
-  lowViz?: Gear;
 }
 
 /** An agent's loadout: worn items and a grid of pockets and a backpack (sim/people/inventory.ts). */
@@ -227,7 +231,8 @@ export interface Operation {
 export type Discipline = "osint" | "humint" | "sigint";
 /** How a lead reached us: by a discipline the section works (sim/intel/intel.ts), or a volunteer who came
  *  forward (HUMINT, but a channel of its own: likelier real, likelier a trap). */
-export type LeadVia = Discipline | "volunteer";
+/** How a lead came: a discipline, a volunteer, or (in open war) the news, where everyone saw it. */
+export type LeadVia = Discipline | "volunteer" | "news";
 
 /** One piece of evidence on a case: for or against, and how much it says (its likelihood ratio). */
 export interface Evidence {
@@ -279,6 +284,8 @@ export interface Lead {
   asset?: AssetKind;
   /** Set when the lead's story fixed the source's sex (the nurse, the detective). */
   whoFemale?: boolean;
+  /** A double we caught, and a meeting we turn on them: the one source lead a team goes to (sim/intel/sources.ts). */
+  trap?: true;
 }
 
 /** A haven is a skirmish size only: in the campaign the elder's haven is the lair. */
@@ -320,6 +327,9 @@ interface IntelSection {
   /** Points toward the next lead found, and the next piece of evidence. */
   findPoints: number;
   fixPoints: number;
+  /** A source asked for: a kind of person in a region (sim/intel/requirements.ts), and points toward the next candidate. */
+  requirement: { asset: AssetKind; regionId: string; found: number } | null;
+  reqPoints: number;
 }
 
 /** Where the war stands with one bloodline. */
@@ -402,6 +412,8 @@ export interface Mission {
   bloodline: string;
   /** The lead's true kind (null for a strike on a site). */
   leadKind: LeadKind | null;
+  /** Sent to turn a caught double's trap on them (no recruiting on offer). */
+  trap?: true;
   intel: number;
   from: LatLon;
   departAt: number;
@@ -547,6 +559,8 @@ export interface ActiveProject {
   captiveId?: string;
   /** Engineering: no money for today's materials, so no work (noted once in the log). */
   short?: boolean;
+  /** An engineering job finished but waiting: no room in the base's storage. */
+  full?: boolean;
   /** Engineering made in quantity: units still to make, this one included (absent: 1). */
   count?: number;
 }
@@ -606,9 +620,12 @@ export interface CoverUp extends Place {
   bloodline?: string;
   /** Asset calls and disinformation: what success brings. */
   effect?: CovertEffect;
+  /** Looking for a source: the known site whose periphery we search. */
+  siteId?: string;
 }
 
-export type CovertKind = "coverup" | "call" | "disinfo";
+/** Cover-ups; agents' calls and disinformation; meetings with a source and looking for one (sim/intel/sources.ts). */
+export type CovertKind = "coverup" | "call" | "disinfo" | "meeting" | "spot";
 /** How a covert job came out: a cover-up succeeds, fails or backfires; an asset job can leave the asset shaken, or blow the network. */
 export type CovertResult = "success" | "fail" | "backfire" | "shaken" | "catastrophe";
 export type CovertEffect =
@@ -641,11 +658,13 @@ export type EventKind =
   | "debt"
   | "sigil"
   | "story"
-  | "defence";
+  | "defence"
+  | "patron";
 
 /** A message that pauses the clock until the player dismisses it. */
 /** A dispatch picture: how a lead came in, or how a team reached the target. */
-export type SceneId = "sigint" | "humint" | "freefall" | "rooftop" | "passport";
+export type SceneId =
+  "sigint" | "osint" | "humint" | "newscast" | "freefall" | "rooftop" | "passport";
 
 interface GameEvent {
   id: number;

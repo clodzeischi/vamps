@@ -9,6 +9,11 @@ Vatican, fighting a covert (later open) war against vampires.
   survived, carrying a retrovirus: enormous tissue repair at the cost of
   haemophagy and photosensitivity. The OPV is the Church cleaning up its own
   failure, one reason the Vatican wants it secret.
+* **Records read as records** (user): every text from our files, archives or
+  studies (chronicles, elder profiles, research findings) is written as an
+  intelligence assessment, case file or court record: dated, sourced, with
+  stated confidence, no flourishes. The fantasy is running a believable
+  intelligence service (Nolan, Villeneuve), not the monsters.
 * **Science, not mysticism.** Stakes do nothing. Chemistry and physics work:
   the haemolytic agent gels their blood, fire cauterises, UV burns.
   Bullets and blades only put a vampire into torpor.
@@ -31,7 +36,9 @@ Tactical traits per line are in [tactical.md](tactical.md).
 Target length about 12 months: Act I ~1.5, Act II ~9, Act III ~1.5.
 Code: `sim/campaign/story.ts`, `GameState.story`.
 
-**Act I: the fall.** Padua hunts Agnes. A small economy, effectively a
+**Act I: the fall.** Padua hunts Agnes. The only objective at the start
+is "Find and destroy Agnes of Toulouse"; the tissue sample joins it once
+Vatican Archives I says why we need one. A small economy, effectively a
 tutorial. Scripted beats (`BEATS`, each plays once) push the player to build
 abroad:
 
@@ -77,7 +84,7 @@ wave held at most, now and then none. The random day comes from the seed
 
 Every installation in Europe is lost; operatives in the field and aircraft in
 the air survive. Stranded teams fly to the nearest base abroad if in
-range, else go overland (4 days + 1 per 600 nm; half with a ratline) and
+range, else go overland (4 days + 1 per 600 nm; half with a facilitator's ratline) and
 the aircraft is abandoned.
 
 **Act II: the hostage years.** The Vatican is held hostage. The second cell

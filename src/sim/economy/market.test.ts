@@ -72,12 +72,12 @@ const quiet = (diff: DifficultyId = "inquisitor", seed = 1) => {
 };
 const padua = (s: ReturnType<typeof quiet>) => s.installations.find((i) => i.kind === "base")!;
 
-/** A working base abroad, at ordinary support: the base, six operators, a helicopter and a station. */
+/** A working base abroad, at ordinary support: the base, six operators, a jet and a station. */
 const BASE_PACKAGE =
   INSTALLATIONS.base.monthlyCost +
   INSTALLATIONS.sigint.monthlyCost +
   6 * PAY_AT_MIDDLE +
-  AIRCRAFT.helicopter.monthly;
+  AIRCRAFT.jet.monthly;
 
 describe("the Act II budget (docs/design/economy.md)", () => {
   // The hostage years: the stipend's trickle plus the world outside Europe at its starting opinion.
@@ -87,16 +87,17 @@ describe("the Act II budget (docs/design/economy.md)", () => {
     const { stipend, regional } = monthlyIncome(s);
     return (stipend + regional) / BASE_PACKAGE;
   };
-  // At the regions' starting opinion (a working base costs $385k a month). The bloodlines' pressure
+  // At the regions' starting opinion (a working base costs $430k a month). The bloodlines' pressure
   // wears support down through Act II; in the batch (npm run batch, campaign bot) a player who answers
   // leads ends up near 2.5 bases' worth on Inquisitor (docs/design/economy.md).
   it("pays for five bases on Novice, four on Inquisitor, and a little less on Grand without trying", () => {
-    expect(generic("novice")).toBeGreaterThanOrEqual(4.9);
-    expect(generic("novice")).toBeLessThan(5.5);
-    expect(generic("inquisitor")).toBeGreaterThanOrEqual(3.7);
-    expect(generic("inquisitor")).toBeLessThan(4.2);
-    expect(generic("grand")).toBeGreaterThan(3.4);
-    expect(generic("grand")).toBeLessThan(3.9);
+    // With a jet in the package (since the helicopter went), each base costs more, so fewer of them.
+    expect(generic("novice")).toBeGreaterThanOrEqual(4.6);
+    expect(generic("novice")).toBeLessThan(5.0);
+    expect(generic("inquisitor")).toBeGreaterThanOrEqual(3.4);
+    expect(generic("inquisitor")).toBeLessThan(3.8);
+    expect(generic("grand")).toBeGreaterThan(3.1);
+    expect(generic("grand")).toBeLessThan(3.5);
     expect(generic("grand")).toBeLessThan(generic("inquisitor"));
   });
 });
@@ -283,17 +284,16 @@ describe("the dark web", () => {
 
   it("sells aircraft from the hangar: full price, more with fuel tanks, less for the next one", () => {
     const s = quiet();
-    const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
+    const heli = s.aircraft.find((a) => a.kind === "jet")!;
     heli.tanks = true;
-    expect(aircraftOffer(s, heli)).toBe(AIRCRAFT.helicopter.price + AIRCRAFT.helicopter.tankPrice);
+    expect(aircraftOffer(s, heli)).toBe(AIRCRAFT.jet.price + AIRCRAFT.jet.tankPrice);
     const funds = s.funds;
     expect(sellAircraft(s, heli.id)).toBeNull();
-    expect(s.funds - funds).toBe(AIRCRAFT.helicopter.price + AIRCRAFT.helicopter.tankPrice);
-    expect(demandOf(s, aircraftMarket("helicopter"))).toBeCloseTo(1 - AIRCRAFT_DROP);
-    expect(aircraftOffer(s, { kind: "helicopter" })).toBe(
-      Math.round((AIRCRAFT.helicopter.price * (1 - AIRCRAFT_DROP)) / 1000) * 1000,
+    expect(s.funds - funds).toBe(AIRCRAFT.jet.price + AIRCRAFT.jet.tankPrice);
+    expect(demandOf(s, aircraftMarket("jet"))).toBeCloseTo(1 - AIRCRAFT_DROP);
+    expect(aircraftOffer(s, { kind: "jet" })).toBe(
+      Math.round((AIRCRAFT.jet.price * (1 - AIRCRAFT_DROP)) / 1000) * 1000,
     );
-    expect(aircraftOffer(s, { kind: "jet" })).toBe(AIRCRAFT.jet.price);
   });
 
   it("ships equipment in 40 hours to the base chosen; a parcel for a lost base is lost", () => {

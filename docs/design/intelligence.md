@@ -46,7 +46,7 @@ A lead is a sign of a real site or of nothing. **False leads are noise**,
 never planted: the houses don't run disinformation. Working a false one
 turns up what isn't there; the game never says "false".
 
-* **Confidence** ("Real?") is the honest posterior from the evidence held:
+* **Confidence** ("Confidence estimate") is the honest posterior from the evidence held:
   a lead at 90% is wrong one time in ten (tested for calibration).
 * **Discard**, **develop** (fix it), or **commit** (raid it) when the
   player decides.
@@ -63,7 +63,8 @@ turns up what isn't there; the game never says "false".
 Clues pool **per house**:
 
 * A nest burned (exploited), a snatch, a captive questioned, a turned
-  thrall, HUMINT bait: **den clues**. Every 2 reveal a den as a strong
+  thrall, HUMINT bait, an informant's debriefs once its den tree's nests
+  are known ([covert.md](covert.md), Sources): **den clues**. Every 2 reveal a den as a strong
   lead.
 * **The lair** (user): whoever runs a den knows where the elder sleeps.
   Burning a den isn't enough; what the team brings out of it is. A
@@ -90,8 +91,9 @@ Clues pool **per house**:
 * A chronicle page per site burned, snatch or questioning, and per den's
   intel; the last when the lair is found.
 
-**A found lair strikes first**: from a few days after it's found, the house
-may assault one of our bases in reach: a defence battle, or left to the
+**A found lair strikes first** (user): from 7 days after it's found, the
+house rolls each day, 10% (20% in open war), to assault one of our bases in
+reach (a player who waits ten days more almost surely has guests): a defence battle, or left to the
 defenders ([levels.md](levels.md), Defence); held or lost, the house waits
 before trying again. Lose and the base is lost.
 

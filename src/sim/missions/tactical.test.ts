@@ -1,3 +1,4 @@
+import { dressFor } from "../testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
@@ -59,14 +60,14 @@ function strikeOnDen(seed = 2) {
     netId: "net-t",
   };
   s.sites.push(site);
-  const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
+  const heli = s.aircraft.find((a) => a.kind === "jet")!;
   const plan: DispatchPlan = {
     target: { kind: "site", id: site.id },
     baseId: "ob-padua",
     aircraftId: heli.id,
     agentIds: s.agents.slice(0, 4).map((a) => a.id),
-    kit: "tactical",
   };
+  dressFor(s, plan.agentIds, "tactical");
   expect(dispatch(s, plan)).toBeNull();
   until(s, "arrival");
   return s;

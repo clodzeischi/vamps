@@ -82,7 +82,7 @@ export function Hangars({ base, item }: { base: Installation; item?: string }) {
           ))}
         </div>
         <p className="small dim">
-          Every bay holds one aircraft, helicopter or jet. More hangars are built in Construction.
+          Every bay holds one jet. More hangars are built in Construction.
         </p>
       </div>
       {chosen && <AircraftDetail base={base} c={chosen} />}

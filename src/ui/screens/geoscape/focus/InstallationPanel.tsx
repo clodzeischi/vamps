@@ -105,9 +105,8 @@ export function InstallationPanel({ id }: { id: string }) {
           <span>{through}</span>
         </div>
         <p className="small dim">
-          A helicopter can fly on {AIRCRAFT.helicopter.reachNm} nm from here, a jet{" "}
-          {AIRCRAFT.jet.reachNm.toLocaleString("en-US")} nm. Flights route through it on their own
-          when it's the quickest way.
+          A jet can fly on {AIRCRAFT.jet.reachNm.toLocaleString("en-US")} nm from here. Flights
+          route through it on their own when it's the quickest way.
         </p>
       </Panel>
     );
@@ -189,7 +188,7 @@ export function InstallationPanel({ id }: { id: string }) {
                     onClick={() => focusOn({ kind: "aircraft", id: a.id })}
                     title={`${AIRCRAFT[a.kind].name}, reach ${reachOf(a).toLocaleString("en-US")} nm. ${st.label}. Show it and give it orders.`}
                   >
-                    <Icon name={AIRCRAFT[a.kind].rotary ? "helicopter" : "jet"} size={16} />
+                    <Icon name="jet" size={16} />
                     <span className="grow">{a.name}</span>
                     <span className="craft-state">
                       {st.kind === "ready" ? "in hangar" : "away"}

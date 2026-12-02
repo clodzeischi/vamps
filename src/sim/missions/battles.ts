@@ -67,7 +67,7 @@ export function finishBattle(
           addStock(home, x.item, 1);
           genealogyLead(s, sampleOf(x.item)!.house);
         }
-      bringHome(s, a, m.kit, {
+      bringHome(a, {
         ...fought,
         stowed: fought.stowed.filter((x) => !samples.includes(x)),
       });
@@ -90,7 +90,6 @@ export function battleOdds(s: GameState, m: Mission): number {
   if (b.dud) return battlePlay(m)?.odds?.(s, m, missionAgents(s, m)) ?? 0;
   return winChance(
     missionAgents(s, m),
-    m.kit,
     { thralls: b.thralls, vampires: b.vampires },
     b.advantage,
     m.agentIds.length + Math.round(m.arriveAt / HOUR),

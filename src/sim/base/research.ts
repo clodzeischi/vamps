@@ -6,6 +6,7 @@
 // (remains, a captive) must be at a base with a laboratory and a scientist;
 // material for engineering (a free hangar) at the base doing the work. What
 // is learned is known everywhere.
+import { itemSpace, remainsRoom, storageFree } from "./storage";
 import { AIRCRAFT, reachOf, type AircraftKind } from "../../data/aircraft";
 import { VITALITY_CAP } from "../../data/agents";
 import type { StaffRole } from "../../data/installations";
@@ -191,10 +192,11 @@ export function executeCaptive(s: GameState, captiveId: string): string | null {
   if (why) return why;
   const { base, captive } = findCaptive(s, captiveId)!;
   base.captives = (base.captives ?? []).filter((c) => c !== captive);
-  base.remains = (base.remains ?? 0) + 1;
+  const kept = remainsRoom(s, base) > 0;
+  if (kept) base.remains = (base.remains ?? 0) + 1;
   addLog(
     s,
-    `The vampire taken in ${captive.city} was destroyed at ${base.name}. Its remains are in cold storage.`,
+    `The vampire taken in ${captive.city} was destroyed at ${base.name}. ${kept ? "Its remains are in cold storage." : "Storage is full: its remains were burned."}`,
   );
   return null;
 }
@@ -232,10 +234,10 @@ function freeCaptive(s: GameState, base: Installation, kind: Captive["kind"]): C
     .sort((a, b) => a.takenAt - b.takenAt)[0];
 }
 
-/** Hangars at this base not filled and not promised to a helicopter being built. */
+/** Hangars at this base not filled and not promised to a jet being built. */
 function freeHangars(s: GameState, base: Installation): number {
   const building = projectsAt(s, base.id)
-    .filter((a) => a.projectId === "build-helicopter" || a.projectId === "build-jet")
+    .filter((a) => a.projectId === "build-jet")
     .reduce((t, a) => t + unitsOf(a), 0);
   return hangarsOf(base) - aircraftAt(s, base.id).length - building;
 }
@@ -268,8 +270,6 @@ export function needMet(s: GameState, base: Installation, need: Need | undefined
       return labReady(s, base) && !!freeCaptive(s, base, "vampire");
     case "free-hangar":
       return freeHangars(s, base) > 0;
-    case "helicopter-tanks":
-      return untanked(s, base, "helicopter").length > 0;
     case "jet-tanks":
       return untanked(s, base, "jet").length > 0;
   }
@@ -290,7 +290,6 @@ const NEED_WORDS: Record<FixedNeed, string> = {
   "thrall-captive": "Needs a captive thrall held at a base with a laboratory and a scientist.",
   "vampire-captive": "Needs a captive vampire held at a base with a laboratory and a scientist.",
   "free-hangar": "Needs a free hangar at the base.",
-  "helicopter-tanks": "Needs a helicopter without fuel tanks at the base.",
   "jet-tanks": "Needs a jet without fuel tanks at the base.",
   "feral-sample":
     "Needs a feral vampire's tissue sample at a base with a laboratory and a scientist.",
@@ -450,6 +449,29 @@ export function queueJob(s: GameState, id: string, baseId: string, qty = 1): str
   return null;
 }
 
+/** One line of a workshop's work order: a job and how many. */
+export type WorkLine = [projectId: string, qty: number];
+
+/** Why a whole work order can't go in (the first line that can't, with the lines before it counted:
+ *  feeders, hangars, storage), or null. */
+export function workOrderBlocker(s: GameState, baseId: string, lines: WorkLine[]): string | null {
+  if (!lines.length) return "The work order is empty.";
+  const trial = structuredClone(s);
+  for (const [id, qty] of lines) {
+    const why = queueJob(trial, id, baseId, qty);
+    if (why) return lines.length > 1 ? `${projectById(id)?.name ?? id}: ${why}` : why;
+  }
+  return null;
+}
+
+/** Puts a whole work order in a base's queue, in order: all of it or none. */
+export function queueWorkOrder(s: GameState, baseId: string, lines: WorkLine[]): string | null {
+  const why = workOrderBlocker(s, baseId, lines);
+  if (why) return why;
+  for (const [id, qty] of lines) queueJob(s, id, baseId, qty);
+  return null;
+}
+
 /** Changes how many an order still has to make (at least the one under way). */
 export function setQuantity(s: GameState, runId: string, n: number): string | null {
   const a = s.projects.find((x) => x.id === runId);
@@ -523,10 +545,9 @@ function complete(s: GameState, p: ProjectDef, base: Installation): string[] | n
     case "spiritual-exercises":
       knowledgeEffects(s, p);
       break;
-    case "helicopter-tanks":
     case "jet-tanks": {
       // The first of its kind at the base without tanks, on the ground.
-      const kind = p.id === "jet-tanks" ? "jet" : "helicopter";
+      const kind = "jet";
       const c = aircraftAt(s, base.id).find(
         (x) => x.kind === kind && !x.tanks && !isCraftDeployed(s, x),
       );
@@ -535,11 +556,10 @@ function complete(s: GameState, p: ProjectDef, base: Installation): string[] | n
       lines.push(`${c.name} now reaches ${reachOf(c).toLocaleString("en-US")} nm.`);
       break;
     }
-    case "build-helicopter":
     case "build-jet": {
       // Its hangar was promised when the job started; it may have been filled since.
       if (aircraftAt(s, base.id).length >= hangarsOf(base)) return null;
-      const kind = p.id === "build-jet" ? "jet" : "helicopter";
+      const kind = "jet";
       acquireAircraft(s, base.id, kind, true);
       lines.push(`${s.aircraft.at(-1)!.name} (${AIRCRAFT[kind].name}) is ready at ${base.name}.`);
       break;
@@ -606,7 +626,7 @@ function dailyScience(s: GameState) {
 
 /** A base's engineers on the top of its queue: a day's work, its materials, and what's finished. */
 function dailyWorkshop(s: GameState, base: Installation) {
-  // Jobs done but waiting (a helicopter with no free hangar) try again.
+  // Jobs done but waiting (a jet with no free hangar) try again.
   for (const a of engineeringQueue(s, base.id)) if (stalled(a)) unitDone(s, a, defOf(a)!, base);
   const a = topOfQueue(s, base.id);
   if (!a) return;
@@ -634,7 +654,7 @@ function dailyWorkshop(s: GameState, base: Installation) {
 }
 
 /** One unit of an engineering job is made: it goes where it goes, and the order is done when the last
- *  is. False if it has to wait (a helicopter with no hangar to go to). */
+ *  is. False if it has to wait (a jet with no hangar to go to). */
 function unitDone(s: GameState, a: ActiveProject, p: ProjectDef, base: Installation): boolean {
   let lines: string[] | null = [];
   if (p.product) {
@@ -642,7 +662,15 @@ function unitDone(s: GameState, a: ActiveProject, p: ProjectDef, base: Installat
     lines.push(`${s.market.stock[p.product]} in stores.`);
   } else if (p.item) {
     // A job that uses up part of a sample: without the sample, it waits.
+    // No room in storage: it waits on the bench (said once).
+    if (itemSpace(p.item, p.yields ?? 1) > storageFree(s, base)) {
+      if (!a.full)
+        addLog(s, `${base.name}: ${p.name.toLowerCase()} waits. Storage is full.`, "bad");
+      a.full = true;
+      return false;
+    }
     if (p.consumes && !useSample(base, p.needs!, p.consumes)) return false;
+    delete a.full;
     addStock(base, p.item, p.yields ?? 1);
     lines.push(`${stockAt(base, p.item)} in the armoury.`);
   } else lines = complete(s, p, base);
@@ -666,13 +694,14 @@ function unitDone(s: GameState, a: ActiveProject, p: ProjectDef, base: Installat
     body: [`At ${base.name}. ${p.findings}`, ...lines].join("\n\n"),
     regionId: base.regionId,
     pos: base.pos,
+    refId: base.id, // engineering: "what's next" opens this base's workshops
   });
   return true;
 }
 
 function finish(s: GameState, a: ActiveProject, p: ProjectDef, base: Installation) {
   const lines = complete(s, p, base);
-  if (!lines) return; // waiting (a helicopter with no hangar to go to)
+  if (!lines) return; // waiting (a jet with no hangar to go to)
   s.projects = s.projects.filter((x) => x !== a);
   post(s, {
     kind: "research",
@@ -684,10 +713,11 @@ function finish(s: GameState, a: ActiveProject, p: ProjectDef, base: Installatio
     ].join("\n\n"),
     regionId: base.regionId,
     pos: base.pos,
+    ...(p.kind === "engineering" ? { refId: base.id } : {}), // "what's next" opens its workshops
   });
 }
 
-/** A finished project waiting on something (a helicopter with no free hangar). */
+/** A finished project waiting on something (a jet with no free hangar). */
 export const stalled = (a: ActiveProject) => {
   const p = defOf(a);
   return !!p && a.progress >= p.points;

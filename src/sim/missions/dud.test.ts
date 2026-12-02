@@ -45,14 +45,13 @@ function strikeOnMovedNest(seed = 2) {
   // Within the helicopter's reach of Padua.
   Object.assign(ns, { regionId: "italy", city: "Verona", pos: { lat: 45.44, lon: 10.99 } });
   const site = revealSite(s, ns, "carcassonne");
-  const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
+  const heli = s.aircraft.find((a) => a.kind === "jet")!;
   expect(
     dispatch(s, {
       target: { kind: "site", id: site.id },
       baseId: "ob-padua",
       aircraftId: heli.id,
       agentIds: s.agents.slice(0, 4).map((a) => a.id),
-      kit: "plainclothes",
     }),
   ).toBeNull();
   const city = ns.city;
@@ -117,6 +116,7 @@ describe("a dud", () => {
     const { battle: b } = battleForMission(s, m);
     for (const ev of b.evidence!) ev.found = true;
     b.witnesses = ["c0"];
+    b.witnessProfile = { c0: 2 }; // a pistol and a soft vest
     for (const a of agents(b)) a.evacuated = true;
     checkEnd(b);
     const secrecy = s.secrecy;

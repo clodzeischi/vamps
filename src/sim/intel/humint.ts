@@ -1,14 +1,14 @@
-// HUMINT: recruited assets (docs/design/covert.md).
+// HUMINT: sources (docs/design/covert.md). A source is a person on the map
+// with a file; we develop them as a contact over meetings with a handler
+// (sim/intel/sources.ts) and recruit them as an agent, who does for a monthly
+// fee the one job their occupation allows:
 //
-// Leads come from SIGINT (fewer doubles), from informants we pay, or from
-// volunteers who come forward on their own (more doubles). A source lead can
-// be worked for intel or recruited as an asset: a person in a region who does
-// one job for a monthly fee. Agents make the meeting and go home.
-//
-//   access     teams can operate where they otherwise can't (hostile regions,
-//              Europe while the Vatican is hostage), and hears a little there
+//   facilitator gets us in and out: teams operate where they otherwise can't
+//              (hostile regions, Europe while the Vatican is hostage), weapons
+//              wait for a team that flew in unarmed, an escape route (the
+//              ratline) runs to our nearest base, and bodies and captives
+//              leave with no aircraft of ours; hears a little where we can't go
 //   pr         a steady push on support, and blunts the bloodlines' campaigns
-//   ratline    an escape-and-evasion route out of the region to our nearest base
 //   informant  HUMINT collection for the intelligence section in its region (sim/intel/intel.ts)
 import { bloodlineById } from "../../data/bloodlines";
 import { CULTURES, REGION_RECRUITING, type CultureId } from "../../data/names";
@@ -31,43 +31,87 @@ import { EUROPE_CLOSED, europeClosed, isEurope } from "../campaign/story";
 import { type LatLon } from "../core/time";
 import { callChance, offerHumint, humintOptions } from "./assetCalls";
 
-export type AssetKind = "access" | "pr" | "ratline" | "informant";
-const ASSET_KIND_IDS: AssetKind[] = ["access", "pr", "ratline", "informant"];
+export type AssetKind = "facilitator" | "pr" | "informant";
+const ASSET_KIND_IDS: AssetKind[] = ["facilitator", "pr", "informant"];
 export const isAssetKind = (k: unknown): k is AssetKind => ASSET_KIND_IDS.includes(k as AssetKind);
 
+/** Where a source stands on the houses: from never having noticed them to working for them (a double). */
+export type VampStance = "unaware" | "uneasy" | "afraid" | "theirs";
+/** Where a source stands on us, worst to best. */
+export const US_STANCES = ["hostile", "wary", "open", "committed"] as const;
+export type UsStance = (typeof US_STANCES)[number];
+/** Why they would help: it decides what a meeting with them tests (sim/intel/sources.ts). */
+export type Motive = "faith" | "money" | "grievance" | "fear";
+/** Parts of the file we can't see until a meeting fills them in. */
+export type DossierField = "habits" | "access" | "motive" | "vamps" | "us";
+
+/** A HUMINT source (docs/design/covert.md): a person on the map with a file. A contact while we
+ *  develop them; an agent once recruited, paid monthly, doing the job their occupation allows. */
 export interface Asset {
   id: string;
   kind: AssetKind;
+  /** Contact (being developed, unpaid) or agent (recruited). */
+  stage: "contact" | "agent";
   /** The person. */
   name: string;
+  female: boolean;
+  age: number;
   /** Who they are ("customs officer"). */
   role: string;
   regionId: string;
   city: string;
   pos: LatLon;
+  /** When we opened the file. */
+  metAt: number;
+  /** When they were recruited (0 while a contact). */
   recruitedAt: number;
-  /** Their fee, fixed when recruited. */
+  /** Their fee once recruited (0 while a contact). */
   monthly: number;
+  /** Meetings held, and when the last one was (or the file was opened). */
+  meetings: number;
+  lastMet: number;
+  /** When they last gave us intel (debriefs need time between them). */
+  lastIntel?: number;
+  /** Pattern of life, one line. */
+  habits: string;
+  /** The den tree they are near enough to see, for as long as it stands: enduring access. */
+  access: { bloodline: string; denId: string } | null;
+  /** The truth about them. */
+  vamps: VampStance;
+  us: UsStance;
+  motive: Motive;
+  /** What we have learned of the file; `vamps` and `us` are our reading, which a double fools. */
+  known: Partial<Record<"habits" | "access" | "motive", true>>;
+  read: { vamps?: VampStance; us?: UsStance };
   /** A turned thrall: a source inside this bloodline (now and then a den clue on it). */
   bloodline?: string;
 }
+
+export const isAgent = (a: Asset) => a.stage === "agent";
+/** The sources working for us (contacts do nothing until recruited). */
+export const agentsOf = (s: GameState) => s.assets.filter(isAgent);
 
 export const ASSET_KINDS: Record<
   AssetKind,
   { name: string; gives: string; base: number; weight: number; roles: string[] }
 > = {
-  access: {
-    name: "Access",
-    base: 20_000,
-    weight: 0.3,
+  facilitator: {
+    name: "Facilitator",
+    base: 25_000,
+    weight: 0.5,
     gives:
-      "lets our teams operate here even when the region is hostile or closed to us, and hears a little where no station can",
+      "gets us in and out: teams operate here even when the region is hostile or closed to us, weapons wait for a team that flew in unarmed, a ratline takes blown people out, and bodies and captives leave without an aircraft of ours",
     roles: [
       "customs officer",
       "border police captain",
       "airport security chief",
-      "ministry clerk",
       "port authority inspector",
+      "freight forwarder",
+      "charter pilot",
+      "long-haul trucker",
+      "people smuggler",
+      "arms broker",
+      "parish priest near the border",
     ],
   },
   pr: {
@@ -83,29 +127,22 @@ export const ASSET_KINDS: Record<
       "radio host",
     ],
   },
-  ratline: {
-    name: "Ratline",
-    base: 15_000,
-    weight: 0.2,
-    gives: "runs an escape route out of the region for teams that are blown or stranded",
-    roles: [
-      "charter pilot",
-      "convent prioress",
-      "long-haul trucker",
-      "parish priest near the border",
-      "people smuggler",
-    ],
-  },
   informant: {
     name: "Informant",
     base: 25_000,
     weight: 0.25,
     gives:
       "gives the intelligence section HUMINT in the region: surer leads, and evidence from people",
+    // Enduring access: people in the periphery of a den and its nests, week after week.
     roles: [
       "night-shift nurse",
       "morgue attendant",
       "police dispatcher",
+      "police detective",
+      "paramedic",
+      "emergency physician",
+      "social worker",
+      "coroner's clerk",
       "hotel concierge",
       "taxi dispatcher",
     ],
@@ -118,56 +155,70 @@ export const DOUBLE_SHARE: Record<LeadVia, number> = {
   humint: 0.15,
   volunteer: 0.25,
   osint: 0.05,
+  news: 0,
 };
 /** Daily detection rate an informant adds in its region (a station's own is 0.5). */
 export const INFORMANT_RATE = 0.2;
-/** Daily detection rate an access asset adds where no station can be (hostile, or closed Europe). */
+/** Daily detection rate a facilitator adds where no station can be (hostile, or closed Europe). */
 const ACCESS_HEARING_RATE = 0.1;
 /** Daily chance, per unheard operation and per point of Catholic presence, that a volunteer comes forward. */
 const VOLUNTEER_RATE = 0.0015;
 /** Support a PR asset adds a day, and how much of the bloodlines' media damage gets through where one works. */
 const PR_SUPPORT_PER_DAY = 0.004;
 export const PR_MEDIA_DAMPING = 0.5;
-/** A ratline: chance an unarmed agent caught by a double gets out along it; odds bonus for an armed escape; fee each use; overland exfiltration time multiplier. */
+/** A facilitator's ratline: chance an unarmed agent caught by a double gets out along it; odds bonus for an armed escape; overland exfiltration time multiplier. */
 export const RATLINE_ESCAPE = 0.6;
 export const RATLINE_FIGHT_BONUS = 0.2;
-export const RATLINE_USE_FEE = 25_000;
 export const RATLINE_SPEEDUP = 0.5;
+/** What a facilitator charges each time they do something for us (weapons on arrival, a ratline, a crate out). */
+export const FACILITATOR_FEE = 25_000;
 
 export const hasAsset = (s: GameState, regionId: string, kind: AssetKind) =>
-  s.assets.some((a) => a.regionId === regionId && a.kind === kind);
+  s.assets.some((a) => isAgent(a) && a.regionId === regionId && a.kind === kind);
 
-/** Why a team can't operate in a region, or null. An access asset opens hostile and closed regions. */
+/** Our facilitator in a region (a recruited agent), if any. */
+export const facilitatorIn = (s: GameState, regionId: string) =>
+  s.assets.find((a) => isAgent(a) && a.regionId === regionId && a.kind === "facilitator");
+
+/** Why a team can't operate in a region, or null. A facilitator opens hostile and closed regions. */
 export function accessBlocker(s: GameState, regionId: string): string | null {
-  if (hasAsset(s, regionId, "access")) return null;
+  if (hasAsset(s, regionId, "facilitator")) return null;
   const name = regionById(regionId)?.name ?? "That region";
   if (europeClosed(s) && isEurope(regionId))
-    return `${EUROPE_CLOSED} (An access agent in ${name} would get a team in.)`;
+    return `${EUROPE_CLOSED} (A facilitator in ${name} would get a team in.)`;
   if (isHostile(s.regions[regionId]?.support ?? 0))
-    return `${name} is hostile to the Church. We can't operate there without an access agent.`;
+    return `${name} is hostile to the Church. We can't operate there without a facilitator.`;
   return null;
 }
 
 /** A fee in line with what the asset is worth: more in rich regions, more where it's dangerous to help us. */
-export function assetFee(s: GameState, kind: AssetKind, regionId: string): number {
+/** What a motive does to the fee: money costs more, faith asks for little. */
+const MOTIVE_FEE: Record<Motive, number> = { money: 1.5, faith: 0.5, grievance: 0.8, fear: 1 };
+
+export function assetFee(
+  s: GameState,
+  kind: AssetKind,
+  regionId: string,
+  motive: Motive = "fear",
+): number {
   const region = regionById(regionId);
   const mean = REGIONS.reduce((a, r) => a + r.funding, 0) / REGIONS.length;
   const rich = Math.max(0.6, Math.min(1.6, 0.6 + 0.4 * ((region?.funding ?? mean) / mean)));
   const support = s.regions[regionId]?.support ?? 0;
   const danger = 1 + 0.15 * Math.max(0, -support);
-  return Math.round((ASSET_KINDS[kind].base * rich * danger) / 1_000) * 1_000;
+  return Math.round((ASSET_KINDS[kind].base * rich * danger * MOTIVE_FEE[motive]) / 1_000) * 1_000;
 }
 
-export const monthlyHumintCost = (s: GameState) => s.assets.reduce((a, x) => a + x.monthly, 0);
+export const monthlyHumintCost = (s: GameState) => agentsOf(s).reduce((a, x) => a + x.monthly, 0);
 
 /** Daily detection rates from HUMINT, by region (added to SIGINT's). */
 export function humintRates(s: GameState): Map<string, number> {
   const rates = new Map<string, number>();
-  for (const a of s.assets) {
+  for (const a of agentsOf(s)) {
     let v = 0;
     if (a.kind === "informant") v = INFORMANT_RATE;
     else if (
-      a.kind === "access" &&
+      a.kind === "facilitator" &&
       (isHostile(s.regions[a.regionId]?.support ?? 0) || (europeClosed(s) && isEurope(a.regionId)))
     )
       v = ACCESS_HEARING_RATE;
@@ -216,7 +267,8 @@ export const CLERGY = /priest|prioress|bishop/;
 /** "a customs officer", "an airport security chief". */
 export const withArticle = (role: string) => `${/^[aeiou]/i.test(role) ? "an" : "a"} ${role}`;
 
-/** A source agreed to work for us. `female` when the lead already said who they are (a nurse "she", a detective "he"). */
+/** Someone who works for us from the start, with nothing left to learn about them (a turned thrall).
+ *  Sources met in the field open a file instead (sim/intel/sources.ts, openFile). */
 export function recruitAsset(
   s: GameState,
   kind: AssetKind,
@@ -225,23 +277,115 @@ export function recruitAsset(
   city: string,
   pos: LatLon,
   female?: boolean,
+  file: Partial<Pick<Asset, "habits" | "access" | "vamps" | "us" | "motive">> = {},
 ): Asset {
-  const r = rng(s);
-  const a: Asset = {
-    id: `asset-${s.nextId++}`,
-    kind,
-    role,
-    regionId,
-    city,
-    name: personName(r, regionId, female ?? (/prioress/.test(role) ? true : undefined)),
-    // A little apart from the others in town, so markers don't stack.
-    pos: { lat: pos.lat + r.real(-0.3, 0.3), lon: pos.lon + r.real(-0.3, 0.3) },
-    recruitedAt: s.time,
-    monthly: assetFee(s, kind, regionId),
-  };
+  const a = newPerson(s, kind, role, regionId, city, pos, female, file);
+  a.stage = "agent";
+  a.recruitedAt = s.time;
+  a.monthly = assetFee(s, kind, regionId, a.motive);
+  a.known = { habits: true, access: true, motive: true };
+  a.read = { vamps: a.vamps === "theirs" ? "afraid" : a.vamps, us: a.us };
   s.assets.push(a);
   addLog(s, `New agent in ${city}: ${a.name}, ${role} (${ASSET_KINDS[kind].name}).`, "good");
   return a;
+}
+
+/** A person's file, not yet on our books: everything true, nothing known. */
+export function newPerson(
+  s: GameState,
+  kind: AssetKind,
+  role: string,
+  regionId: string,
+  city: string,
+  pos: LatLon,
+  female: boolean | undefined,
+  file: Partial<Pick<Asset, "habits" | "access" | "vamps" | "us" | "motive">>,
+): Asset {
+  const r = rng(s);
+  const isFemale = female ?? (/prioress/.test(role) ? true : r.chance(0.5));
+  return {
+    id: `asset-${s.nextId++}`,
+    kind,
+    stage: "contact",
+    role,
+    regionId,
+    city,
+    name: personName(r, regionId, isFemale),
+    female: isFemale,
+    age: r.int(26, 63),
+    // A little apart from the others in town, so markers don't stack.
+    pos: { lat: pos.lat + r.real(-0.3, 0.3), lon: pos.lon + r.real(-0.3, 0.3) },
+    metAt: s.time,
+    recruitedAt: 0,
+    monthly: 0,
+    meetings: 0,
+    lastMet: s.time,
+    habits: file.habits ?? habitsFor(r, role),
+    access: file.access ?? null,
+    vamps: file.vamps ?? r.pick(["unaware", "uneasy", "afraid"] as const),
+    us: file.us ?? r.pick(["wary", "open"] as const),
+    motive: file.motive ?? r.pick(["faith", "money", "grievance", "fear"] as const),
+    known: {},
+    read: {},
+  };
+}
+
+/** A pattern of life: the hours their work keeps, and something they do the same way every week. */
+const SCHEDULES: [RegExp, string[]][] = [
+  [
+    /nurse|orderly|paramedic|morgue|dispatcher|concierge|doctor|physician/,
+    [
+      "Works nights, four on and three off",
+      "Night shifts, Tuesday to Saturday",
+      "Rotating twelve-hour shifts",
+    ],
+  ],
+  [
+    /police|detective|inspector|officer|captain|guard|security/,
+    [
+      "Rotating shifts; drinks with colleagues on Fridays",
+      "Days this month, nights the next",
+      "Office hours, often late",
+    ],
+  ],
+  [
+    /priest|prioress|bishop|sister|brother/,
+    [
+      "Morning Mass daily; visits the sick in the afternoons",
+      "Keeps the hours of the office; rarely leaves the parish",
+    ],
+  ],
+  [
+    /pilot|trucker|driver|smuggler/,
+    [
+      "Away for days at a time; home at weekends",
+      "Long runs, irregular hours; sleeps by day between them",
+    ],
+  ],
+];
+const OFFICE = [
+  "Office hours, home by seven",
+  "Office hours; lunches at the same place every day",
+  "Works from home three days a week",
+];
+const PERSONAL = [
+  "Mass on Sunday mornings",
+  "runs along the river at dawn",
+  "plays cards at the same bar on Thursdays",
+  "visits an elderly mother every evening",
+  "lives alone; few visitors",
+  "gambles online, small stakes",
+  "takes the same tram every day",
+  "walks a dog late at night",
+  "coaches a youth football team at weekends",
+  "drinks more than they admit",
+  "two children, shared custody",
+  "volunteers at a soup kitchen on Wednesdays",
+];
+export function habitsFor(r: Rng, role: string): string {
+  const pool = SCHEDULES.find(([re]) => re.test(role))?.[1] ?? OFFICE;
+  const personal = PERSONAL.filter((x) => !CLERGY.test(role) || !/children|gambles|drinks/.test(x));
+  return `${r.pick(pool)}; ${r.pick(personal)}.`;
 }
 
 export function dismissAsset(s: GameState, id: string): string | null {
@@ -273,7 +417,7 @@ export function ratlineEnd(s: GameState, a: Asset): Installation | null {
 
 /** Daily: PR assets work opinion, turned thralls whisper, and assets call. */
 export function dailyHumint(s: GameState) {
-  for (const a of s.assets) {
+  for (const a of agentsOf(s)) {
     if (a.kind === "pr") {
       changeSupport(s, a.regionId, PR_SUPPORT_PER_DAY);
     }
@@ -288,14 +432,14 @@ export function dailyHumint(s: GameState) {
   }
   if (s.openWar && s.story.exposed) return; // disowned: nobody calls a Church that has none
   const r = rng(s);
-  for (const a of [...s.assets]) {
+  for (const a of agentsOf(s)) {
     if (s.coverUps.some((c) => c.assetId === a.id)) continue;
     if (r.chance(callChance(s, a))) offerHumint(s, a, "call");
   }
   const open = s.coverUps.filter((c) => c.kind === "disinfo" && !c.startedAt).length;
-  if (s.assets.length && open < MAX_DISINFO_OFFERS && r.chance(DISINFO_RATE)) {
+  if (agentsOf(s).length && open < MAX_DISINFO_OFFERS && r.chance(DISINFO_RATE)) {
     // Through an asset placed to do it: a story to plant needs a PR asset, a false trail someone the bloodline listens to.
-    const able = s.assets.filter(
+    const able = agentsOf(s).filter(
       (a) =>
         !s.coverUps.some((c) => c.assetId === a.id) && humintOptions(s, a, "disinfo", r).length,
     );

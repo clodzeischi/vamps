@@ -43,9 +43,9 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Patriarch of House Ashgrove",
     portrait: "ashgrove.jpg",
     bio:
-      "A deacon from Bristol, turned in 1636 by a Perfectus hiding among the Separatists, and on a ship to Massachusetts Bay within the year. " +
-      "He has owned land, then railroads, then newspapers. Today he is the quiet chairman of the Ashgrove Foundation, and the friend of every " +
-      "governor who ever needed a hospital wing. He has never lost an argument in public.",
+      "Subject: Josiah Ashgrove. Former deacon, Bristol. Turned 1636, assessed to be by a Perfectus sheltering among the Separatists; emigrated to Massachusetts Bay within the year. " +
+      "Holdings have moved from land to railroads to newspapers. Current role: non-executive chairman of the Ashgrove Foundation. " +
+      "Has funded hospital wings for at least nine state governors. No public litigation lost on record.",
     reveal:
       "You have found the house. Wipe your feet. I have buried better men than you in its garden, and they were all very sure of themselves too.",
     prompt:
@@ -59,8 +59,9 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Silver Widow of the Huaca Line",
     portrait: "ines.jpg",
     bio:
-      "Born in Potosí around 1590 to an Inca noblewoman and a Spanish mine-owner, turned by a Perfectus who came over with the silver fleets. " +
-      "The Church has buried her three times. Her money is in mining, and her people are wherever the mines are.",
+      "Subject: Inés Quispe Sisa. Born Potosí c. 1590, to an Inca noblewoman and a Spanish mine owner. Turned by a Perfectus who arrived with the silver fleets. " +
+      "Interred by Church authorities three times (see Dominican archive, Lima). " +
+      "Financial interests: mining. Her personnel are concentrated wherever the line holds concessions.",
     reveal:
       "Three times your Church put me in the ground. Come and try a fourth. Bring your priests. I remember all their names.",
     prompt:
@@ -74,9 +75,9 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Last Perfect, mistress of the Serpenta Sigil",
     portrait: "agnes.jpg",
     bio:
-      "A weaver's daughter from Toulouse who took the consolamentum at nineteen and preached in the hill towns of the Lauragais for twenty years " +
-      "before the siege. Every other bloodline descends from the handful who came down the mountain with her, and she has outlived them all. " +
-      "She does not raise her voice, she does not hurry, and no one has ever seen her feed. She has hated the Church for eight hundred years, patiently.",
+      "Subject: Agnes of Toulouse. Weaver's daughter, Toulouse. Received the consolamentum at nineteen; preached in the Lauragais for some twenty years before the siege. " +
+      "Every other bloodline we have traced descends from the group that left Montségur with her; she has outlived the rest of that group. " +
+      "No recorded instance of her feeding. Behaviour: deliberate, unhurried. Assessed hostile to the Church without exception since 1244.",
     reveal:
       "So you found Montségur. I have been waiting there since your Church lit the fire. Come up the mountain, children. It is a long climb, and I will be at the top.",
     prompt: "",
@@ -89,9 +90,9 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Salt Queen of the Sahel Brood",
     portrait: "zahra.jpg",
     bio:
-      "She ran salt caravans out of Taoudenni in the 1340s, when salt was worth its weight in gold, and was turned on the road to Timbuktu. " +
-      "She breeds her thralls the way she once bred camels: for endurance. Her brood owns transport, mines and the men who guard them, " +
-      "from the Maghreb to the Cape.",
+      "Subject: Zahra of Taoudenni. Salt caravan operator out of Taoudenni in the 1340s; turned on the Timbuktu route. " +
+      "Selects and breeds thralls for endurance, as she once bred camels. " +
+      "Holdings: transport, mining, and the security that guards them, from the Maghreb to the Cape.",
     reveal: "The desert has buried empires, little priests. It will not even notice you.",
     prompt:
       "a commanding Saharan woman, apparent age 45, dark skin, indigo veil drawn back from her face, silver and amber jewellery, a heavy indigo robe, standing in a lamplit desert fortress of salt-block walls at night",
@@ -104,9 +105,9 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Chancellor of the Jade Court",
     portrait: "shen.jpg",
     bio:
-      "A secretary of the Ming emperors' secret police in the 1570s, turned by a Perfectus who had come east on the Silk Road three centuries before. " +
-      "He has served nine dynasties and governments since, never once under his own name. The Jade Court is the hardest of the six to see, " +
-      "because he built it to be.",
+      "Subject: Shen Wuyou. Secretary in the Ming secret police (Embroidered Uniform Guard) in the 1570s; turned by the Perfectus line established in China three centuries earlier. " +
+      "Has held posts under nine dynasties and governments since, never under his own name. " +
+      "The Jade Court is the hardest of the six lines to collect on. Its compartmentation is by design.",
     reveal:
       "I have read every report you ever filed about me. They were very thorough. I corrected the spelling.",
     prompt:
@@ -120,9 +121,9 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Wreck-Lord of the Nullarbor Kin",
     portrait: "vos.jpg",
     bio:
-      "An under-merchant of the Dutch East India Company, wrecked on the coast of New Holland in 1641 with a Perfectus in irons below decks. " +
-      "Of the hundred and ninety aboard, only Vos was ever seen again. Forty years under the southern sun burned the weakness out of him: " +
-      "his line takes daylight better than any other. He owns stations, ports and pearling fleets.",
+      "Subject: Cornelis Vos. Under-merchant, Dutch East India Company. Wrecked on the coast of New Holland in 1641 with a Perfectus held in irons below decks. " +
+      "Of 190 aboard, Vos is the only one recorded again. Forty years of exposure in the region are assessed to account for his line's daylight tolerance, the highest of the six. " +
+      "Holdings: pastoral stations, ports, pearling.",
     reveal:
       "The sun out here kills ordinary men in an afternoon. I have walked in it for three hundred years. You'll want a hat.",
     prompt:
@@ -134,8 +135,11 @@ export const ELDERS: Record<string, Elder> = {
  *  (he still passes it on). A scene without a file falls back to him. */
 export const SCENES: Record<SceneId, { file?: string; caption: string }> = {
   sigint: { file: "sigint.jpg", caption: "SIGINT intercept" },
+  osint: { file: "osint.jpg", caption: "Link analysis" },
   humint: { file: "humint.jpg", caption: "HUMINT" },
-  // How a team got in: our jet drops it in free fall, a helicopter sets down on a roof, a hired flight lands at an airport.
+  // Open war: what the houses do is on every channel. No picture yet (user to draw: assets/portraits/newscast.jpg).
+  newscast: { caption: "On the news" },
+  // How a team got in: a tactical team jumps from our jet, anyone else comes through an airport.
   freefall: { file: "arrive-freefall.jpg", caption: "Free fall" },
   rooftop: { file: "arrive-rooftop.jpg", caption: "Rooftop landing" },
   passport: { file: "arrive-passport.jpg", caption: "Passport control" },

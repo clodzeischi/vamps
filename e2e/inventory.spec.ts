@@ -103,7 +103,7 @@ test("the inventory: dragging things about, and letting go outside", async ({ ga
   await expect(win).toHaveCount(0);
 });
 
-test("the base's armoury: from the stock to the pack and back; low viz takes no long guns", async ({
+test("the base's armoury: from the stock to the pack and back; the profile shows", async ({
   game,
   page,
 }) => {
@@ -113,7 +113,7 @@ test("the base's armoury: from the stock to the pack and back; low viz takes no 
     "{ const s = window.vamps.getState(); s.openBase(s.game.installations.find((i) => i.kind === 'base').id) }",
   );
   await page.evaluate(
-    "{ const s = window.vamps.getState(), a = s.game.agents.find((x) => x.baseId === s.overlay.baseId); a.gear = { stowed: [] }; s.openBase(a.baseId, 'armoury', a.id); window.vamps.setState({ rev: s.rev + 1 }) }",
+    "{ const s = window.vamps.getState(), g = s.game, a = g.agents.find((x) => x.baseId === s.overlay.baseId && !g.coverUps.some((c) => c.agentIds.includes(x.id)) && !g.missions.some((m) => m.agentIds.includes(x.id))); a.gear = { stowed: [] }; s.openBase(a.baseId, 'armoury', a.id); window.vamps.setState({ rev: s.rev + 1 }) }",
   );
   await expect(page.locator(".armoury-equip .inventory")).toBeVisible();
   const carried = () =>
@@ -137,9 +137,7 @@ test("the base's armoury: from the stock to the pack and back; low viz takes no 
   await page.mouse.move(armoury.x + 40, armoury.y + 40, { steps: 8 });
   await page.mouse.up();
   expect(await carried()).toBe(0);
-  // The other loadout: long guns and helmets can't go in it.
-  await page.locator(".loadout-head").getByRole("button", { name: "Low viz" }).click();
-  await expect(page.locator("[data-drop=armoury] .inv-item.off").first()).toBeVisible();
-  await expect(page.locator("[data-drop=weapon] .inv-item")).toBeVisible(); // their pistol
+  // One loadout: what they carry sets their profile, shown over it.
+  await expect(page.locator(".loadout-profile .profile-bar")).toBeVisible();
   if (process.env.SHOT2) await page.screenshot({ path: process.env.SHOT2 });
 });

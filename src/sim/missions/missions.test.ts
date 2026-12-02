@@ -1,3 +1,5 @@
+import type { KitId } from "../../data/kit";
+import { dressFor } from "../testing";
 import { revealSite } from "../intel/networks";
 import { openCase } from "../intel/intel";
 import { setRooms } from "../base/building";
@@ -7,8 +9,7 @@ import { deserialize, serialize } from "../../save/format";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
 import { fight, winChance } from "./combat";
-import { CHARTER, COMMERCIAL } from "../../data/aircraft";
-import { acquireAircraft } from "../people/personnel";
+import { COMMERCIAL } from "../../data/aircraft";
 import { decide } from "./arrival";
 import { tactical } from "./plays";
 import { finishBattle } from "./battles";
@@ -59,22 +60,18 @@ function withLead(kind: LeadKind, seed = 1, pos = MILAN) {
   return s;
 }
 
-const heli = (s: GameState) => s.aircraft.find((a) => a.kind === "helicopter")!.id;
 const jet = (s: GameState) => s.aircraft.find((a) => a.kind === "jet")!.id;
 
+/** A plan for the first `n` operatives, dressed for a posture (what they carry decides it now). */
 function plan(
   s: GameState,
   n: number,
-  kit: DispatchPlan["kit"] = "plainclothes",
-  aircraftId = heli(s),
+  kit: KitId = "plainclothes",
+  aircraftId = jet(s),
 ): DispatchPlan {
-  return {
-    target: { kind: "lead", id: "lead-t" },
-    baseId: "ob-padua",
-    aircraftId,
-    agentIds: s.agents.slice(0, n).map((a) => a.id),
-    kit,
-  };
+  const agentIds = s.agents.slice(0, n).map((a) => a.id);
+  dressFor(s, agentIds, kit);
+  return { target: { kind: "lead", id: "lead-t" }, baseId: "ob-padua", aircraftId, agentIds };
 }
 
 /** Runs the clock until an event of `kind` is at the front (dismissing others). */
@@ -97,7 +94,7 @@ describe("dispatch", () => {
     expect(dispatchCost(s, plan(s, 1, "civilian"))!.secrecy).toBe(0);
     s.agents.push(...["x", "y"].flatMap((t) => s.agents.map((a) => ({ ...a, id: a.id + t }))));
     expect(dispatchCost(s, plan(s, 8, "tactical", jet(s)))!.secrecy).toBeGreaterThanOrEqual(7);
-    expect(dispatchCost(s, plan(s, 2, "plainclothes"))!.secrecy).toBeLessThan(1.5);
+    expect(dispatchCost(s, plan(s, 2, "plainclothes"))!.secrecy).toBeLessThan(2.5);
   });
 
   it("checks the team, the aircraft and the reach", () => {
@@ -119,30 +116,18 @@ describe("dispatch", () => {
     expect(dispatchBlocker(s, plan(s, 2))).toMatch(/already flying/);
   });
 
-  it("hires a commercial seat for one unarmed agent at a tenth of a charter", () => {
-    const s = withLead("source", 1, { lat: -33.9, lon: 151.2 });
+  it("flies two unarmed agents commercial, anywhere, and brings them home", () => {
+    const s = withLead("surveillance", 1, { lat: -33.9, lon: 151.2 }); // Sydney: out of every aircraft's reach
     s.leads[0]!.expiresAt = s.time + 6 * DAY;
-    expect(dispatchBlocker(s, plan(s, 2, "civilian", COMMERCIAL.id))).toMatch(/one operative/);
+    expect(dispatchBlocker(s, plan(s, 3, "civilian", COMMERCIAL.id))).toMatch(/2 operatives/);
     expect(dispatchBlocker(s, plan(s, 1, "plainclothes", COMMERCIAL.id))).toMatch(
       /Airport security/,
     );
-    const air = dispatchCost(s, plan(s, 1, "civilian", COMMERCIAL.id))!;
-    const jet = dispatchCost(s, plan(s, 1, "civilian", CHARTER.id))!;
-    expect(air.money / jet.money).toBeCloseTo(0.1, 2);
-    expect(air.arriveAt).toBeGreaterThan(jet.arriveAt); // booking and connections
-    expect(dispatch(s, plan(s, 1, "civilian", COMMERCIAL.id))).toBeNull();
-  });
-
-  it("charters a jet for two agents anywhere, armed if need be, and brings them home", () => {
-    const s = withLead("source", 1, { lat: -33.9, lon: 151.2 }); // Sydney: out of every aircraft's reach
-    s.leads[0]!.expiresAt = s.time + 6 * DAY;
-    expect(dispatchBlocker(s, plan(s, 3, "plainclothes", CHARTER.id))).toMatch(/2 operatives/);
-    expect(dispatchBlocker(s, plan(s, 2, "plainclothes", CHARTER.id))).toBeNull();
-    expect(dispatchBlocker(s, plan(s, 1, "tactical", CHARTER.id))).toMatch(/charter terminal/);
-    const p = plan(s, 1, "civilian", CHARTER.id);
+    const one = dispatchCost(s, plan(s, 1, "civilian", COMMERCIAL.id))!;
+    const p = plan(s, 2, "civilian", COMMERCIAL.id);
     const cost = dispatchCost(s, p)!;
-    expect(cost.secrecy).toBe(0); // a lone passenger in street clothes
-    expect(cost.money).toBeGreaterThan(CHARTER.fee);
+    expect(Math.abs(cost.money - 2 * one.money)).toBeLessThanOrEqual(500); // a ticket each
+    expect(cost.secrecy).toBe(0); // passengers in street clothes
     expect(cost.lateBy).toBe(0);
     const funds = s.funds;
     const planes = s.aircraft.map((a) => isCraftDeployed(s, a));
@@ -224,20 +209,13 @@ describe("a mission, end to end", () => {
     expect(s.time - m.arriveAt).toBeGreaterThanOrEqual(72 * HOUR);
   });
 
-  it("never lets a double agent's decision give it away", () => {
-    for (let seed = 1; seed <= 30; seed++) {
-      const ids = (kind: LeadKind) => {
-        const s = withLead(kind, seed);
-        dispatch(s, plan(s, 2));
-        until(s, "arrival");
-        const d = s.missions[0]!.decision!;
-        return {
-          ids: d.options.filter((o) => o.id !== "snatch").map((o) => o.id),
-          odds: d.options.find((o) => o.id === "meet")!.odds,
-        };
-      };
-      expect(ids("double")).toEqual(ids("source"));
-    }
+  it("sends no team to a source: a handler meets them; only a caught double's trap takes a team", () => {
+    const s = withLead("source");
+    expect(dispatchBlocker(s, plan(s, 2))).toMatch(/handler/);
+    const d = withLead("double");
+    expect(dispatchBlocker(d, plan(d, 2))).toMatch(/handler/);
+    d.leads[0]!.trap = true;
+    expect(dispatchBlocker(d, plan(d, 2))).toBeNull();
   });
 
   it("an armed team in a double agent's trap fights its way out: an escape on the battlescape", () => {
@@ -246,6 +224,7 @@ describe("a mission, end to end", () => {
       let escapes = 0;
       for (let seed = 1; seed <= 10; seed++) {
         const s = withLead("double", seed);
+        s.leads[0]!.trap = true;
         dispatch(s, plan(s, 2, "plainclothes"));
         until(s, "arrival");
         decide(s, s.missions[0]!.id, "meet");
@@ -359,13 +338,10 @@ describe("sites and strikes", () => {
     expect(s.sites).toHaveLength(0);
   });
 
-  it("brings back remains only by helicopter, and captives when there's a cell", () => {
-    const got = { heli: { remains: 0, captives: 0 }, jet: { remains: 0, captives: 0 } };
+  it("brings back remains on our own jet, and captives when there's a cell", () => {
+    const got = { jet: { remains: 0, captives: 0 } };
     for (let seed = 1; seed <= 25; seed++) {
-      for (const [name, craft] of [
-        ["heli", heli],
-        ["jet", jet],
-      ] as const) {
+      for (const [name, craft] of [["jet", jet]] as const) {
         const s = withLead("capture", seed);
         const base = s.installations.find((i) => i.kind === "base")!;
         setRooms(base, "containment", 2);
@@ -384,7 +360,7 @@ describe("sites and strikes", () => {
           missionId: null,
           netId: "net-t",
         });
-        // Four aboard: room for a captive and one body on the helicopter (capacity 8).
+        // Four aboard: room for a captive and bodies on the jet (capacity 12).
         const p: DispatchPlan = {
           ...plan(s, 4, "tactical", craft(s)),
           target: { kind: "site", id: "site-t" },
@@ -399,9 +375,7 @@ describe("sites and strikes", () => {
         got[name].captives += (base.captives?.length ?? 0) + (aboard?.captives.length ?? 0);
       }
     }
-    expect(got.heli.remains).toBeGreaterThan(3);
-    expect(got.jet.remains).toBe(0);
-    expect(got.heli.captives).toBeGreaterThan(got.jet.captives);
+    expect(got.jet.remains).toBeGreaterThan(3);
     expect(got.jet.captives).toBeGreaterThan(0);
   });
 
@@ -411,11 +385,10 @@ describe("sites and strikes", () => {
     for (let seed = 1; seed <= 20; seed++) {
       for (const escorted of [false, true]) {
         const s = withLead("capture", seed);
-        const base = s.installations.find((i) => i.kind === "base")!;
-        base.hangars = 3;
         s.funds = 1e8;
-        expect(acquireAircraft(s, base.id, "helicopter", true)).toBeNull();
-        s.agents.push(...["x", "y"].flatMap((t) => s.agents.map((a) => ({ ...a, id: a.id + t }))));
+        s.agents.push(
+          ...["x", "y", "z"].flatMap((t) => s.agents.map((a) => ({ ...a, id: a.id + t }))),
+        );
         s.sites.push({
           id: "site-t",
           bloodline: "carcassonne",
@@ -430,15 +403,15 @@ describe("sites and strikes", () => {
           missionId: null,
           netId: "net-t",
         });
-        const [h1, h2] = s.aircraft.filter((a) => a.kind === "helicopter");
+        const [h1, h2] = s.aircraft.filter((a) => a.kind === "jet");
         const p: DispatchPlan = {
-          ...plan(s, 8, "tactical", h1!.id),
+          ...plan(s, 12, "tactical", h1!.id),
           target: { kind: "site", id: "site-t" },
           ...(escorted ? { escorts: [h2!.id] } : {}),
         };
         if (!escorted)
-          expect(dispatchBlocker(s, { ...p, agentIds: [...p.agentIds, s.agents[8]!.id] })).toMatch(
-            /seats 8/,
+          expect(dispatchBlocker(s, { ...p, agentIds: [...p.agentIds, s.agents[12]!.id] })).toMatch(
+            /seats 12/,
           );
         expect(dispatch(s, p)).toBeNull();
         if (escorted) expect(isCraftDeployed(s, h2!)).toBe(true);
@@ -455,7 +428,7 @@ describe("sites and strikes", () => {
         expect(s.aircraft.every((a) => !isCraftDeployed(s, a) && !a.cargo)).toBe(true);
       }
     }
-    // Eight aboard one helicopter leaves no room; a second one carries the haul.
+    // Twelve aboard one jet leaves no room; a second one carries the haul.
     expect(one).toBe(0);
     expect(two).toBeGreaterThan(5);
   });
@@ -504,10 +477,8 @@ describe("a den's phones and laptops", () => {
 describe("combat", () => {
   it("a strong tactical team usually beats a nest; one civilian rarely beats a haven", () => {
     const s = newCampaign("inquisitor", 3);
-    expect(winChance(s.agents, "tactical", { thralls: 3, vampires: 1 }, 0)).toBeGreaterThan(0.75);
-    expect(
-      winChance(s.agents.slice(0, 1), "civilian", { thralls: 5, vampires: 3 }, 0),
-    ).toBeLessThan(0.1);
+    expect(winChance(s.agents, { thralls: 3, vampires: 1 }, 0)).toBeGreaterThan(0.75);
+    expect(winChance(s.agents.slice(0, 1), { thralls: 5, vampires: 3 }, 0)).toBeLessThan(0.1);
   });
 
   it("can kill agents, and never leaves a survivor below 1 hp", () => {
@@ -516,7 +487,7 @@ describe("combat", () => {
     let deaths = 0;
     for (let i = 0; i < 50; i++) {
       const team = s.agents.slice(0, 2).map((a) => ({ ...a, stats: { ...a.aptitudes } }));
-      const res = fight(r, team, "civilian", { thralls: 4, vampires: 2 }, 0);
+      const res = fight(r, team, { thralls: 4, vampires: 2 }, 0);
       deaths += res.dead.length;
       for (const a of team) if (!res.dead.includes(a.id)) expect(a.hp).toBeGreaterThanOrEqual(1);
     }

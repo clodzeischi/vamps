@@ -23,6 +23,7 @@ import {
 } from "../core/state";
 import { formatDate } from "../core/time";
 import { closeLedger } from "./ledger";
+import { PATRON } from "./patrons";
 
 /** $ per funding point per month at full support (see regions.json). */
 const REGION_FUNDING_SCALE = 110;
@@ -54,6 +55,7 @@ export function regionalContribution(
       REGION_FUNDING_SCALE *
       fundingFactor(st.support) *
       pledge *
+      (st.patron ? PATRON.contribution : 1) *
       difficulty(s.difficulty).regionalFunding,
   );
 }
@@ -87,7 +89,8 @@ const PLEDGE_NEIGHBOUR_SHARE = 1 / 3;
 
 export function creditRegion(s: GameState, regionId: string, amount: number) {
   const r = s.regions[regionId];
-  if (r) r.credit = (r.credit ?? 0) + amount;
+  // A patron's authorities count our results there twice over.
+  if (r) r.credit = (r.credit ?? 0) + amount * (r.patron && amount > 0 ? PATRON.credit : 1);
 }
 
 /** A result in the field: the region, and a share next door. */

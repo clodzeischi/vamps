@@ -1,7 +1,7 @@
 // Flight routes. An aircraft flies direct when the target is within its reach;
 // otherwise it hops through our refuelling stations, each leg within reach,
 // stopping a couple of hours at each to refuel. The quickest route wins.
-// Hired flights (charter, airline) reach anywhere and don't use this.
+// Hired flights (an airline) reach anywhere and don't use this.
 import { AIRCRAFT, reachOf, type AircraftKind } from "../../data/aircraft";
 import { distanceNm } from "../core/geo";
 import { isReady, type GameState, type Installation } from "../core/state";

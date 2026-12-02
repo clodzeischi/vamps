@@ -1,7 +1,10 @@
 // One tooltip for the whole game. Anything with `data-tip` (or a plain
 // `title`, which is taken over so the browser's own doesn't show too) gets a
 // styled tooltip on hover. Text may have several lines; a line starting with
-// "!" is a warning (why the button can't be used).
+// "!" is a warning (why the button can't be used). A light markup makes a
+// card of it (an item's: ui/itemTip.ts): "## " a title, "~ " a dim
+// subtitle, "@ label<tab>value<tab>tone" a figure row (the value coloured by
+// tone), "* " an effect, "> " the closing description.
 import { useEffect, useState } from "react";
 
 interface Tip {
@@ -63,21 +66,29 @@ export function TooltipLayer() {
       role="tooltip"
     >
       {tip.lines.map((l, i) => (
-        <div
-          key={i}
-          className={
-            l.startsWith("!")
-              ? "tooltip-warn"
-              : i === 0 && tip.lines.length > 1
-                ? "tooltip-head"
-                : ""
-          }
-        >
-          {l.replace(/^!\s*/, "")}
-        </div>
+        <TipLine key={i} line={l} head={i === 0 && tip.lines.length > 1} />
       ))}
     </div>
   );
+}
+
+/** One line of a tooltip, by its markup. */
+function TipLine({ line, head }: { line: string; head: boolean }) {
+  if (line.startsWith("!")) return <div className="tooltip-warn">{line.replace(/^!\s*/, "")}</div>;
+  if (line.startsWith("## ")) return <div className="tooltip-title">{line.slice(3)}</div>;
+  if (line.startsWith("~ ")) return <div className="tooltip-sub">{line.slice(2)}</div>;
+  if (line.startsWith("* ")) return <div className="tooltip-bullet">{line.slice(2)}</div>;
+  if (line.startsWith("> ")) return <div className="tooltip-prose">{line.slice(2)}</div>;
+  if (line.startsWith("@ ")) {
+    const [label, value, tone] = line.slice(2).split("\t");
+    return (
+      <div className="tooltip-row">
+        <span>{label}</span>
+        <span className={tone ? `tip-${tone}` : ""}>{value}</span>
+      </div>
+    );
+  }
+  return <div className={head ? "tooltip-head" : ""}>{line}</div>;
 }
 
 /** Where an element is on screen. A `display: contents` row (a grid table's) has no box of its own: its cells' together. */

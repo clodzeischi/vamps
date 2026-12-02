@@ -19,7 +19,7 @@ import { missionCraft, missionCraftName, isHired, legHours } from "./dispatch";
 import { recallWing, swapLead, splitOff } from "./missions";
 import { ceilHour } from "./common";
 
-/** Who rides where after the fight: each team on its own aircraft (jets first, helicopters keep room for bodies). */
+/** Who rides where after the fight: each team on its own aircraft . */
 export function haulSeats(
   s: GameState,
   m: Mission,
@@ -80,7 +80,7 @@ export function moveHaul(
     from.a.cargo!.captives = from.a.cargo!.captives.filter((c) => c !== x);
     (to.a.cargo ??= { remains: 0, captives: [] }).captives.push(x);
   } else {
-    if (!carriesRemains(to.a.kind)) return "Only a helicopter lifts bodies.";
+    if (!carriesRemains(to.a.kind)) return "Only our own aircraft carry bodies.";
     if (!from.a.cargo?.remains) return "No bodies aboard.";
     from.a.cargo.remains--;
     (to.a.cargo ??= { remains: 0, captives: [] }).remains++;
@@ -202,7 +202,7 @@ export function startReturn(s: GameState, m: Mission) {
   }
   delete m.wings;
   // Nobody left (all killed or taken) and nothing of ours to fly back: there is no flight home.
-  // (Our own helicopter or jet still comes home empty.)
+  // (Our own jet still comes home empty.)
   if (!m.agentIds.length && isHired(m.aircraftId)) {
     s.missions = s.missions.filter((x) => x !== m);
     return;

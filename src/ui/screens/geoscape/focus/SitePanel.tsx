@@ -1,5 +1,7 @@
 // A known vampire site in focus: what's there, and burning it.
-import { pct, timeLeft } from "../../../format";
+import { money, pct, timeLeft } from "../../../format";
+import { ActionButton } from "../../../components/ActionButton";
+import { lookForSource, SPOT_COST, SPOT_DAYS, spotBlocker } from "../../../../sim/intel/sources";
 import { ELDERS } from "../../../../data/people";
 import { basesUnderThreat, moveChance } from "../../../../sim/intel/networks";
 import { SITE_KINDS } from "../../../../sim/missions/common";
@@ -7,7 +9,7 @@ import { siteTitle } from "../../../../sim/missions/dispatch";
 import { basesInReach } from "../../../../sim/people/personnel";
 import { type GameState, type Site } from "../../../../sim/core/state";
 import { Panel } from "../../../components/Panel";
-import { useGame } from "../../../store";
+import { useGame, useStore } from "../../../store";
 import { bloodline, DispatchButton } from "./shared";
 
 /** What burning a site does for the climb (sim/intel/networks.ts). */
@@ -24,6 +26,8 @@ export function SitePanel({ site }: { site: Site }) {
   const reach = basesInReach(g, site.pos);
   const kind = SITE_KINDS[site.kind];
   const threatened = site.kind === "lair" ? basesUnderThreat(g, site.bloodline) : [];
+  const command = useStore((s) => s.command);
+  const focusOn = useStore((s) => s.focusOn);
   return (
     <Panel
       title={site.kind === "lair" ? "Bloodline lair" : `Vampire ${kind.name.toLowerCase()}`}
@@ -87,7 +91,7 @@ export function SitePanel({ site }: { site: Site }) {
               )
               .join(", ")
           ) : (
-            <em className="bad">no aircraft; charter only</em>
+            <em className="bad">out of our jets' reach; airline only</em>
           )}
         </span>
       </div>
@@ -96,6 +100,27 @@ export function SitePanel({ site }: { site: Site }) {
         missionId={site.missionId}
         inReach={reach.length > 0}
       />
+      {site.kind !== "lair" && (
+        <ActionButton
+          icon="status-covert"
+          label="Look for a source"
+          blocker={spotBlocker(g, site.id)}
+          tip={[
+            "Someone in its periphery (a ward, a desk, a night porter) would see the whole den tree for as long as it stands",
+            `One operative, ${SPOT_DAYS} days, ${money(SPOT_COST)}`,
+          ]}
+          onClick={() => {
+            let id: string | null = null;
+            command((s) => {
+              const c = lookForSource(s, site.id);
+              if (typeof c === "string") return c;
+              id = c.id;
+              return null;
+            });
+            if (id) focusOn({ kind: "coverup", id });
+          }}
+        />
+      )}
     </Panel>
   );
 }

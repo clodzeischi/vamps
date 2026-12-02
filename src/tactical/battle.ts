@@ -41,11 +41,11 @@ import {
 import { estimate, spread, type M3, type RayEnd, type ShotMode } from "./ballistics";
 import { traitsOf, type BloodlineTraits } from "./traits";
 import type { Band, WeaknessId } from "../data/strains";
-import { ITEMS } from "../data/equipment";
+import { ITEMS, profileOf } from "../data/equipment";
 import type { AmmoId } from "../data/ammo";
 import type { Suspicion } from "../sim/core/state";
 import { type ItemId } from "../data/equipment";
-import { CONTAINERS, type Gear } from "../sim/people/inventory";
+import { allItems, CONTAINERS, type Gear } from "../sim/people/inventory";
 
 type UnitKind = "agent" | "thrall" | "vampire" | "civilian" | "hostage" | "staff";
 export type Side = "agent" | "enemy" | "neutral";
@@ -296,6 +296,8 @@ export interface Battle {
   evidence?: Evidence[];
   /** Civilians who have seen one of ours (a dud: each costs secrecy). */
   witnesses?: string[];
+  /** Each witness's worst sight of us: the highest profile among the operatives they saw. */
+  witnessProfile?: Record<string, number>;
   /** A den: its phones and laptops, in the hideout's rooms, to pick up (for DOMEX). */
   devices?: Evidence[];
   /** A helicopter dropped the team and left; it comes back for a win, and lifts every crate. */
@@ -354,6 +356,8 @@ export interface SkirmishOptions {
   moon?: number;
   kit: "civilian" | "plainclothes" | "tactical";
   arrival: "helicopter" | "jet";
+  /** With a win, every crate left on the map comes home too (a helicopter coming back, or our transport's crew clearing the site). Default: a helicopter arrival. */
+  airlift?: boolean;
   /** The campaign's agents (else four random ones). */
   squad?: SquadMember[];
   mods?: Battle["mods"];
@@ -790,6 +794,13 @@ export function inCone(v: Pt3, facing: number, cone: number, p: Pt3): boolean {
 
 /** How far `viewer` sees toward `p`: at night humans see only what's lit from afar, and by the moon
  *  (or with night optics); vampires see in the dark. */
+/** An operative's profile in the fight: what they carry now (docs/design/inventory.md, "Profile"). */
+export const unitProfile = (u: Pick<Unit, "gear">): number =>
+  u.gear ? allItems(u.gear).reduce((t, x) => t + profileOf(x), 0) : 0;
+/** How much further than usual the enemy (and a civilian) picks out an operative of this profile:
+ *  ×0.85 at 0 (passes for anyone), ×1 at 3, up to ×1.4. */
+export const profileSight = (profile: number) => Math.min(1.4, 0.85 + 0.05 * profile);
+
 function sightRange(b: Battle, viewer: Viewer, p: Pt3, s: Senses): number {
   // A scoped gun sees further where there's light to see by.
   const far = Math.max(s.range, (viewer.weapon && WEAPONS[viewer.weapon].scope) || 0);
@@ -819,7 +830,10 @@ export function sees(b: Battle, viewer: Viewer, p: Pt3, target?: Unit): boolean 
     // it (not diagonally round a wall's end), as a knife waiting round a corner can.
     if (d <= BLIND_NEAR && viewer.z === p.z && !adjacent(b.map, viewer, p)) return false;
   }
-  const range = sightRange(b, viewer, p, s);
+  // An operative who looks the part is picked out further off; one who passes for anyone, nearer.
+  const range =
+    sightRange(b, viewer, p, s) *
+    (target?.side === "agent" && viewer.kind !== "agent" ? profileSight(unitProfile(target)) : 1);
   return canSee(b.map, viewer, p, thermal ? Math.max(range, OPTICS_SIGHT) : range);
 }
 

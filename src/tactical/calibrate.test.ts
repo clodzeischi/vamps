@@ -155,13 +155,7 @@ export function measure(sc: Scenario, games: number) {
     else lost++;
     dead += b.units.filter((u) => u.kind === "agent" && !u.alive).length;
   }
-  const auto = winChance(
-    sim,
-    sc.kit,
-    { thralls: sc.thralls, vampires: sc.vampires },
-    sc.advantage,
-    7,
-  );
+  const auto = winChance(sim, { thralls: sc.thralls, vampires: sc.vampires }, sc.advantage, 7);
   return { tactical: won / games, auto, deadPerGame: dead / games };
 }
 

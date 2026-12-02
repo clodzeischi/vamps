@@ -78,11 +78,11 @@ export const OVERLAYS: OverlayDef[] = [
   {
     id: "humint",
     label: "HUMINT coverage",
-    tip: "What our agents hear: informants, and access agents where we can't go",
+    tip: "What our agents hear: informants, and facilitators where we can't go",
     key: [{ color: HOLO, text: "agents reporting" }],
     read(g, id) {
       const rate = humintRates(g).get(id) ?? 0,
-        n = g.assets.filter((a) => a.regionId === id).length;
+        n = g.assets.filter((a) => a.regionId === id && a.stage === "agent").length;
       return {
         tint: rate > 0 ? { color: HOLO, k: Math.min(1, 0.35 + rate * 2) } : null,
         text:
@@ -97,16 +97,16 @@ export const OVERLAYS: OverlayDef[] = [
   {
     id: "access",
     label: "Access",
-    tip: "Where teams can operate: hostile and closed regions need an access agent",
+    tip: "Where teams can operate: hostile and closed regions need a facilitator",
     key: [
       { color: RED, text: "closed to us" },
-      { color: AMBER, text: "open through an access agent" },
+      { color: AMBER, text: "open through a facilitator" },
     ],
     read(g, id) {
       const closed = (europeClosed(g) && isEurope(id)) || isHostile(g.regions[id]?.support ?? 0);
       if (!closed) return { tint: null, text: "open to us" };
-      return hasAsset(g, id, "access")
-        ? { tint: { color: AMBER, k: 0.8 }, text: "open through an access agent" }
+      return hasAsset(g, id, "facilitator")
+        ? { tint: { color: AMBER, k: 0.8 }, text: "open through a facilitator" }
         : { tint: { color: RED, k: 0.9 }, text: "closed to us" };
     },
   },
@@ -117,7 +117,9 @@ export const OVERLAYS: OverlayDef[] = [
     key: [{ color: VIOLET, text: "campaigns and influence agents" }],
     read(g, id) {
       const level = g.media[id],
-        agents = g.assets.filter((a) => a.regionId === id && a.kind === "pr").length;
+        agents = g.assets.filter(
+          (a) => a.regionId === id && a.kind === "pr" && a.stage === "agent",
+        ).length;
       const k = Math.min(1, (level ? 0.25 + level * 0.25 : 0) + agents * 0.35);
       const parts = [
         level ? `${mediaLevel(level).name.toLowerCase()} campaign` : "",

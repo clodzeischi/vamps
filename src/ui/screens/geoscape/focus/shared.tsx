@@ -32,7 +32,7 @@ export function DispatchButton({
         />
         {joinable(m) && (
           <ActionButton
-            icon="helicopter"
+            icon="jet"
             label="Send another team"
             tip={[
               "From any base in reach, on our own aircraft, in the same kit.",
@@ -46,7 +46,7 @@ export function DispatchButton({
   return (
     <ActionButton
       primary
-      icon={inReach ? "helicopter" : "jet"}
+      icon="jet"
       blocker={!inReach && !anyBase ? "No base to send anyone from." : null}
       label={
         target.kind === "site"
@@ -55,12 +55,12 @@ export function DispatchButton({
             : "Plan a strike"
           : inReach
             ? "Dispatch a team"
-            : "Send an operative by charter"
+            : "Send operatives commercial"
       }
       tip={[
         inReach
           ? "Choose the team, its kit and its aircraft"
-          : "Out of our aircraft's reach: a chartered jet can take two operatives (armed), an airline one (unarmed)",
+          : "Out of our jets' reach: an airline takes two operatives, unarmed",
       ]}
       onClick={() => openDispatch(target)}
     />

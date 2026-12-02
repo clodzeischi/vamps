@@ -1,19 +1,20 @@
 // The team builder: who goes, in what, wearing what. Shows what it costs
 // (secrecy, money) and whether the team gets there before the lead goes cold.
-import { tipLines } from "../../components/Tooltip";
-import { useState } from "react";
+import { facilitatorIn } from "../../../sim/intel/humint";
+import { type CSSProperties, useState } from "react";
 import { APTITUDES, type OperatorAptitude } from "../../../data/aptitudes";
-import { traitsOf, traitValue } from "../../status";
+import { aptColor, traitsOf, traitValue } from "../../status";
 import {
   AIRCRAFT,
-  CHARTER,
   COMMERCIAL,
   HIRED_FLIGHTS,
   hiredFlight,
   reachOf,
   type HiredFlight,
 } from "../../../data/aircraft";
-import { KIT, KIT_IDS, type KitId } from "../../../data/kit";
+import { KIT, type KitId } from "../../../data/kit";
+import { agentProfile, PLAINCLOTHES_PROFILE } from "../../../sim/people/equipment";
+import { NEVER } from "../../../sim/intel/networks";
 import { regionById } from "../../../data/regions";
 import { teamSkill } from "../../../sim/missions/combat";
 import { distanceNm } from "../../../sim/core/geo";
@@ -22,7 +23,7 @@ import {
   availableAircraft,
   dispatchBlocker,
   dispatchCost,
-  isHired,
+  planPosture,
   missionCraft,
   planSeats,
   targetInfo,
@@ -66,13 +67,8 @@ function readyBases(g: GameState, pos: { lat: number; lon: number }) {
     .sort((a, b) => a.distance - b.distance);
 }
 
-/** The base's aircraft that can reach the target, quietest first; else a hired flight (an airline seat for civilian clothes, a charter otherwise). */
-function pickAircraft(
-  g: GameState,
-  target: DispatchPlan["target"],
-  baseId: string,
-  kit: KitId,
-): string {
+/** The base's aircraft that can reach the target, quietest first; else airline seats. */
+function pickAircraft(g: GameState, target: DispatchPlan["target"], baseId: string): string {
   const info = targetInfo(g, target)!;
   const base = installationById(g, baseId);
   const air = base
@@ -82,9 +78,9 @@ function pickAircraft(
     : [];
   // Prefer the quiet aircraft unless only the fast one arrives in time.
   const onTime = air.find(
-    (a) => dispatchCost(g, { target, baseId, aircraftId: a.id, agentIds: [], kit })!.lateBy === 0,
+    (a) => dispatchCost(g, { target, baseId, aircraftId: a.id, agentIds: [] })!.lateBy === 0,
   );
-  return (onTime ?? air[0])?.id ?? (kit === "civilian" ? COMMERCIAL.id : CHARTER.id);
+  return (onTime ?? air[0])?.id ?? COMMERCIAL.id;
 }
 
 /** A sensible starting team: quiet for leads, heavy for strikes; a hired flight's seats when nothing reaches. */
@@ -102,15 +98,10 @@ function defaults(g: GameState, target: DispatchPlan["target"], craftId: string 
     readyBases(g, info.pos).find((b) => availableAgents(g, b.base.id).length)?.base.id ??
     "";
   const strike = target.kind === "site" || info.leadKind === "rescue";
-  // Joining a team already out: its kit.
-  const joining = info.missionId ? missionById(g, info.missionId) : undefined;
-  let kit: KitId = joining?.kit ?? (strike ? "tactical" : "plainclothes");
-  const aircraftId = ordered?.id ?? pickAircraft(g, target, baseId, kit);
-  if (isHired(aircraftId))
-    kit = hiredFlight(aircraftId)!.kits.includes("plainclothes") ? "plainclothes" : "civilian";
   const ready = g.agents
     .filter((a) => a.baseId === baseId && !isDeployed(g, a) && !isWounded(g, a))
     .sort((a, b) => (strike ? b.aptitudes.combat - a.aptitudes.combat : rank(b) - rank(a)));
+  const aircraftId = ordered?.id ?? pickAircraft(g, target, baseId);
   // A lair takes everyone the aircraft can carry.
   const lair = target.kind === "site" && siteById(g, target.id)?.kind === "lair";
   const hired = hiredFlight(aircraftId);
@@ -122,10 +113,10 @@ function defaults(g: GameState, target: DispatchPlan["target"], craftId: string 
   const agentIds = ready
     .slice(0, hired ? hired.seats : lair ? seats : strike ? 5 : 2)
     .map((a) => a.id);
-  return { baseId, aircraftId, kit, agentIds };
+  return { baseId, aircraftId, agentIds };
 }
 
-/** Who sits where: jets fill first, so the helicopters keep room for bodies (as sim/missions/missions.ts loads the haul). */
+/** Who sits where: the first aircraft fills first (as sim/missions/haul.ts loads the haul). */
 function seatPlan(craft: Aircraft[], team: Agent[]) {
   const order = [...craft].sort(
     (a, b) => Number(carriesRemains(a.kind)) - Number(carriesRemains(b.kind)),
@@ -146,12 +137,6 @@ function lightAt(time: number, lon: number): string {
   return `night, ${moon.name.toLowerCase()}: we see ${nightSight(moon.lit)} tiles`;
 }
 
-/** The kit a hired flight takes when the one chosen can't go aboard it. */
-const kitFor = (f: HiredFlight, kit: KitId): KitId => {
-  if (f.kits.includes(kit)) return kit;
-  return f.kits.includes("plainclothes") ? "plainclothes" : "civilian";
-};
-
 export function DispatchScreen() {
   const g = useGame();
   const target = useStore((s) => s.dispatch)!;
@@ -161,7 +146,6 @@ export function DispatchScreen() {
   const [baseId, setBaseId] = useState(initial.baseId);
   const [aircraftId, setAircraftId] = useState(initial.aircraftId);
   const [escorts, setEscorts] = useState<string[]>([]);
-  const [kit, setKit] = useState<KitId>(initial.kit);
   const [picked, setPicked] = useState<string[]>(initial.agentIds);
 
   const info = targetInfo(g, target);
@@ -172,7 +156,6 @@ export function DispatchScreen() {
     baseId,
     aircraftId,
     agentIds: picked,
-    kit,
     ...(escorts.length ? { escorts } : {}),
   };
   const cost = dispatchCost(g, plan);
@@ -183,6 +166,8 @@ export function DispatchScreen() {
   const flying = [aircraftId, ...escorts];
   const agents = g.agents.filter((a) => a.baseId === baseId);
   const team = agents.filter((a) => picked.includes(a.id));
+  // The team's posture follows from what they carry (docs/design/inventory.md, "Profile").
+  const kit = planPosture(g, plan);
   const joining = info.missionId ? missionById(g, info.missionId) : undefined;
   const kindName =
     target.kind === "site"
@@ -216,16 +201,13 @@ export function DispatchScreen() {
     setAircraftId(f.id);
     setEscorts([]);
     setPicked((p) => p.slice(0, f.seats));
-    setKit(kitFor(f, kit));
   };
 
   const chooseBase = (id: string) => {
     setBaseId(id);
-    const craft = pickAircraft(g, target, id, kit);
+    const craft = pickAircraft(g, target, id);
     setAircraftId(craft);
     setEscorts([]);
-    const f = hiredFlight(craft);
-    if (f) setKit(kitFor(f, kit));
     setPicked([]);
   };
 
@@ -243,7 +225,8 @@ export function DispatchScreen() {
         <div className="base-head">
           <h3 className="event-title">{info.title}</h3>
           <span className="td-dim">
-            {regionById(info.regionId)?.name} · goes cold in {timeLeft(info.expiresAt - g.time)}
+            {regionById(info.regionId)?.name}
+            {info.expiresAt < NEVER ? ` · goes cold in ${timeLeft(info.expiresAt - g.time)}` : ""}
           </span>
         </div>
         {joining && (
@@ -265,7 +248,12 @@ export function DispatchScreen() {
               toggleCraft={toggleCraft}
               chooseHired={chooseHired}
             />
-            <KitPicker kit={kit} setKit={setKit} hired={hired} joiningKit={joining?.kit} />
+            <PostureSummary
+              team={team}
+              kit={kit}
+              hired={hired}
+              facilitator={facilitatorIn(g, info.regionId)?.name ?? null}
+            />
           </div>
 
           <div className="dispatch-col">
@@ -277,7 +265,7 @@ export function DispatchScreen() {
                 </span>
               </h4>
               {!hired && air && <SeatPlan plan={plan} team={team} roomLeft={seats - team.length} />}
-              <TeamPicker agents={agents} picked={picked} kit={kit} toggle={toggleAgent} />
+              <TeamPicker agents={agents} picked={picked} toggle={toggleAgent} />
             </section>
             <TeamSkills team={team} kit={kit} />
             {cost && <CostSummary cost={cost} hired={hired} info={info} />}
@@ -415,7 +403,6 @@ function AircraftPicker({
                 {a.name}{" "}
                 <span className="choice-sub">
                   {AIRCRAFT[a.kind].name}, capacity {capacityOf(a.kind)}
-                  {a.kind === "helicopter" ? ", lifts bodies" : ""}
                 </span>
               </span>
               <span className={`choice-meta${cost && cost.lateBy > 0 ? " bad" : ""}`}>
@@ -448,37 +435,44 @@ function AircraftPicker({
   );
 }
 
-/** Civilian, plainclothes or tactical: what a hired flight lets aboard, and what a team joined wears. */
-function KitPicker({
+/** The team's posture and profile, from what each of them carries: what it costs in secrecy, how it
+ *  reads in the field, and what a hired flight lets aboard. Changed in the Armoury, not here. */
+function PostureSummary({
+  team,
   kit,
-  setKit,
   hired,
-  joiningKit,
+  facilitator,
 }: {
+  team: Agent[];
   kit: KitId;
-  setKit: (k: KitId) => void;
   hired: HiredFlight | undefined;
-  joiningKit: KitId | undefined;
+  /** Our facilitator at the target, who has an airline team's kit waiting. */
+  facilitator: string | null;
 }) {
-  const refused = (k: KitId) => !!hired && !hired.kits.includes(k);
-  const refusal =
-    hired?.id === "commercial" ? "Not through airport security" : "Not through a charter terminal";
+  const total = team.reduce((t, a) => t + agentProfile(a), 0);
+  const over = !!hired && team.length > 0 && !hired.kits.includes(kit);
+  const refused = over && !facilitator;
   return (
     <section>
-      <h4 className="section-title">Kit</h4>
-      <div className="choice-col">
-        {KIT_IDS.map((k) => (
-          <button
-            key={k}
-            className={`choice${k === kit ? " on" : ""}`}
-            disabled={refused(k) || (!!joiningKit && k !== joiningKit)}
-            data-tip={tipLines(KIT[k].description, refused(k) && refusal)}
-            onClick={() => setKit(k)}
-          >
-            <span className="choice-title">{KIT[k].name}</span>
-          </button>
-        ))}
+      <h4
+        className="section-title"
+        data-tip="Each item they carry adds to an operative's profile. Higher: more secrecy lost getting there, more for each civilian who sees them, and thralls spot them further off. Change what they carry in the Armoury."
+      >
+        Profile <span className="tab-count">{total}</span>
+      </h4>
+      <div className={`kv${refused ? " bad" : ""}`} data-tip={KIT[kit].description}>
+        <span>Posture</span>
+        <span>{team.length ? KIT[kit].name : "–"}</span>
       </div>
+      {over && facilitator && (
+        <div
+          className="kv"
+          data-tip={`They fly clean; ${facilitator} has what they carry waiting when they land. A facilitator's fee.`}
+        >
+          <span>Kit</span>
+          <span>waiting with {facilitator}</span>
+        </div>
+      )}
     </section>
   );
 }
@@ -511,23 +505,21 @@ function SeatPlan({
         </div>
       ))}
       <p className="small dim">
-        Room left for the haul: {roomLeft}. A body takes 2 (helicopter only), a captive 2.{" "}
+        Room left for the haul: {roomLeft}. A body takes 2, a captive 2.{" "}
         {plan.escorts?.length ? "" : "Choose more aircraft to fly together."}
       </p>
     </>
   );
 }
 
-/** The operatives at the base, to pick from: their gear for the kit chosen, wounds, traits. */
+/** The operatives at the base, to pick from: what they carry and its profile, wounds, traits. */
 function TeamPicker({
   agents,
   picked,
-  kit,
   toggle,
 }: {
   agents: Agent[];
   picked: string[];
-  kit: KitId;
   toggle: (id: string) => void;
 }) {
   const g = useGame();
@@ -545,7 +537,7 @@ function TeamPicker({
             >
               <span className="pick-box">{on ? "✓" : ""}</span>
               <span className="pick-name">
-                {agentName(a)} {!away && <GearIcons a={a} kit={kit} />}
+                {agentName(a)} {!away && <GearIcons a={a} />}
                 {!away && isWounded(g, a) && (
                   <span
                     className="pick-wounded"
@@ -560,8 +552,20 @@ function TeamPicker({
                 <span className="pick-note">In the field</span>
               ) : (
                 <span className="pick-stats">
+                  <span
+                    className={`apt-chip profile-chip${agentProfile(a) > PLAINCLOTHES_PROFILE ? " loud" : ""}`}
+                    data-tip="Profile: what they carry, summed. Above 3, tactical."
+                  >
+                    <i>PRF</i>
+                    {agentProfile(a)}
+                  </span>
                   {traitsOf("operator").map((x) => (
-                    <span key={x.id} title={x.name}>
+                    <span
+                      key={x.id}
+                      title={x.name}
+                      className="apt-chip"
+                      style={{ "--apt": aptColor(x.id) } as CSSProperties}
+                    >
                       <i>{x.short}</i>
                       {traitValue(a, x.id)}
                     </span>
@@ -585,7 +589,12 @@ function TeamSkills({ team, kit }: { team: Agent[]; kit: KitId }) {
         {APTITUDES.operator.map((s) => {
           const v = Math.round(teamSkill(team, s.id as OperatorAptitude, kit));
           return (
-            <div key={s.id} className="skill" title={s.covers}>
+            <div
+              key={s.id}
+              className="skill"
+              title={s.covers}
+              style={{ "--apt": aptColor(s.id) } as CSSProperties}
+            >
               <span>{s.name}</span>
               <span className="stat-bar">
                 <span style={{ width: `${Math.max(0, Math.min(100, v))}%` }} />
@@ -610,7 +619,7 @@ function CostSummary({
   info: Info;
 }) {
   let fare = "Fuel and crew";
-  if (hired) fare = hired.id === "commercial" ? "Airline ticket" : "Charter";
+  if (hired) fare = "Airline tickets";
   const late = cost.lateBy > 0;
   return (
     <section className="dispatch-cost">
@@ -626,7 +635,11 @@ function CostSummary({
         <span>On the ground</span>
         <span>
           {formatDate(cost.arriveAt)} {formatClock(cost.arriveAt)}
-          {late ? " (too late)" : ` (${timeLeft(info.expiresAt - cost.arriveAt)} to spare)`}
+          {late
+            ? " (too late)"
+            : info.expiresAt < NEVER
+              ? ` (${timeLeft(info.expiresAt - cost.arriveAt)} to spare)`
+              : ""}
         </span>
       </div>
       <div

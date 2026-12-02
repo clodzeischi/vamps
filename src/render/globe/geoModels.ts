@@ -7,8 +7,20 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-/** Hired flights by their id, our own aircraft by their kind, installations by theirs. */
-const KINDS = ["commercial", "charter", "jet", "helicopter", "sigint", "base", "asset"] as const;
+/** Hired flights by their id, our own aircraft by their kind, map markers by theirs (the
+ *  medallions: scripts/build-medallions.mjs; the HUMINT one drawn by hand). */
+const KINDS = [
+  "commercial",
+  "jet",
+  "sigint",
+  "base",
+  "fuel",
+  "asset",
+  "coverup",
+  "lead",
+  "site",
+  "lair",
+] as const;
 export type GeoModelKind = (typeof KINDS)[number];
 
 /** Globe units per Blender metre: an airliner modelled 50 m across shows 0.05 (about 25 px). */
@@ -38,7 +50,33 @@ const PALETTES: Record<string, { body: THREE.Color; rim: THREE.Color }> = {
     body: new THREE.Color(0.2, 0.85, 0.4).multiplyScalar(0.3),
     rim: new THREE.Color(0.6, 1.0, 0.7).multiplyScalar(1.0),
   },
+  // The map's other medallions, in their markers' colours.
+  "Holo Amber": {
+    body: new THREE.Color(1.0, 0.55, 0.15).multiplyScalar(0.3),
+    rim: new THREE.Color(1.0, 0.75, 0.4).multiplyScalar(1.0),
+  },
+  "Holo Ember": {
+    body: new THREE.Color(1.0, 0.3, 0.12).multiplyScalar(0.32),
+    rim: new THREE.Color(1.0, 0.55, 0.35).multiplyScalar(1.05),
+  },
+  "Holo Red": {
+    body: new THREE.Color(1.0, 0.1, 0.15).multiplyScalar(0.35),
+    rim: new THREE.Color(1.0, 0.4, 0.4).multiplyScalar(1.1),
+  },
+  "Holo Violet": {
+    body: new THREE.Color(0.7, 0.2, 1.0).multiplyScalar(0.35),
+    rim: new THREE.Color(0.85, 0.6, 1.0).multiplyScalar(1.1),
+  },
+  // A HUMINT contact, not yet ours: pale and broken by scan lines (CONTACT below).
+  "Holo Contact": {
+    body: new THREE.Color(0.85, 0.9, 0.75).multiplyScalar(0.22),
+    rim: new THREE.Color(0.95, 1.0, 0.85).multiplyScalar(0.9),
+  },
 };
+
+/** Variants of a model's look: a HUMINT contact (a source we are still developing) is drawn as an
+ *  unconfirmed hologram, pale, in scan lines, where a recruited asset is solid green. */
+export type GeoVariant = "contact";
 
 /**
  * The hologram: additive, brightest where the surface turns away from the
@@ -52,6 +90,7 @@ function holoMaterial(palette = "Holo Gold", dim = false): THREE.ShaderMaterial 
     uniforms: {
       uBody: { value: p.body.clone().multiplyScalar(k) },
       uRim: { value: p.rim.clone().multiplyScalar(k) },
+      uScan: { value: palette === "Holo Contact" ? 1 : 0 },
     },
     vertexShader: /* glsl */ `
       varying vec3 vN;
@@ -65,12 +104,16 @@ function holoMaterial(palette = "Holo Gold", dim = false): THREE.ShaderMaterial 
     fragmentShader: /* glsl */ `
       uniform vec3 uBody;
       uniform vec3 uRim;
+      uniform float uScan;
       varying vec3 vN;
       varying vec3 vV;
       void main() {
         float facing = 1.0 - abs(dot(normalize(vN), normalize(vV)));
         float rim = pow(facing, 1.5);
-        gl_FragColor = vec4(mix(uBody, uRim, rim), 1.0);
+        vec3 c = mix(uBody, uRim, rim);
+        // An unconfirmed hologram: every other pair of screen lines dark, the edge kept.
+        if (uScan > 0.5 && mod(gl_FragCoord.y, 4.0) < 2.0) c *= 0.15 + 0.6 * rim;
+        gl_FragColor = vec4(c, 1.0);
       }`,
     transparent: true,
     blending: THREE.AdditiveBlending,
@@ -108,12 +151,12 @@ export const hasGeoModel = (kind: string): kind is GeoModelKind =>
 const loaded = new Map<GeoModelKind, THREE.Object3D>();
 const pending = new Set<GeoModelKind>();
 
-/** Each mesh gets the shader for its material's name (kept in userData for the dim copies). */
-function holo(o: THREE.Object3D, dim: boolean) {
+/** Each mesh gets the shader for its material's name (kept in userData for the dim copies), or a variant's. */
+function holo(o: THREE.Object3D, dim: boolean, variant?: GeoVariant) {
   o.traverse((m) => {
     if (!(m instanceof THREE.Mesh)) return;
     m.userData.palette ??= (m.material as THREE.Material).name;
-    m.material = material(m.userData.palette, dim);
+    m.material = material(variant === "contact" ? "Holo Contact" : m.userData.palette, dim);
   });
 }
 
@@ -139,13 +182,17 @@ function load(kind: GeoModelKind) {
  * sits, nose +Z, up +Y), or null while it loads (the caller asks again next
  * frame). Dim: an installation still being built.
  */
-export function geoModel(kind: GeoModelKind, dim = false): THREE.Object3D | null {
+export function geoModel(
+  kind: GeoModelKind,
+  dim = false,
+  variant?: GeoVariant,
+): THREE.Object3D | null {
   const m = loaded.get(kind);
   if (!m) {
     load(kind);
     return null;
   }
   const copy = m.clone();
-  if (dim) holo(copy, true);
+  if (dim || variant) holo(copy, dim, variant);
   return copy;
 }

@@ -65,7 +65,7 @@ export function Objectives({ b, title, lineName }: { b: Battle; title: string; l
       text: `Recover the crates: ${carried} of ${b.loot.length} carried`,
       state: carried === b.loot.length ? "done" : undefined,
       optional: true,
-      tip: `Walk over one to pick it up; one per operative. ${b.airlift ? "With a win, the helicopter comes back and lifts whatever is left." : "Only what the team carries out counts."}`,
+      tip: `Walk over one to pick it up; one per operative. ${b.airlift ? "With a win, whatever is left is taken out too." : "Only what the team carries out counts."}`,
     });
   lines.push({ text: "Or withdraw: everyone evacuates from the landing zone", optional: true });
   return <Frame b={b} title={title} lineName={lineName} lines={lines} />;

@@ -22,7 +22,7 @@ export const SKIRMISH_MISSIONS_BUILT: readonly SkirmishMission[] = [
 /** The skirmish set up in the main menu; fixed once the battle starts. */
 export interface SkirmishSetup {
   mission: SkirmishMission;
-  /** Also how the team comes: plainclothes by road, quietly; tactical by helicopter. */
+  /** Also how the team comes (the skirmish): plainclothes by road, quietly; tactical by helicopter. */
   kit: "plainclothes" | "tactical";
   /** The ground; a hospital or a supermarket is a town's, the vampires holding it. Not for a lair. */
   environment: "urban" | "rural" | "apartments" | "industrial" | "hospital" | "store";

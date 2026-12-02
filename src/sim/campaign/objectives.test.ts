@@ -9,9 +9,10 @@ const texts = (s: ReturnType<typeof newCampaign>) => objectives(s).map((o) => o.
 
 it("the objectives follow the acts, and what we know", () => {
   const s = newCampaign("inquisitor", 1);
+  expect(texts(s)).toEqual(["Find and destroy Agnes of Toulouse"]);
+  s.research.done.push("archives-1");
   expect(texts(s)).toEqual([
-    "Destroy Agnes of Toulouse",
-    "Find a Perfecti den",
+    "Find and destroy Agnes of Toulouse",
     "Bring home a Perfecti tissue sample",
   ]);
   s.story.beats.push("where-would-we-go");

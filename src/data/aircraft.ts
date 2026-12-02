@@ -3,18 +3,14 @@ import type { KitId } from "./kit";
 // The Order's aircraft, bought on the dark web (or built), kept up by the month, sold back there.
 // Reach is the radius a team can be sent from its base.
 //
-// On the tactical layer (step 6) the difference matters: a helicopter drops
-// the team, leaves, and comes back after a win to lift out every body and all
-// the loot. A jet waits safely at an airfield, but the
-// team must destroy the vampires' bodies and carry out what loot it can to an
-// extraction zone.
-export type AircraftKind = "helicopter" | "jet";
+// One kind: a military transport (drawn on the globe as the C-17 model). It
+// flies a team in any posture, waits at an airfield, and brings home what the
+// team took: bodies, captives and every crate (docs/design/geoscape.md, Aircraft).
+export type AircraftKind = "jet";
 
 interface AircraftDef {
   kind: AircraftKind;
   name: string;
-  /** Rotary wing (a helicopter); otherwise fixed wing. Picks its icon. */
-  rotary?: boolean;
   callsign: string;
   seats: number;
   speedKn: number;
@@ -43,25 +39,9 @@ export const reachOf = (a: AircraftKind | { kind: AircraftKind; tanks?: boolean 
       : AIRCRAFT[a.kind].reachNm;
 
 export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
-  helicopter: {
-    kind: "helicopter",
-    name: "Helicopter",
-    rotary: true,
-    callsign: "CHERUB",
-    seats: 8,
-    speedKn: 150,
-    reachNm: 900,
-    tankReachNm: 1300,
-    price: 900_000,
-    monthly: 35_000,
-    tankPrice: 200_000,
-    noise: 0.5,
-    costPerNm: 60,
-    description: "The regional workhorse. Allows extraction of artifacts, bodies, and prisoners.",
-  },
   jet: {
     kind: "jet",
-    name: "Business jet",
+    name: "Transport jet",
     callsign: "SERAPH",
     seats: 12,
     speedKn: 450,
@@ -73,14 +53,14 @@ export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
     noise: 1.5,
     costPerNm: 90,
     description:
-      "Faster, longer range. Cannot extract bodies or loot. Can be lost if the team is compromised.",
+      "A military transport on a civil register. Flies a team in any kit and brings home what it took: bodies, captives, crates.",
   },
 };
 
 /** A flight hired for one trip: reaches anywhere, from any base, with no hangar
  *  or lease. Our own aircraft stay home. */
 export interface HiredFlight {
-  id: "charter" | "commercial";
+  id: "commercial";
   name: string;
   seats: number;
   speedKn: number;
@@ -98,38 +78,22 @@ export interface HiredFlight {
   description: string;
 }
 
-/** A business jet: two agents, and private terminals don't search bags, so they can go armed
- *  (plainclothes): their best chance of getting out if it goes wrong. */
-export const CHARTER: HiredFlight = {
-  id: "charter",
-  name: "Chartered jet",
-  seats: 2,
-  speedKn: 430,
-  prepHours: 3,
-  fee: 25_000,
-  costPerNm: 35,
-  noise: 0.5,
-  kits: ["civilian", "plainclothes"],
-  sub: "hired, 2 seats, armed allowed",
-  description:
-    "Reaches anywhere, for two operatives. A private terminal doesn't search bags: operatives can be armed.",
-};
-
-/** An airline ticket: a tenth of a charter, one agent, airport security (unarmed, civilian clothes). */
+/** An airline ticket: up to two agents, anywhere, through airport security (unarmed, civilian clothes). */
 export const COMMERCIAL: HiredFlight = {
   id: "commercial",
   name: "Commercial flight",
-  seats: 1,
+  seats: 2,
   speedKn: 380,
   prepHours: 6,
   fee: 2_500,
   costPerNm: 3.5,
   noise: 0.2,
   kits: ["civilian"],
-  sub: "airline ticket, 1 seat, unarmed",
-  description: "Airport security means civilian clothes and no weapon.",
+  sub: "airline, 2 seats, unarmed, any range",
+  description:
+    "Reaches anywhere, for two operatives. Airport security means civilian clothes and no weapon.",
 };
 
-export const HIRED_FLIGHTS = [CHARTER, COMMERCIAL] as const;
+export const HIRED_FLIGHTS = [COMMERCIAL] as const;
 export const hiredFlight = (id: string): HiredFlight | undefined =>
   HIRED_FLIGHTS.find((f) => f.id === id);

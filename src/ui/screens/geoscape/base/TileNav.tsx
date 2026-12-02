@@ -14,6 +14,7 @@ import {
   staffRoom,
 } from "../../../../sim/people/personnel";
 import { projectsAt } from "../../../../sim/base/research";
+import { storageCapacity, storageUsed } from "../../../../sim/base/storage";
 import { isReady, type GameState, type Installation } from "../../../../sim/core/state";
 import { Icon, type IconName } from "../../../components/Icon";
 import { agentStatus, aircraftStatus } from "../../../status";
@@ -132,14 +133,17 @@ export function tiles(g: GameState, base: Installation): Tile[] {
       view: "stores",
       icon: "stores",
       name: "Stores",
-      count: `${base.remains ?? 0} remains`,
-      fill: null,
+      count: storageCapacity(base)
+        ? `${storageUsed(base)} / ${storageCapacity(base)} space`
+        : "no storage",
+      fill: storageCapacity(base) ? storageUsed(base) / storageCapacity(base) : null,
       note:
         parts([
+          `${base.remains ?? 0} remains`,
           goods > 0 && `${goods} goods`,
           g.market.artifacts.length > 0 && `${g.market.artifacts.length} artifacts`,
         ]) || "cold storage, goods",
-      built: true,
+      built: storageCapacity(base) > 0,
     },
     {
       view: "construction",

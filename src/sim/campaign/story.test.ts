@@ -86,7 +86,7 @@ describe("the story", () => {
     s.leads.push({
       id: "lead-t",
       opId: "op-t",
-      kind: "source",
+      kind: "surveillance",
       regionId: "italy",
       pos,
       city: "Milan",
@@ -99,7 +99,7 @@ describe("the story", () => {
       caseId: openCase(s, true, 0.75).id,
       via: "sigint",
     });
-    const heli = s.aircraft.find((a) => a.kind === "helicopter")!;
+    const heli = s.aircraft.find((a) => a.kind === "jet")!;
     const team = s.agents.slice(0, 2).map((a) => a.id);
     expect(
       dispatch(s, {
@@ -107,7 +107,6 @@ describe("the story", () => {
         baseId: "ob-padua",
         aircraftId: heli.id,
         agentIds: team,
-        kit: "plainclothes",
       }),
     ).toBeNull();
     const agents = s.agents.length;

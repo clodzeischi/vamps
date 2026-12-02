@@ -6,6 +6,7 @@
 // same code settles it, from the same random state; a fought battle hands it
 // who died, how hurt the rest are, how many waves were held and which staff
 // got out by the roof.
+import { issueBest } from "../people/equipment";
 import {
   addLog,
   post,
@@ -39,6 +40,11 @@ export interface DefenceOutcome {
 export const defendersOf = (s: GameState, base: Installation) =>
   s.agents.filter((a) => a.baseId === base.id && !isDeployed(s, a) && a.hp > 0);
 
+/** The enemy at the gate: everyone at home takes the best the armoury has before they fight. */
+export function armDefenders(s: GameState, base: Installation) {
+  for (const a of defendersOf(s, base)) issueBest(s, a.id, "tactical");
+}
+
 /**
  * Holds an attack on a base for the player, if the battlescape is on, there's
  * someone to defend it, and no other is waiting. True: it's held (the caller
@@ -52,6 +58,7 @@ export function holdDefence(
   text: { title: string; body: string },
 ): boolean {
   if (!tactical.on || s.defence || !defendersOf(s, base).length) return false;
+  armDefenders(s, base);
   s.defence = { kind, baseId: base.id, bloodline, rng: s.rng };
   post(s, {
     kind: "defence",

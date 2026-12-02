@@ -25,188 +25,195 @@ export const LORE: Record<string, LoreEntry[]> = {
   ashgrove: [
     {
       at: 20,
-      title: "Older than the republic",
+      title: "Origins: Massachusetts Bay",
       text:
-        "House Ashgrove came to New England with the Puritans and has never left. Its first thralls were indentured servants on a Massachusetts farm; " +
-        "its first war, King Philip's, fed it for a year. In 1692, when Salem Village began to whisper about what walked at night, the house gave it " +
-        "witches instead: nineteen hanged, and every one of them had seen something. Old Boston families still marry into it without knowing what they have married.",
+        "Parish burial registers from Ipswich record eleven deaths from 'wasting fever' among indentured servants on a single farm between 1648 and 1651; " +
+        "the farm was held by the Ashgrove family. Colonial and Wampanoag mortality figures for King Philip's War (1675–76) show an excess we cannot attribute to the fighting. " +
+        "Of the nineteen hanged at Salem in 1692, the court transcripts show seven described night visitors consistent with thrall behaviour before they were accused. " +
+        "Assessment (moderate confidence): the house steered the accusations to remove witnesses. Several Boston families have married into the house since; most members are assessed to be unwitting.",
     },
     elder("ashgrove"),
     {
       at: 60,
-      title: "The Foundation",
+      title: "Current structure: the Foundation",
       text:
-        "The house works through the Ashgrove Foundation: hospitals, blood banks in four states, a medical school, and the networks that decide which " +
-        "disappearances make the evening news. It would rather own a story than kill a witness, and it usually can.",
+        "The house operates through the Ashgrove Foundation: three hospital groups, blood banks in four states, a private medical school, and controlling stakes in two regional media companies. " +
+        "Seized correspondence shows editorial pressure applied to at least fourteen missing-person stories since 2015. " +
+        "Pattern: the house prefers to control coverage rather than kill witnesses. Expect legal and media responses before violent ones.",
     },
     {
       at: 80,
-      title: "A house divided",
+      title: "Internal division",
       text:
-        "Josiah's grandchildren are restless. A faction in Texas and Florida wants the house to stop hiding and rule openly; he has had two of its " +
-        "leaders bricked into the family vault for saying so. The house is never more dangerous than when it is quarrelling, and never more careless.",
+        "Interrogation of two captured thralls and one intercepted call indicate a faction in Texas and Florida pressing the house to operate openly. " +
+        "Two of its leaders have not been seen since a family meeting in 2019; one source states they were walled into the family vault on the Patriarch's order. " +
+        "Assessment: the dispute makes the house less predictable and more prone to operational errors. Both are exploitable.",
     },
     {
       at: 100,
-      title: "Where the Patriarch sleeps",
+      title: "Location of the Patriarch",
       text:
-        "He never sleeps twice in the same bed, except on the anniversary of his turning, when he goes home to the first house he built in America and " +
-        "the whole line comes to guard it. Every thread we hold now runs to that house.",
+        "Sources agree he rotates between properties and never uses the same bed on consecutive days, with one exception: on the anniversary of his turning he returns to the first house he built in America, " +
+        "and the line concentrates its security there. Every network thread we hold now converges on that address.",
     },
   ],
   huaca: [
     {
       at: 20,
-      title: "Born of the silver mountain",
+      title: "Origins: Potosí",
       text:
-        "The Huaca Line was born at Potosí, where the Cerro Rico swallowed the men who mined it by the hundred thousand. A huaca is a sacred thing in Quechua: " +
-        "a mountain, a spring, an ancestor who is fed and dressed and consulted. The line took the name, and the custom.",
+        "The line is first documented at Potosí in the early seventeenth century, among the forced labour drafts (mita) sent to the Cerro Rico mines, where deaths ran to tens of thousands. " +
+        "Mine ledgers show losses on night shifts well above day shifts for the same galleries. " +
+        "'Huaca' is Quechua for a sacred place or object, including an ancestor kept, fed and consulted. Captured members use the term for their elder.",
     },
     elder("huaca"),
     {
       at: 60,
-      title: "The concessions",
+      title: "Current structure: mining concessions",
       text:
-        "The line owns mining concessions from Colombia to Patagonia, and the private security that guards them. When men go missing underground it is " +
-        "an accident, the company pays the families well, and the priest who asks too many questions is moved to another parish.",
+        "The line holds mining concessions from Colombia to Patagonia through holding companies in Panama and Lima, and owns the private security firms that guard them. " +
+        "Underground disappearances are logged as accidents; the operating company settles with families quickly and above the usual rate. " +
+        "Two parish priests who raised the matter with their bishops were reassigned within the year.",
     },
     {
       at: 80,
-      title: "Three burials",
+      title: "Archive: three burials",
       text:
-        "The Dominicans of Lima kept the records of all three burials: 1661, 1780 and 1932. Each time the ground was consecrated and the coffin lined with silver, and each " +
-        "time she came out sooner. The last report, from 1932, adds one line in a shaking hand: the silver burned her. It does not say for how long.",
+        "The Dominican archive in Lima holds reports of three interments of the same subject: 1661, 1780 and 1932. Each describes consecrated ground and a coffin lined with silver, " +
+        "and each records her reappearance, sooner each time. The 1932 report adds that the silver burned her. It gives no duration. " +
+        "Relevance: silver has a measurable effect on this line. Duration and dose unknown.",
     },
     {
       at: 100,
-      title: "The bundle",
+      title: "Location of the elder",
       text:
-        "Like the Inca kings, Inés is carried. When she sleeps she sleeps seated and bundled, and her household brings her food and news as if she were " +
-        "awake. Wherever the bundle rests is the heart of the line, and now we know where it rests.",
+        "She is moved, not housed. Her household carries her, seated and wrapped, following the practice for the mummified Inca rulers, and attends her as if she were awake. " +
+        "The bundle's resting place is the line's command centre. We have that location.",
     },
   ],
   carcassonne: [
     {
       at: 20,
-      title: "The fire at Montségur",
+      title: "Origins: Montségur, 1244",
       text:
-        "In March 1244 the crusaders burned more than two hundred of the Cathar Perfect at the foot of Montségur. The Inquisition's register lists them by name. " +
-        "It does not list the handful who walked out of the fire, because the men who wrote it never told anyone what they saw.",
+        "In March 1244 crusader forces burned more than two hundred Cathar Perfect at the foot of Montségur. The inquisitors' register lists the dead by name. " +
+        "Depositions taken that summer, held in the Apostolic Archive, describe prisoners surviving fatal wounds, refusing food and sickening in daylight. " +
+        "The register does not account for a small number of the condemned. Assessment: the Perfecti line descends from those survivors.",
     },
     elder("carcassonne"),
     {
       at: 60,
-      title: "Lyon, Turin, Geneva",
+      title: "Current structure: Lyon, Turin, Geneva",
       text:
-        "The Perfecti do not hunt in the street like the younger lines. They own: private banks, a Swiss clinic, foundations that fund half the restorations " +
-        "in southern France. Europe's goodwill is theirs to spend, and they spend it against us.",
+        "The Perfecti do not take victims on the street as the younger lines do. Their holdings are institutional: two private banks, a clinic outside Geneva, and foundations funding heritage restoration across southern France. " +
+        "That standing gives them access to ministries and to the Curia. Expect our operations in Europe to meet official obstruction before they meet force.",
     },
     {
       at: 80,
-      title: "What she wants",
+      title: "Intent",
       text:
-        "She does not want Europe; she has it. She wants the Church to confess: a pope at the foot of the mountain, admitting what was done there. " +
-        "Every move she has made since the fire is aimed at that day, and she will not risk it to save anything else.",
+        "Assessment (high confidence, from two interrogations and her own correspondence): her objective is not territory. She wants a public confession from the Church: a pope at Montségur acknowledging what was done there. " +
+        "Every operation of hers we have traced serves that end. She will sacrifice assets to protect it.",
     },
     {
       at: 100,
-      title: "The hall under the mountain",
+      title: "Location of the elder",
       text:
-        "She waits on Montségur itself, in a hall the Perfect cut into the rock before the siege. The castle above it is a ruin for tourists. " +
-        "The hall below has never been empty.",
+        "She is on Montségur itself, in a chamber cut into the rock below the castle before the siege. The ruin above is open to tourists. " +
+        "Thermal and acoustic survey confirm occupied space beneath it.",
     },
   ],
   sahel: [
     {
       at: 20,
-      title: "The salt roads",
+      title: "Origins: the salt routes",
       text:
-        "For six centuries the brood moved with the caravans. Wherever the salt went, it fed on the men who walked beside it, and the desert kept the bodies. " +
-        "The camel drivers had a word for the riders who joined at night and were gone by morning. The word is still used, and nobody says why.",
+        "The brood is first traced to the trans-Saharan salt trade in the fourteenth century. Caravan records from Timbuktu and Taoudenni list drivers lost on night stages at rates far above other routes. " +
+        "Tuareg drivers had a term for riders who joined a caravan after dark and were gone by morning. The term is still in use on the same routes.",
     },
     elder("sahel"),
     {
       at: 60,
-      title: "Trucks and guards",
+      title: "Current structure: transport and security",
       text:
-        "The caravans are lorries now. The brood owns transport companies, mine security and the militias that tax the migrant routes, and it feeds " +
-        "where nobody counts the dead: in the convoys, the camps, the mining towns at the end of the road.",
+        "The brood owns haulage firms, mine security contractors and a share of the armed groups that tax migrant routes. " +
+        "It feeds where deaths go unrecorded: convoys, camps, mining towns. Local casualty figures in those areas are unreliable and cannot be used to track it.",
     },
     {
       at: 80,
-      title: "Slow to breed",
+      title: "Thrall physiology",
       text:
-        "Zahra's thralls live twice as long as any other line's, and her brood can go weeks without feeding. The other side of it: they are slow to replace. " +
-        "Burn a nest of her thralls and it takes a generation to breed them again.",
+        "Medical examination of four captured thralls: all older than their papers state by twenty to forty years, with no corresponding decline. Members can go several weeks without feeding. " +
+        "The trade-off is replacement: the brood is slow to turn new thralls. A destroyed nest is not replaced for years.",
     },
     {
       at: 100,
-      title: "The salt walls",
+      title: "Location of the elder",
       text:
-        "She keeps court where her caravans always ended, behind walls of salt block in the cellars of a merchant's house, because no line of hers has ever " +
-        "been found in a place that dry. We have found it.",
+        "She is held in the cellars of a merchant's house at the old terminus of her caravans, behind walls of cut salt block. " +
+        "No member of this line has previously been found in so dry a site, which is why it went unsearched. We have the address.",
     },
   ],
   jade: [
     {
       at: 20,
-      title: "The eastern road",
+      title: "Origins: the Silk Road",
       text:
-        "A Perfectus came east on the Silk Road in the thirteenth century and stayed. The Court takes its name from the imperial seal room, where its " +
-        "first thralls served. It has hidden inside every Chinese state since, and outlived all of them.",
+        "A Perfectus is recorded travelling east on the Silk Road in the thirteenth century and settling in China. The Court's name comes from the imperial seal room, where its first thralls served as clerks. " +
+        "It has placed members inside every Chinese state since the Ming, and survived each change of government.",
     },
     elder("jade"),
     {
       at: 60,
-      title: "Rule by paper",
+      title: "Current structure: the bureaucracy",
       text:
-        "The Court rules by files: ministries, permits, registries, customs forms. Its thralls are clerks. Where it is strong, our visas are lost, " +
-        "our shipments are held for inspection, and our people are followed by men who are not police.",
+        "The Court operates through administrative posts: ministries, permit offices, customs, civil registries. Its thralls are career civil servants. " +
+        "Where it is active, expect our visas to be delayed, our shipments held for inspection, and our people placed under surveillance by personnel who are not police.",
     },
     {
       at: 80,
-      title: "The daily report",
+      title: "Reporting system",
       text:
-        "Shen never meets anyone. He reads. Every thrall writes a report every day, and every report is read. A false report is the only crime the Court " +
-        "punishes with death, and that is its weakness: the Court believes what is written down.",
+        "Shen does not meet subordinates. Every thrall files a written report daily, and he reads all of them. Falsifying a report is the only offence the Court punishes with death. " +
+        "Vulnerability: the Court acts on what its own reports say. Planted reporting will be believed.",
     },
     {
       at: 100,
-      title: "The archive",
+      title: "Location of the elder",
       text:
-        "He sleeps among his files, in an archive beneath a government building that appears on no plan. Six centuries of reports, and the man who read " +
-        "them all, behind a door with no handle on the outside.",
+        "He is in an archive beneath a government building, absent from the building's registered plans. It holds six centuries of the Court's reporting. " +
+        "The single entrance has no external handle.",
     },
   ],
   nullarbor: [
     {
       at: 20,
-      title: "The treeless plain",
+      title: "Origins: the Nullarbor Plain",
       text:
-        "The Kin are named for the Nullarbor, a sea of limestone with no trees and no water, where they hunted for two centuries. Stockmen, prospectors " +
-        "and swagmen went missing on it for two hundred years, and the plain was blamed for every one.",
+        "The Kin take their name from the Nullarbor Plain: limestone, no trees, no surface water. Police records list stockmen, prospectors and itinerant workers missing on the plain " +
+        "steadily for two hundred years; each case was closed as exposure. Re-examination of the files places most disappearances within a day's travel of Kin-held stations.",
     },
     elder("nullarbor"),
     {
       at: 60,
-      title: "Stations and pearls",
+      title: "Current structure: stations and pearling",
       text:
-        "The Kin own cattle stations the size of small countries, a pearling fleet and the mining camps in between. Out there a thrall can work under the " +
-        "sun for a lifetime and never see a policeman, and a man who goes missing has simply walked off.",
+        "The Kin hold pastoral leases covering several million hectares, a pearling fleet, and contract labour for the mining camps between them. " +
+        "Police presence across those areas is minimal. A worker who goes missing is recorded as having left the job.",
     },
     {
       at: 80,
-      title: "The price of daylight",
+      title: "Daylight tolerance",
       text:
-        "The sun costs them all the same: they burn, slowly, and heal it in salt water. Their thralls carry sea water " +
-        "in steel flasks, and none of them ever strays far from the coast for long.",
+        "The Kin tolerate daylight better than any other line, at a cost: exposure causes slow burns, which they treat with immersion in salt water. " +
+        "Captured thralls carried sea water in steel flasks. Members are not found far from the coast for long. Inland pursuit favours us.",
     },
     {
       at: 100,
-      title: "The wreck-hall",
+      title: "Location of the elder",
       text:
-        "Vos sleeps in a hall built from the timbers of his own wreck, carried inland plank by plank, under a house by the sea. The ship's bell hangs over the " +
-        "door. They say it rings when someone comes for him.",
+        "He is in a room built from the timbers of his own wrecked ship, moved inland and installed beneath a house near the sea. " +
+        "The ship's bell is mounted over the entrance. Treat it as an alarm.",
     },
   ],
 };

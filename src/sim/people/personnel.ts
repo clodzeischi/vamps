@@ -1,6 +1,6 @@
 // People (every role: candidates, hiring, letting go, leads), aircraft and base capacity.
 import { FOUNDING_ARMOURY } from "../../data/equipment";
-import { issueBest, returnGear, standardIssue } from "./equipment";
+import { returnGear, standardIssue } from "./equipment";
 import { planRoute } from "../missions/routes";
 import {
   PAY_AT_MIDDLE,
@@ -198,7 +198,6 @@ function join(s: GameState, c: Candidate, baseId: string): Agent | StaffMember {
     missions: 0,
     kills: 0,
     gear: standardIssue(),
-    lowViz: standardIssue(),
   };
   s.agents.push(a);
   return a;
@@ -714,10 +713,9 @@ export function foundOrder(s: GameState, baseId: string) {
     for (const role of ["scientist", "engineer", "analyst"] as const)
       setStaff(s, base, role, STAFF[role].start);
   }
+  // The founders on standard issue (plainclothes); the founding armoury holds a strike team's tactical kit.
   for (let i = 0; i < STARTING_AGENTS; i++) enlist(s, baseId, "operator");
-  // The founding armoury fits the team's Full tactical loadouts.
-  for (const a of s.agents) if (a.baseId === baseId) issueBest(s, a.id, "tactical");
-  acquireAircraft(s, baseId, "helicopter", true);
+  acquireAircraft(s, baseId, "jet", true);
   acquireAircraft(s, baseId, "jet", true);
   refreshCandidates(s);
 }

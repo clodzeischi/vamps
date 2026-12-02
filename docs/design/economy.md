@@ -12,8 +12,10 @@ The books are kept in `GameState.ledger` (`sim/economy/ledger.ts`): every money,
 support and secrecy change is noted, and month end closes the month.
 
 **Budget targets** (user), measured in Act II in "working bases" (a base
-abroad with six operators, a helicopter and a SIGINT station, about $385k a
-month: base $150k, station $80k, six operators at $20k, the helicopter):
+abroad with six operators, a jet and a SIGINT station, about $430k a
+month: base $150k, station $80k, six operators at $20k, the jet). Measured
+with a helicopter ($385k) until the helicopter went; at starting opinion
+that is now Novice 4.7, Inquisitor 3.5, Grand 3.3:
 
 | Difficulty | At starting opinion | Without trying | With good financial play |
 |---|---|---|---|
@@ -65,7 +67,7 @@ list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
   subtotal, a **20% crypto tumbler fee** on the whole order, total, one
   payment. The fee is what stops buying and selling back from paying. The
   cart stays while the screen is closed; it isn't saved.
-* **Aircraft** (helicopter $900k, jet $1.5M) fly in to the chosen base in
+* **Aircraft** (the transport jet, $1.5M) fly in to the chosen base in
   **40 hours**, one to a free hangar; a hangar is kept for each from the
   moment it's paid for. Selling one is in the base's Hangars (see Arms
   dealing).
@@ -115,6 +117,7 @@ list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
 User, 2026-11-29: the Order may run a black-market arms shop. Buyers never
 say who they are.
 
+* **No secrecy cost** (user): arms deals leave no vampire trail.
 * **Anything an operative can carry, the workshops can make**, and any of
   it sells (`data/research.ts`, Manufacture): a job is generated for every
   item with a price that has none written. Base weapons need no research;
@@ -136,7 +139,6 @@ say who they are.
   (`ITEM_MARKET_DEPTH`): one rocket launcher about 12%, a rifle 4%; an
   aircraft **35%** (`AIRCRAFT_DROP`). All recover 1% a day. Selling a
   little of many things pays best.
-* **Aircraft**: built in the workshop (helicopter 200 points and $450k, jet
-  300 points and $750k, each needing a free hangar) or bought, and sold
-  from the Hangars at price × demand; fuel tanks add $200k (helicopter) or
-  $400k (jet).
+* **Aircraft**: built in the workshop (a jet: 300 points and $750k,
+  needing a free hangar) or bought, and sold from the Hangars at price ×
+  demand; fuel tanks add $400k.

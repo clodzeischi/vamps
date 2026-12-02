@@ -209,7 +209,7 @@ button { font: inherit; color: inherit; }
 .hover-meta { font-size: 13px; color: var(--dim); }
 
 /* ----- Modals, events, saves ----- */
-.modal.event { width: 480px; }
+.modal.event { width: 480px; max-height: calc(100vh - 16px); overflow-y: auto; }
 .event-title { margin: 0 0 10px; font-family: var(--font); font-weight: 600; font-size: 21px; letter-spacing: 0.04em; color: var(--text); }
 .event-body { font-size: 18px; }
 .event-region { margin: 4px 0 0; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
@@ -274,10 +274,16 @@ label.menu-button { user-select: none; }
 .th { font-family: var(--font); font-size: 12px; letter-spacing: 0.05em; color: var(--gold); padding-bottom: 4px; cursor: default; }
 .td-name { font-weight: 500; }
 .td-dim { color: var(--dim); font-size: 13px; }
-.stat-cell { display: flex; align-items: center; gap: 6px; }
+/* An aptitude: its number, then its bar right against it, both in the aptitude's colour (--apt); a gap after. */
+.stat-cell { display: flex; align-items: center; gap: 4px; padding-right: 8px; }
 .stat-bar { flex: 1; height: 4px; background: rgba(255, 255, 255, 0.08); }
 .stat-bar > span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-bright)); }
+.stat-cell .stat-bar > span, .skill .stat-bar > span { background: var(--apt, var(--gold)); }
 .stat-num { width: 20px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+.stat-cell .stat-num { color: var(--apt, var(--text)); }
+.th-stat { color: var(--apt, var(--gold)); }
+.th-stat .icon, .th-stat svg { color: var(--apt, var(--gold)); }
+.apt-chip { color: var(--apt, var(--text)); }
 .mini {
   padding: 4px 10px; font-size: 13px; background: transparent; border: 1px solid var(--line); color: var(--dim); cursor: pointer;
   transition: all 0.2s var(--ease); white-space: nowrap;
@@ -444,6 +450,7 @@ label.menu-button { user-select: none; }
 
 /* HUMINT assets: green, one glyph per kind (as on the globe). */
 .dot-asset { width: 7px; height: 7px; background: #8fd39a; box-shadow: 0 0 6px #8fd39a; border-radius: 0; }
+.dot-asset.dim { opacity: 0.4; box-shadow: none; }
 .dot-asset-access { transform: scale(0.9); }
 .dot-asset-informant { transform: rotate(45deg) scale(0.8); }
 .dot-asset-pr { border-radius: 50%; }
@@ -996,6 +1003,9 @@ button.room:hover { border-color: var(--line-strong); color: var(--text); }
 .loadbar .seg.analyst { background: var(--humint, #7fb37a); }
 .loadbar .seg.bio { background: var(--blood); }
 .loadbar .seg.goods, .loadbar .seg.kit { background: var(--dim); }
+.loadbar .seg.weapons { background: #c8694e; }
+.loadbar .seg.ammo { background: var(--gold); }
+.loadbar .seg.armour { background: #5f9fc0; }
 .loadbar .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); pointer-events: none; }
 .loadbar.over .loadbar-track { border-color: var(--bad); }
 .loadbar.over .loadbar-num { color: var(--bad); }
@@ -1040,6 +1050,7 @@ button.bay.empty:hover { border-color: var(--line-strong); }
 .market-tabs { flex: 1; margin-bottom: 0; }
 .market-items { display: grid; grid-template-columns: 1fr auto auto 15ch; column-gap: 14px; row-gap: 4px; align-items: center; margin-top: 6px; }
 .market-items .tr { display: contents; }
+.market-items .market-group { grid-column: 1 / -1; font-size: var(--fs-small); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); padding-top: 8px; border-bottom: 1px solid var(--line-soft); }
 .market-sell { grid-template-columns: 1fr auto auto auto 8ch; } /* name, stock, demand, offer, Sell */
 .market-items .td-name { display: inline-flex; align-items: center; gap: 6px; }
 .market-items .tr > button { width: 100%; } /* fixed: "Add" and "In cart: 9 +" take the same room */
@@ -1321,7 +1332,7 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .td-pay { font-variant-numeric: tabular-nums; }
 .staff-roster.eng-candidates { grid-template-columns: minmax(150px, 1fr) repeat(4, 64px) 84px auto; column-gap: 10px; }
 .lead-tag { margin-left: 6px; font-size: 10px; padding: 0 5px; }
-.lead-select { background: var(--panel); color: var(--text); border: 1px solid var(--line); font: inherit; padding: 3px 6px; max-width: 100%; }
+.lead-select { background: var(--panel); color: var(--text); border: 1px solid var(--line); font: inherit; font-size: var(--fs-body); padding: 3px 6px; max-width: 100%; }
 .project-line.queued { grid-template-columns: 1fr auto auto; align-items: center; }
 .lead-box { margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }
 .lead-box .kv { display: flex; flex-direction: column; align-items: stretch; gap: 3px; }
@@ -1360,6 +1371,8 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 
 /* The armoury (X-COM style): the operatives here, and the chosen one's inventory over the stock. */
 .armoury-equip { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+/* The loadout packed as in the battlescape's inventory window; the armoury below keeps the full width. */
+.armoury-equip .inv-doll { justify-content: flex-start; }
 .armoury-roster .rlist-note .gear-icons { vertical-align: middle; }
 .loadout-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .pick-row { display: flex; align-items: center; gap: 8px; }
@@ -1368,3 +1381,109 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .den-take .take-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 3px 0; font-size: 13px; }
 .den-take .take-job { display: flex; align-items: center; gap: 8px; }
 .den-take .take-job .lead-select { width: 250px; }
+
+/* The workshop: catalogue by shelf, the work order and the queue (base/Workshop.tsx). */
+.workshop-items { grid-template-columns: 1fr auto auto 15ch; }
+.queue-rows { display: flex; flex-direction: column; gap: 4px; padding: 6px 0; }
+.queue-row { display: grid; grid-template-columns: 1fr auto 9ch auto; column-gap: 10px; row-gap: 3px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line-soft); }
+.queue-row .td-name { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.queue-row .queue-progress { grid-column: 1 / -1; }
+.queue-row .rlist-eta { text-align: right; }
+.queue-row .rlist-eta.bad { color: var(--bad); }
+.queue-row.rlist-drag { cursor: grab; }
+.workshop .cart-totals .kv > span:last-child { text-align: right; }
+
+/* An operative's profile (components/Gear.tsx): a cell a point, green while it passes for plainclothes, red beyond. */
+.profile-bar { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; margin-left: 6px; }
+.profile-bar i { width: 5px; height: 9px; background: rgba(255, 255, 255, 0.08); }
+.profile-bar i.on { background: var(--good); }
+.profile-bar i.on.loud { background: var(--bad); }
+.profile-bar b { margin-left: 4px; font-weight: normal; font-size: var(--fs-small); color: var(--dim); }
+.loadout-profile { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: var(--dim); }
+.profile-chip { color: var(--good); }
+.profile-chip.loud { color: var(--bad); }
+
+/* Source requirement: two choices and a button on one line; the next candidate's progress. */
+.req-box {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.req-box .lead-select {
+  flex: 1;
+  min-width: 0;
+}
+.req-bar {
+  display: inline-block;
+  width: 120px;
+  height: 6px;
+  background: var(--line-soft);
+  position: relative;
+}
+.req-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--gold);
+}
+
+/* A source's dossier (Intelligence, Sources): the section's file, banners top and bottom, numbered
+   paragraphs with portion marks. Paper-pale on the dark console, so it reads as a document. */
+.dossier {
+  max-width: 760px;
+  margin: 0 auto;
+  background: #e9e4d6;
+  color: #1d1a17;
+  padding: 0 28px 18px;
+  font-size: var(--fs-read);
+  line-height: var(--lh-read);
+  box-shadow: 0 0 0 1px var(--line), 0 8px 30px rgba(0, 0, 0, 0.5);
+}
+.dossier-banner {
+  margin: 0 -28px;
+  padding: 3px 0;
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  font-size: var(--fs-small);
+  color: #fff4e6;
+  background: #8e1d22;
+}
+.dossier-banner.bottom { margin-top: 14px; }
+.dossier-header { padding: 14px 0 10px; border-bottom: 2px solid #1d1a17; margin-bottom: 12px; }
+.dossier-org { font-size: var(--fs-micro); letter-spacing: 0.2em; text-transform: uppercase; color: #5a534b; }
+.dossier-title { margin: 4px 0 6px; font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase; color: #1d1a17; }
+.dossier-meta { display: flex; gap: 18px; font-size: var(--fs-small); color: #5a534b; }
+.dossier-status { margin-left: auto; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
+.dossier-status.agent { color: #2f6b33; }
+.dossier-status.contact { color: #7a5a14; }
+.dossier-status.bad { color: #8e1d22; }
+.dossier-para { display: grid; grid-template-columns: 22px 46px 1fr; margin: 0 0 10px; }
+.dossier-num { font-weight: 700; }
+.dossier-mark { font-weight: 700; color: #8e1d22; }
+.dossier-head { text-transform: uppercase; letter-spacing: 0.04em; }
+.dossier-unknown { color: #7d766d; font-style: italic; }
+.dossier .good { color: #2f6b33; }
+.dossier .warn { color: #8a5a00; }
+.dossier .bad { color: #8e1d22; }
+.dossier .dim { color: #7d766d; }
+.dossier-actions { margin: 14px -28px -18px; padding: 12px 16px; background: var(--panel-solid); }
+.source-row.contact .rlist-name { color: var(--dim); }
+.source-row.caught .rlist-name { color: var(--bad); }
+.build-actions.dossier-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.dossier-actions > * { flex: 1 1 0; min-width: 140px; margin: 0; }
+.rlist-panel section + section { margin-top: 16px; }
+
+/* Tooltip cards (components/Tooltip.tsx markup): a title, a dim subtitle, figure rows with coloured
+   values, effects as bullets, the description last under a rule. */
+.tooltip-title { color: var(--gold-bright); font-weight: 700; letter-spacing: 0.02em; }
+.tooltip > .tooltip-sub { margin-top: 0; color: var(--dim); font-size: var(--fs-small); padding-bottom: 5px; border-bottom: 1px solid var(--line-soft); margin-bottom: 5px; }
+.tooltip > .tooltip-row { display: flex; justify-content: space-between; gap: 16px; margin-top: 1px; }
+.tooltip-row > span:first-child { color: var(--dim); }
+.tooltip-row > span:last-child { text-align: right; font-weight: 600; }
+.tip-good { color: var(--good); }
+.tip-warn { color: var(--warn); }
+.tip-bad { color: var(--bad); }
+.tip-gold { color: var(--gold-bright); }
+.tooltip-bullet { color: var(--sigint); padding-left: 12px; position: relative; }
+.tooltip-bullet::before { content: "▸"; position: absolute; left: 0; color: var(--sigint); }
+.tooltip > .tooltip-prose { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line-soft); color: var(--dim); font-size: var(--fs-small); line-height: 1.45; }

@@ -15,7 +15,8 @@ import {
 } from "../../../data/research";
 import { APTITUDES } from "../../../data/aptitudes";
 import { staffAt, staffLead } from "../../../sim/people/personnel";
-import { createContext, useContext, useState } from "react";
+import { type CSSProperties, createContext, useContext, useState } from "react";
+import { aptColor } from "../../status";
 import {
   allCaptives,
   cancelProject,
@@ -65,10 +66,10 @@ import { money } from "../../format";
 import { tipLines } from "../../components/Tooltip";
 import { useGame, useStore } from "../../store";
 
-const eta = (days: number) =>
+export const eta = (days: number) =>
   !Number.isFinite(days) ? "nobody on it" : days <= 1 ? "1 day" : `${days} days`;
 const short = (name: string) => name.replace(/^Base /, "");
-const iconOf = (p: ProjectDef): IconName =>
+export const iconOf = (p: ProjectDef): IconName =>
   hasIcon(p.id)
     ? p.id
     : p.id === "build-jet"
@@ -92,7 +93,8 @@ interface Scope {
 const ScopeContext = createContext<Scope>({ kind: "research", show: () => {} });
 
 function runNote(g: GameState, a: ActiveProject, p: ProjectDef) {
-  if (stalled(a)) return "done; waiting for a free hangar";
+  if (stalled(a))
+    return a.full ? "done; waiting for storage space" : "done; waiting for a free hangar";
   if (a.short) return "stopped: no money for the materials";
   if (p.kind === "research" && researchBlocked(g, a)) return "waiting for its material";
   const days = runDays(g, a);
@@ -103,8 +105,11 @@ function runNote(g: GameState, a: ActiveProject, p: ProjectDef) {
 }
 
 /** The days column for a project under way: time left, or what holds it up. */
-function runEta(g: GameState, a: ActiveProject, p: ProjectDef) {
-  if (stalled(a)) return { text: "hangar", tip: "Done; waiting for a free hangar" };
+export function runEta(g: GameState, a: ActiveProject, p: ProjectDef) {
+  if (stalled(a))
+    return a.full
+      ? { text: "storage", tip: "Done; waiting for room in storage" }
+      : { text: "hangar", tip: "Done; waiting for a free hangar" };
   if (a.short) return { text: "stopped", tip: "Stopped: no money for the materials" };
   if (p.kind === "research" && researchBlocked(g, a))
     return { text: "waiting", tip: `Waiting: ${researchBlocked(g, a)}` };
@@ -124,7 +129,7 @@ function runEta(g: GameState, a: ActiveProject, p: ProjectDef) {
 }
 
 /** Days a project would take on its own at today's staff: the Order's scientists, or the base's engineers (one unit). */
-function soloDays(g: GameState, p: ProjectDef, base?: Installation): number {
+export function soloDays(g: GameState, p: ProjectDef, base?: Installation): number {
   const rate =
     p.kind === "research"
       ? researchTeam(g, p).rate
@@ -437,8 +442,14 @@ function disciplines(p: ProjectDef) {
   const all = [...APTITUDES.scientist, ...APTITUDES.engineer];
   return Object.entries(p.skills ?? {})
     .sort((a, b) => (b[1] ?? 0) - (a[1] ?? 0))
-    .map(([k]) => all.find((x) => x.id === k)?.name ?? k)
-    .join(", ");
+    .map(([k], i) => (
+      <span key={k}>
+        {i ? ", " : ""}
+        <span className="apt-chip" style={{ "--apt": aptColor(k) } as CSSProperties}>
+          {all.find((x) => x.id === k)?.name ?? k}
+        </span>
+      </span>
+    ));
 }
 
 /** The report: a research proposal (findings and outcome once done), or an engineering work order. */
@@ -781,20 +792,6 @@ function Body({ chosen }: { chosen: ProjectDef | null }) {
         {chosen ? <Detail key={chosen.id} p={chosen} /> : <Empty />}
       </div>
     </div>
-  );
-}
-
-/** A base's workshops: its engineers' queue and what they could make. */
-export function Workshop({ base, item }: { base: Installation; item?: string }) {
-  const g = useGame();
-  const openBase = useStore((s) => s.openBase);
-  const chosen = pick(g, "engineering", item, base);
-  return (
-    <ScopeContext.Provider
-      value={{ kind: "engineering", base, show: (id) => openBase(base.id, "workshops", id) }}
-    >
-      <Body chosen={chosen} />
-    </ScopeContext.Provider>
   );
 }
 

@@ -19,8 +19,8 @@ from the block generator, each house its own drawn lair, every terrain's blocks 
 the block editor; destructible doors and glass;
 blood, impacts, blasts and fire).
 
-**Next:** escalation and open war ([geoscape.md](design/geoscape.md)),
-then a polish and balance pass.
+**Next:** a polish and balance pass (open war and patrons are in;
+[geoscape.md](design/geoscape.md)).
 
 ## Design docs
 
@@ -94,12 +94,11 @@ scripts/        data builders, Blender scripts, batch runner, screenshots
 
 ## Open questions
 
-* **Escalation and open war**: how open war plays, what the houses do as
-  secrecy falls.
+* **Open war, the rest**: whether the houses escalate as secrecy falls,
+  before zero.
 * **One-year win**: bots don't win in 12 months; reach per base is the
   limit. Levers: base cost, jets, escalation.
 * **Night strikes**: the auto-combat is kinder than the tactical bot at
   night against several vampires. Revisit after playtesting.
 * **Balance**: support thresholds; staff salaries ([research.md](design/research.md)).
-* **Encumbrance**: what weight is measured against (there's no Strength).
-* **Tone and subtitle**: how serious or pulpy?
+* **Subtitle.** Tone is decided: serious, in the register of Zero Dark Thirty or Body of Lies.

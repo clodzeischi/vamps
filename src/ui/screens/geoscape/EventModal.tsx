@@ -1,4 +1,5 @@
 import { installationById, missionById } from "../../../sim/core/state";
+import { acceptPatron, PATRON, patronBlocker } from "../../../sim/economy/patrons";
 import { useEffect, type ReactNode } from "react";
 import type { GameState } from "../../../sim/core/state";
 import { AIRCRAFT } from "../../../data/aircraft";
@@ -23,6 +24,7 @@ import { dropHaul, finishHaul, haulSeats, moveHaul } from "../../../sim/missions
 
 const HEADINGS: Partial<Record<string, string>> = {
   monthly: "Report to the Holy See",
+  patron: "An offer of cooperation",
   "game-over": "Finis",
   lead: "SIGINT intercept",
   arrival: "Orders",
@@ -420,7 +422,7 @@ function MonthlyReport({ r }: { r: Report }) {
       {r.pledges && r.pledges.length > 0 && (
         <div className="pledges">
           <h4 className="section-title">The review</h4>
-          {r.pledges.slice(0, 8).map((p) => (
+          {r.pledges.slice(0, 6).map((p) => (
             <div key={p.regionId} className={`kv ${p.delta > 0 ? "good" : "bad"}`}>
               <span>
                 {regionById(p.regionId)?.name} {p.delta > 0 ? "gives more" : "gives less"}
@@ -431,7 +433,7 @@ function MonthlyReport({ r }: { r: Report }) {
               </span>
             </div>
           ))}
-          {r.pledges.length > 8 && <p className="small dim">and {r.pledges.length - 8} more.</p>}
+          {r.pledges.length > 6 && <p className="small dim">and {r.pledges.length - 6} more.</p>}
         </div>
       )}
       <div className={`kv ${r.supportChange < 0 ? "bad" : "good"}`}>
@@ -483,6 +485,34 @@ function Casualties({ dead, wounded }: { dead: string[]; wounded: string[] }) {
 }
 
 /** What the player can do: a team's orders, or Continue (with Show on the globe, or the research list). */
+/** A region's authorities offer cooperation: their terms, taken or not. */
+function PatronOffer({ regionId }: { regionId: string }) {
+  const g = useGame();
+  const command = useStore((s) => s.command);
+  const dismiss = useStore((s) => s.dismissEvent);
+  const why = patronBlocker(g, regionId);
+  return (
+    <div className="modal-row">
+      <button
+        className="action primary"
+        disabled={!!why}
+        data-tip={
+          why ??
+          `Their contribution ×${PATRON.contribution}, results there count double, and their services pass on what they know. ${PATRON.strikes} incidents let run and it ends.`
+        }
+        onClick={() => {
+          if (command((s) => acceptPatron(s, regionId), "Cooperation agreed.")) dismiss();
+        }}
+      >
+        <span className="action-title">Accept their terms</span>
+      </button>
+      <button className="action" onClick={dismiss} autoFocus>
+        <span className="action-title">Decline</span>
+      </button>
+    </div>
+  );
+}
+
 function EventActions({ e, show }: { e: Event; show: () => void }) {
   const dismiss = useStore((s) => s.dismissEvent);
   const quitToMenu = useStore((s) => s.quitToMenu);
@@ -490,6 +520,7 @@ function EventActions({ e, show }: { e: Event; show: () => void }) {
   if (e.refId && e.kind === "battle") return <BattleOrders missionId={e.refId} />;
   if (e.refId && e.kind === "haul") return <HaulOrders missionId={e.refId} />;
   if (e.kind === "defence") return <DefenceOrders />;
+  if (e.kind === "patron" && e.refId) return <PatronOffer regionId={e.refId} />;
   if (e.kind === "game-over")
     return (
       <div className="modal-row">
@@ -506,7 +537,11 @@ function EventActions({ e, show }: { e: Event; show: () => void }) {
           className="action"
           onClick={() => {
             dismiss();
-            useStore.getState().openResearch();
+            // Engineering names the base it finished at; research has no base to go to.
+            const shop =
+              e.refId && useStore.getState().game?.installations.some((i) => i.id === e.refId);
+            if (shop) useStore.getState().openBase(e.refId!, "workshops");
+            else useStore.getState().openResearch();
           }}
         >
           <span className="action-title">Choose what's next</span>

@@ -4,33 +4,68 @@ Everything covert under way or on offer is in Control's **Operations** tab,
 in its Covert actions column. Anything under way can be called off at any time: money spent, operatives
 home, secrecy −1, no roll.
 
-## HUMINT agents
+## Sources (user)
 
-Code: `sim/intel/humint.ts`. Agents are people the Order recruited in a region,
-each doing one job for a monthly fee. Several per region. Operatives make the
-meeting and go home.
+Code: `sim/intel/sources.ts`, `sim/intel/humint.ts`. A source is a **person
+on the map with a file**: identity (name, age, occupation, city), **pattern
+of life**, **what they can see** (the den tree they sit near: enduring
+access), **where they stand on the houses** (unaware, uneasy, afraid, or
+theirs: a double), **where they stand on us** (hostile, wary, open,
+committed) and **why they'd help** (faith, money, grievance, fear). Most of
+it is unknown when the file opens; the panel says "Unknown" and our
+assessment (value, betrayal risk) uses only what we know.
 
-| Agent | Does | Fee/month |
+* **A relationship, not a roll.** A **contact** (dimmed pin, unpaid) is
+  developed over meetings: the **first meeting** fills in the file and
+  asks nothing ("two hours at a café; relatively cautious, but candid"),
+  the **second** adds a little intel and a better read, from the **third**
+  the **pitch**. Recruited, they are an **agent** (bright pin, a monthly
+  fee) and are **debriefed** for as long as they last.
+* **Meetings are covert jobs** (run like cover-ups): one handler, a day or
+  two, a few thousand dollars. What they test: the first meeting
+  Insight and Tradecraft; after it, **the motive**: faith Faith, money
+  Insight, grievance Combat, fear Tradecraft (the brief hints at it once
+  the motive is known). How hard: where they stand on us; easier once we
+  know their pattern of life. A good meeting may warm them a step; a bad
+  one cools them; a hard one gone wrong and they walk (secrecy −1).
+* **What agents do is their occupation's job** (the three below). An
+  **informant** (cop, nurse, paramedic, coroner's clerk...) with a view of a
+  den tree gives up its nests a debrief at a time, then points to the den;
+  each debrief needs ten days since the last to have anything new. The den
+  burned, the access ends. **One source per den tree** is the aim.
+* **Doubles** read like anyone else (they play frightened). The trap
+  springs at any meeting after the first (more at the pitch): the handler
+  is taken unless a facilitator's ratline gets them out (secrecy −2). A good meeting may
+  **catch** one (the handler's Insight, easier with their habits known):
+  then **Spring their trap** turns their next meeting into a lead for an
+  armed team (the old double plays: the sweep, the snatch, the escape
+  battle).
+* **Neglect**: a contact not met in 30 days goes cold; an agent not met in
+  45 drifts a step from us about once a month and quits below hostile. A
+  frightened agent who doesn't trust us may be turned by the house,
+  silently.
+* **Where contacts come from**: source leads (**Make contact**: no team is
+  ever sent to a source), a **source requirement** (user: the analysts are
+  told who and where, "a facilitator in South China"; it takes Find's
+  effort, or two thirds of it while Find runs, and puts forward two
+  candidates, about a week at the start; an informant is placed near a den
+  of the region, and where a house works some candidates are its doubles),
+  and **Look for a source** around a known nest or
+  den (one operative, 3 days): someone in its periphery, with a view of the
+  den tree, who doesn't know us yet (a few are already the house's).
+
+| Job | Does | Fee/month |
 |---|---|---|
-| Access | Opens hostile regions, and a European region in Act II; hears operations there (0.1) | $20k |
+| Facilitator (user: access and ratline in one) | Gets us in and out: opens hostile regions, and a European region in Act II; hears operations there (0.1); has an airline team's kit waiting (they fly clean); runs the ratline to our nearest base (dashed green on the globe; a handler out of a double's trap 60%; halves overland escape after the fall); ships bodies and captives home when no jet of ours came. $25k each time they act | $25k |
 | Influence | +0.004 support a day; halves bloodline media damage there | $30k |
-| Ratline | Escape route to our nearest base (dashed green on the globe); gets an unarmed operative out of a double's trap 60% ($25k); halves overland escape after the fall | $15k |
-| Informant | HUMINT collection for the section in its region (rate 0.2, no neighbours) | $25k |
+| Informant | HUMINT collection for the section in its region (rate 0.2), and its den tree at debriefs | $25k |
 
-Fees scale ×0.6–1.6 by region funding, +15% per point of hostility, fixed
-at recruitment. They were halved so the mechanic is limited by skill, not
-money.
+Fees scale ×0.6–1.6 by region funding, +15% per point of hostility, and by
+motive (money ×1.5, faith ×0.5, grievance ×0.8), fixed at recruitment.
 
-* **Sources**: SIGINT leads (8% doubles), HUMINT (15%), OSINT (5%), and
+* **Sources** of leads: SIGINT (8% doubles), HUMINT (15%), OSINT (5%), and
   **volunteers** (25%), who come forward about unfound operations anywhere,
-  about two a month worldwide (60% of them real).
-* **Recruiting**: every source lead says who the person is and what agent
-  they'd be (stories that name a person fix their role, agent and sex).
-  "Recruit them" rolls Tradecraft vs 45.
-* **Doubles always compromise the operative.** Unarmed (civilian clothes): the
-  operative who sat down is taken, unless a ratline gets them out. Armed: the
-  team fights its way out (a battle). **Spotting a double rolls Insight**,
-  on arrival or with "Watch the meeting point first".
+  about two a month worldwide (60% of them real), and start warmer to us.
 * **Agent calls**: about one per agent every 50 days (more in a living
   bloodline's homeland and at low secrecy). A judged job; on hard ones a
   failure burns the agent and some failures burn every agent in the region
@@ -91,6 +126,6 @@ free operatives in roster order with all stats, none preselected.
   another buyer. Very hard: a professional, the ministry, "already told
   everyone".
 
-Not judged yet: recruiting (Tradecraft 45) and turning (50). Next: more
+Not judged yet: turning a thrall (50). Next: more
 situations, and Church requests through the cardinal where what's asked for
 isn't what's needed.

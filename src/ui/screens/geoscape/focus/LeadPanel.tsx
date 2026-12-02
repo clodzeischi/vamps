@@ -16,6 +16,7 @@ import { Panel } from "../../../components/Panel";
 import { useGame, useStore } from "../../../store";
 import { ActionButton } from "../../../components/ActionButton";
 import { DispatchButton } from "./shared";
+import { openFile, openFileBlocker } from "../../../../sim/intel/sources";
 
 const detailWord = (q: number) => (q >= 0.75 ? "solid" : q >= 0.5 ? "fair" : "thin");
 const VIA_WORDS: Record<LeadVia, string> = {
@@ -23,6 +24,7 @@ const VIA_WORDS: Record<LeadVia, string> = {
   humint: "HUMINT: one of our informants",
   osint: "OSINT: open sources",
   sigint: "SIGINT",
+  news: "the news: everyone has seen it",
 } as const;
 const DISC_SHORT = { osint: "OSINT", humint: "HUMINT", sigint: "SIGINT" } as const;
 
@@ -31,6 +33,9 @@ export function LeadPanel({ lead }: { lead: Lead }) {
   const reach = basesInReach(g, lead.pos);
   const urgent = lead.expiresAt - g.time < 24 * 3_600_000;
   const command = useStore((s) => s.command);
+  const focusOn = useStore((s) => s.focusOn);
+  // A source is met by a handler, not a team (a caught double's trap aside).
+  const person = (lead.kind === "source" || lead.kind === "double") && !lead.trap;
   const kase = caseOf(g, lead);
   const conf = confidence(g, lead);
   const fixing = g.section?.fixing === lead.id;
@@ -64,7 +69,7 @@ export function LeadPanel({ lead }: { lead: Lead }) {
         className="kv"
         data-tip="The honest chance this is something real, from where it came and the evidence so far. At 80%, one in five is nothing."
       >
-        <span>Real?</span>
+        <span>Confidence estimate</span>
         <span className="intel">
           <span className={`intel-bar conf${conf >= 0.7 ? " high" : conf < 0.35 ? " low" : ""}`}>
             <span style={{ width: pct(conf) }} />
@@ -112,7 +117,7 @@ export function LeadPanel({ lead }: { lead: Lead }) {
               )
               .join(", ")
           ) : (
-            <em className="bad">no aircraft; charter only</em>
+            <em className="bad">out of our jets' reach; airline only</em>
           )}
         </span>
       </div>
@@ -147,11 +152,33 @@ export function LeadPanel({ lead }: { lead: Lead }) {
           />
         </div>
       )}
-      <DispatchButton
-        target={{ kind: "lead", id: lead.id }}
-        missionId={lead.missionId ?? null}
-        inReach={reach.length > 0}
-      />
+      {person ? (
+        <ActionButton
+          primary
+          icon="status-covert"
+          label="Make contact"
+          blocker={openFileBlocker(g, lead.id)}
+          tip={[
+            "Open a file on them: they go on the map as a contact, and a handler arranges a first meeting",
+          ]}
+          onClick={() => {
+            let id: string | null = null;
+            command((s) => {
+              const a = openFile(s, lead.id);
+              if (typeof a === "string") return a;
+              id = a.id;
+              return null;
+            });
+            if (id) focusOn({ kind: "asset", id });
+          }}
+        />
+      ) : (
+        <DispatchButton
+          target={{ kind: "lead", id: lead.id }}
+          missionId={lead.missionId ?? null}
+          inReach={reach.length > 0}
+        />
+      )}
     </Panel>
   );
 }
