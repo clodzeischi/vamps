@@ -123,6 +123,12 @@ export const DISCIPLINE_BOOSTS: Record<
 
 const cap = (x: string) => x[0]!.toUpperCase() + x.slice(1);
 
+/** The gun a calibre needs that research opens: its rounds wait for it (no bolts before the crossbow). */
+const GUN_OF: Partial<Record<keyof typeof CALIBRES, ItemId>> = {
+  bolt: "crossbow",
+  capacitor: "excimer-lance",
+};
+
 /** Rounds in the workshop: a batch of each type (64 small-arms rounds; bolts and rockets one at a time). */
 const AMMO_PROJECTS: ProjectDef[] = AMMO_IDS.filter(
   (id) => !id.startsWith("silencer-") && id !== "montsegur-silencer",
@@ -137,7 +143,13 @@ const AMMO_PROJECTS: ProjectDef[] = AMMO_IDS.filter(
     skills: chemical ? { chemistry: 1 } : { ballistics: 1 },
     points: a.calibre === "84mm" || a.calibre === "capacitor" ? 4 : a.calibre === "bolt" ? 3 : 2,
     cost: Math.round(batch * a.cost * 0.6),
-    requires: a.requires ? [a.requires] : [],
+    requires: [
+      ...new Set(
+        [a.requires, GUN_OF[a.calibre] && ITEMS[GUN_OF[a.calibre]!].requires].filter(
+          (x): x is string => !!x,
+        ),
+      ),
+    ],
     repeatable: true,
     item: id,
     yields: batch,
@@ -1508,6 +1520,7 @@ const VALUE_PER_POINT = 4_000;
 const FEEDERS: Partial<Record<ItemId, Partial<Record<ItemId, number>>>> = {
   "pistol-sd": { pistol: 1 },
   "rifle-sd": { rifle: 1 },
+  "m110-sd": { m110: 1 },
   "stf-vest": { "soft-vest": 1 },
   "heavy-plate": { "tactical-vest": 1 },
   "lantern-suit": { "tactical-vest": 1 },

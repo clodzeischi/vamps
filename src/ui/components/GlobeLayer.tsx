@@ -6,6 +6,7 @@ import { GlobeView } from "../../render/globe/GlobeView";
 import { hasGeoModel } from "../../render/globe/geoModels";
 import { coveredRegions, sigintRates } from "../../sim/core/commands";
 import { missionLeg } from "../../sim/missions/missions";
+import { airlineTransfers, covertLeg } from "../../sim/missions/airline";
 import { ratlineEnd } from "../../sim/intel/humint";
 import { isReady, craftById, installationById } from "../../sim/core/state";
 import { setGlobe } from "../globe";
@@ -126,6 +127,12 @@ export function GlobeLayer() {
               };
             }),
         ),
+        // Operatives by airline: to a covert job and home (picking one shows the job), and between bases.
+        ...g.coverUps.flatMap((c) => {
+          const leg = covertLeg(g, c);
+          return leg ? [{ ...leg, model: "commercial" as const }] : [];
+        }),
+        ...airlineTransfers(g).map((leg) => ({ ...leg, model: "commercial" as const })),
         // Ferry flights between bases: picking one shows the aircraft.
         ...g.aircraft.flatMap((a) => {
           const from = a.ferry && installationById(g, a.ferry!.fromBaseId);

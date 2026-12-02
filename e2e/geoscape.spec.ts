@@ -55,15 +55,21 @@ for (const save of SAVES)
           "{ const s = window.vamps.getState(); s.openBase(s.game.installations.find((i) => i.kind === 'base').id) }",
         );
       expect(await game.read((s) => s.overlay?.kind), `key ${key}`).toBe(kind);
-      // Control's own tabs switch sections: walk only the section open.
+      // Walk only the screen open (the top bar's buttons switch screens).
       const root = kind === "base" ? ".base-view" : ".control-section";
       await walk(game, page, root);
       game.ok(kind);
       await game.page.evaluate("window.vamps.getState().closeOverlay()");
     }
-    // The Control button opens on the last tab; the tab's own number closes it.
-    await page.getByRole("button", { name: /^Control/ }).click();
+    // Each screen's button is always in the top bar: it opens the screen, and closes it again;
+    // the number key does the same.
+    await page.locator(".hud-tabs").getByRole("button", { name: "Ledger" }).click();
     expect(await game.read((s) => s.overlay?.kind)).toBe("details");
+    await page.locator(".hud-tabs").getByRole("button", { name: "Research" }).click();
+    expect(await game.read((s) => s.overlay?.kind)).toBe("research");
+    await page.locator(".hud-tabs").getByRole("button", { name: "Research" }).click();
+    expect(await game.read((s) => s.overlay)).toBeNull();
+    await page.keyboard.press("6");
     await page.keyboard.press("6");
     expect(await game.read((s) => s.overlay)).toBeNull();
     // Bases: a row flies there and selects it.
@@ -91,7 +97,7 @@ test("everything on the globe has a panel", async ({ game, page }) => {
     ]);
     for (const [kind, id] of ids) {
       await page.evaluate(`window.vamps.getState().focusOn({ kind: "${kind}", id: "${id}" })`);
-      await expect(page.locator(".hud-side .panel").first()).toBeVisible();
+      await expect(page.locator(".focus-modal .panel").first()).toBeVisible();
       game.ok(`${kind} ${id}`);
     }
   }
@@ -191,7 +197,7 @@ test("a team is sent on a lead, flies, and gets its orders", async ({ game, page
     "{ const s = window.vamps.getState(); s.focusOn({ kind: 'lead', id: s.game.leads[0].id }) }",
   );
   await page
-    .locator(".hud-side")
+    .locator(".focus-modal")
     .getByRole("button", { name: /Dispatch|Send|Plan/ })
     .first()
     .click();

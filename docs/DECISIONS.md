@@ -285,3 +285,18 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-11-30: Every globe marker is a medallion like the HUMINT one (same size, own emblem and colour); a HUMINT contact has its own scan-line hologram, apart from a recruited asset (user).
 - 2026-11-30: A source's dossier is its own screen, Intelligence → Sources (user): the list of agents, contacts and doubles, and the file set out as a document, OPV ONLY banners and (OPV) portion-marked numbered paragraphs; every link to a source opens it.
 - 2026-11-30: Item tooltips are cards (user): title, group/size/kit, coloured figure rows, effect bullets, description last; the tooltip gains a light markup for it.
+- 2026-12-01: Jet noise 0.5, the old helicopter's (user).
+- 2026-12-01: Personnel and Hiring tables share one grid: name, five aptitudes, status, pay at the right by the button (user).
+- 2026-12-01: Ammunition waits for the research its gun needs (no bolts before the crossbow) (user).
+- 2026-12-01: Engineers work by the hour, so a job under a day still fills its bar; their aptitudes still grow once a day (user).
+- 2026-12-01: OSINT leads arrive as the section's own product: OSINT heading and picture, no cardinal (user).
+- 2026-12-01: Map medallions drawn bigger, on a dark disc with a coloured edge, to read over night lights (user).
+- 2026-12-01: The Control menu goes: each screen has a button always in the top bar; screens open as a centred 1280-wide panel under it (user).
+- 2026-12-01: Research ×1.5 (2.25 points a scientist-day); engineering and the section unchanged (user).
+- 2026-12-01: Padua's SIGINT centre starts top middle (numpad 8) (user).
+- 2026-12-01: The top bar's screen buttons are plaques like Menu, all one size (user).
+- 2026-12-01: The HUMINT card is for what our sources give (informant leads, meetings and debriefs, agents' calls); a parish walk-in comes from the cardinal (user).
+- 2026-12-01: A suppressed M110, made from an M110 in the workshop (user).
+- 2026-12-01: The ledger shows no Change column before the first month closes; empty table cells keep their row's height (user).
+- 2026-12-01: The left card is a list with Open and Focus on; a thing's details open in a dialog over the globe (user).
+- 2026-12-01: Operatives on a covert job, and people moving bases by airline, are drawn as an airliner flying; the trip sits inside the job's days (user).

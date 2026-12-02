@@ -593,9 +593,10 @@ export function learnTopic(s: GameState, id: string): string | null {
   return null;
 }
 
-/** Daily: scientists put their day's work into their projects, each base's engineers into the top
- *  of its queue; finished projects report. */
-export function dailyResearch(s: GameState) {
+/** Daily: scientists put their day's work into their projects; finished projects report. The
+ *  engineers work by the hour (hourlyWorkshops), so a job shorter than a day still fills its bar;
+ *  `workshops` puts a whole day of theirs in at once (the tests' shortcut), else only their growth. */
+export function dailyResearch(s: GameState, workshops = true) {
   for (const a of [...s.projects]) {
     const p = defOf(a);
     // Its base is gone (an engineering job, or a captive's questioning).
@@ -603,7 +604,17 @@ export function dailyResearch(s: GameState) {
       s.projects = s.projects.filter((x) => x !== a);
   }
   dailyScience(s);
-  for (const base of readyBases(s)) dailyWorkshop(s, base);
+  for (const base of readyBases(s)) {
+    if (workshops) workshopWork(s, base, 1);
+    // A day at the bench teaches them a little, once a day.
+    const a = topOfQueue(s, base.id);
+    if (a && !a.short && teamOn(s, base, defOf(a)!).rate > 0) growEngineers(s, base, defOf(a)!);
+  }
+}
+
+/** Hourly: each base's engineers put an hour's work into the top of its queue. */
+export function hourlyWorkshops(s: GameState) {
+  for (const base of readyBases(s)) workshopWork(s, base, 1 / 24);
 }
 
 /** The Order's scientists on the top of the research queue. */
@@ -624,8 +635,8 @@ function dailyScience(s: GameState) {
   if (base) finish(s, a, p, base);
 }
 
-/** A base's engineers on the top of its queue: a day's work, its materials, and what's finished. */
-function dailyWorkshop(s: GameState, base: Installation) {
+/** A base's engineers on the top of its queue: a share of a day's work, its materials, and what's finished. */
+function workshopWork(s: GameState, base: Installation, share: number) {
   // Jobs done but waiting (a jet with no free hangar) try again.
   for (const a of engineeringQueue(s, base.id)) if (stalled(a)) unitDone(s, a, defOf(a)!, base);
   const a = topOfQueue(s, base.id);
@@ -633,8 +644,8 @@ function dailyWorkshop(s: GameState, base: Installation) {
   const p = defOf(a)!;
   const team = teamOn(s, base, p);
   if (team.rate <= 0) return;
-  // A day's work, carried on into the order's next unit when one is done.
-  const gain = Math.min(team.rate, p.points * unitsOf(a) - a.progress);
+  // The work, carried on into the order's next unit when one is done.
+  const gain = Math.min(team.rate * share, p.points * unitsOf(a) - a.progress);
   const spend = Math.round((p.cost * team.waste * gain) / p.points);
   if (spend > s.funds) {
     if (!a.short)
@@ -649,7 +660,6 @@ function dailyWorkshop(s: GameState, base: Installation) {
   delete a.short;
   s.funds -= spend;
   a.progress += gain;
-  growEngineers(s, base, p);
   while (a.progress >= p.points && s.projects.includes(a)) if (!unitDone(s, a, p, base)) break;
 }
 

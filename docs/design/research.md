@@ -206,8 +206,9 @@ and the coated knife reward stealth.
 
 ## Pace
 
-Points are scientist-days at 1.5 a day; a mid-tree topic is about 13 days
-with a lab of 10. The whole tree is about 14,400 points: a good player gets
+Points are scientist-days at 2.25 a day (1.5, sped up by half: user, the
+tree was too slow); a mid-tree topic is about 9 days with a lab of 10, and
+Archives I about 19 days with the two scientists Padua starts with. The whole tree is about 14,400 points: a good player gets
 through 65–75% of it, as in an X-COM run, and per-house and feral topics
 open only with samples of what they've fought.
 

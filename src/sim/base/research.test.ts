@@ -194,15 +194,15 @@ describe("research", () => {
     };
     s.installations.push(other);
     scientistsAt(s, b, 2);
-    scientistsAt(s, other, 2); // 4 at 50: 6 points a day
+    scientistsAt(s, other, 2); // 4 at 50: 9 points a day
     expect(visibleProjects(s, "research").map((p) => p.id)).not.toContain("uv-weaponry");
     expect(queueResearch(s, "field-medicine")).toBeNull();
     expect(queueResearch(s, "archives-1")).toBeNull();
     expect(researchBlocker(s, "field-medicine")).toMatch(/Already in the queue/);
     const [med, arm] = researchQueue(s);
-    expect(runDays(s, med!)).toBe(10); // 60 points
-    expect(runDays(s, arm!)).toBe(Math.ceil((60 + 80) / 6));
-    for (let d = 0; d < 10; d++) dailyResearch(s);
+    expect(runDays(s, med!)).toBe(7); // 60 points
+    expect(runDays(s, arm!)).toBe(Math.ceil((60 + 80) / 9));
+    for (let d = 0; d < 7; d++) dailyResearch(s);
     expect(s.research.done).toContain("field-medicine");
     expect(arm!.progress).toBe(0); // the next starts the day after
     // Reorder: signals first, then the archives.
@@ -222,13 +222,13 @@ describe("research", () => {
     ada!.aptitudes = { biology: 80, psychology: 40, physics: 30, humanities: 50 };
     const med = projectById("field-medicine")!; // biology
     const armour = projectById("composite-armour")!; // physics
-    expect(researchTeam(s, med, null).rate).toBeCloseTo((1.5 * (80 + 50 + 50)) / 50);
+    expect(researchTeam(s, med, null).rate).toBeCloseTo((2.25 * (80 + 50 + 50)) / 50);
     expect(setStaffLead(s, "scientist", ada!.id)).toBeNull();
     expect(staffLead(s, "scientist")).toBe(ada);
-    expect(researchTeam(s, med).rate).toBeCloseTo((1.5 * (80 + 1.6 * 100)) / 50); // the others ×1.6
-    expect(researchTeam(s, armour).rate).toBeCloseTo((1.5 * (30 + 0.6 * 100)) / 50); // forgot to change the lead
+    expect(researchTeam(s, med).rate).toBeCloseTo((2.25 * (80 + 1.6 * 100)) / 50); // the others ×1.6
+    expect(researchTeam(s, armour).rate).toBeCloseTo((2.25 * (30 + 0.6 * 100)) / 50); // forgot to change the lead
     expect(setStaffLead(s, "scientist", ben!.id)).toBeNull();
-    expect(researchTeam(s, armour).rate).toBeCloseTo((1.5 * (30 + 50 + 50)) / 50);
+    expect(researchTeam(s, armour).rate).toBeCloseTo((2.25 * (30 + 50 + 50)) / 50);
     expect(setStaffLead(s, "scientist", "staff-nobody")).toMatch(/Not one of our scientists/);
     // The lead leads from anywhere: sent abroad, they still lead once there.
     const other = {
@@ -915,5 +915,20 @@ describe("SIGINT centre", () => {
     expect(b.sigintCentre).toBe(2);
     expect(sigintRates(s).get(b.regionId)! - before).toBeCloseTo((one - before) * 1.5);
     expect(upgradeBlocker(s, b.id, "sigint")).toMatch(/No room/);
+  });
+});
+
+describe("the workshop by the hour", () => {
+  it("fills a job's bar through the day, not only at its end", () => {
+    const s = quiet();
+    s.funds = 1e9;
+    const b = padua(s);
+    s.time = Math.floor(s.time / DAY) * DAY + 3600_000; // just past midnight: no daily tick in the next hours
+    expect(queueJob(s, "make-9mm-ball", b.id, 1)).toBeNull();
+    const a = topOfQueue(s, b.id)!;
+    s.events = [];
+    expect(advance(s, 6 * 3600_000)).toBe(6 * 3600_000);
+    expect(a.progress).toBeGreaterThan(0);
+    expect(a.progress).toBeLessThan(projectById("make-9mm-ball")!.points);
   });
 });

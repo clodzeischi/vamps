@@ -148,6 +148,8 @@ interface Store {
   paused: boolean;
   selection: Selection | null;
   focus: Focus | null;
+  /** Whether the focused thing's details are open, a dialog over the globe; else it is only marked. */
+  focusOpen: boolean;
   /** The screen open over the globe: a base, the operations dashboard (every agent, aircraft and job),
    *  research, intelligence, covert actions, the dark web or the books. */
   overlay: Overlay | null;
@@ -193,7 +195,12 @@ interface Store {
   selectRegion(regionId: string, pos: LatLon): void;
   hover(regionIndex: number): void;
   dismissEvent(): void;
+  /** Selects a thing and opens its details. */
   focusOn(f: Focus | null): void;
+  /** Selects a thing and marks it on the globe, details closed. */
+  spotOn(f: Focus): void;
+  /** Closes the details, the thing still marked. */
+  closeFocus(): void;
   /** Opens a base at a facility, and optionally one agent or aircraft in it. */
   openBase(baseId: string, view?: BaseView, item?: string): void;
   openOperations(): void;
@@ -287,6 +294,7 @@ export const useStore = create<Store>((set, get) => {
     paused: true,
     selection: null,
     focus: null,
+    focusOpen: false,
     overlay: null,
     lastControl: "installations",
     researchItem: null,
@@ -520,8 +528,16 @@ export const useStore = create<Store>((set, get) => {
       if (!thing) return set({ focus: null });
       set({
         focus,
+        focusOpen: true,
         selection: { pos: thing.pos, regionId: regionById(thing.regionId) ? thing.regionId : null },
       });
+    },
+    spotOn(focus) {
+      get().focusOn(focus);
+      if (get().focus) set({ focusOpen: false });
+    },
+    closeFocus() {
+      set({ focusOpen: false });
     },
     openBase(baseId, view = "overview", item) {
       set({ overlay: { kind: "base", baseId, view, ...(item ? { item } : {}) }, paused: true });
@@ -678,7 +694,7 @@ export const useStore = create<Store>((set, get) => {
       }
       const m = g.missions.at(-1)!;
       get().notify(`${missionCraftName(g, m)} is on its way to ${m.city}.`, "good");
-      set({ dispatch: null, focus: { kind: "mission", id: m.id } });
+      set({ dispatch: null, focus: { kind: "mission", id: m.id }, focusOpen: false });
       touch();
       return true;
     },
@@ -723,7 +739,7 @@ export const useStore = create<Store>((set, get) => {
       if (err) return get().notify(err, "bad");
       const inst = game.installations.at(-1)!;
       get().notify(`Construction started: ${inst.name}`, "good");
-      set({ buildDraft: null, focus: { kind: "installation", id: inst.id } });
+      set({ buildDraft: null, focus: { kind: "installation", id: inst.id }, focusOpen: false });
       touch();
     },
     save(slot) {

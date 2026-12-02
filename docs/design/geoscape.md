@@ -59,7 +59,7 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   kept up by the month, sold for half in the base's Hangars. Padua starts
   with **two jets** (user: the helicopter's reach made it of little use).
 * **Transport jet** (drawn as the C-17 model): $1.5M, $80k a month, 12
-  seats, reach 2,600 nm (3,600 with tanks), noise 1.5. Flies a team in any
+  seats, reach 2,600 nm (3,600 with tanks), noise 0.5 (the old helicopter's, user). Flies a team in any
   posture, waits at an airfield, never at risk, and brings home what the
   team took: bodies, captives, and (on the battlescape, after a win) every
   crate left on the map.
@@ -70,6 +70,13 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   lost on an airline is a sunk cost.
 * A base fields as many teams as its aircraft and seats allow (about 6 when
   fully built out).
+* **Every operative who travels is seen travelling** (user): an airliner
+  carries those on a covert job (a source meeting, a cover-up) out at its
+  start and home at its end, and people moving between bases by airline in
+  the last hours before they land (`sim/missions/airline.ts`). It costs no
+  time of its own: a job's days already hold the journey (each way at most a
+  third of them), a transfer's days the wait for a seat. Within 250 nm of
+  their base they drive, and nothing flies.
 
 ## Leads and missions
 
@@ -88,6 +95,11 @@ ignored real ones complete and cost support.
   set the secrecy cost; one or two operatives at profile 0 travel unseen.
   Several aircraft can fly together; teams from several bases can join one
   objective (wait for each other, start any time, no reinforcements).
+* **Lead notices** show where a lead came from: SIGINT and OSINT their own
+  pictures (an OSINT lead is the section's product alone, no cardinal), the
+  newscast for the news, the **HUMINT card only for what our sources give
+  us** (an informant's lead, a meeting or debrief, an agent's call); a
+  parish's walk-in comes from the cardinal, with his portrait (user).
 * **On arrival** the player makes one short decision (2–4 plays per kind,
   some taking hours, such as a stakeout or waiting for daylight). Odds shown
   use only what the player can see, so a double never shows through them;

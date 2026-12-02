@@ -1,5 +1,6 @@
-// The focus panel: whatever is selected on the globe (a lead, a site, a team,
-// an installation, a cover-up, an aircraft, a HUMINT source), one panel for each kind.
+// The details of whatever is selected on the globe (a lead, a site, a team, an installation,
+// a cover-up, an aircraft), one panel for each kind, in a dialog over the globe.
+import { CloseX } from "../../../components/CloseX";
 import { craftById, leadById, missionById, siteById } from "../../../../sim/core/state";
 import { Panel } from "../../../components/Panel";
 import { useGame, useStore } from "../../../store";
@@ -9,6 +10,22 @@ import { CoverUpPanel } from "./CoverUpPanel";
 import { MissionPanel } from "./MissionPanel";
 import { AircraftPanel } from "./AircraftPanel";
 import { InstallationPanel } from "./InstallationPanel";
+
+/** The details, opened from the list on the left, a marker or anything that points at the thing. */
+export function FocusModal() {
+  const close = useStore((s) => s.closeFocus);
+  return (
+    <div
+      className="modal-backdrop focus-backdrop"
+      onMouseDown={(e) => e.target === e.currentTarget && close()}
+    >
+      <div className="focus-modal" role="dialog" aria-label="Details">
+        <CloseX onClick={close} />
+        <FocusPanel />
+      </div>
+    </div>
+  );
+}
 
 export function FocusPanel() {
   const g = useGame();

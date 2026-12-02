@@ -128,6 +128,8 @@ export const APTITUDE_GROWTH = { fastUntil: 75, fastDays: 15, slowDays: 45 };
 
 /** Points of work a day from a scientist or engineer at the middle. */
 export const POINTS_PER_DAY = 1.5;
+/** Research runs this much faster than the base rate (user: the tree was too slow at 1.5 a day). */
+export const RESEARCH_PACE = 1.5;
 
 /** Engineering materials wasted: ×(1 − (team skill − 50) × perPoint), clamped. A team at 100 uses three quarters. */
 export const WASTE = { perPoint: 0.005, min: 0.75, max: 1.25 };

@@ -22,6 +22,7 @@ export const GUN_SOUND: Partial<
   m249: { shot: "shot-m240b", burst: "burst-m249", every: 0.088 },
   m240b: { shot: "shot-m240b", burst: "burst-m240b", every: 0.097 },
   m110: { shot: "shot-m110", every: 0.3 },
+  "m110-sd": { shot: "shot-rifle-sd", every: 0.3 },
   rpg: { shot: "rocket-launch", every: 1 },
 };
 /** Blows that land: a knife's stab (one of several at random) or claws tearing; a miss swishes (lower for claws). A body falling thuds (animateDeath). */

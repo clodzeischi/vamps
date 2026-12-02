@@ -62,9 +62,9 @@ function Line({
         {cost && now ? "−" : ""}
         {money(now)}
       </span>
-      <span className={`td-num ${tone(better, 500)}`}>
-        {d === undefined ? "" : signedMoney(cost ? -d : d)}
-      </span>
+      {d !== undefined && (
+        <span className={`td-num ${tone(better, 500)}`}>{signedMoney(cost ? -d : d)}</span>
+      )}
     </div>
   );
 }
@@ -93,14 +93,17 @@ function Funds() {
     <div className="details-grid">
       <div>
         <h4 className="section-title">
-          This month <span className="tab-count">against {r ? r.month : "last month"}</span>
+          This month {r && <span className="tab-count">against {r.month}</span>}
         </h4>
-        <div className="table details-money">
+        {/* No Change column before the first month has closed: nothing to compare with. */}
+        <div className={`table details-money${r ? "" : " no-last"}`}>
           <span className="th" />
           <span className="th td-num">Now</span>
-          <span className="th td-num" title="Against last month">
-            Change
-          </span>
+          {r && (
+            <span className="th td-num" title="Against last month">
+              Change
+            </span>
+          )}
           <Line
             label={`Holy See stipend${g.story.act === 2 && !g.story.exposed ? " (hostage)" : g.story.exposed ? " (disowned)" : ""}`}
             now={m.stipend}
@@ -136,9 +139,11 @@ function Funds() {
           >
             <span>Net</span>
             <span className={`td-num ${net < 0 ? "bad" : ""}`}>{money(net)}</span>
-            <span className={`td-num ${lastNet === undefined ? "" : tone(net - lastNet, 500)}`}>
-              {lastNet === undefined ? "" : signedMoney(net - lastNet)}
-            </span>
+            {lastNet !== undefined && (
+              <span className={`td-num ${tone(net - lastNet, 500)}`}>
+                {signedMoney(net - lastNet)}
+              </span>
+            )}
           </div>
         </div>
         <p className="small dim">

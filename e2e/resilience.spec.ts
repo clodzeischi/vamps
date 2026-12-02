@@ -111,7 +111,7 @@ for (const [width, height] of [
       page.evaluate(() =>
         [
           ...document.querySelectorAll<HTMLElement>(
-            ".hud-block, .hud-block button, .hud-legend, .base-view-head > *, .control-tab, .control-sub > *, .modal, .modal-row button, .facility-tile, .lead-panel > .action:last-child, .mm-actions button",
+            ".hud-block, .hud-block button, .hud-legend, .base-view-head > *, .hud-tab, .control-sub > *, .modal, .modal-row button, .facility-tile, .lead-panel > .action:last-child, .mm-actions button",
           ),
         ]
           .filter((e) => e.offsetParent !== null)

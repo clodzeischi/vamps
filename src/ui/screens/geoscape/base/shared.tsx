@@ -57,6 +57,14 @@ export const PayHeader = () => (
 export const PayCell = ({ p }: { p: Person }) => (
   <span className="td-pay">{money(monthlyPay(p))}</span>
 );
+/** Empty aptitude columns, so a role with four lines up with an operator's five (the people tables). */
+export const AptPad = ({ role, head }: { role: Role; head?: boolean }) => (
+  <>
+    {Array.from({ length: 5 - traitsOf(role).length }, (_, i) => (
+      <span key={i} className={head ? "th" : ""} />
+    ))}
+  </>
+);
 export const AptHeader = ({ role }: { role: Role }) => (
   <>
     {traitsOf(role).map((x) => (

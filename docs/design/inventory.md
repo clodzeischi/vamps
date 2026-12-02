@@ -60,7 +60,8 @@ lance 4. An operative's profile is the sum of what they carry.
   on at where it stood. 50% of the unit's TU. The mode is chosen on the action panel (M
   cycles); clicking an enemy, or T, shoots in it. Reaction fire uses snap
   shots.
-* **Suppressed** weapons make no noise (pods near by don't wake), and a shot
+* **Suppressed** weapons (the Glock, the H&K 416 and the M110, each made
+  from the plain one in the workshop) make no noise (pods near by don't wake), and a shot
   that drops its target leaves the team concealed and the target's pod
   unalerted. A little weaker.
 * **Shotguns** fire 8 pellets of buckshot (a slug is one); shells fit both. **Machine guns** (M249,

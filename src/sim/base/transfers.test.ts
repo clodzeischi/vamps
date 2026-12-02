@@ -7,6 +7,7 @@ import { advance, dismissEvent } from "../core/clock";
 import { freeCells, occupantsAt, setStaff, staffAt } from "../people/personnel";
 import type { GameState, Installation } from "../core/state";
 import { stockAt } from "../people/equipment";
+import { airlineTransfers } from "../missions/airline";
 import {
   AIRLINE_FEE,
   airlineBlocker,
@@ -102,6 +103,11 @@ describe("transfers", () => {
     const funds = s.funds;
     expect(sendByAirline(s, padua.id, vienna.id, ids)).toBeNull();
     expect(s.funds).toBe(funds - 2 * AIRLINE_FEE);
+    // One airliner on the globe for the party, landing as they arrive.
+    const legs = airlineTransfers(s);
+    expect(legs).toHaveLength(1);
+    expect(legs[0]!.from).toEqual(padua.pos);
+    expect(legs[0]!.end).toBe(s.agents.find((a) => a.id === ids[0])!.arriveAt);
     setRooms(vienna, "quarters", 0); // no beds left
     const more = movablePeople(s, padua.id)
       .slice(0, 1)

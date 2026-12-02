@@ -9,7 +9,9 @@ import { money } from "../format";
 import { actionFor, bindingsOf, keyLabel, TAB_KEYS } from "../keys";
 import { globe } from "../globe";
 import { useGame, useStore } from "../store";
-import { CONTROL_TABS, controlAttention, isControlTab } from "../control";
+import { CONTROL_TABS, isControlTab } from "../control";
+import { Icon } from "../components/Icon";
+import { tipLines } from "../components/Tooltip";
 import { OVERLAYS, overlayDef, type MapOverlay } from "../overlays";
 import { ControlScreen } from "./geoscape/ControlScreen";
 import { EventModal } from "./geoscape/EventModal";
@@ -18,7 +20,7 @@ import { RegionPanel } from "./geoscape/RegionPanel";
 import { BaseScreen } from "./geoscape/base/BaseScreen";
 import { DispatchScreen } from "./geoscape/DispatchScreen";
 import { BuildDialog, OrderBanner, PlacementBanner } from "./geoscape/BuildDialog";
-import { FocusPanel } from "./geoscape/focus/FocusPanel";
+import { FocusModal } from "./geoscape/focus/FocusPanel";
 import { LeadsPanel } from "./geoscape/focus/LeadsPanel";
 import { UnderWayPanel } from "./geoscape/UnderWay";
 import { FloatingLog } from "../components/FloatingLog";
@@ -27,7 +29,7 @@ import { HoverLabel } from "./geoscape/SidePanels";
 
 export function Geoscape() {
   const g = useGame();
-  const { focus, overlay, dispatch, buildDraft, advance } = useStore();
+  const { focus, focusOpen, overlay, dispatch, buildDraft, advance } = useStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const openMenu = () => {
     useStore.setState({ paused: true });
@@ -52,7 +54,7 @@ export function Geoscape() {
         />
       </div>
       <aside className="hud-side">
-        {focus ? <FocusPanel /> : <RegionPanel />}
+        {!focus && <RegionPanel />}
         <LeadsPanel />
       </aside>
       <TimeControl blocked={blocked} />
@@ -65,6 +67,10 @@ export function Geoscape() {
       <HoverLabel />
       <PlacementBanner />
       <OrderBanner />
+      {overlay && free && (
+        <div className="screen-backdrop" onClick={() => useStore.getState().closeOverlay()} />
+      )}
+      {focus && focusOpen && !overlay && !dispatch && !buildDraft && free && <FocusModal />}
       {overlay?.kind === "base" && free && <BaseScreen />}
       {overlay && isControlTab(overlay.kind) && free && <ControlScreen tab={overlay.kind} />}
       {buildDraft && free && <BuildDialog key={`${buildDraft.pos.lat},${buildDraft.pos.lon}`} />}
@@ -114,6 +120,7 @@ function escape(menuOpen: boolean, setMenuOpen: (f: (open: boolean) => boolean) 
   if (st.ordering) return st.cancelOrder();
   if (st.dispatch) return st.closeDispatch();
   if (st.overlay) return st.closeOverlay();
+  if (st.focus && st.focusOpen && !menuOpen) return st.closeFocus();
   if (st.focus && !menuOpen) return st.focusOn(null);
   useStore.setState({ paused: true });
   setMenuOpen((open) => !open);
@@ -160,15 +167,13 @@ function useGeoscapeKeys(menuOpen: boolean, setMenuOpen: (f: (open: boolean) => 
 
 const secrecyTone = (secrecy: number) => (secrecy >= 60 ? "good" : secrecy >= 30 ? "warn" : "bad");
 
-/** The bar along the top: funds, secrecy, Control, the map overlay, the menu. */
+/** The bar along the top: funds, secrecy, a button for each screen (always there), the map overlay, the menu. */
 function TopBar({ openMenu }: { openMenu: () => void }) {
   const g = useGame();
-  const { overlay, mapOverlay, setMapOverlay, openControl } = useStore();
+  const { overlay, mapOverlay, setMapOverlay, openControl, closeOverlay } = useStore();
   const keys = useBindings();
-  const attention = controlAttention(g);
   const secrecy = Math.round(g.secrecy);
   const tone = g.openWar ? "bad" : secrecyTone(secrecy);
-  const tabKeys = CONTROL_TABS.map((t) => keyLabel(keys[t.key])).join(", ");
   return (
     <header className="hud-block hud-top">
       <div className="stat">
@@ -180,21 +185,29 @@ function TopBar({ openMenu }: { openMenu: () => void }) {
         {!g.openWar && <Meter value={g.secrecy} tone={tone} />}
         {!g.openWar && <span className={`stat-value tone-${tone}-text`}>{secrecy}</span>}
       </div>
-      <button
-        className={`hud-control${overlay && isControlTab(overlay.kind) ? " on" : ""}`}
-        onClick={() => openControl()}
-        title={`Bases, operations, research, intelligence, covert, the dark web and the ledger (${tabKeys})`}
-      >
-        Control
-        {attention > 0 && (
-          <span
-            className="hud-control-count"
-            title={`${attention} tab${attention === 1 ? "" : "s"} want attention`}
-          >
-            {attention}
-          </span>
-        )}
-      </button>
+      <nav className="hud-tabs" aria-label="Screens">
+        {CONTROL_TABS.map((t) => {
+          const st = t.status(g);
+          // A base's own screen belongs to Bases.
+          const on =
+            overlay?.kind === t.id || (t.id === "installations" && overlay?.kind === "base");
+          return (
+            <button
+              key={t.id}
+              aria-label={t.label}
+              aria-pressed={on}
+              className={`mini hud-tab${on ? " on" : ""}`}
+              onClick={() => (on ? closeOverlay() : openControl(t.id))}
+              data-tip={tipLines(t.tip, st.text, `Key: ${keyLabel(keys[t.key])}`)}
+            >
+              <Icon name={t.icon} size={16} />
+              <span className="hud-tab-label">{t.label}</span>
+              <kbd>{keyLabel(keys[t.key])}</kbd>
+              {st.attention && <span className="hud-tab-dot" />}
+            </button>
+          );
+        })}
+      </nav>
       <label
         className="hud-overlay"
         title={`Map overlay: colours the regions (${keyLabel(keys.geoOverlay)} for the next)`}

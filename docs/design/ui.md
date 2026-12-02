@@ -34,25 +34,25 @@
   Stores, Construction), the chosen one beside it; ◀ ▶ between bases.
   Overview has activity and metrics only; **building happens only in
   Construction**.
-* **Control** holds every dashboard as numbered tabs (1 Bases, 2
-  Operations, 3 Research, 4 Intelligence, 5 Dark web, 6 Ledger); a gold dot
-  marks one that wants attention. Sub-tabs at a fixed height, the area
-  below a fixed size. Opens on the last tab used.
-* **Intelligence** has Section (Find, the source requirement, Fix, leads),
-  **Sources** and Houses. Sources lists our agents, contacts and caught
-  doubles; the picked one's **dossier** is set out as a document (user):
-  OPV ONLY banners top and bottom, a cryptonym and file number, numbered
-  paragraphs each marked (OPV), what we don't know written as not yet
-  established; meetings are arranged at its foot. Any link to a source (its
-  medallion, a region's list, a meeting) opens it.
-* **Top bar**: funds and secrecy left; **Control** in the middle (the only
-  gold on the bar); the map overlay and **Menu** (also Esc) right.
+* **Screens** each have a button in the top bar, always there (user: the
+  Control menu went): 1 Bases, 2 Operations, 3 Research, 4 Intelligence,
+  5 Dark web, 6 Ledger: plaques like the Menu button, all one size, with a
+  dot when one wants attention. The open one is lit; its button or key closes it again. Screens (these and a base's)
+  open as a **1280-wide panel**, centred under the top bar, the globe
+  dimmed around it (user).
+* **Top bar**: funds and secrecy left; the screens' buttons in the middle;
+  the map overlay and **Menu** (also Esc) right.
 * **Map overlays** colour the regions only, one at a time: Support, SIGINT,
   HUMINT, Access, IO, Vampire activity (our assessment, never the truth),
   with a key under the bar.
 * **Objectives** top right, the same as in battle (never ahead of what
-  the player knows). Left column: what's selected and the leads. **Under
-  way** bottom right. **Messages** bottom centre: the last three, "All
+  the player knows). Left column: the region picked on the globe, and
+  **In the field**: every team, site, offer and lead, a line each (name, time
+  left) with **Open** and **Focus on**. Open (also a marker's click, or
+  anything that points at a thing) shows its **details in a dialog** over the
+  globe, wide enough to read; Focus on turns the globe to it and marks it,
+  the details closed (user: the narrow card was too smooshed). Esc closes
+  the dialog, then the mark. **Under way** bottom right. **Messages** bottom centre: the last three, "All
   messages" opens them.
 * **Loading screen** before each battle: the emblem pulsing until the view
   has compiled and drawn.
@@ -95,7 +95,9 @@ Built: airliner, military transport (our jets), and the **medallions**
 HUMINT one by hand; base (castle), SIGINT (dish), airfield (aircraft),
 cover-up (mask), lead (glass), site (fangs), lair (the vampire) built by
 `scripts/build-medallions.mjs` from game-icons emblems, each in its
-marker's colour, with the small pulse. A **contact** (a source not yet
+marker's colour, with the small pulse; on the globe each is drawn a third
+  bigger, on a dark disc with a crisp edge in its colour, so it reads over
+  city lights at night (user). A **contact** (a source not yet
 ours) is drawn pale and in scan lines; a recruited asset solid green.
 Sources outside the repo; export in [tooling.md](tooling.md).
 
@@ -104,4 +106,4 @@ Sources outside the repo; export in [tooling.md](tooling.md).
 `ui/keys.ts`, rebindable in Settings, one set per screen (3 is Research on
 the globe and the third operative in battle); taking a key in use swaps
 the two; Esc is fixed. Geoscape: Space pause, + − the interval, 1–6
-Control's tabs, M the next overlay. Battle keys: [tactical.md](tactical.md).
+the screens, M the next overlay. Battle keys: [tactical.md](tactical.md).

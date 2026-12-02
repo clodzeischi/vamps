@@ -45,6 +45,9 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
   researched items to the base's armoury, goods to stores, jobs on an
   aircraft (fuel tanks) to it. A job waiting on something (no free hangar)
   steps aside.
+* **Engineers work by the hour** (user): a job shorter than a day fills its
+  bar as it goes. Their aptitudes grow once a day. Ammunition waits for the
+  research its gun needs (no bolts before the crossbow).
 * **Materials are drawn as the work is done**, times the team's
   **waste**: an expert team uses less (×0.75 at 100, ×1.25 at the bottom).
   No money, no work that day. Abandoning loses the unit under way.

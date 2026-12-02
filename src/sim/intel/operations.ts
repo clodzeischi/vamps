@@ -409,16 +409,21 @@ export function announceLead(s: GameState, lead: Lead) {
           : via === "news"
             ? "On the news"
             : undefined;
-  // Every lead comes across the cardinal's desk: a line of his, then the intelligence.
+  // Leads come across the cardinal's desk: a line of his, then the intelligence. Open sources are
+  // the section's own reading: just the product, under its picture (user).
+  const osint = via === "osint";
   const lines = OPENERS[s.story.act === 2 ? "hostage" : "open"][via];
   const opener = lines[s.nextId % lines.length]!;
   post(s, {
     kind: "lead",
-    speaker: "cardinal",
-    scene: via === "news" ? "newscast" : via === "sigint" || via === "osint" ? via : "humint",
-    ...(heading ? { heading } : {}),
+    ...(osint ? {} : { speaker: "cardinal" }),
+    // The HUMINT card is for what our sources give us; a parish's walk-in comes from the cardinal himself.
+    ...(via === "volunteer"
+      ? {}
+      : { scene: via === "news" ? "newscast" : via === "sigint" || osint ? via : "humint" }),
+    ...(osint ? { heading: "OSINT" } : heading ? { heading } : {}),
     title: `New lead: ${lead.title}`,
-    body: `${opener}\n\n${lead.text}`,
+    body: osint ? lead.text : `${opener}\n\n${lead.text}`,
     regionId: lead.regionId,
     pos: lead.pos,
     refId: lead.id,

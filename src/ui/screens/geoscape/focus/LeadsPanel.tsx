@@ -6,10 +6,12 @@ import { Panel } from "../../../components/Panel";
 import { globe } from "../../../globe";
 import { useGame, useStore } from "../../../store";
 
-/** Everything live in the field: teams, vampire sites, leads. */
+/** Everything live in the field: teams, vampire sites, offers, leads. Each opens its details
+ *  (a dialog over the globe) or turns the globe to it and marks it. */
 export function LeadsPanel() {
   const g = useGame();
   const focusOn = useStore((s) => s.focusOn);
+  const spotOn = useStore((s) => s.spotOn);
   const focus = useStore((s) => s.focus);
   // Cover-ups under way are listed under "Under way"; offers wait here.
   const offers = g.coverUps.filter((c) => !c.startedAt);
@@ -25,23 +27,29 @@ export function LeadsPanel() {
     note: string,
     urgent: boolean,
   ) => (
-    <li key={id}>
-      <button
-        className={`list-row${focus?.id === id ? " selected" : ""}`}
-        onClick={() => {
-          globe()?.flyTo(pos, 2.0);
-          focusOn({ kind, id });
-        }}
-      >
-        <span className={`dot ${dot}`} />
-        <span className="grow">{title}</span>
-        <span className={`row-note${urgent ? " bad" : ""}`}>{note}</span>
-      </button>
+    <li key={id} className={`field-row${focus?.id === id ? " selected" : ""}`} data-id={id}>
+      <span className={`dot ${dot}`} />
+      <span className="field-title">{title}</span>
+      <span className={`row-note${urgent ? " bad" : ""}`}>{note}</span>
+      <span className="field-acts">
+        <button className="mini" onClick={() => focusOn({ kind, id })}>
+          Open
+        </button>
+        <button
+          className="mini"
+          onClick={() => {
+            globe()?.flyTo(pos, 2.0);
+            spotOn({ kind, id });
+          }}
+        >
+          Focus on
+        </button>
+      </span>
     </li>
   );
   return (
     <Panel title="In the field">
-      <ul className="list">
+      <ul className="list field-list">
         {g.missions.map((m) =>
           row(
             m.id,

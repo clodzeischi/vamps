@@ -169,6 +169,7 @@ const ICONS = {
   "box-m249": "ammo-box",
   "belt-m240b": "heavy-bullets",
   m110: "winchester-rifle",
+  "m110-sd": "winchester-rifle",
   "mag-m110": "machine-gun-magazine",
   rpg: "missile-launcher",
   rocket: "rocket",

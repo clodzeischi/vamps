@@ -26,7 +26,7 @@ import { money } from "../../../format";
 import { agentName, agentStatus } from "../../../status";
 import { useGame, useStore, type BaseView } from "../../../store";
 import { TransferPanel } from "../../../components/Transfer";
-import { AptHeader, PayHeader, AptCells, PayCell, StatusTag, staffLine } from "./shared";
+import { AptHeader, AptPad, PayHeader, AptCells, PayCell, StatusTag, staffLine } from "./shared";
 
 /** Personnel: who is here (Current) and who could join (Hiring). */
 export function PersonnelTabs({ base, view }: { base: Installation; view: BaseView }) {
@@ -74,18 +74,18 @@ export function Personnel({ base }: { base: Installation }) {
         {agents.length === 0 ? (
           <p className="prose dim">No operatives stationed here. Recruit some on the Hiring tab.</p>
         ) : (
-          <div className="table roster">
+          <div className="table people">
             <span className="th">Name</span>
             <AptHeader role="operator" />
-            <PayHeader />
             <span className="th">Status</span>
+            <PayHeader />
             <span className="th" />
             {agents.map((a) => (
               <div key={a.id} className="tr">
                 <span className="td-name">{agentName(a)}</span>
                 <AptCells p={a} />
-                <PayCell p={a} />
                 <StatusTag st={agentStatus(g, a)} />
+                <PayCell p={a} />
                 <ActionButton
                   mini
                   label="Let go"
@@ -137,12 +137,13 @@ function StaffList({ base, kind }: { base: Installation; kind: StaffRole }) {
             : `This base has no ${kind === "scientist" ? "laboratory" : "workshop"}: build one in Construction.`}
         </p>
       ) : (
-        <div className="table staff-roster engineers">
+        <div className="table people">
           <div className="tr">
             <span className="th">Name</span>
             <AptHeader role={kind} />
-            <PayHeader />
+            <AptPad role={kind} head />
             <span className="th" />
+            <PayHeader />
             <span className="th" />
           </div>
           {people.map((p) => {
@@ -166,12 +167,13 @@ function StaffList({ base, kind }: { base: Installation; kind: StaffRole }) {
                   ) : null}
                 </span>
                 <AptCells p={p} />
-                <PayCell p={p} />
+                <AptPad role={kind} />
                 <span className="td-dim">
                   {p.arriveAt
                     ? `arriving ${formatDate(p.arriveAt)}`
                     : `since ${formatDate(p.joinedAt)}`}
                 </span>
+                <PayCell p={p} />
                 <ActionButton
                   mini
                   label="Let go"
@@ -238,15 +240,17 @@ export function Hiring({ base }: { base: Installation }) {
       {operators.length === 0 ? (
         <p className="small dim">No candidates left this month.</p>
       ) : (
-        <div className="table candidates">
+        <div className="table people">
           <span className="th">Name</span>
           <AptHeader role="operator" />
+          <span className="th" />
           <PayHeader />
           <span className="th" />
           {operators.map((c) => (
             <div key={c.id} className="tr">
               <span className="td-name">{agentName(c)}</span>
               <AptCells p={c} />
+              <span />
               <PayCell p={c} />
               <ActionButton
                 mini
@@ -291,10 +295,12 @@ function StaffCandidates({ base, kind }: { base: Installation; kind: StaffRole }
       {people.length === 0 ? (
         <p className="small dim">Nobody left looking this month.</p>
       ) : (
-        <div className="table staff-roster eng-candidates">
+        <div className="table people">
           <div className="tr">
             <span className="th">Name</span>
             <AptHeader role={kind} />
+            <AptPad role={kind} head />
+            <span className="th" />
             <PayHeader />
             <span className="th" />
           </div>
@@ -302,6 +308,8 @@ function StaffCandidates({ base, kind }: { base: Installation; kind: StaffRole }
             <div key={p.id} className="tr">
               <span className="td-name">{p.name}</span>
               <AptCells p={p} />
+              <AptPad role={kind} />
+              <span />
               <PayCell p={p} />
               <ActionButton
                 mini

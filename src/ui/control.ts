@@ -1,5 +1,5 @@
-// Control: every management screen behind one button, as numbered tabs
-// (docs/design/ui.md). Keys 1–7 open each tab (ui/keys.ts, rebound in Settings).
+// The management screens, each a button in the top bar (docs/design/ui.md).
+// Keys 1–6 open each (ui/keys.ts, rebound in Settings).
 import { projectsAt, staffSummary } from "../sim/base/research";
 import { researchQueue } from "../sim/base/science";
 import { staffAt } from "../sim/people/personnel";
@@ -104,6 +104,3 @@ export const CONTROL_TABS: ControlTabDef[] = [
 ];
 
 export const isControlTab = (k: string): k is ControlTab => CONTROL_TABS.some((t) => t.id === k);
-/** How many tabs want attention: the count on the Control button. */
-export const controlAttention = (g: GameState) =>
-  CONTROL_TABS.filter((t) => t.status(g).attention).length;

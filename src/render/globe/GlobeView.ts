@@ -132,6 +132,9 @@ function hazeMaterial() {
   });
 }
 
+/** Map medallions are drawn this much bigger than their models, to read over city lights. */
+const MEDALLION_SCALE = 1.35;
+
 // ---------------------------------------------------------------------------
 // Markers: a bright core plus an expanding pulse ring, sitting on the surface.
 // ---------------------------------------------------------------------------
@@ -197,7 +200,7 @@ class Marker {
       this.ring.visible = false;
     }
     // Medallions (every marker with a model) pulse small, as the HUMINT one always has.
-    this.ringScale = hasGeoModel(spec.kind) ? 0.6 : 1;
+    this.ringScale = hasGeoModel(spec.kind) ? 0.8 : 1;
     this.ring.scale.setScalar(this.ringScale);
     this.core = core;
     this.group.add(core, this.ring);
@@ -216,7 +219,38 @@ class Marker {
         : geoModel(this.spec.kind, this.spec.pending);
       if (this.model) {
         this.model.rotation.x = Math.PI / 2; // its up (+Y) along the group's +Z, away from the globe
-        this.group.add(this.model);
+        // Bigger than life, on a dark disc of its own: city lights at night would swallow an
+        // additive hologram (user).
+        this.model.scale.multiplyScalar(MEDALLION_SCALE);
+        this.model.renderOrder = 2;
+        const backing = new THREE.Mesh(
+          new THREE.CircleGeometry(0.0118 * MEDALLION_SCALE, 40),
+          new THREE.MeshBasicMaterial({
+            color: 0x05040a,
+            transparent: true,
+            opacity: 0.72,
+            depthWrite: false,
+          }),
+        );
+        backing.scale.set(0.8, 1, 1); // the medallion is an oval
+        backing.position.z = -0.0002;
+        backing.renderOrder = 1;
+        // A crisp edge in the marker's colour, so its kind reads before its emblem does.
+        const r = 0.0118 * MEDALLION_SCALE;
+        const edge = new THREE.Mesh(
+          new THREE.RingGeometry(r * 0.9, r, 48),
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(MARKER_COLORS[this.spec.kind]).multiplyScalar(
+              this.spec.pending ? 0.5 : 1.6,
+            ),
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+          }),
+        );
+        edge.scale.set(0.8, 1, 1);
+        edge.renderOrder = 2;
+        this.group.add(backing, edge, this.model);
         this.core.visible = false;
       }
     }

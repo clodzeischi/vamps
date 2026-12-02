@@ -20,6 +20,7 @@ import {
 } from "../people/personnel";
 import { questioning } from "./research";
 import { planRoute } from "../missions/routes";
+import { AIRLINE_KN } from "../missions/airline";
 import {
   addLog,
   type Agent,
@@ -55,7 +56,6 @@ export const cargoLoad = (c: Cargo | undefined) =>
 export const capacityOf = (kind: keyof typeof AIRCRAFT) => AIRCRAFT[kind].seats;
 /** Airline: a fee a head, and a day's travel plus the flight. */
 export const AIRLINE_FEE = 3_000;
-const AIRLINE_KN = 450;
 
 export type Person = { kind: "agent"; p: Agent } | { kind: "staff"; p: StaffMember };
 
@@ -84,16 +84,13 @@ function peopleBlocker(
   return null;
 }
 
-function move(s: GameState, ids: string[], toId: string, arriveAt: number) {
-  for (const a of s.agents)
-    if (ids.includes(a.id)) {
-      a.baseId = toId;
-      a.arriveAt = arriveAt;
-    }
-  for (const p of s.staff)
+function move(s: GameState, ids: string[], toId: string, arriveAt: number, airlineFrom?: LatLon) {
+  for (const p of [...s.agents, ...s.staff])
     if (ids.includes(p.id)) {
       p.baseId = toId;
       p.arriveAt = arriveAt;
+      if (airlineFrom) p.airlineFrom = airlineFrom;
+      else delete p.airlineFrom;
     }
   // A lead engineer leads where they are: one who leaves stops leading.
   for (const b of s.installations)
@@ -296,7 +293,13 @@ export function sendByAirline(
   const why = airlineBlocker(s, fromBaseId, toBaseId, ids);
   if (why) return why;
   s.funds -= ids.length * AIRLINE_FEE;
-  move(s, ids, toBaseId, s.time + airlineDays(s, fromBaseId, toBaseId) * DAY);
+  move(
+    s,
+    ids,
+    toBaseId,
+    s.time + airlineDays(s, fromBaseId, toBaseId) * DAY,
+    readyBase(s, fromBaseId)!.pos,
+  );
   addLog(
     s,
     `${ids.length} ${ids.length === 1 ? "person flies" : "people fly"} commercially from ${readyBase(s, fromBaseId)!.name} to ${readyBase(s, toBaseId)!.name}.`,

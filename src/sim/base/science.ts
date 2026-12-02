@@ -4,7 +4,7 @@
 // everyone else's aptitudes (over 50). A topic that needs material (remains,
 // a captive) needs it at a base with a laboratory and at least one scientist;
 // until then it's skipped and the points go to the next.
-import { APTITUDE_MIDDLE, POINTS_PER_DAY } from "../../data/aptitudes";
+import { APTITUDE_MIDDLE, POINTS_PER_DAY, RESEARCH_PACE } from "../../data/aptitudes";
 import {
   projectById,
   STUDY_ROOM_WORDS,
@@ -43,7 +43,7 @@ export function researchTeam(s: GameState, p: ProjectDef, leadId?: string | null
   }
   return {
     scientists: people.length,
-    rate: POINTS_PER_DAY * (total / APTITUDE_MIDDLE),
+    rate: POINTS_PER_DAY * RESEARCH_PACE * (total / APTITUDE_MIDDLE),
     skill: people.length ? plain / people.length : 0,
   };
 }

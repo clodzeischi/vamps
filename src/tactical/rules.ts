@@ -29,6 +29,7 @@ export type WeaponId =
   | "smg"
   | "rifle"
   | "rifle-sd"
+  | "m110-sd"
   | "shotgun"
   | "shotgun-semi"
   | "m249"
@@ -257,6 +258,21 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     melee: false,
     burst: 0,
     scope: 30,
+  },
+  "m110-sd": {
+    id: "m110-sd",
+    calibre: "762",
+    dmgMul: 1.33,
+    spreadMul: 1.18,
+    name: "M110, suppressed",
+    damage: [24, 35],
+    spread: 0.85,
+    crit: 25,
+    clip: 10,
+    melee: false,
+    burst: 0,
+    scope: 30,
+    suppressed: true,
   },
   knife: {
     id: "knife",

@@ -111,7 +111,6 @@ function Catalogue({ base, lines }: { base: Installation; lines: WorkLine[] }) {
                 <div key={p.id} className="tr" data-tip={jobTip(p)}>
                   <span className="td-name">
                     <Icon name={iconOf(p)} size={16} /> {p.name}
-                    {p.yields && p.yields > 1 ? ` (${p.yields})` : ""}
                   </span>
                   <span className="td-dim" data-tip="At this workshop's engineers today, one unit">
                     {Number.isFinite(days) ? eta(days) : "no staff"}

@@ -50,7 +50,7 @@ export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
     price: 1_500_000,
     monthly: 80_000,
     tankPrice: 400_000,
-    noise: 1.5,
+    noise: 0.5,
     costPerNm: 90,
     description:
       "A military transport on a civil register. Flies a team in any kit and brings home what it took: bodies, captives, crates.",

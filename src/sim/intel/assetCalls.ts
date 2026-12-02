@@ -116,6 +116,8 @@ export function offerHumint(s: GameState, a: Asset, kind: "call" | "disinfo") {
   post(s, {
     kind: "coverup",
     heading: kind === "call" ? "An agent calls" : "Disinformation",
+    // An agent of ours on the line: the HUMINT card.
+    ...(kind === "call" ? { scene: "humint" as const } : {}),
     title: c.title,
     body: c.text + (kind === "call" ? "\n\nIgnore it, and we may lose them anyway." : ""),
     regionId: c.regionId,

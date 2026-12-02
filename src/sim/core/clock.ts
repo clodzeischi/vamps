@@ -21,7 +21,7 @@ import { finishHaul } from "../missions/haul";
 import { hourlyMissions } from "../missions/missions";
 import { dailyOperations, hourlyOperations } from "../intel/operations";
 import { dailyPersonnel, hourlyPersonnel } from "../people/personnel";
-import { dailyResearch } from "../base/research";
+import { dailyResearch, hourlyWorkshops } from "../base/research";
 import { aliveBloodlines, boldness } from "../campaign/bloodlines";
 import { dailyNetworks } from "../intel/networks";
 import { tickExploits } from "../intel/exploit";
@@ -45,6 +45,7 @@ function hourly(s: GameState, prev: number) {
   hourlyPersonnel(s);
   hourlyTransfers(s);
   hourlyStory(s);
+  hourlyWorkshops(s);
   tickExploits(s);
   for (const i of s.installations)
     if (i.readyAt > prev && i.readyAt <= s.time)
@@ -71,7 +72,7 @@ function daily(s: GameState) {
   dailyIntel(s);
   dailyRequirements(s);
   dailyPersonnel(s);
-  dailyResearch(s);
+  dailyResearch(s, false);
   dailyNetworks(s);
   dailyMedia(s);
   dailyHumint(s);

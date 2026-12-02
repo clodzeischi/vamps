@@ -346,6 +346,8 @@ function finish(s: GameState, c: CoverUp) {
   post(s, {
     kind: "coverup-result",
     ...(heading ? { heading } : {}),
+    // What a source or an agent of ours gave us (a meeting, a debrief, a call): the HUMINT card.
+    ...(c.kind === "meeting" || c.kind === "call" ? { scene: "humint" as const } : {}),
     title: `${word}: ${c.title}`,
     body,
     regionId: c.regionId,

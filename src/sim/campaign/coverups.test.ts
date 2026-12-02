@@ -15,6 +15,7 @@ import {
 import { monthEnd } from "../economy/economy";
 import { dailyMedia, mediaCost, setMedia } from "./media";
 import { changeSecrecy } from "./secrecy";
+import { covertLeg } from "../missions/airline";
 import type { GameState } from "../core/state";
 import { DAY } from "../core/time";
 
@@ -213,5 +214,37 @@ describe("calling off a cover-up", () => {
     expect(isDeployed(s, a)).toBe(false);
     expect(s.secrecy).toBe(before - ABORT_SECRECY);
     expect(s.funds).toBe(funds); // no refund
+  });
+});
+
+describe("operatives' airline flights", () => {
+  it("fly out at a covert job's start and home at its end, inside its days", () => {
+    const s = newCampaign("inquisitor", 5);
+    const c = anOffer(s, 1);
+    const agent = s.agents[0]!;
+    const home = s.installations.find((i) => i.id === agent.baseId)!;
+    c.pos = { lat: -23.5, lon: -46.6 }; // Sao Paulo, far from any base
+    c.days = 4;
+    expect(startCoverUp(s, c.id, [agent.id])).toBeNull();
+    const out = covertLeg(s, c)!;
+    expect(out.from).toEqual(home.pos);
+    expect(out.returning).toBe(false);
+    expect(out.end - out.start).toBeLessThanOrEqual((c.days * DAY) / 3);
+    s.time = out.end + 1;
+    expect(covertLeg(s, c)).toBeNull(); // on the ground there
+    s.time = c.doneAt - 1;
+    const back = covertLeg(s, c)!;
+    expect(back.returning).toBe(true);
+    expect(back.to).toEqual(home.pos);
+    expect(back.end).toBe(c.doneAt);
+  });
+
+  it("not for a job close to home", () => {
+    const s = newCampaign("inquisitor", 5);
+    const c = anOffer(s, 1);
+    const agent = s.agents[0]!;
+    c.pos = { ...s.installations.find((i) => i.id === agent.baseId)!.pos };
+    startCoverUp(s, c.id, [agent.id]);
+    expect(covertLeg(s, c)).toBeNull();
   });
 });

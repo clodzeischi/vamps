@@ -219,21 +219,9 @@
 
 
 /* ----- Control: the gold button in the middle of the top bar, and its tabs ----- */
-.hud-control {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  display: inline-flex; align-items: center; gap: 8px; padding: 5px 26px; cursor: pointer;
-  font-family: var(--font); font-size: 14px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase;
-  color: var(--r-on-brass); background: var(--r-gold); border: 1px solid; border-color: #f8e6b8 #6a4f20 #4a3612 #d8bb7c; border-radius: var(--round);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 225, 0.5), 0 2px 0 #000, 0 0 14px rgba(232, 201, 135, 0.18);
-}
-.hud-control:hover, .hud-control.on { filter: brightness(1.1); }
-.hud-control:focus-visible { outline: 1px solid var(--gold-bright); outline-offset: 2px; }
-.hud-control-count {
-  min-width: 18px; padding: 0 5px; font-size: 11px; letter-spacing: 0; line-height: 18px; text-align: center;
-  color: var(--gold-bright); background: #1a1720; border-radius: 9px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
-}
-.hud-overlay { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
-.hud-overlay .mm-select { flex: none; width: 178px; padding-top: 3px; padding-bottom: 3px; font-size: var(--fs-small); }
+.hud-overlay { display: inline-flex; align-items: center; gap: 10px; }
+.hud-overlay .stat-label { display: none; }
+.hud-overlay .mm-select { flex: none; width: 150px; padding-top: 3px; padding-bottom: 3px; font-size: var(--fs-small); }
 .hud-top .hud-menu { margin-left: 0; }
 
 /* The overlay's colour key, under the top bar in the middle. */
@@ -247,17 +235,9 @@
 
 .control-head { gap: 14px; padding-bottom: 0; border-bottom: 0; box-shadow: none; }
 .control-title {
-  flex: none; font-family: var(--font); font-size: 15px; font-weight: 700; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold);
+  flex: 1; display: inline-flex; align-items: center; gap: 10px; font-family: var(--font); font-size: 15px; font-weight: 700;
+  letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold);
 }
-.control-tabs { flex: 1; min-width: 0; margin-bottom: 0; align-self: flex-end; }
-.control-tab { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; flex: none; }
-.control-tab-dot { position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold-bright); box-shadow: 0 0 6px var(--gold); }
-.control-tab .icon { color: var(--gold); flex: none; }
-.control-tab kbd {
-  flex: none; padding: 0 4px; font-family: var(--font); font-size: 10px; font-weight: 600; line-height: 14px;
-  color: var(--dim); border: 1px solid var(--line-soft); border-radius: 2px;
-}
-.control-tab.on kbd { color: var(--gold-bright); border-color: var(--gold); }
 .control-section { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
 .control-section.research-screen { width: auto; max-height: none; }
 .control-scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding-right: 4px; }
@@ -271,10 +251,32 @@
 .bases-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .bases-row { display: flex; align-items: center; gap: 6px; }
 .bases-row .list-row { flex: 1; min-width: 0; }
-@media (max-width: 1600px) { .control-title { display: none; } }
-@media (max-width: 1400px) {
-  .control-tab .icon { display: none; }
-  .control-tab { padding-left: 9px; padding-right: 10px; gap: 7px; }
+/* The top bar's screen buttons: plaques like the Menu button, all one size; the open one lit, its
+   key in the corner, a dot when it wants attention. Icons only where there's room for them. */
+.mini.hud-tab {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  flex: none; width: 150px; padding: 5px 10px; white-space: nowrap; cursor: pointer;
+}
+.mini.hud-tab .icon { color: var(--gold); flex: none; }
+.mini.hud-tab.on, .mini.hud-tab.on:hover {
+  color: var(--gold-bright); background: var(--r-lit); border-color: var(--r-edge-hover);
+  box-shadow: inset 0 -2px 0 var(--gold), inset 0 1px 0 rgba(221, 214, 241, 0.3), 0 2px 0 #000;
+}
+.hud-tab kbd {
+  position: absolute; top: 1px; right: 4px; margin: 0; padding: 0; font-size: 9px; line-height: 11px;
+  border: 0; background: none; color: var(--dim); text-shadow: none;
+}
+.hud-tab.on kbd { color: var(--gold-bright); }
+.hud-tab-dot { position: absolute; bottom: 3px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+@media (max-width: 1600px) { .mini.hud-tab { width: 116px; } .hud-tab .icon { display: none; } }
+/* The narrowest screens: smaller plaques, a shorter secrecy bar and overlay list, so it all fits. */
+@media (max-width: 1440px) {
+  .mini.hud-tab { width: 100px; padding: 5px 6px; font-size: 12px; }
+  .hud-tab kbd { display: none; } /* the key stays in the tooltip */
+  .hud-tabs { gap: 4px; }
+  .hud-top { gap: 12px; }
+  .hud-top .meter { width: 60px; }
+  .hud-overlay .mm-select { width: 120px; }
 }
 
 /* The one close button, top right everywhere (as in the battle's inventory). */

@@ -20,6 +20,7 @@ export type ItemId =
   | "m249"
   | "m240b"
   | "m110"
+  | "m110-sd"
   | "rpg"
   | "soft-vest"
   | "tactical-vest"
@@ -310,6 +311,18 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     weapon: "m110",
     description:
       "Semi-automatic 7.62 mm with a long barrel and a scope: the tightest shot we have, and the hardest-hitting single round. Ten in the magazine.",
+  },
+  "m110-sd": {
+    id: "m110-sd",
+    name: "M110, suppressed",
+    slot: "weapon",
+    size: [2, 5],
+    kit: "tactical",
+    cost: 15_000,
+    firepower: 1.35,
+    weapon: "m110-sd",
+    description:
+      "The M110 with a suppressor: one aimed 7.62 mm round at a time, from further off than anyone hears it. A little weaker and less steady than without.",
   },
   "rifle-sd": {
     id: "rifle-sd",

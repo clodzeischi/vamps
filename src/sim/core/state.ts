@@ -138,6 +138,8 @@ interface Member extends Person {
   joinedAt: number;
   /** In transit to baseId (aboard a ferry flight or by airline) until then. */
   arriveAt?: number;
+  /** By airline: where they flew from (the globe draws the flight). */
+  airlineFrom?: LatLon;
 }
 
 /** A scientist, engineer or analyst: lay staff, paid a salary. */
