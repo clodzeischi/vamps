@@ -31,7 +31,7 @@ import {
   staffLead,
   hourlyTraining,
 } from "../people/personnel";
-import { turnChance } from "../intel/turned";
+import { flipThreshold } from "../intel/interrogation";
 import {
   combatMods,
   dailyResearch,
@@ -411,8 +411,8 @@ describe("the spine (docs/design/research.md)", () => {
     expect(s.agents.map((a) => a.aptitudes.faith)).toEqual(
       before.map((f) => Math.min(100, f + RESEARCH_EFFECTS.faith)),
     );
-    expect(turnChance(s, 50)).toBeLessThan(
-      turnChance({ ...s, research: { ...s.research, done: ["thrall-dependence"] } }, 50),
+    expect(flipThreshold(s)).toBeGreaterThan(
+      flipThreshold({ ...s, research: { ...s.research, done: ["thrall-dependence"] } }),
     );
     s.research.done.push("thrall-dependence", "pastoral-theology");
     setRooms(b, "containment", 1);

@@ -18,6 +18,7 @@ import {
   type Battle,
   type BattleEvent,
   tuCost,
+  weaponTu,
   fireMode,
   visibleFoes,
   inReach,
@@ -90,8 +91,7 @@ export function commandMove(b: Battle, u: Unit, to: Pt3): BattleEvent[] | Comman
 }
 
 /** What a shot (or a blow, for a blade or claws) costs this unit. */
-export const shotCost = (u: Unit, mode: ShotMode = "snap") =>
-  WEAPONS[u.weapon].melee ? tuCost(u, "melee") : tuCost(u, fireMode(u, mode));
+export const shotCost = (u: Unit, mode: ShotMode = "snap") => weaponTu(u, fireMode(u, mode));
 
 export function commandShoot(
   b: Battle,

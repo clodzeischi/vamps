@@ -19,6 +19,16 @@
 //             the workshops never idle, goods sold while demand is high, and
 //             any research no good depends on sold to the highest bidder.
 import { exploitOn, exploitOperators, materials, spentWhy, startExploit } from "../intel/exploit";
+import {
+  detainees,
+  interrogationBlocker,
+  interrogationOf,
+  interrogators,
+  MAX_INTERROGATORS,
+  releaseToHouse,
+  stageOf,
+  startInterrogation,
+} from "../intel/interrogation";
 import { ITEM_IDS, ITEMS, type ItemId } from "../../data/equipment";
 import { issueBest, stockAt } from "../people/equipment";
 import { AIRCRAFT } from "../../data/aircraft";
@@ -82,6 +92,8 @@ import {
   staffOf,
 } from "../people/personnel";
 import {
+  executeCaptive,
+  releaseCaptive,
   projectBlocker,
   queueBlocker,
   queueJob,
@@ -873,12 +885,34 @@ function exploitDens(s: GameState) {
   }
 }
 
+/** Detainees: the two best free interrogators break each one; a turned thrall goes home, a broken
+ *  vampire is destroyed, a broken thrall nobody can turn is released. */
+function interrogate(s: GameState) {
+  for (const { captive: c } of detainees(s)) {
+    if (interrogationOf(s, c.id) || s.projects.some((a) => a.captiveId === c.id)) continue;
+    const st = stageOf(c);
+    if (st === "flipped") {
+      releaseToHouse(s, c.id);
+      continue;
+    }
+    const team = interrogators(s, c.id)
+      .slice(0, MAX_INTERROGATORS)
+      .map((a) => a.id);
+    if (team.length && !interrogationBlocker(s, c.id, team)) startInterrogation(s, c.id, team);
+    else if (st === "broken") {
+      if (c.kind === "vampire") executeCaptive(s, c.id);
+      else releaseCaptive(s, c.id);
+    }
+  }
+}
+
 /** One hourly turn for a policy. The clock is stopped while events wait. */
 export function playTurn(s: GameState, policy: PolicyId, st: BotStats) {
   if (policy === "idle") return;
   reserveFloor = 1_500_000;
   tycoon = policy === "tycoon";
   exploitDens(s);
+  interrogate(s);
   if (policy === "campaign" || tycoon) return playCampaign(s, st);
   respond(s, st);
   if (policy === "builder") {

@@ -1429,47 +1429,35 @@ button.row-button.kv.small { font-size: var(--fs-small); }
   background: var(--gold);
 }
 
-/* A source's dossier (Intelligence, Sources): the section's file, banners top and bottom, numbered
-   paragraphs with portion marks. Paper-pale on the dark console, so it reads as a document. */
-.dossier {
-  max-width: 760px;
-  margin: 0 auto;
-  background: #e9e4d6;
-  color: #1d1a17;
-  padding: 0 28px 18px;
-  font-size: var(--fs-read);
-  line-height: var(--lh-read);
-  box-shadow: 0 0 0 1px var(--line), 0 8px 30px rgba(0, 0, 0, 0.5);
-}
+/* The section's files (sources, detainees, research reports): red banners top and bottom, numbered
+   paragraphs with portion marks, on the console's own panel (user: no paper). */
+.dossier { max-width: 820px; margin: 0 auto; font-size: var(--fs-read); line-height: var(--lh-read); color: var(--text); }
 .dossier-banner {
-  margin: 0 -28px;
-  padding: 3px 0;
-  text-align: center;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  font-size: var(--fs-small);
-  color: #fff4e6;
-  background: #8e1d22;
+  padding: 3px 0; text-align: center; font-weight: 700; letter-spacing: 0.3em; font-size: var(--fs-small);
+  color: #fff1e6; background: var(--blood, #8e1d22); border: 1px solid rgba(255, 120, 120, 0.35);
 }
 .dossier-banner.bottom { margin-top: 14px; }
-.dossier-header { padding: 14px 0 10px; border-bottom: 2px solid #1d1a17; margin-bottom: 12px; }
-.dossier-org { font-size: var(--fs-micro); letter-spacing: 0.2em; text-transform: uppercase; color: #5a534b; }
-.dossier-title { margin: 4px 0 6px; font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase; color: #1d1a17; }
-.dossier-meta { display: flex; gap: 18px; font-size: var(--fs-small); color: #5a534b; }
+.dossier-header { padding: 14px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.dossier-org { font-size: var(--fs-micro); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim); }
+.dossier-title { margin: 4px 0 6px; font-size: 18px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-bright); }
+.dossier-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: var(--fs-small); color: var(--dim); }
+.dossier-meta > * { white-space: nowrap; }
 .dossier-status { margin-left: auto; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; }
-.dossier-status.agent { color: #2f6b33; }
-.dossier-status.contact { color: #7a5a14; }
-.dossier-status.bad { color: #8e1d22; }
-.dossier-para { display: grid; grid-template-columns: 22px 46px 1fr; margin: 0 0 10px; }
-.dossier-num { font-weight: 700; }
-.dossier-mark { font-weight: 700; color: #8e1d22; }
-.dossier-head { text-transform: uppercase; letter-spacing: 0.04em; }
-.dossier-unknown { color: #7d766d; font-style: italic; }
-.dossier .good { color: #2f6b33; }
-.dossier .warn { color: #8a5a00; }
-.dossier .bad { color: #8e1d22; }
-.dossier .dim { color: #7d766d; }
-.dossier-actions { margin: 14px -28px -18px; padding: 12px 16px; background: var(--panel-solid); }
+.dossier-status.agent { color: var(--good); }
+.dossier-status.contact { color: var(--warn); }
+.dossier-status.bad { color: var(--bad); }
+.dossier-para { display: grid; grid-template-columns: 24px 50px 1fr; margin: 0 0 10px; }
+.dossier-num { font-weight: 700; color: var(--dim); }
+.dossier-mark { font-weight: 700; color: var(--bad); }
+.dossier-head { text-transform: uppercase; letter-spacing: 0.04em; color: var(--gold); }
+.dossier-unknown { color: var(--dim); font-style: italic; }
+.dossier-actions { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.dossier-actions > .interrogators { flex: 1 1 100%; }
+.interrogators .report-sec { margin-bottom: 6px; }
+.chip.on { color: var(--gold-bright); border-color: var(--gold); background: rgba(236, 210, 150, 0.12); }
+.chip.strong .chip-num { color: var(--good); }
+.chip-num { color: var(--dim); font-variant-numeric: tabular-nums; }
+.source-row.detainee.held .rlist-name { color: var(--bad); }
 .source-row.contact .rlist-name { color: var(--dim); }
 .source-row.caught .rlist-name { color: var(--bad); }
 .build-actions.dossier-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }
@@ -1535,3 +1523,15 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 /* An empty cell keeps a line's height, so its rule lines up with the row's. */
 .table .tr > :empty::before { content: "\a0"; }
 .table.details-money.no-last { grid-template-columns: 1fr auto; }
+
+/* Research files: a memo's fields under the header; restricted work under a grey banner. */
+.memo-fields { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0 0 14px; font-size: var(--fs-small); }
+.memo-fields dt { text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
+.memo-fields dd { margin: 0; }
+.research-file.mark-restricted .dossier-banner { background: rgba(156, 146, 179, 0.22); color: var(--text); border-color: var(--line); }
+.research-file.mark-restricted .dossier-mark { color: var(--dim); }
+.research-file .report-sec { margin-top: 10px; }
+.research-file .chips { margin-bottom: 4px; }
+.build-actions.dossier-actions:has(> .report-actions) { flex-direction: column; }
+.report-applies { color: var(--good); }
+.dossier-actions:empty { display: none; }

@@ -225,7 +225,7 @@ function gunner(b: Battle, e: Unit): BattleEvent[] {
   // Vampires value cover more than people do.
   const care = tierOf(e).vampire ? 1.5 : 1;
   // A machine gun fires bursts only.
-  const snap = w.burstOnly ? tuCost(e, "burst") : attackCost(e);
+  const snap = attackCost(e);
   let moved = false;
   for (let guard = 0; e.tu > 0 && active(e) && !b.result && guard < 6; guard++) {
     if (w.clip && e.ammo <= 0) {
@@ -258,7 +258,7 @@ function gunner(b: Battle, e: Unit): BattleEvent[] {
       if (now && now.chance >= 15 && e.tu >= snap) {
         e.tu -= snap;
         face(e, now.unit);
-        events.push(...(w.burstOnly ? burst(b, e, now.unit) : attack(b, e, now.unit)));
+        events.push(...(!w.melee && !w.tu.snap ? burst(b, e, now.unit) : attack(b, e, now.unit)));
         continue;
       }
       if (e.tu >= snap) e.overwatch = true;

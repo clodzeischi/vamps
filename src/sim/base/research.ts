@@ -174,7 +174,7 @@ export function findCaptive(s: GameState, captiveId: string) {
 
 export const questioning = (s: GameState, captiveId: string) =>
   s.projects.some((a) => a.captiveId === captiveId) ||
-  s.exploits.some((x) => x.materialId === captiveId);
+  s.interrogations.some((x) => x.captiveId === captiveId);
 
 /** Vampires can be destroyed; thralls are human, and can't be. */
 export function executeBlocker(s: GameState, captiveId: string): string | null {
@@ -228,7 +228,10 @@ export function releaseCaptive(s: GameState, captiveId: string): string | null {
 
 /** A captive at this base of this kind that nobody is questioning yet (longest held first). */
 function freeCaptive(s: GameState, base: Installation, kind: Captive["kind"]): Captive | undefined {
-  const taken = new Set(s.projects.map((a) => a.captiveId).filter(Boolean));
+  const taken = new Set([
+    ...s.projects.map((a) => a.captiveId).filter(Boolean),
+    ...s.interrogations.map((x) => x.captiveId),
+  ]);
   return (base.captives ?? [])
     .filter((c) => c.kind === kind && !taken.has(c.id))
     .sort((a, b) => a.takenAt - b.takenAt)[0];

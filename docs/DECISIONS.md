@@ -300,3 +300,7 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-01: The ledger shows no Change column before the first month closes; empty table cells keep their row's height (user).
 - 2026-12-01: The left card is a list with Open and Focus on; a thing's details open in a dialog over the globe (user).
 - 2026-12-01: Operatives on a covert job, and people moving bases by airline, are drawn as an airliner flying; the trip sits inside the job's days (user).
+- 2026-12-01: Files (sources, detainees, research) keep banners and portion marks but sit on the console panel, not paper (user).
+- 2026-12-01: Research proposals are one marked paragraph; done topics read as a final report memo with an assessment (user).
+- 2026-12-01: Detainees: their own lifecycle in Sources; sessions of ~12 h on Tradecraft + Insight; above 150 one can turn a thrall (never a vampire), sent back it reveals the next node (user).
+- 2026-12-01: Weapons live in data/equipment.ts with their own TU per fire mode, rounds per burst, effective range (cone widens past it) and maximum range (user).

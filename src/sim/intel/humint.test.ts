@@ -1,5 +1,4 @@
 import { openCase } from "./intel";
-import { setRooms } from "../base/building";
 import { describe, expect, it } from "vitest";
 import { deserialize, serialize } from "../../save/format";
 import { newCampaign } from "../campaign/campaign";
@@ -14,9 +13,7 @@ import {
   recruitAsset,
   type AssetKind,
 } from "./humint";
-import { turnBlocker, turnThrall } from "./turned";
 import { abortCoverUp, hourlyCoverUps, startCoverUp } from "../campaign/coverups";
-import { holdCaptive } from "../base/research";
 import { dispatchBlocker, type DispatchPlan } from "../missions/dispatch";
 import { theFall } from "../campaign/story";
 import { surfaceLead } from "./operations";
@@ -245,31 +242,6 @@ describe("HUMINT actions", () => {
       trapped = true;
     }
     expect(trapped).toBe(true);
-  });
-
-  it("a thrall can be turned into an informant inside its bloodline", () => {
-    let turned = 0;
-    for (let seed = 1; seed <= 10; seed++) {
-      const s = withSource("source", "informant", seed);
-      const base = s.installations.find((i) => i.kind === "base")!;
-      setRooms(base, "containment", 1);
-      holdCaptive(s, base, "thrall", "huaca", "Lima", "andean_north");
-      const id = base.captives![0]!.id;
-      for (const a of s.agents) a.aptitudes.tradecraft = 90;
-      expect(turnBlocker(s, id)).toBeNull();
-      expect(turnThrall(s, id)).toBeNull();
-      expect(base.captives).toHaveLength(0);
-      const a = s.assets[0];
-      if (!a) continue;
-      turned++;
-      expect(a.kind).toBe("informant");
-      expect(a.regionId).toBe("andean_north");
-      expect(a.bloodline).toBe("huaca");
-      const clues = s.networks.huaca!.clues;
-      for (let d = 0; d < 300; d++) dailyHumint(s);
-      expect(s.networks.huaca!.clues).toBeGreaterThan(clues + 2); // now and then, a den clue
-    }
-    expect(turned).toBeGreaterThan(6);
   });
 });
 

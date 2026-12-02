@@ -516,6 +516,11 @@ export interface Captive {
   regionId?: string;
   /** The network site they were taken from (a den's vampire knows where the lair is). */
   siteId?: string;
+  /** A detainee's file (sim/intel/interrogation.ts): broken (it has told what it knows), then for a
+   *  thrall, flipped (ours, ready to go back to its house). Unset: held, not yet broken. */
+  stage?: "broken" | "flipped";
+  /** Sessions sat with it, and when the file was opened. */
+  sessions?: number;
 }
 
 /** Phones and laptops seized at a den (sim/intel/exploit.ts): an operator's DOMEX gets what they hold. */
@@ -542,6 +547,18 @@ export interface Exploit {
   bloodline: string;
   /** The den it came from. */
   siteId: string;
+  startedAt: number;
+  doneAt: number;
+}
+
+/** Operators sitting with a detainee at the base where it's held (sim/intel/interrogation.ts): to
+ *  break it, or (a broken thrall, an exceptional interrogator) to flip it. */
+export interface Interrogation {
+  id: string;
+  purpose: "break" | "flip";
+  captiveId: string;
+  baseId: string;
+  agentIds: string[];
   startedAt: number;
   doneAt: number;
 }
@@ -800,6 +817,8 @@ export interface GameState {
   coverUps: CoverUp[];
   /** Operators interrogating captive vampires or exploiting seized devices (sim/intel/exploit.ts). */
   exploits: Exploit[];
+  /** Operators interrogating detainees (sim/intel/interrogation.ts). */
+  interrogations: Interrogation[];
   /** Recent noise (secrecy lost lately, decaying): makes cover-up offers likelier. */
   heat: number;
   /** Where the last loud thing happened. */
@@ -885,7 +904,8 @@ export function isDeployed(s: GameState, a: Agent): boolean {
       (m) => m.agentIds.includes(a.id) || !!m.wings?.some((w) => w.agentIds.includes(a.id)),
     ) ||
     s.coverUps.some((c) => c.agentIds.includes(a.id)) ||
-    s.exploits.some((x) => x.agentId === a.id)
+    s.exploits.some((x) => x.agentId === a.id) ||
+    s.interrogations.some((x) => x.agentIds.includes(a.id))
   );
 }
 

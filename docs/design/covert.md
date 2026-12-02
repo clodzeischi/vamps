@@ -75,9 +75,30 @@ motive (money ×1.5, faith ×0.5, grievance ×0.8), fixed at recruitment.
   stronger strike), counter-story (only where support was pushed down),
   bait (a den clue, two at hard tiers). "Intel" calls reveal a nest of the
   house. Same burn rules.
-* **Turned thralls**: Tradecraft vs 50 turns a captive thrall into an
-  informant at half fee in the region it came from. Failed: released, and
-  30% of the time it tells its masters (secrecy −2).
+
+## Detainees (user)
+
+Code: `sim/intel/interrogation.ts`. A thrall or vampire taken alive is a
+source with its **own lifecycle**, filed under Intelligence, Sources
+(Detainees), with the same markings as a source's file. Containment only
+shows the cells; each opens its file.
+
+* **Held → broken.** One or two operators free at the base where it's held
+  sit with it: a **session of about 12 hours** (12 h for an interrogator of
+  100 Tradecraft + Insight; 6 to 24; a second one shortens it by a quarter
+  and helps a little). Success is Tradecraft and Insight against 45 for a
+  thrall, 65 for a vampire. Failed, nothing comes of it; try again. Broken,
+  it tells what it knows **once**: a den's vampire, the lair (as DOMEX
+  does, [intelligence.md](intelligence.md)); anything else, a den clue.
+* **Broken → turned (thralls only, never a vampire).** Only an interrogator
+  **above 150** Tradecraft + Insight can turn one (130 once Thrall
+  dependence is studied); a session, against 70.
+* **Turned → sent back to its house**: it goes home as our informant (half
+  fee) and **reveals the next node**: a nest's thrall, the den over it (or
+  a den's worth of clues if that den is known or burned); a den's thrall,
+  the lair as a den's intel.
+* Otherwise a thrall is **released** (to a convent hospital), a vampire
+  **destroyed**. Operators in session are busy (status, Under way).
 
 ## Cover-ups
 

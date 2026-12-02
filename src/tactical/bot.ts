@@ -19,7 +19,6 @@ import {
   bodiesInReach,
   seenByAgents,
   seenTiles,
-  tuCost,
   type BattleEvent,
   enemies,
   oddsAgainst,
@@ -213,7 +212,7 @@ export function stealthTurn(b: Battle, log?: (e: BattleEvent[]) => void) {
     let moved = false;
     for (let k = 0; k < 6 && ready(a) && !b.result; k++) {
       const melee = !!WEAPONS[a.weapon].melee;
-      const strike = melee ? tuCost(a, "melee") : shotCost(a);
+      const strike = shotCost(a);
       const body = bodiesInReach(b, a)[0];
       if (body && a.tu >= finishCost(b)) {
         note(commandFinish(b, a, body));

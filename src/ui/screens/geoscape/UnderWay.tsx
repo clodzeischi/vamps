@@ -57,6 +57,7 @@ export function underWay(
     ...travel(g, nav),
     ...projects(g),
     ...coverUps(g, nav),
+    ...interrogations(g),
     ...healing(g, nav),
     ...mediaCampaigns(g),
   ].sort((a, b) => a.end - b.end);
@@ -266,6 +267,22 @@ function coverUps(g: GameState, nav: Nav): Item[] {
       });
 
   return items;
+}
+
+/** Detainees in session: opens their file. */
+function interrogations(g: GameState): Item[] {
+  return g.interrogations.map((x) => {
+    const c = g.installations.flatMap((b) => b.captives ?? []).find((y) => y.id === x.captiveId);
+    return {
+      key: x.id,
+      dot: "dot-asset",
+      title: `${c?.kind === "vampire" ? "Vampire" : "Thrall"}, ${c?.city ?? ""}`,
+      note: `${x.purpose === "flip" ? "turning" : "interrogation"}, ${timeLeft(x.doneAt - g.time)}`,
+      progress: frac(g.time, x.startedAt, x.doneAt),
+      end: x.doneAt,
+      onClick: () => useStore.getState().openSource(x.captiveId),
+    };
+  });
 }
 
 /** Operatives healing. */

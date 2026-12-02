@@ -107,3 +107,11 @@ Sources outside the repo; export in [tooling.md](tooling.md).
 the globe and the third operative in battle); taking a key in use swaps
 the two; Esc is fixed. Geoscape: Space pause, + − the interval, 1–6
 the screens, M the next overlay. Battle keys: [tactical.md](tactical.md).
+
+## Files
+
+Sources, detainees and research reports are **the section's files**
+(`ui/screens/geoscape/sources/file.tsx`): a red classification banner top
+and bottom (grey for restricted research), the header, numbered paragraphs
+with portion marks. On the console's own striped panel, not paper (user).
+

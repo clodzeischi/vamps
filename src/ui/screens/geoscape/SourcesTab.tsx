@@ -4,6 +4,7 @@
 // banners, numbered paragraphs with portion marks, the unknown left plainly
 // unknown. Meetings are arranged from the foot of the file.
 import { regionById } from "../../../data/regions";
+import { bloodlineById } from "../../../data/bloodlines";
 import { formatDate } from "../../../sim/core/time";
 import { ASSET_KINDS, dismissAsset, type Asset } from "../../../sim/intel/humint";
 import {
@@ -25,6 +26,9 @@ import { ActionButton } from "../../components/ActionButton";
 import { money, timeLeft } from "../../format";
 import { globe } from "../../globe";
 import { useGame, useStore } from "../../store";
+import { Para, SectionFile } from "./sources/file";
+import { DetaineeFile, detaineeName } from "./sources/DetaineeFile";
+import { detainees, stageOf } from "../../../sim/intel/interrogation";
 
 const PURPOSE_TIPS: Record<Purpose, string> = {
   intro: "Get to know them: fills in their file. Nothing asked of them yet.",
@@ -77,14 +81,18 @@ export function SourcesTab() {
     ["Contacts", g.assets.filter((a) => a.stage === "contact" && !isCaught(a))],
     ["Doubles", g.assets.filter(isCaught)],
   ];
-  const a = g.assets.find((x) => x.id === picked) ?? g.assets[0];
+  const held = detainees(g);
+  const det = held.find((x) => x.captive.id === picked);
+  const a = det ? undefined : (g.assets.find((x) => x.id === picked) ?? g.assets[0]);
+  const shown = det ?? (a ? undefined : held[0]);
   return (
     <div className="research-body">
       <div className="panel rlist-panel">
-        {!g.assets.length && (
+        {!g.assets.length && !held.length && (
           <p className="small dim">
             No sources yet. Make contact from a source lead, look for one around a known nest or
-            den, or task the section with a source requirement.
+            den, or task the section with a source requirement. Thralls and vampires taken alive are
+            filed here too.
           </p>
         )}
         {groups
@@ -115,33 +123,37 @@ export function SourcesTab() {
               </ul>
             </section>
           ))}
+        {held.length > 0 && (
+          <section>
+            <h4 className="section-title">
+              Detainees <span className="tab-count">{held.length}</span>
+            </h4>
+            <ul className="list">
+              {held.map(({ captive: c, base }) => (
+                <li key={c.id}>
+                  <button
+                    className={`rlist-row source-row detainee ${stageOf(c)}${shown?.captive === c ? " on" : ""}`}
+                    onClick={() => pick(c.id)}
+                  >
+                    <span className="rlist-body">
+                      <span className="rlist-name">{detaineeName(c)}</span>
+                      <span className="rlist-note">
+                        {bloodlineById(c.bloodline)?.short ?? "Unknown house"} · held at {base.name}
+                        {g.interrogations.some((x) => x.captiveId === c.id) ? " · in session" : ""}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
-      <div className="panel rdetail-panel">{a && <Dossier key={a.id} a={a} />}</div>
+      <div className="panel rdetail-panel">
+        {a && <Dossier key={a.id} a={a} />}
+        {shown && <DetaineeFile key={shown.captive.id} c={shown.captive} base={shown.base} />}
+      </div>
     </div>
-  );
-}
-
-/** One numbered paragraph of the file, marked with its classification. */
-function Para({
-  n,
-  head,
-  children,
-  unknown,
-}: {
-  n: number;
-  head: string;
-  children?: React.ReactNode;
-  unknown?: boolean;
-}) {
-  return (
-    <p className="dossier-para">
-      <span className="dossier-num">{n}.</span>
-      <span className="dossier-mark">(OPV)</span>
-      <span>
-        <b className="dossier-head">{head}.</b>{" "}
-        {unknown ? <span className="dossier-unknown">Not yet established.</span> : children}
-      </span>
-    </p>
   );
 }
 
@@ -174,18 +186,80 @@ function Dossier({ a }: { a: Asset }) {
 
   let n = 0;
   return (
-    <article className={`dossier${caught ? " caught" : ""}`}>
-      <div className="dossier-banner">OPV ONLY</div>
-      <header className="dossier-header">
-        <div className="dossier-org">Ordo Potestatis Vera · Intelligence Section</div>
-        <h3 className="dossier-title">Source file: {cryptonym(a)}</h3>
-        <div className="dossier-meta">
+    <SectionFile
+      banner="OPV ONLY"
+      className={caught ? "caught" : ""}
+      title={`Source file: ${cryptonym(a)}`}
+      meta={
+        <>
           <span>File HS-{a.id.replace(/\D/g, "").padStart(5, "0")}</span>
           <span>Opened {formatDate(a.metAt)}</span>
           <span className={`dossier-status ${caught ? "bad" : a.stage}`}>{status(a)}</span>
-        </div>
-      </header>
-
+        </>
+      }
+      actions={
+        <>
+          {meeting ? (
+            <ActionButton
+              primary
+              icon="status-covert"
+              label={meeting.startedAt ? "Meeting under way" : "Meeting arranged"}
+              tip={[meeting.title]}
+              onClick={() => showJob(meeting.id)}
+            />
+          ) : caught ? (
+            <ActionButton
+              primary
+              icon="shoot"
+              label="Spring their trap"
+              tip={[
+                "Their next meeting becomes a lead for an armed team: sweep the ground, take whoever comes, and them.",
+              ]}
+              onClick={() => command((s) => springTrap(s, a.id))}
+            />
+          ) : (
+            <>
+              <ActionButton
+                primary
+                icon="status-covert"
+                label={PURPOSE_NAMES[nextMeeting(a)]}
+                blocker={meetingBlocker(g, a.id, nextMeeting(a))}
+                tip={[PURPOSE_TIPS[nextMeeting(a)], "One handler, a day or two"]}
+                onClick={() => arrange(nextMeeting(a))}
+              />
+              {a.stage === "contact" && (
+                <ActionButton
+                  icon="recruit"
+                  label="Make the pitch"
+                  blocker={meetingBlocker(g, a.id, "pitch")}
+                  tip={[PURPOSE_TIPS.pitch]}
+                  onClick={() => arrange("pitch")}
+                />
+              )}
+            </>
+          )}
+          <ActionButton
+            icon="map"
+            label="On the map"
+            tip={["Where they live and work"]}
+            onClick={() => {
+              close();
+              globe()?.flyTo(a.pos);
+            }}
+          />
+          <ActionButton
+            icon="close"
+            label={a.stage === "agent" ? "Let go" : "Close the file"}
+            tip={[
+              a.stage === "agent"
+                ? "Stop paying them; they stop working for us"
+                : "Stop developing them",
+            ]}
+            onClick={() => command((s) => dismissAsset(s, a.id))}
+          />
+        </>
+      }
+    >
       <Para n={++n} head="Identity">
         {a.name}, {a.age}, {a.female ? "female" : "male"}.{" "}
         {a.role.replace(/^./, (c) => c.toUpperCase())}, {a.city} ({region}).
@@ -221,68 +295,6 @@ function Dossier({ a }: { a: Asset }) {
           Working for the house. Their next meeting can be turned on them.
         </Para>
       )}
-      <div className="dossier-banner bottom">OPV ONLY</div>
-
-      <div className="build-actions dossier-actions">
-        {meeting ? (
-          <ActionButton
-            primary
-            icon="status-covert"
-            label={meeting.startedAt ? "Meeting under way" : "Meeting arranged"}
-            tip={[meeting.title]}
-            onClick={() => showJob(meeting.id)}
-          />
-        ) : caught ? (
-          <ActionButton
-            primary
-            icon="shoot"
-            label="Spring their trap"
-            tip={[
-              "Their next meeting becomes a lead for an armed team: sweep the ground, take whoever comes, and them.",
-            ]}
-            onClick={() => command((s) => springTrap(s, a.id))}
-          />
-        ) : (
-          <>
-            <ActionButton
-              primary
-              icon="status-covert"
-              label={PURPOSE_NAMES[nextMeeting(a)]}
-              blocker={meetingBlocker(g, a.id, nextMeeting(a))}
-              tip={[PURPOSE_TIPS[nextMeeting(a)], "One handler, a day or two"]}
-              onClick={() => arrange(nextMeeting(a))}
-            />
-            {a.stage === "contact" && (
-              <ActionButton
-                icon="recruit"
-                label="Make the pitch"
-                blocker={meetingBlocker(g, a.id, "pitch")}
-                tip={[PURPOSE_TIPS.pitch]}
-                onClick={() => arrange("pitch")}
-              />
-            )}
-          </>
-        )}
-        <ActionButton
-          icon="map"
-          label="On the map"
-          tip={["Where they live and work"]}
-          onClick={() => {
-            close();
-            globe()?.flyTo(a.pos);
-          }}
-        />
-        <ActionButton
-          icon="close"
-          label={a.stage === "agent" ? "Let go" : "Close the file"}
-          tip={[
-            a.stage === "agent"
-              ? "Stop paying them; they stop working for us"
-              : "Stop developing them",
-          ]}
-          onClick={() => command((s) => dismissAsset(s, a.id))}
-        />
-      </div>
-    </article>
+    </SectionFile>
   );
 }

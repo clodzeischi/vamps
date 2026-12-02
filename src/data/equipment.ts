@@ -6,7 +6,8 @@
 // by the agent; lost with them.
 import type { KitId } from "./kit";
 import { AMMO, AMMO_IDS, CALIBRES, type AmmoId } from "./ammo";
-import type { WeaponId } from "../tactical/rules";
+import type { Calibre } from "./ammo";
+import type { Band } from "./strains";
 
 export type ItemId =
   | "knife"
@@ -191,7 +192,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 0,
     firepower: 0.55,
     weapon: "knife",
-    description: "Always to hand. The weapon of last resort, and the only one a civilian carries.",
+    description:
+      "The weapon of last resort. Enables silent takedowns. Rumor has it, the OPV knives were forged from the swords of the Order of Calatrava.",
   },
   pistol: {
     id: "pistol",
@@ -202,7 +204,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 1_500,
     firepower: 0.9,
     weapon: "pistol",
-    description: "9 mm pistol. Standard issue: under a jacket, fits a pocket.",
+    description:
+      "9 mm pistol. Standard OPV issue firearm. Can be concealed. Common firearm among many police departments all over the world.",
   },
   "pistol-sd": {
     id: "pistol-sd",
@@ -214,7 +217,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     firepower: 0.85,
     weapon: "pistol-sd",
     description:
-      "9 mm, the Glock with a can on the muzzle: nobody near hears it, and a target that drops doesn't give the team away. Too long for a pocket.",
+      "9 mm, a suppressed Glock. Can be concealed. Suppressor makes the weapon more discreet on the streets.",
   },
   smg: {
     id: "smg",
@@ -226,7 +229,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     firepower: 1.1,
     weapon: "smg",
     description:
-      "9 mm submachine gun on its own magazine. Folds under a coat. More bullets, less reach; fires bursts.",
+      "9 mm sub-machine gun. Can be concealed. A fast-firing weapon for close-quarters combat.",
   },
   shotgun: {
     id: "shotgun",
@@ -237,8 +240,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 2_000,
     firepower: 1.3,
     weapon: "shotgun",
-    description:
-      "12-gauge pump: close and brutal, what you want in a cellar. Three shells, racked by hand.",
+    description: "12-gauge pump action shotgun. Devastating up close. Used by the U.S. Army.",
   },
   "shotgun-semi": {
     id: "shotgun-semi",
@@ -249,8 +251,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 3_500,
     firepower: 1.4,
     weapon: "shotgun-semi",
-    description:
-      "12-gauge, gas-operated: six shells as fast as you pull the trigger, a little less punch than the pump.",
+    description: "12-gauge, gas-operated shotgun. Allows for rapid follow-up shots.",
   },
   rifle: {
     id: "rifle",
@@ -262,7 +263,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     firepower: 1.3,
     weapon: "rifle",
     description:
-      "5.56 mm carbine. Reach and accuracy; fires bursts. Nobody mistakes it for anything else.",
+      "5.56 mm carbine. Fast, accurate, and reliable. Used by many SOF units all over the world.",
   },
   m249: {
     id: "m249",
@@ -273,8 +274,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 9_000,
     firepower: 1.6,
     weapon: "m249",
-    description:
-      "5.56 mm squad automatic weapon: fires six-round bursts from a box of 30. Loud, heavy, and it keeps their heads down.",
+    description: "5.56 mm squad automatic weapon: fires six-round bursts from a box of 30.",
   },
   m240b: {
     id: "m240b",
@@ -286,7 +286,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     firepower: 1.7,
     weapon: "m240b",
     description:
-      "A full-power 7.62 mm machine gun: seven-round bursts, hits harder than anything else we carry, scatters wider.",
+      "A full-power 7.62 mm machine gun: seven-round bursts. Scatters wider. Gets the point across unequivocally.",
   },
   rpg: {
     id: "rpg",
@@ -297,8 +297,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 15_000,
     firepower: 1.8,
     weapon: "rpg",
-    description:
-      "84 mm recoilless rifle, one round at a time: it goes off where it lands, hurting everyone within two tiles the blast reaches, shattering glass and setting the ground alight. Mind your own people.",
+    description: "84 mm recoilless rifle, one round at a time. Can fire a variety of warheads.",
   },
   m110: {
     id: "m110",
@@ -309,8 +308,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 11_000,
     firepower: 1.4,
     weapon: "m110",
-    description:
-      "Semi-automatic 7.62 mm with a long barrel and a scope: the tightest shot we have, and the hardest-hitting single round. Ten in the magazine.",
+    description: "Semi-automatic 7.62 mm precision rifle. Excellent grouping and range.",
   },
   "m110-sd": {
     id: "m110-sd",
@@ -322,7 +320,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     firepower: 1.35,
     weapon: "m110-sd",
     description:
-      "The M110 with a suppressor: one aimed 7.62 mm round at a time, from further off than anyone hears it. A little weaker and less steady than without.",
+      "The M110 with a suppressor: one aimed 7.62 mm round at a time, from further off than anyone hears it.",
   },
   "rifle-sd": {
     id: "rifle-sd",
@@ -375,7 +373,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 800,
     use: "throw",
     consumable: true,
-    description: "Thermite: a 3 × 3 fire that burns a vampire twice as hard. Used up when thrown.",
+    description: "Thermite: a 3 × 3 fire that burns a vampire twice as hard.",
   },
   medkit: {
     id: "medkit",
@@ -390,7 +388,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     consumable: true,
     courier: true,
     description:
-      "An individual first aid kit, tourniquets and dressings: patches the operative or one next to them (10 health), three times. What's left after a fight patches the worst wounds. Refilled at home.",
+      "An individual first aid kit, tourniquets and dressings: patches the operative or one next to them (10 health), three times.",
   },
   "uhmwpe-vest": {
     id: "uhmwpe-vest",
@@ -430,7 +428,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     armour: 0.55,
     requires: "boron-carbide",
     description:
-      "Boron carbide over an STF backing: the best we have, and nobody mistakes it for a coat.",
+      "Boron carbide over an STF backing: the best we have. No way to pass it off as a coat.",
   },
   "trauma-kit-adv": {
     id: "trauma-kit-adv",
@@ -749,4 +747,397 @@ export const FOUNDING_ARMOURY: Partial<Record<ItemId, number>> = {
   "556-ball": 192,
   "12g-buckshot": 64,
   "9mm-ball": 128,
+};
+
+// ---------------------------------------------------------------------------
+// Weapons: what each fires, how far, how fast and how true (the battle's rules use these: tactical/).
+// ---------------------------------------------------------------------------
+
+export type WeaponId =
+  | "pistol"
+  | "pistol-sd"
+  | "smg"
+  | "rifle"
+  | "rifle-sd"
+  | "m110-sd"
+  | "shotgun"
+  | "shotgun-semi"
+  | "m249"
+  | "m240b"
+  | "m110"
+  | "rpg"
+  | "knife"
+  | "coated-knife"
+  | "crossbow"
+  | "lumen-365"
+  | "lumen-405"
+  | "excimer-lance"
+  | "claws";
+
+export interface WeaponDef {
+  id: WeaponId;
+  name: string;
+  /** The rounds it takes (data/ammo.ts); none for a blade or claws. Its damage, spread, pellets and
+   *  blast below are with the calibre's plain round (derived: fireOf has them for any round). */
+  calibre?: Calibre;
+  /** What it makes of a round's damage and spread: each at least 1 (it can't make a round truer). */
+  dmgMul?: number;
+  spreadMul?: number;
+  damage: [number, number];
+  /**
+   * Base accuracy: the cone's σ in degrees for an average shooter's snap
+   * shot (tactical/ballistics.ts spread). Smaller is better.
+   */
+  spread: number;
+  /**
+   * A shotgun: this many pellets, each doing `damage` (so it hits hardest
+   * close in, where most of them land), each scattered a further
+   * `pelletSpread` degrees (σ).
+   */
+  pellets?: number;
+  pelletSpread?: number;
+  crit: number;
+  /** Rounds before a reload (0: never reloads). */
+  clip: number;
+  melee: boolean;
+  /** Rounds in a burst (0: no burst fire). */
+  burst: number;
+  /**
+   * What each way of firing costs, as a share of the operator's time units: a snap shot, an aimed
+   * shot, a burst, a blow (blades and claws). A mode left out, the weapon hasn't got: a machine gun
+   * only bursts (reaction fire is still a single round, at the burst's cost).
+   */
+  tu: { snap?: number; aimed?: number; burst?: number; strike?: number };
+  /** Tiles out to which it is as accurate as its cone; beyond, the cone widens (ballistics.ts). */
+  effectiveRange: number;
+  /**
+   * An explosive round (a rocket): it flies like any other and goes off where
+   * it stops, hurting everyone within `radius` tiles that the blast reaches
+   * (not through walls): the damage in full at the centre, less further out.
+   */
+  blast?: { radius: number };
+  /** Quiet: no one hears it, and a target that drops doesn't give a concealed team away. */
+  suppressed?: boolean;
+  /** Porphyrin-coated (the coated knife): hits as a coated round. */
+  coated?: boolean;
+  /** The furthest it reaches, in tiles (else as far as can be seen, or its optic sees). */
+  maxRange?: number;
+  /**
+   * An optic: its holder sees this far by day, or to what's lit at night
+   * (tiles; past SIGHT), and can shoot as far. The dark still limits it.
+   */
+  scope?: number;
+  /** Ultraviolet: harms vampires only (`human` to people), ignores armour, ×1.6 on the house's band, and
+   *  what it drops is ash. */
+  uv?: { band: Band; human: number };
+}
+
+/**
+ * Damage is in the same units as HP, and an agent's HP is their Vitality
+ * (30–50 for a recruit). A rifle's 18–30 takes two hits to drop most agents;
+ * a critical (×1.5) can do it in one. Every HP, damage and armour figure in
+ * the battle is on this scale (×6 from the first draft's).
+ */
+export const WEAPONS: Record<WeaponId, WeaponDef> = {
+  pistol: {
+    id: "pistol",
+    calibre: "9mm",
+    dmgMul: 1.2,
+    spreadMul: 1.0,
+    name: "Glock 19",
+    damage: [12, 24],
+    spread: 2.2,
+    crit: 5,
+    clip: 6,
+    melee: false,
+    burst: 0,
+    tu: { snap: 0.25, aimed: 0.45 },
+    effectiveRange: 8,
+  },
+  "pistol-sd": {
+    id: "pistol-sd",
+    calibre: "9mm",
+    dmgMul: 1.07,
+    spreadMul: 1.14,
+    name: "Glock 19, suppressed",
+    damage: [10, 22],
+    spread: 2.5,
+    crit: 5,
+    clip: 6,
+    melee: false,
+    burst: 0,
+    suppressed: true,
+    tu: { snap: 0.25, aimed: 0.45 },
+    effectiveRange: 7,
+  },
+  smg: {
+    id: "smg",
+    calibre: "9mm",
+    dmgMul: 1.3,
+    spreadMul: 1.18,
+    name: "Sig Sauer MPX",
+    damage: [12, 24],
+    spread: 2.6,
+    crit: 5,
+    clip: 12,
+    melee: false,
+    burst: 3,
+    tu: { snap: 0.3, aimed: 0.5, burst: 0.4 },
+    effectiveRange: 10,
+  },
+  rifle: {
+    id: "rifle",
+    calibre: "556",
+    dmgMul: 1.5,
+    spreadMul: 1.0,
+    name: "H&K 416",
+    damage: [18, 30],
+    spread: 1.1,
+    crit: 10,
+    clip: 8,
+    melee: false,
+    burst: 3,
+    scope: 22,
+    tu: { snap: 0.35, aimed: 0.6, burst: 0.5 },
+    effectiveRange: 20,
+  },
+  "rifle-sd": {
+    id: "rifle-sd",
+    calibre: "556",
+    dmgMul: 1.375,
+    spreadMul: 1.18,
+    name: "H&K 416, suppressed",
+    damage: [16, 28],
+    spread: 1.3,
+    crit: 10,
+    clip: 8,
+    melee: false,
+    burst: 3,
+    scope: 22,
+    suppressed: true,
+    tu: { snap: 0.35, aimed: 0.6, burst: 0.5 },
+    effectiveRange: 18,
+  },
+  shotgun: {
+    id: "shotgun",
+    calibre: "12g",
+    dmgMul: 1.125,
+    spreadMul: 1.0,
+    name: "Mossberg 590",
+    damage: [7, 11],
+    spread: 1.6,
+    pellets: 8,
+    pelletSpread: 5,
+    crit: 20,
+    clip: 3,
+    melee: false,
+    burst: 0,
+    tu: { snap: 0.4, aimed: 0.6 },
+    effectiveRange: 6,
+  },
+  "shotgun-semi": {
+    id: "shotgun-semi",
+    calibre: "12g",
+    dmgMul: 1.0,
+    spreadMul: 1.06,
+    name: "Benelli M4",
+    damage: [6, 10],
+    spread: 1.7,
+    pellets: 8,
+    pelletSpread: 5,
+    crit: 20,
+    clip: 6,
+    melee: false,
+    burst: 0,
+    tu: { snap: 0.35, aimed: 0.55 },
+    effectiveRange: 6,
+  },
+  m249: {
+    id: "m249",
+    calibre: "556",
+    dmgMul: 1.44,
+    spreadMul: 1.73,
+    name: "M249",
+    damage: [18, 28],
+    spread: 1.9,
+    crit: 10,
+    clip: 30,
+    melee: false,
+    burst: 6,
+    tu: { burst: 0.5 },
+    effectiveRange: 16,
+  },
+  m240b: {
+    id: "m240b",
+    calibre: "762",
+    dmgMul: 1.27,
+    spreadMul: 3.0,
+    name: "M240B",
+    damage: [22, 34],
+    spread: 2.1,
+    crit: 10,
+    clip: 28,
+    melee: false,
+    burst: 6,
+    tu: { burst: 0.55 },
+    effectiveRange: 18,
+  },
+  rpg: {
+    id: "rpg",
+    calibre: "84mm",
+    dmgMul: 1.0,
+    spreadMul: 1.0,
+    name: "Carl Gustav M4",
+    damage: [30, 50],
+    spread: 1.4,
+    crit: 0,
+    clip: 1,
+    melee: false,
+    burst: 0,
+    blast: { radius: 2 },
+    scope: 30,
+    tu: { snap: 0.55, aimed: 0.75 },
+    effectiveRange: 20,
+  },
+  m110: {
+    id: "m110",
+    calibre: "762",
+    dmgMul: 1.45,
+    spreadMul: 1.0,
+    name: "M110",
+    damage: [26, 38],
+    spread: 0.7,
+    crit: 25,
+    clip: 10,
+    melee: false,
+    burst: 0,
+    scope: 30,
+    tu: { snap: 0.45, aimed: 0.75 },
+    effectiveRange: 30,
+  },
+  "m110-sd": {
+    id: "m110-sd",
+    calibre: "762",
+    dmgMul: 1.33,
+    spreadMul: 1.18,
+    name: "M110, suppressed",
+    damage: [24, 35],
+    spread: 0.85,
+    crit: 25,
+    clip: 10,
+    melee: false,
+    burst: 0,
+    scope: 30,
+    suppressed: true,
+    tu: { snap: 0.45, aimed: 0.75 },
+    effectiveRange: 26,
+  },
+  knife: {
+    id: "knife",
+    name: "Knife",
+    damage: [6, 18],
+    spread: 0,
+    crit: 10,
+    clip: 0,
+    melee: true,
+    burst: 0,
+    tu: { strike: 0.3 },
+    effectiveRange: 1,
+  },
+  "coated-knife": {
+    id: "coated-knife",
+    name: "Coated knife",
+    damage: [6, 18],
+    spread: 0,
+    crit: 10,
+    clip: 0,
+    melee: true,
+    burst: 0,
+    coated: true,
+    tu: { strike: 0.3 },
+    effectiveRange: 1,
+  },
+  crossbow: {
+    id: "crossbow",
+    calibre: "bolt",
+    dmgMul: 1.0,
+    spreadMul: 1.0,
+    name: "Crossbow",
+    damage: [16, 26],
+    spread: 1.2,
+    crit: 15,
+    clip: 1,
+    melee: false,
+    burst: 0,
+    suppressed: true,
+    maxRange: 12,
+    tu: { snap: 0.4, aimed: 0.6 },
+    effectiveRange: 10,
+  },
+  "lumen-365": {
+    id: "lumen-365",
+    calibre: "battery",
+    dmgMul: 1.0,
+    spreadMul: 1.0,
+    name: "Lumen lamp (365 nm)",
+    damage: [20, 30],
+    spread: 2.5,
+    crit: 0,
+    clip: 4,
+    melee: false,
+    burst: 0,
+    suppressed: true,
+    maxRange: 4,
+    uv: { band: "uva", human: 0 },
+    tu: { snap: 0.35, aimed: 0.55 },
+    effectiveRange: 4,
+  },
+  "lumen-405": {
+    id: "lumen-405",
+    calibre: "battery",
+    dmgMul: 1.0,
+    spreadMul: 1.0,
+    name: "Lumen lamp (405 nm)",
+    damage: [20, 30],
+    spread: 2.5,
+    crit: 0,
+    clip: 4,
+    melee: false,
+    burst: 0,
+    suppressed: true,
+    maxRange: 4,
+    uv: { band: "violet", human: 0 },
+    tu: { snap: 0.35, aimed: 0.55 },
+    effectiveRange: 4,
+  },
+  "excimer-lance": {
+    id: "excimer-lance",
+    calibre: "capacitor",
+    dmgMul: 1.0,
+    spreadMul: 1.0,
+    name: "Excimer lance",
+    damage: [30, 45],
+    spread: 0.6,
+    crit: 0,
+    clip: 4,
+    melee: false,
+    burst: 0,
+    suppressed: true,
+    maxRange: 20,
+    uv: { band: "uvb", human: 8 },
+    tu: { snap: 0.45, aimed: 0.7 },
+    effectiveRange: 16,
+  },
+  claws: {
+    id: "claws",
+    name: "Claws",
+    damage: [18, 30],
+    spread: 0,
+    crit: 15,
+    clip: 0,
+    melee: true,
+    burst: 0,
+    tu: { strike: 0.35 },
+    effectiveRange: 1,
+  },
 };

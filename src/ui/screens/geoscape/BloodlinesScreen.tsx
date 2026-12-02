@@ -238,9 +238,9 @@ function Climb({ id }: { id: string }) {
 }
 
 /**
- * What the house's dens gave up, held at our bases: captive vampires to
- * interrogate, phones and laptops to exploit (DOMEX). An operator at the base
- * takes it on; what comes out is what the den knew of the lair.
+ * What the house's dens gave up, held at our bases: phones and laptops to
+ * exploit (DOMEX). An operator at the base takes it on; what comes out is
+ * what the den knew of the lair. (A den's vampire is a detainee, in Sources.)
  */
 function DenTake({ id }: { id: string }) {
   const g = useGame();
@@ -249,7 +249,7 @@ function DenTake({ id }: { id: string }) {
   return (
     <div className="climb den-take">
       <h4 className="section-title">
-        <Icon name="interrogate-vampire" size={14} /> What its dens gave up
+        <Icon name="domex" size={14} /> What its dens gave up
       </h4>
       {held.map((m) => (
         <TakeRow key={m.id} m={m} />
@@ -266,9 +266,8 @@ function TakeRow({ m }: { m: Material }) {
   const ops = exploitOperators(g, m);
   const [pick, setPick] = useState<string>("");
   const op = ops.find((a) => a.id === pick) ?? ops[0];
-  const what =
-    m.kind === "interrogation" ? `Vampire taken in ${m.city}` : `Phones and laptops from ${m.city}`;
-  const verb = m.kind === "interrogation" ? "Interrogate" : "DOMEX";
+  const what = `Phones and laptops from ${m.city}`;
+  const verb = "DOMEX";
   const who = job ? agentById(g, job.agentId) : undefined;
   return (
     <div className="take-row">
@@ -310,9 +309,7 @@ function TakeRow({ m }: { m: Material }) {
             primary
             label={verb}
             tip={[
-              m.kind === "interrogation"
-                ? "Days in the room with it: it will lie, bargain and try their mind."
-                : "Days of document and media exploitation: cracking the locks, reading the messages, mapping who called whom.",
+              "Days of document and media exploitation: cracking the locks, reading the messages, mapping who called whom.",
               "What comes out is what this den knew of the lair.",
             ]}
             blocker={op ? exploitBlocker(g, m.id, op.id) : `Nobody is free at ${m.base.name}.`}

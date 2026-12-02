@@ -69,12 +69,11 @@ Clues pool **per house**:
 * **The lair** (user): whoever runs a den knows where the elder sleeps.
   Burning a den isn't enough; what the team brings out of it is. A
   **vampire taken alive** there ([tactical.md](tactical.md), Taking them
-  alive) is **interrogated**, or its **phones and laptops** are exploited
-  (**DOMEX**): an operator at the base where it's held sits down with it
-  (Intelligence, Houses: "What its dens gave up"). Interrogation draws on
-  Insight and Faith, DOMEX on Tradecraft; 10 days for an operator of 50,
-  4 to 20. The operator is busy meanwhile; the devices are used up, the
-  vampire stays in its cell.
+  alive) is **interrogated** as a detainee ([covert.md](covert.md),
+  Detainees: sessions of about 12 hours, from its file in Sources), or its
+  **phones and laptops** are exploited (**DOMEX**: Intelligence, Houses,
+  "What its dens gave up"): an operator at the base, Tradecraft, 10 days
+  for an operator of 50, 4 to 20; the devices are used up.
 * Each den tells it **once**; it takes **two dens'** intel. The first:
   "We are confident that the lair is somewhere in X. We will need more
   precise intel to pinpoint it. They now know that one of theirs was

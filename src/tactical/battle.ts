@@ -567,20 +567,23 @@ type ActionKind = ShotMode | "melee" | "throw";
 
 /** What an action costs this unit. */
 export const tuCost = (u: Pick<Unit, "maxTu">, k: ActionKind) => Math.ceil(u.maxTu * TU_SHARE[k]);
-/** The cheapest attack this unit has: a snap shot, or a blow with a blade, claws or fists. */
-export const attackCost = (u: Pick<Unit, "maxTu" | "weapon">) =>
-  tuCost(u, WEAPONS[u.weapon].melee ? "melee" : "snap");
-/** The fire modes the weapon in hand has: a blow; or snap and aimed, and burst if it fires them; a machine gun bursts only. */
+/** What the weapon in hand costs to fire in a mode (a blow for a blade or claws): its own share of
+ *  the unit's TU (data/equipment.ts WEAPONS `tu`). */
+export const weaponTu = (u: Pick<Unit, "maxTu" | "weapon">, mode: ShotMode) => {
+  const t = WEAPONS[u.weapon].tu;
+  const share = WEAPONS[u.weapon].melee ? t.strike : t[mode];
+  return Math.ceil(u.maxTu * (share ?? TU_SHARE[WEAPONS[u.weapon].melee ? "melee" : mode]));
+};
+/** The fire modes the weapon in hand has, as its data lists them: a blow; else snap, aimed, burst. */
 export const modesOf = (u: Pick<Unit, "weapon">): ShotMode[] => {
   const w = WEAPONS[u.weapon];
-  return w.melee
-    ? ["snap"]
-    : w.burstOnly
-      ? ["burst"]
-      : w.burst
-        ? ["snap", "aimed", "burst"]
-        : ["snap", "aimed"];
+  if (w.melee) return ["snap"];
+  return (["snap", "aimed", "burst"] as const).filter(
+    (m) => w.tu[m] !== undefined && (m !== "burst" || w.burst > 0),
+  );
 };
+/** The cheapest attack this unit has: a snap shot (a burst, for a gun that only bursts), or a blow. */
+export const attackCost = (u: Pick<Unit, "maxTu" | "weapon">) => weaponTu(u, modesOf(u)[0]!);
 /** The mode a shot is fired in: the one asked for if the weapon has it, else its first. */
 export const fireMode = (u: Pick<Unit, "weapon">, mode: ShotMode): ShotMode =>
   modesOf(u).includes(mode) ? mode : modesOf(u)[0]!;
@@ -940,9 +943,18 @@ export function inReach(b: Battle, u: Unit, t: Unit, from: Pt3 = u): boolean {
     : distance(aimFrom(b, u, t, from), t) <= weaponReach(u.weapon);
 }
 
-/** The cone of `u`'s shot (σ, radians): its weapon, its skill, the mode, reaction fire, from concealment. */
-export const coneOf = (_b: Battle, u: Unit, mode: ShotMode = "snap", reaction = false) =>
-  spread(u, mode, reaction, u.side === "agent" && !!u.concealed);
+/** Past a weapon's effective range its cone widens: by this much more for each effective range further. */
+export const RANGE_FALLOFF = 1.5;
+/** How much wider the cone is at this many tiles (1 within the weapon's effective range). */
+export const rangeFactor = (weapon: Unit["weapon"], tiles: number) => {
+  const eff = WEAPONS[weapon].effectiveRange;
+  return 1 + (RANGE_FALLOFF * Math.max(0, tiles - eff)) / Math.max(1, eff);
+};
+
+/** The cone of `u`'s shot (σ, radians): its weapon, its skill, the mode, reaction fire, from
+ *  concealment, and how far past the weapon's effective range the target is (tiles). */
+export const coneOf = (_b: Battle, u: Unit, mode: ShotMode = "snap", reaction = false, tiles = 0) =>
+  spread(u, mode, reaction, u.side === "agent" && !!u.concealed) * rangeFactor(u.weapon, tiles);
 
 /** Crit chance a unit's own (agents: Insight). */
 export const critBonus = (u: Unit) =>
@@ -972,7 +984,15 @@ export function oddsAgainst(
     const inRange = adjacent(b.map, from, t);
     return { chance: inRange ? blowChance(u) : 0, crit, flanked: false, inRange };
   }
-  const p = estimate(b.map, coneOf(b, u, mode, reaction), u.weapon, at, t, t.kind, u.loaded);
+  const p = estimate(
+    b.map,
+    coneOf(b, u, mode, reaction, distance(at, t)),
+    u.weapon,
+    at,
+    t,
+    t.kind,
+    u.loaded,
+  );
   return {
     chance: Math.round(p * 100),
     crit,

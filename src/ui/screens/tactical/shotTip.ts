@@ -1,4 +1,5 @@
 // The tooltip on a shot: the odds, the spread (CEP) at the target, who else is in the line of fire.
+import { TILE } from "../../../tactical/map/geometry";
 import { type Pt3 } from "../../../tactical/map/map";
 import { damageText, WEAPONS } from "../../../tactical/rules";
 import { aimPoint, cepRadius, muzzle, pelletCone } from "../../../tactical/ballistics";
@@ -30,7 +31,7 @@ export function cepAt(
   const m = muzzle(from, u.kind);
   const dist = Math.hypot(at.x - m.x, at.y - m.y, at.z - m.z);
   return {
-    radius: cepRadius(pelletCone(u.weapon, coneOf(b, u, mode), u.loaded), dist),
+    radius: cepRadius(pelletCone(u.weapon, coneOf(b, u, mode, false, dist / TILE), u.loaded), dist),
     dist,
     from: m,
   };

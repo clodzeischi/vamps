@@ -91,6 +91,16 @@ export function agentStatus(g: GameState, a: Agent): Status {
       until: c.doneAt,
       coverUpId: c.id,
     };
+  const x = g.interrogations.find((i) => i.agentIds.includes(a.id));
+  if (x) {
+    const c = g.installations.flatMap((b) => b.captives ?? []).find((y) => y.id === x.captiveId);
+    return {
+      kind: "covert",
+      label: `${x.purpose === "flip" ? "Turning" : "Interrogating"} the ${c?.kind ?? "detainee"} taken in ${c?.city ?? "the field"}`,
+      note: `done in ${timeLeft(x.doneAt - g.time)}`,
+      until: x.doneAt,
+    };
+  }
   if (a.arriveAt) {
     const to = installationById(g, a.baseId)?.name ?? "a new base";
     return {

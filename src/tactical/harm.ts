@@ -8,6 +8,7 @@ import {
   WEAPONS,
   type Crossing,
   type Fire,
+  distance,
 } from "./rules";
 import { RESIST, TORPOR_BURN, UV_RESIST, type Body, type DamageClass } from "../data/ammo";
 import {
@@ -410,7 +411,7 @@ export function fire(
   const f = fireOf(s.weapon, s.loaded);
   const origin = target ? aimFrom(b, s, target) : aimFrom(b, s, aimTile);
   const from = muzzle(origin, s.kind);
-  const sigma = coneOf(b, s, mode, reaction);
+  const sigma = coneOf(b, s, mode, reaction, distance(origin, aimTile));
   face(s, aimTile);
   if (w.clip) s.ammo = Math.max(0, s.ammo - 1);
   const figs = figures(b);

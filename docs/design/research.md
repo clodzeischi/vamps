@@ -20,8 +20,12 @@ productive or turns up leads ([intelligence.md](intelligence.md)).
 * **The game feeds it**: tissue sampled in battle opens the tree. What the
   player fights decides what they can learn.
 * **No cheating**: each house's weaknesses are rolled at campaign start.
-* Each topic has a proposal (hints only), findings, a plain outcome and a
-  classification (base.md, "The research screen").
+* Each topic has a proposal (hints only), findings, an assessment, a plain
+  outcome and a classification (base.md, "The research screen"). Shown as
+  the section's files (user): a proposal is one marked paragraph; done, a
+  **final report** memo (for the Cardinal Prefect, from the Director of
+  Research): Findings, Assessment, Applications, each portion-marked
+  ((S), (CDF), (OPV); (R) restricted), banners top and bottom.
 
 ## The spine
 

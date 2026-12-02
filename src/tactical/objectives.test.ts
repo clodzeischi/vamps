@@ -141,9 +141,10 @@ describe("objectives", () => {
     expect(b.escape).toBe(true);
     const ev = endTurn(b);
     expect(ev.some((e) => e.kind === "status" && e.text === "Reinforcements")).toBe(true);
-    // They don't know where the team is: none makes straight for it.
+    // They don't know where the team is: none makes straight for it (unless one walked into sight
+    // of it, and the team is no longer hidden).
     for (const w of b.units.filter((u) => u.wave))
-      if (w.suspect)
+      if (w.suspect && team.every((a) => a.concealed))
         expect(team.some((a) => a.x === w.suspect!.x && a.y === w.suspect!.y)).toBe(false);
     expect(b.result).toBeNull();
     for (const a of agents(b)) a.evacuated = true;

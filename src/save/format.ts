@@ -100,6 +100,7 @@ const LISTS = [
   "fallen",
   "coverUps",
   "exploits",
+  "interrogations",
   "assets",
   "projects",
   "events",
@@ -547,6 +548,15 @@ function settle(s: GameState) {
       (x.kind === "domex"
         ? s.installations.some((i) => i.devices?.some((d) => d.id === x.materialId))
         : s.installations.some((i) => i.captives?.some((c) => c.id === x.materialId))),
+  );
+  // An interrogation stops if its detainee or any of its operators is gone.
+  s.interrogations = s.interrogations.filter(
+    (x) =>
+      x.agentIds.length > 0 &&
+      x.agentIds.every((id) => agents.has(id)) &&
+      s.installations.some(
+        (i) => i.id === x.baseId && i.captives?.some((c) => c.id === x.captiveId),
+      ),
   );
   // A running cover-up that lost its agents can't go on.
   for (const c of s.coverUps) c.agentIds = c.agentIds.filter((id) => agents.has(id));

@@ -467,7 +467,6 @@ export const FALSE_TRAIL_DAYS = 10;
 export const COUNTER_STORY_SUPPORT = 0.6;
 /** A turned thrall: the daily chance it passes on a den clue; the recruiting roll; its fee against an informant's. */
 const TURNED_CLUE_CHANCE = 1 / 30;
-export const TURN_DIFFICULTY = 50;
 export const TURNED_FEE_SHARE = 0.5;
 
 /** What success brings, scaled by tier (hard jobs pay more). */

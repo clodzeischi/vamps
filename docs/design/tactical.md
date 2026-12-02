@@ -3,14 +3,23 @@
 XCOM-style, turn-based, on a grid of whole levels (no slopes). Mouse after
 Wasteland 3, HUD after Paradise Cracked. Code: `src/tactical/` (plain TS,
 own seeded RNG), drawn by `render/battle/`. Numbers live in
-`tactical/rules.ts` (weapons, cover) and `tactical/battle.ts` (units, TU).
+`data/equipment.ts` (weapons: `WEAPONS`), `tactical/rules.ts` (cover, sight)
+and `tactical/battle.ts` (units, TU).
 
 ## Rules
 
 * **Time units**: operatives 40 + Combat/2 a turn; thralls 50, vampires 72,
   the eldest 80. Walking 4 TU a tile (a flight of stairs 16, a climb 12);
-  snap shot 35% of the unit's TU, aimed 60%, blow or throw 35%. The player
-  moves every unit, then every enemy moves.
+  **each weapon its own costs** (user), as a share of the unit's TU: a
+  pistol's snap 25% and aimed 45%, a rifle's 35/60 and a burst 50%, a
+  shotgun's 40/60, an M110's 45/75, a machine gun bursts only (50–55%); a
+  knife 30%, claws 35%; a throw 35%. The player moves every unit, then
+  every enemy moves.
+* **A weapon's data** (`WeaponDef`, data/equipment.ts): calibre, harm and
+  cone, magazine, its fire modes and each one's TU, rounds per burst (0: no
+  burst), **effective range** (tiles), and for some a **maximum range**
+  (crossbow 12, UV lamps 4, excimer lance 20; else as far as the shooter
+  sees, or its scope). Shown in the item's tooltip.
 * **Reaction fire** is automatic: an operative left with a loaded gun and
   the TU for a snap shot fires at enemies moving in sight (wider cone, no
   crits); one with a blade strikes an enemy that steps next to it. No
@@ -27,7 +36,11 @@ own seeded RNG), drawn by `render/battle/`. Numbers live in
 * **Shooting is ballistic** (`tactical/ballistics.ts`), no hit chance.
   Each weapon has a cone (σ for an average snap shot); skill
   (0.7 Combat + 0.3 Insight) scales it ×1.4 to ×0.6; aimed ×0.55, burst
-  ×1.3 a round, reaction ×1.5, from concealment ×0.85. Each round flies
+  ×1.3 a round, reaction ×1.5, from concealment ×0.85; **past the weapon's
+  effective range** ×(1 + 1.5 per effective range further): a pistol
+  (accurate to 8) at 16 tiles throws a cone 2.5 times as wide, a rifle (20)
+  none. Effective ranges: pistols 7–8, shotguns 6, SMG 10, machine guns
+  16–18, rifles 18–20, M110 26–30. Each round flies
   from the shoulder until it meets a wall, a closed door, a sill or lintel,
   a prop to its height, a floor, earth, or a **figure, friend or foe**
   (bodies lying down aren't hit). It breaks the glass it passes.

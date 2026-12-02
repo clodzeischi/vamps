@@ -35,6 +35,7 @@ export function newCampaign(diff: DifficultyId, seed: number): GameState {
     sites: [],
     networks: newNetworks(seed),
     exploits: [],
+    interrogations: [],
     // Act I: Padua hunts Agnes, so the section starts on her house.
     section: {
       find: { kind: "house", id: "carcassonne" },

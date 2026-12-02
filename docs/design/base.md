@@ -91,8 +91,9 @@ sits under it: drag to reprioritise, change how many, abandon.
 
 * **Containment** (3 cells, $40k a month full or empty). Capture leads
   and won strikes bring thralls or vampires (taken from torpor).
-* Vampires can be **destroyed** (remains to cold storage); thralls are
-  human: **released**, or **turned** into informants ([covert.md](covert.md)).
+* Each captive is a **detainee** with a file in Intelligence, Sources
+  ([covert.md](covert.md), Detainees): interrogated there, a thrall turned
+  and sent back, released; a vampire destroyed (remains to cold storage).
 * Remains travel on our own jets; a team that came by airline burns the bodies.
 
 ## The building

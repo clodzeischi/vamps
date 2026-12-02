@@ -45,6 +45,7 @@ import {
   researchTeam,
 } from "../../../sim/base/science";
 import { LeadEngineer, LeadScientist } from "./base/Overview";
+import { Para, SectionFile } from "./sources/file";
 import {
   engineeringQueue,
   newJobDays,
@@ -452,6 +453,9 @@ function disciplines(p: ProjectDef) {
     ));
 }
 
+/** Portion marks by classification: (S), (CDF), (OPV); (R) for restricted, the rest. */
+const PORTION_MARKS = { sensitive: "S", cdf: "CDF", opv: "OPV", restricted: "R" } as const;
+
 /** The report: a research proposal (findings and outcome once done), or an engineering work order. */
 function Report({
   p,
@@ -477,6 +481,101 @@ function Report({
       {++n}. {title}
     </h4>
   );
+  if (research) {
+    // A research proposal, or once done its report: the section's file, marked for its classification.
+    const pm = PORTION_MARKS[p.classification ?? "restricted"];
+    let k = 0;
+    return (
+      <SectionFile
+        banner={p.classification ? CLASSIFICATION_WORDS[p.classification] : "RESTRICTED"}
+        className={`research-file mark-${p.classification ?? "restricted"}`}
+        org="Ordo Potestatis Vera · Directorate of Research"
+        title={p.name}
+        meta={
+          <>
+            <span>{isDone ? "Final report" : "Research proposal"}</span>
+            <span>{serial}</span>
+            <span>{disciplines(p)}</span>
+          </>
+        }
+        actions={children}
+      >
+        <dl className="memo-fields">
+          <dt>For</dt>
+          <dd>The Cardinal Prefect</dd>
+          <dt>From</dt>
+          <dd>{isDone ? "The Director of Research" : "The laboratories"}</dd>
+          <dt>Subject</dt>
+          <dd>
+            ({pm}) {p.name}: {isDone ? "findings" : "proposal for study"}
+          </dd>
+          {!isDone && p.needs && (
+            <>
+              <dt>Material</dt>
+              <dd>{needWords(p.needs)}</dd>
+            </>
+          )}
+          {!isDone && p.room && (
+            <>
+              <dt>Room</dt>
+              <dd>
+                {STUDY_ROOM_WORDS[p.room].replace(/^./, (c) => c.toUpperCase())}, with a scientist
+              </dd>
+            </>
+          )}
+        </dl>
+        {isDone ? (
+          <>
+            <Para n={++k} head="Findings" mark={pm}>
+              {p.findings}
+            </Para>
+            {p.assessment && (
+              <Para n={++k} head="Assessment" mark={pm}>
+                {p.assessment}
+              </Para>
+            )}
+            <Para n={++k} head="Applications" mark={pm}>
+              <span className="report-applies">{p.outcome}</span>
+            </Para>
+          </>
+        ) : (
+          <Para n={++k} head="Proposal" mark={pm}>
+            {p.proposal}
+          </Para>
+        )}
+        {next.length > 0 && (
+          <section>
+            <h4 className="report-sec">Further work</h4>
+            <div className="chips">
+              {next.map((x) => (
+                <button
+                  key={x.id}
+                  className="chip"
+                  onClick={() =>
+                    x.kind === scope.kind && (visibleIds.has(x.id) || researched(g, x.id))
+                      ? scope.show(x.id)
+                      : undefined
+                  }
+                  data-tip={tipLines(
+                    x.kind !== scope.kind ? "Made in a base's workshops" : null,
+                    x.requires.length > 1
+                      ? `Also needs ${x.requires
+                          .filter((r) => r !== p.id)
+                          .map((r) => projectById(r)?.name)
+                          .join(", ")}`
+                      : null,
+                  )}
+                >
+                  <Icon name={iconOf(x)} size={16} />
+                  {x.name}
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+      </SectionFile>
+    );
+  }
   return (
     <article className={`report${p.classification ? ` mark-${p.classification}` : ""}`}>
       {mark && <div className="report-mark">{mark}</div>}
