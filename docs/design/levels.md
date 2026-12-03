@@ -112,7 +112,8 @@ high-Tradecraft operative missions where they're the right pick.
   landing zone, the prisoners and an escape's start, spread apart), one
   every other turn, in turn from each entry: 2/3/4 people by difficulty
   (thralls and familiars), one of them a vampire every other wave at night.
-  A wave makes for the nearest of the team or a freed prisoner and never
+  A wave makes for the nearest of the team or a freed prisoner (a horde's,
+  for the town's people) wherever they are, familiars too, and never
   stands down. A banner and the log say when one comes in; the objectives
   say when the next is due.
 * **Horde** is the feeding: a credible tip (intel, or a parish asking for
@@ -126,8 +127,11 @@ high-Tradecraft operative missions where they're the right pick.
   Grand). Tuned with the tactical bot (4 operators in tactical kit, night):
   it holds about 22 in 24 on Novice, 15 on Inquisitor, 2 on Grand. (A base
   defence still grows a person a wave, a vampire from the second, two in
-  the last.) The feeding party goes for the people too (they're its **prey**:
-  the enemy shoots them as it would us). Held (won) when the last wave is
+  the last.) The feeding party is after the town's people (its **prey**: the
+  enemy shoots and claws them as it would us): each of a wave, familiars
+  too, goes through the town for the nearest of them, turning on the team
+  only when one is within 8 tiles (user). With no shot worth taking it
+  keeps moving rather than waiting on watch. Held (won) when the last wave is
   beaten; out early is a withdrawal. Each person alive at the end is +0.05
   support in the region, each dead −0.1; a hold foils the feeding (the
   house goes hungrier). Left to the team: the auto-combat against

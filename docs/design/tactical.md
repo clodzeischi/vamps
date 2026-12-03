@@ -58,7 +58,13 @@ and `tactical/battle.ts` (units, TU).
   * **Rockets** go off where they stop: 30–50 in full within a tile,
     ×0.65 and ×0.35 further out (radius 2, not through walls), the
     shooter's side too; the ground burns a turn, glass breaks, doors break.
-  * **Force fire** (Ctrl-click): at a tile, chest height, unseen, 16 tiles.
+  * **Force fire** (Ctrl-click): at a tile, chest height, 16 tiles. At a
+    spot the shooter can't see (beyond its sight in the dark, round a
+    corner) it is a **blind shot**: aimed at the spot, not at whoever is
+    there, the cone ×2 (user: a shot reaches only as far as the shooter
+    sees, and a teammate spotting doesn't change that).
+  * Where an enemy the team sees can't be shot, its card says why: "Too
+    dark: sees 9 tiles", "No line of fire", "Too far to make out".
   * The player sees no number: hovering shows the **CEP** ring, and the
     enemy's card the CEP per fire mode and who's in the line of fire. The
     AI weighs shots by a rough estimate it never shows.

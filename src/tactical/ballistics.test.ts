@@ -193,7 +193,7 @@ describe("shots in battle", () => {
     const b = duel(long(), [P(2, 5)], [P(30, 5)], 1);
     const a = agents(b)[0]!;
     Object.assign(a, { weapon: "pistol", ammo: 8, tu: a.maxTu });
-    expect(commandShoot(b, a, enemies(b)[0]!)).toBe("Can't see it");
+    expect(commandShoot(b, a, enemies(b)[0]!)).toBe("Too far: sees 16 tiles");
     Object.assign(a, { weapon: "m110", ammo: 10 });
     expect(Array.isArray(commandShoot(b, a, enemies(b)[0]!))).toBe(true);
   });

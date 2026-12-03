@@ -5,6 +5,7 @@ import { aimPoint } from "../../../tactical/ballistics";
 import {
   oddsAgainst,
   seenByAgents,
+  sightBlocker,
   modesOf,
   leanFor,
   aimFrom,
@@ -102,7 +103,8 @@ export function headInfos(b: Battle, me: Unit | undefined, foes: Unit[]): HeadIn
           risk.length ? `${risk.map((v) => v.name).join(", ")} in the line of fire` : "",
         ].filter(Boolean),
       };
-    } else if (enemy && me && !u.torpor) h.noShot = `${me.name} has no line of fire`;
+    } else if (enemy && me && !u.torpor)
+      h.noShot = `${me.name}: ${sightBlocker(b, me, u) ?? "no line of fire"}`;
     out.push(h);
   }
   return out;

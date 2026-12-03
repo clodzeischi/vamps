@@ -840,6 +840,25 @@ export function sees(b: Battle, viewer: Viewer, p: Pt3, target?: Unit): boolean 
   return canSee(b.map, viewer, p, thermal ? Math.max(range, OPTICS_SIGHT) : range);
 }
 
+/**
+ * Why `u` can't take a shot at `t` it doesn't see (turned to it), for the player: blinded, a wall
+ * in the way, too far to make out a hiding one, or beyond its sight (in the dark, 7 to 11 tiles).
+ * Null if it does see it. A shot reaches only as far as the shooter sees (docs/design/tactical.md).
+ */
+export function sightBlocker(b: Battle, u: Unit, t: Unit): string | null {
+  const v = aimingFrom(u);
+  if (sees(b, v, t, t)) return null;
+  if (u.blind) return "Blinded";
+  if (sightPoint(b.map, u, t) === null) return "No line of fire";
+  const d = distance(u, t);
+  const thermal = opticsOf(v) === "thermal" && t.kind === "vampire";
+  if (t.hidden && d > (thermal ? OPTICS_SIGHT : HIDDEN_RANGE)) return "Too far to make out";
+  const s = sensesOf(b, u.kind, u.tier);
+  const range = Math.floor(sightRange(b, v, t, s));
+  const far = Math.max(s.range, WEAPONS[u.weapon].scope || 0);
+  return range < far ? `Too dark: sees ${range} tiles` : `Too far: sees ${range} tiles`;
+}
+
 /** The tiles on level `z` that `u` sees (its cone and the ring round it), for the view. */
 export function seenTiles(b: Battle, u: Unit, z = u.z): Pt3[] {
   const s = sensesOf(b, u.kind, u.tier);
@@ -961,8 +980,20 @@ export const rangeFactor = (weapon: Unit["weapon"], tiles: number) => {
 
 /** The cone of `u`'s shot (σ, radians): its weapon, its skill, the mode, reaction fire, from
  *  concealment, and how far past the weapon's effective range the target is (tiles). */
-export const coneOf = (_b: Battle, u: Unit, mode: ShotMode = "snap", reaction = false, tiles = 0) =>
-  spread(u, mode, reaction, u.side === "agent" && !!u.concealed) * rangeFactor(u.weapon, tiles);
+/** A shot at a spot the shooter can't see (force fire into the dark, round a corner): its cone ×this. */
+export const BLIND_SHOT_CONE = 2;
+
+export const coneOf = (
+  _b: Battle,
+  u: Unit,
+  mode: ShotMode = "snap",
+  reaction = false,
+  tiles = 0,
+  blindShot = false,
+) =>
+  spread(u, mode, reaction, u.side === "agent" && !!u.concealed) *
+  rangeFactor(u.weapon, tiles) *
+  (blindShot ? BLIND_SHOT_CONE : 1);
 
 /** Crit chance a unit's own (agents: Insight). */
 export const critBonus = (u: Unit) =>

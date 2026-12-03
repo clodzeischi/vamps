@@ -70,6 +70,7 @@ import {
   injectable,
   patchable,
   commandShootAt,
+  forceIsBlind,
 } from "../../../tactical/commands";
 import { endTurn } from "../../../tactical/turns";
 import { fromIdx, pathTo, reach, tilesAlong } from "../../../tactical/movement";
@@ -423,8 +424,11 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     const foe = there && foes.includes(there) ? there : undefined;
     if (!force && !foe) return void v.setCep(null);
     const from = aimFrom(b, me, hover);
-    const at = there && active(there) ? aimPoint(map, there, there.kind, from) : pointAim(hover);
-    const cep = cepAt(b, me, at, from, me.mode);
+    // A forced shot at a spot it can't see aims at the spot, wider (commandShootAt).
+    const blind = !foe && forceIsBlind(b, me, hover);
+    const at =
+      !blind && there && active(there) ? aimPoint(map, there, there.kind, from) : pointAim(hover);
+    const cep = cepAt(b, me, at, from, me.mode, blind);
     v.setCep({ at, radius: cep.radius, from: cep.from, force });
   });
 

@@ -121,6 +121,18 @@ function calm(b: Battle): BattleEvent[] {
 /** Where the known agents were last seen (where the enemy hunts). */
 const goals = (b: Battle): Pt3[] => knownAgents(b).map((a) => a.seenAt ?? a);
 
+/** Who it may shoot or strike: the agents it knows of, and on a feeding (a horde) the town's
+ *  people, its prey. */
+const marksOf = (b: Battle): Unit[] => [
+  ...knownAgents(b),
+  ...(b.horde ? b.units.filter((u) => u.prey && active(u)) : []),
+];
+
+/** Where it closes in when it has no shot: a wave goes for its quarry (tactical/waves.ts hunt
+ *  sets it each turn, wherever that is: on a feeding, the town's people first); anyone else
+ *  goes to where the team was last seen. */
+const closeOn = (b: Battle, e: Unit): Pt3[] => (e.wave && e.suspect ? [e.suspect] : goals(b));
+
 /** An agent at a spot, as the enemy imagines it: looking every way. */
 const watcher = (p: Pt3) => ({ x: p.x, y: p.y, z: p.z, kind: "agent" as const });
 
@@ -262,6 +274,16 @@ function gunner(b: Battle, e: Unit): BattleEvent[] {
         events.push(...(!w.melee && !w.tu.snap ? burst(b, e, now.unit) : attack(b, e, now.unit)));
         continue;
       }
+      // No shot worth taking: a wave doesn't settle down to wait, it goes on after its quarry.
+      if (e.wave && !e.post && e.tu >= snap + TU_PER_TILE) {
+        const step = approachTo(b, e, closeOn(b, e), e.tu - snap);
+        if (step) {
+          moved = true;
+          e.tu -= step.cost;
+          events.push(...walk(b, e, step.path));
+          continue;
+        }
+      }
       if (e.tu >= snap) e.overwatch = true;
       break;
     }
@@ -270,8 +292,9 @@ function gunner(b: Battle, e: Unit): BattleEvent[] {
       break;
     }
     moved = true;
-    // Nobody in sight: close in on where they were seen (a familiar won't), else look where it was sent.
-    const hunt = familiar || e.post ? [] : goals(b);
+    // Nobody in sight: close in on where they were seen (a familiar won't, unless it came with a
+    // wave), else look where it was sent.
+    const hunt = e.post || (familiar && !e.wave) ? [] : closeOn(b, e);
     if (hunt.length) {
       const step = approachTo(b, e, hunt, e.tu - snap);
       if (!step) break;
@@ -292,7 +315,7 @@ function gunner(b: Battle, e: Unit): BattleEvent[] {
 /** The best target from a spot: the highest chance to hit (never through a comrade or the prisoner). */
 function bestTarget(b: Battle, e: Unit, from: Pt3): { unit: Unit; chance: number } | null {
   let best: { unit: Unit; chance: number; value: number } | null = null;
-  for (const a of knownAgents(b)) {
+  for (const a of marksOf(b)) {
     if (friendInLine(b, e.side, from, a)) continue;
     if (!sees(b, aimingFrom(e, from), a, a)) continue;
     const o = oddsAgainst(b, e, a, from);
@@ -399,7 +422,7 @@ function feral(b: Battle, e: Unit): BattleEvent[] {
   const bent = dominate(b, e);
   if (bent) return bent;
   if (e.post) return [];
-  const to = goals(b);
+  const to = closeOn(b, e);
   if (!to.length) return e.suspect ? investigate(b, e, e.tu) : scan(b, e);
   const r = reach(b, e, e.tu);
   const d0 = Math.min(...to.map((g) => distance(g, e)));
@@ -432,7 +455,7 @@ function claw(b: Battle, e: Unit): BattleEvent[] | null {
   let best: { p: Pt3; a: Unit; cost: number } | null = null;
   // They learn to keep off the Lantern suit: anyone else first.
   const lantern = (a: Unit) => !!(a.gear.armour && ITEMS[a.gear.armour].lantern);
-  const marks = [...knownAgents(b)].sort((x, y) => +lantern(x) - +lantern(y));
+  const marks = [...marksOf(b)].sort((x, y) => +lantern(x) - +lantern(y));
   const clean = marks.some((a) => !lantern(a));
   for (const a of marks) {
     if (best && lantern(a) && clean) break;

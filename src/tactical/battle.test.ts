@@ -25,6 +25,9 @@ import {
   DEFAULT_OPTIONS,
   enemies,
   visibleFoes,
+  sightBlocker,
+  coneOf,
+  BLIND_SHOT_CONE,
   type Battle,
 } from "./battle";
 import {
@@ -33,6 +36,7 @@ import {
   holdForReactions,
   commandShoot,
   commandShootAt,
+  forceIsBlind,
   shotCost,
 } from "./commands";
 import { commandOpenDoor, doorsInReach } from "./doors";
@@ -180,13 +184,40 @@ describe("battle", () => {
     const b = duel(m, [P(2, 8)], [P(12, 8)]);
     const a = agents(b)[0]!;
     const e = enemies(b)[0]!;
-    expect(commandShoot(b, a, e)).toBe("Can't see it");
+    expect(commandShoot(b, a, e)).toBe("No line of fire");
     a.y = 10;
     expect(visibleFoes(b, a)).toContain(e);
     const tu = a.tu;
     expect(Array.isArray(commandShoot(b, a, e))).toBe(true);
     expect(a.tu).toBe(tu - shotCost(a));
     expect(shotCost(a, "aimed")).toBeGreaterThan(shotCost(a));
+  });
+
+  it("in the dark a shot reaches as far as the shooter sees: a spotter's sight isn't enough, and says why", () => {
+    const b = duel(field(), [P(1, 8), P(11, 8)], [P(14, 8)]);
+    b.night = true;
+    b.moon = 0.5; // half moon: 9 tiles
+    const [far, near] = agents(b);
+    const e = enemies(b)[0]!;
+    face(near!, e);
+    expect(visibleFoes(b, near!)).toContain(e);
+    expect(visibleFoes(b, far!)).not.toContain(e);
+    expect(commandShoot(b, far!, e)).toBe("Too dark: sees 9 tiles");
+    expect(sightBlocker(b, near!, e)).toBeNull();
+  });
+
+  it("force fire into the dark is a blind shot: at the spot, the cone twice as wide", () => {
+    const b = duel(field(), [P(1, 8), P(11, 8)], [P(14, 8)]);
+    b.night = true;
+    b.moon = 0.5;
+    const [far, near] = agents(b);
+    const e = enemies(b)[0]!;
+    expect(forceIsBlind(b, far!, e)).toBe(true);
+    expect(forceIsBlind(b, near!, e)).toBe(false);
+    expect(coneOf(b, far!, "snap", false, 13, true)).toBeCloseTo(
+      coneOf(b, far!, "snap", false, 13) * BLIND_SHOT_CONE,
+    );
+    expect(Array.isArray(commandShootAt(b, far!, P(14, 8)))).toBe(true);
   });
 
   it("a shooter turns to fire: facing away from a foe the team sees, in the open, it can still shoot", () => {

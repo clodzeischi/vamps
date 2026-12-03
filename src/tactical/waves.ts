@@ -144,9 +144,13 @@ function waveUnit(
   });
 }
 
+/** On a feeding, an agent this near turns a wave's unit from the town's people to the team. */
+export const IN_THE_WAY = 8;
+
 /**
  * A wave's unit makes for the nearest of the team or a freed prisoner (a
- * horde's, for the town's people too). An escape's hunts only those it has
+ * horde's goes for the town's people, the team only when one is within
+ * IN_THE_WAY). An escape's hunts only those it has
  * found: until then it sweeps the way out, somewhere between the meeting
  * place and the road out.
  */
@@ -159,7 +163,14 @@ export function hunt(b: Battle, e: Unit) {
         ((b.horde || b.defence) && u.prey)),
   );
   if (quarry.length) {
-    const q = quarry.reduce((a, c) => (distance(e, c) < distance(e, a) ? c : a));
+    const nearest = (xs: Unit[]) => xs.reduce((a, c) => (distance(e, c) < distance(e, a) ? c : a));
+    // A feeding goes through the town for its people; the team only when it's in the way.
+    const prey = b.horde ? quarry.filter((u) => u.prey && active(u)) : [];
+    const team = quarry.filter((u) => !u.prey);
+    const q =
+      prey.length && !(team.length && distance(e, nearest(team)) <= IN_THE_WAY)
+        ? nearest(prey)
+        : nearest(quarry);
     e.suspect = { x: q.x, y: q.y, z: q.z, turn: b.turn };
     return;
   }

@@ -19,6 +19,7 @@ import {
   commandStabilize,
   commandInject,
   forceBlocker,
+  forceIsBlind,
   injectable,
   injectBlocker,
   injectPlan,
@@ -100,7 +101,9 @@ function forceHint(b: Battle, me: Unit, hover: Pt3 | null): string {
   if (why) return why;
   const risk = atRisk(b, me, hover);
   if (risk.length) return `in the line of fire: ${risk.map((u) => u.name).join(", ")}`;
-  return "click to fire at it";
+  return forceIsBlind(b, me, hover)
+    ? "a blind shot: can't see there, the cone twice as wide"
+    : "click to fire at it";
 }
 
 interface ChipProps {

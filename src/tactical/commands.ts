@@ -50,6 +50,8 @@ import {
   canReact,
   seenByAgents,
   sees,
+  sightBlocker,
+  aimingFrom,
 } from "./battle";
 import {
   canStand,
@@ -114,7 +116,7 @@ export function commandShoot(
   const inSight = burns
     ? sees(b, { ...u, facing: undefined }, t) && seenByAgents(b, t)
     : visibleFoes(b, u).includes(t);
-  if (!inSight) return "Can't see it";
+  if (!inSight) return (!burns && sightBlocker(b, u, t)) || "Can't see it";
   if (!inReach(b, u, t)) return WEAPONS[u.weapon].melee ? "Not within reach" : "Out of range";
   u.tu -= need;
   if (mode !== "burst" || !WEAPONS[u.weapon].burst)
@@ -157,6 +159,12 @@ export function forceBlocker(b: Battle, u: Unit, p: Pt3, mode: ShotMode = "snap"
   return null;
 }
 
+/** Force fire at `p` would be blind: `u`, turned to it, doesn't see the spot (or who hides there). */
+export const forceIsBlind = (b: Battle, u: Unit, p: Pt3) => {
+  const there = unitAt(b, p);
+  return !sees(b, aimingFrom(u), p, there && active(there) ? there : undefined);
+};
+
 /**
  * Force fire: a shot at a spot, not a unit (glass to break, the doorway
  * behind an enemy, a corner a vampire will come round). It aims at chest
@@ -174,12 +182,15 @@ export function commandShootAt(
   mode = fireMode(u, mode);
   u.tu -= shotCost(u, mode);
   const there = unitAt(b, p);
+  // A spot it can't see (in the dark, beyond its sight): a blind shot at the spot, not at
+  // whoever may be there, and wider (the rule: a shot reaches as far as the shooter sees).
+  const blind = forceIsBlind(b, u, p);
   const aim = (q: Unit | undefined) =>
-    q && active(q) ? aimPoint(b.map, q, q.kind, aimFrom(b, u, q)) : pointAim(p);
+    !blind && q && active(q) ? aimPoint(b.map, q, q.kind, aimFrom(b, u, q)) : pointAim(p);
   const rounds = mode === "burst" && WEAPONS[u.weapon].burst ? WEAPONS[u.weapon].burst : 1;
   const events: BattleEvent[] = [];
   for (let i = 0; i < rounds && (i === 0 || u.ammo > 0); i++)
-    events.push(...fire(b, u, aim(there), p, null, false, rounds > 1 ? "burst" : mode));
+    events.push(...fire(b, u, aim(there), p, null, false, rounds > 1 ? "burst" : mode, blind));
   return events;
 }
 

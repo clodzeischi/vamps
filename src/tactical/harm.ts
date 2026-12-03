@@ -405,13 +405,15 @@ export function fire(
   target: Unit | null,
   reaction: boolean,
   mode: ShotMode,
+  /** At a spot the shooter can't see: the cone ×BLIND_SHOT_CONE. */
+  blindShot = false,
 ): BattleEvent[] {
   const r = battleRng(b);
   const w = { ...WEAPONS[s.weapon], ...fireOf(s.weapon, s.loaded) };
   const f = fireOf(s.weapon, s.loaded);
   const origin = target ? aimFrom(b, s, target) : aimFrom(b, s, aimTile);
   const from = muzzle(origin, s.kind);
-  const sigma = coneOf(b, s, mode, reaction, distance(origin, aimTile));
+  const sigma = coneOf(b, s, mode, reaction, distance(origin, aimTile), blindShot);
   face(s, aimTile);
   if (w.clip) s.ammo = Math.max(0, s.ammo - 1);
   const figs = figures(b);
