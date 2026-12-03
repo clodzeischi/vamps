@@ -28,6 +28,7 @@ import {
   sees,
   seenByAgents,
   visibleFoes,
+  aimingFrom,
   tuCost,
   TU_PER_TILE,
   TIERS,
@@ -293,8 +294,7 @@ function bestTarget(b: Battle, e: Unit, from: Pt3): { unit: Unit; chance: number
   let best: { unit: Unit; chance: number; value: number } | null = null;
   for (const a of knownAgents(b)) {
     if (friendInLine(b, e.side, from, a)) continue;
-    if (!sees(b, { ...from, kind: e.kind, gear: e.gear, weapon: e.weapon, tier: e.tier }, a, a))
-      continue;
+    if (!sees(b, aimingFrom(e, from), a, a)) continue;
     const o = oddsAgainst(b, e, a, from);
     const value = o.chance + (o.flanked ? 15 : 0);
     if (!best || value > best.value) best = { unit: a, chance: o.chance, value };
@@ -312,8 +312,7 @@ function score(b: Battle, e: Unit, p: Pt3, care = 1): number {
     seen++;
     const c = coverAgainst(b.map, p, a);
     exposure += c.flanked || !c.cover ? 30 : 30 - COVER_PENALTY[c.cover]! * 0.6;
-    if (sees(b, { ...p, kind: e.kind, gear: e.gear, weapon: e.weapon, tier: e.tier }, a))
-      shot = Math.max(shot, oddsAgainst(b, e, a, p).chance);
+    if (sees(b, aimingFrom(e, p), a)) shot = Math.max(shot, oddsAgainst(b, e, a, p).chance);
   }
   if (!seen) return 0;
   return shot - exposure * care;

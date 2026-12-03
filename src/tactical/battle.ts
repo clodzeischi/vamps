@@ -873,6 +873,19 @@ export function seenByAgents(b: Battle, p: Pt3, target?: Unit): boolean {
   return agents(b).some((a) => sees(b, a, p, target));
 }
 
+/** `u` as a shooter standing at `from`: where it stands and what it carries, not which way it
+ *  faces (it turns to shoot). Spreading `u` itself would carry its facing, and the cone with it. */
+export const aimingFrom = (u: Unit, from: Pt3 = u): Viewer => ({
+  x: from.x,
+  y: from.y,
+  z: from.z,
+  kind: u.kind,
+  gear: u.gear,
+  weapon: u.weapon,
+  blind: u.blind,
+  tier: u.tier,
+});
+
 /**
  * Units of the other side this unit could shoot (not bodies in torpor): in
  * its sight were it to turn to them (it does, to shoot); for an agent, seen
@@ -883,12 +896,7 @@ export const visibleFoes = (b: Battle, u: Unit, from: Pt3 = u) =>
     (o) =>
       active(o) &&
       hostile(u, o) &&
-      sees(
-        b,
-        { ...from, kind: u.kind, gear: u.gear, weapon: u.weapon, blind: u.blind, tier: u.tier },
-        o,
-        o,
-      ) &&
+      sees(b, aimingFrom(u, from), o, o) &&
       (u.side !== "agent" || seenByAgents(b, o, o)) &&
       // The enemy aims only at agents it knows of.
       (u.side !== "enemy" || !o.concealed),

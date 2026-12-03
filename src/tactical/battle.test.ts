@@ -189,6 +189,16 @@ describe("battle", () => {
     expect(shotCost(a, "aimed")).toBeGreaterThan(shotCost(a));
   });
 
+  it("a shooter turns to fire: facing away from a foe the team sees, in the open, it can still shoot", () => {
+    const b = duel(field(), [P(2, 8), P(11, 8)], [P(12, 8)]);
+    const [a, buddy] = agents(b);
+    const e = enemies(b)[0]!;
+    face(buddy!, e);
+    a!.facing = Math.PI; // its back to the enemy, ten tiles off
+    expect(visibleFoes(b, a!)).toContain(e);
+    expect(Array.isArray(commandShoot(b, a!, e))).toBe(true);
+  });
+
   it("leaning: behind full cover at its end, a unit looks, shoots and throws round it; not along a wall that goes on", () => {
     const m = field();
     setTile(m, 5, 5, 0, T.HIGH, "tree"); // a tree east of the agent at (4, 5)

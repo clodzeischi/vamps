@@ -121,9 +121,12 @@ high-Tradecraft operative missions where they're the right pick.
   into a town (mostly light urban, now and then the flats) where a house is
   feeding: no hideout (every block stamped without its vampire layer), six
   of the town's people about, and waves from the edges, 3/4/5 by
-  difficulty, every other turn from the second: each a person bigger than
-  the last, a vampire with it from the second wave at night, two in the
-  last. The feeding party goes for the people too (they're its **prey**:
+  difficulty, every other turn from the second: a person bigger every
+  other wave, and at night the vampires come with the last (one; two on
+  Grand). Tuned with the tactical bot (4 operators in tactical kit, night):
+  it holds about 22 in 24 on Novice, 15 on Inquisitor, 2 on Grand. (A base
+  defence still grows a person a wave, a vampire from the second, two in
+  the last.) The feeding party goes for the people too (they're its **prey**:
   the enemy shoots them as it would us). Held (won) when the last wave is
   beaten; out early is a withdrawal. Each person alive at the end is +0.05
   support in the region, each dead −0.1; a hold foils the feeding (the

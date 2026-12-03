@@ -39,6 +39,8 @@ export const WAVE_SIZE = { novice: 2, inquisitor: 3, grand: 4 } as const;
 
 /** A horde's waves in all, by difficulty (docs/design/levels.md). */
 export const HORDE_WAVES = { novice: 3, inquisitor: 4, grand: 5 } as const;
+/** Vampires with a horde's last wave, at night, by difficulty. */
+export const HORDE_VAMPIRES = { novice: 1, inquisitor: 1, grand: 2 } as const;
 
 /** Waves to come from these entries: started now (an escape), later (a rescue: startWaves), a set number (a horde). */
 export const newWaves = (entries: Pt3[], now: number | null, total?: number): Waves => ({
@@ -63,13 +65,30 @@ export function sendWave(b: Battle): BattleEvent[] {
   if (!w || w.next === null || b.turn < w.next || !w.entries.length || wavesDone(b)) return [];
   w.next = b.turn + w.every;
   const r = battleRng(b);
-  // A horde's (and an attack on our base) grow: a person more each wave, a vampire from the
-  // second, two in the last (at night); one that never stops, up to twice the first.
+  // An attack on our base grows: a person more each wave, a vampire from the second, two in the
+  // last (at night). A horde grows a person every other wave, and its vampires come with the
+  // last (HORDE_VAMPIRES): a feeding party is mostly its people, and a team can hold a town
+  // (tuned with the tactical bot, docs/design/levels.md). One that never stops: the first's size.
   const last = !!w.total && w.sent === w.total - 1;
-  const grows = b.horde || b.defence;
   const base = WAVE_SIZE[b.difficulty ?? "inquisitor"];
-  const size = grows ? Math.min(base * 2, base + w.sent) : base;
-  const vampires = !b.night ? 0 : grows ? (last ? 2 : w.sent ? 1 : 0) : w.sent % 2;
+  const size = b.defence
+    ? Math.min(base * 2, base + w.sent)
+    : b.horde
+      ? base + Math.floor(w.sent / 2)
+      : base;
+  const vampires = !b.night
+    ? 0
+    : b.defence
+      ? last
+        ? 2
+        : w.sent
+          ? 1
+          : 0
+      : b.horde
+        ? last
+          ? HORDE_VAMPIRES[b.difficulty ?? "inquisitor"]
+          : 0
+        : w.sent % 2;
   const entry = w.entries[w.sent % w.entries.length]!;
   const pod = 1000 + w.sent;
   w.sent++;
