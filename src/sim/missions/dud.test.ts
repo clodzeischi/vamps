@@ -42,14 +42,14 @@ function until(s: GameState, kind: string, days = 5) {
 function strikeOnMovedNest(seed = 2) {
   const s = quiet(seed);
   const ns = s.networks.carcassonne!.sites.find((x) => x.kind === "nest" && !x.known)!;
-  // Within the helicopter's reach of Padua.
+  // Within the helicopter's reach of Padova.
   Object.assign(ns, { regionId: "italy", city: "Verona", pos: { lat: 45.44, lon: 10.99 } });
   const site = revealSite(s, ns, "carcassonne");
   const heli = s.aircraft.find((a) => a.kind === "jet")!;
   expect(
     dispatch(s, {
       target: { kind: "site", id: site.id },
-      baseId: "ob-padua",
+      baseId: "ob-padova",
       aircraftId: heli.id,
       agentIds: s.agents.slice(0, 4).map((a) => a.id),
     }),

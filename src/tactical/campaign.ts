@@ -74,7 +74,7 @@ function rainy(lat: number, seed: number): boolean {
  * The battle an attack on a base becomes (sim/campaign/defence.ts): the base
  * as built (its floor plan), everyone at home in tactical kit, the staff in
  * their rooms, a vampire held in containment if there is one; the house's
- * waves, so many (an assault) or never-ending (the fall of Padua).
+ * waves, so many (an assault) or never-ending (the fall of Padova).
  */
 export function battleForDefence(s: GameState): { battle: Battle; title: string; night: boolean } {
   const d = s.defence!;

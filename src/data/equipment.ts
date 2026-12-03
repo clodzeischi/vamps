@@ -743,7 +743,7 @@ export const STANDARD_ISSUE = {
   carried: [] as ItemId[],
   rounds: [["9mm-ball", 32]] as [AmmoId, number][],
 };
-/** Padua's armoury at the start: a full strike team in tactical kit. */
+/** Padova's armoury at the start: a full strike team in tactical kit. */
 export const FOUNDING_ARMOURY: Partial<Record<ItemId, number>> = {
   rifle: 6,
   shotgun: 2,

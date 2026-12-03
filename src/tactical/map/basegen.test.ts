@@ -6,7 +6,7 @@ import { compile } from "./blocks";
 import { blockIssues } from "../../editor/checks";
 import { walkable } from "./map";
 
-const PADUA: BaseRoom[] = [
+const PADOVA: BaseRoom[] = [
   { kind: "storage", floor: -1, slot: 0 },
   { kind: "fusion", floor: -1, slot: 1 },
   { kind: "sigint", floor: 1, slot: 3 },
@@ -31,7 +31,7 @@ const BUSY: BaseRoom[] = [
 
 describe("the base as a battle map", () => {
   for (const [name, rooms] of [
-    ["Padua as it starts", PADUA],
+    ["Padova as it starts", PADOVA],
     ["a busy base", BUSY],
     ["an empty one", []],
   ] as const)

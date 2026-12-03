@@ -14,7 +14,7 @@ import { profileSight } from "../../tactical/battle";
 import { DAY } from "../core/time";
 import { FACILITATOR_FEE, recruitAsset } from "../intel/humint";
 
-/** A quiet campaign with a surveillance lead near Padua. */
+/** A quiet campaign with a surveillance lead near Padova. */
 function withLead() {
   const s = newCampaign("inquisitor", 4);
   s.story.fallAt = 8.64e15;
@@ -38,7 +38,7 @@ function withLead() {
 }
 const plan = (s: ReturnType<typeof withLead>, n: number, aircraftId: string): DispatchPlan => ({
   target: { kind: "lead", id: "lead-t" },
-  baseId: "ob-padua",
+  baseId: "ob-padova",
   aircraftId,
   agentIds: s.agents.slice(0, n).map((a) => a.id),
 });

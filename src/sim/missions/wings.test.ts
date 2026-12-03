@@ -23,7 +23,7 @@ function setup(seed = 1, lifeDays = 12) {
   s.coverUps = [];
   s.story.fallAt = 8.64e15;
   s.funds = 1e8;
-  const padua = s.installations.find((i) => i.kind === "base")!;
+  const padova = s.installations.find((i) => i.kind === "base")!;
   const belgrade: Installation = {
     id: "ob-belgrade",
     kind: "base",
@@ -39,9 +39,9 @@ function setup(seed = 1, lifeDays = 12) {
   };
   furnish(belgrade, { quarters: 16, containment: 1 });
   s.installations.push(belgrade);
-  setRooms(padua, "containment", 1);
+  setRooms(padova, "containment", 1);
   expect(acquireAircraft(s, belgrade.id, "jet", true)).toBeNull();
-  while (s.agents.length < 6) enlist(s, padua.id, "operator"); // three a side
+  while (s.agents.length < 6) enlist(s, padova.id, "operator"); // three a side
   for (const a of s.agents.slice(3)) a.baseId = belgrade.id;
   s.sites.push({
     id: "site-t",
@@ -69,7 +69,7 @@ function setup(seed = 1, lifeDays = 12) {
       agentIds,
     };
   };
-  return { s, padua, belgrade, plan };
+  return { s, padova, belgrade, plan };
 }
 /** Runs until an event of `kind` is first (dismissing others), or the days run out. */
 function until(s: GameState, kind: string, days = 3) {
@@ -87,14 +87,14 @@ function until(s: GameState, kind: string, days = 3) {
 
 describe("teams joining a mission (Phoenix Point style)", () => {
   it("lands, waits for the second team, then starts with everyone; each flies home to its own base", () => {
-    const { s, padua, belgrade, plan } = setup();
-    expect(dispatch(s, plan(padua))).toBeNull();
+    const { s, padova, belgrade, plan } = setup();
+    expect(dispatch(s, plan(padova))).toBeNull();
     expect(dispatch(s, plan(belgrade))).toBeNull();
     const m = s.missions[0]!;
     expect(m.wings).toHaveLength(1);
-    // Padua is closer: its team lands first and may wait.
+    // Padova is closer: its team lands first and may wait.
     until(s, "arrival");
-    expect(m.baseId).toBe(padua.id);
+    expect(m.baseId).toBe(padova.id);
     expect(m.decision!.options.map((o) => o.id)).toContain("wait");
     expect(decide(s, m.id, "wait")).toBeNull();
     expect(m.waiting).toBe(true);
@@ -117,8 +117,8 @@ describe("teams joining a mission (Phoenix Point style)", () => {
   });
 
   it("starts with whoever is on the ground; a team still flying turns back", () => {
-    const { s, padua, belgrade, plan } = setup(2);
-    dispatch(s, plan(padua));
+    const { s, padova, belgrade, plan } = setup(2);
+    dispatch(s, plan(padova));
     dispatch(s, plan(belgrade));
     const m = s.missions[0]!;
     until(s, "arrival");
@@ -132,20 +132,20 @@ describe("teams joining a mission (Phoenix Point style)", () => {
   });
 
   it("a team that lands first takes the lead", () => {
-    const { s, padua, belgrade, plan } = setup(3);
+    const { s, padova, belgrade, plan } = setup(3);
     dispatch(s, plan(belgrade)); // farther: it leads on paper, but lands second
-    dispatch(s, plan(padua));
+    dispatch(s, plan(padova));
     const m = s.missions[0]!;
     expect(m.baseId).toBe(belgrade.id);
     until(s, "arrival");
-    expect(m.baseId).toBe(padua.id); // Padua landed first and became the team
+    expect(m.baseId).toBe(padova.id); // Padova landed first and became the team
     expect(m.wings![0]!.baseId).toBe(belgrade.id);
     expect(m.wings![0]!.landed).toBe(false);
   });
 
   it("holding on the ground doesn't keep the target: it can still go cold", () => {
-    const { s, padua, belgrade, plan } = setup(4, 0.2); // the den moves on in under five hours
-    dispatch(s, plan(padua));
+    const { s, padova, belgrade, plan } = setup(4, 0.2); // the den moves on in under five hours
+    dispatch(s, plan(padova));
     const m = s.missions[0]!;
     m.wings = []; // nobody else is coming, but hold anyway:
     until(s, "arrival");
@@ -160,8 +160,8 @@ describe("teams joining a mission (Phoenix Point style)", () => {
   it("after the fight, the haul can be moved between aircraft before take-off", () => {
     let checked = 0;
     for (let seed = 1; seed <= 12 && !checked; seed++) {
-      const { s, padua, belgrade, plan } = setup(seed);
-      dispatch(s, plan(padua));
+      const { s, padova, belgrade, plan } = setup(seed);
+      dispatch(s, plan(padova));
       dispatch(s, plan(belgrade));
       const m = s.missions[0]!;
       until(s, "arrival");
@@ -179,7 +179,7 @@ describe("teams joining a mission (Phoenix Point style)", () => {
         expect(moveHaul(s, m.id, withBody.a.id, other.a.id)).toBeNull();
         expect(other.a.cargo!.remains).toBe(before + 1);
       }
-      expect(moveHaul(s, m.id, padua.id, belgrade.id)).toMatch(/two aircraft/);
+      expect(moveHaul(s, m.id, padova.id, belgrade.id)).toMatch(/two aircraft/);
       expect(finishHaul(s, m.id)).toBeNull();
       expect(s.missions.every((x) => x.phase === "returning")).toBe(true);
       until(s, "never", 2);
@@ -190,16 +190,16 @@ describe("teams joining a mission (Phoenix Point style)", () => {
   });
 
   it("turns a team back on its way: alone, or handing the lead to the team behind", () => {
-    const { s, padua, belgrade, plan } = setup(5);
-    dispatch(s, plan(padua));
+    const { s, padova, belgrade, plan } = setup(5);
+    dispatch(s, plan(padova));
     const m = s.missions[0]!;
     expect(recallTeam(s, m.id)).toBeNull();
     expect(m.phase).toBe("returning");
     expect(s.sites[0]!.missionId).toBeNull(); // open for another try
     until(s, "never", 1);
-    expect(s.agents.filter((a) => a.baseId === padua.id && !isDeployed(s, a))).toHaveLength(3);
+    expect(s.agents.filter((a) => a.baseId === padova.id && !isDeployed(s, a))).toHaveLength(3);
     // Now two teams; recalling the lead hands the mission to Belgrade's.
-    dispatch(s, plan(padua));
+    dispatch(s, plan(padova));
     dispatch(s, plan(belgrade));
     const m2 = s.missions.find((x) => x.phase === "outbound")!;
     expect(recallTeam(s, m2.id)).toBeNull();
@@ -207,13 +207,13 @@ describe("teams joining a mission (Phoenix Point style)", () => {
     expect(m2.phase).toBe("outbound");
     expect(m2.wings ?? []).toHaveLength(0);
     expect(
-      s.missions.some((x) => x !== m2 && x.baseId === padua.id && x.phase === "returning"),
+      s.missions.some((x) => x !== m2 && x.baseId === padova.id && x.phase === "returning"),
     ).toBe(true);
   });
 
   it("burns a body or lets a captive go to make room", () => {
-    const { s, padua, belgrade, plan } = setup(1);
-    dispatch(s, plan(padua));
+    const { s, padova, belgrade, plan } = setup(1);
+    dispatch(s, plan(padova));
     dispatch(s, plan(belgrade));
     const m = s.missions[0]!;
     m.haul = true;

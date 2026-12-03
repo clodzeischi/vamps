@@ -78,7 +78,7 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
   });
 }
 
-/** Rooms a skirmish base may have: Padua's as it starts, and more by the seed (lines of a kind among them). */
+/** Rooms a skirmish base may have: Padova's as it starts, and more by the seed (lines of a kind among them). */
 function sampleBase(seed: number): BaseRoom[] {
   const rooms: BaseRoom[] = [
     { kind: "storage", floor: -1, slot: 0 },

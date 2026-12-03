@@ -75,7 +75,7 @@ describe("geography", () => {
 });
 
 describe("new campaign", () => {
-  it("starts with Padua alone, its SIGINT centre listening to Italy", () => {
+  it("starts with Padova alone, its SIGINT centre listening to Italy", () => {
     for (let seed = 1; seed < 5; seed++) {
       const s = newCampaign("inquisitor", seed);
       expect(s.installations.map((i) => i.kind)).toEqual(["base"]);
@@ -165,15 +165,15 @@ describe("support", () => {
       evictionWarned: false,
       rooms: [],
     });
-    const padua = s.installations.find((i) => i.id === "ob-padua")!;
-    padua.evictionWarned = true;
-    s.regions[padua.regionId]!.support = -4.4;
+    const padova = s.installations.find((i) => i.id === "ob-padova")!;
+    padova.evictionWarned = true;
+    s.regions[padova.regionId]!.support = -4.4;
     const ids = s.agents.map((a) => a.id);
     monthEnd(s);
-    expect(s.installations).not.toContain(padua);
+    expect(s.installations).not.toContain(padova);
     expect(s.agents.every((a) => a.baseId === "ob-x")).toBe(true);
-    expect(s.aircraft.some((a) => a.baseId === padua.id)).toBe(false);
-    expect(s.projects.some((p) => p.baseId === padua.id)).toBe(false);
+    expect(s.aircraft.some((a) => a.baseId === padova.id)).toBe(false);
+    expect(s.projects.some((p) => p.baseId === padova.id)).toBe(false);
     expect(deserialize(serialize(s)).agents.map((a) => a.id)).toEqual(ids);
   });
 
@@ -302,7 +302,7 @@ describe("personnel", () => {
   it("founds the Order with a team, two aircraft and candidates", () => {
     const s = newCampaign("inquisitor", 4);
     expect(s.agents).toHaveLength(STARTING_AGENTS);
-    expect(s.agents.every((a) => a.baseId === "ob-padua")).toBe(true);
+    expect(s.agents.every((a) => a.baseId === "ob-padova")).toBe(true);
     expect(s.aircraft.map((a) => a.name).sort()).toEqual(["SERAPH-1", "SERAPH-2"]);
     expect(candidatesOf(s, "operator")).toHaveLength(6);
     expect(new Set([...s.agents, ...s.staff, ...s.candidates].map((a) => a.name)).size).toBe(
@@ -315,21 +315,21 @@ describe("personnel", () => {
     s.funds = 1e9;
     for (let i = 0; i < 12; i++) {
       if (!candidatesOf(s, "operator").length) s.candidates.push(generateCandidate(s, "operator"));
-      hire(s, "ob-padua", "operator");
+      hire(s, "ob-padova", "operator");
     }
     // Beds are shared with the 8 founding scientists and engineers.
     expect(s.agents).toHaveLength(FACILITIES.quarters.start - s.staff.length);
-    expect(hireBlocker(s, "ob-padua", "operator")).toMatch(/no free beds/);
+    expect(hireBlocker(s, "ob-padova", "operator")).toMatch(/no free beds/);
   });
 
   it("needs a free hangar to buy, and hangars take time to build", () => {
     const s = newCampaign("inquisitor", 4);
     s.funds = 1e9;
-    expect(acquireBlocker(s, "ob-padua", "jet")).toMatch(/hangar/);
-    expect(upgradeBase(s, "ob-padua", "hangar")).toBeNull();
+    expect(acquireBlocker(s, "ob-padova", "jet")).toMatch(/hangar/);
+    expect(upgradeBase(s, "ob-padova", "hangar")).toBeNull();
     play(s, 11);
     const funds = s.funds;
-    expect(acquireAircraft(s, "ob-padua", "jet")).toBeNull();
+    expect(acquireAircraft(s, "ob-padova", "jet")).toBeNull();
     expect(s.aircraft.at(-1)!.name).toBe("SERAPH-3");
     expect(s.funds).toBe(funds - AIRCRAFT.jet.price); // bought outright
   });
@@ -350,9 +350,9 @@ describe("personnel", () => {
   it("buys aircraft on the dark web: a free hangar kept for each, flown in 40 hours later", () => {
     const s = newCampaign("inquisitor", 4);
     s.funds = 1e9;
-    const order = { items: {}, info: [], aircraft: { jet: 1 }, baseId: "ob-padua" };
+    const order = { items: {}, info: [], aircraft: { jet: 1 }, baseId: "ob-padova" };
     expect(orderBlocker(s, order)).toMatch(/no free hangar/);
-    expect(upgradeBase(s, "ob-padua", "hangar")).toBeNull();
+    expect(upgradeBase(s, "ob-padova", "hangar")).toBeNull();
     play(s, 11);
     expect(orderBlocker(s, { ...order, aircraft: { jet: 2 } })).toMatch(/room for 1/);
     const funds = s.funds;
@@ -362,7 +362,7 @@ describe("personnel", () => {
     const before = s.aircraft.length;
     play(s, 2);
     expect(s.aircraft).toHaveLength(before + 1);
-    expect(s.aircraft.at(-1)).toMatchObject({ kind: "jet", baseId: "ob-padua" });
+    expect(s.aircraft.at(-1)).toMatchObject({ kind: "jet", baseId: "ob-padova" });
   });
 
   it("draws recruits from where support and presence are", () => {

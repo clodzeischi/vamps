@@ -289,7 +289,7 @@ export interface Battle {
   /**
    * A defence (our base attacked): hold it against its waves (won when the
    * last is beaten) while the staff get out by the roof; `doomed` (the fall
-   * of Padua): they never stop coming, and the only way out is the roof.
+   * of Padova): they never stop coming, and the only way out is the roof.
    */
   defence?: { doomed: boolean };
   /** A dud's things left behind, found by walking onto them. */

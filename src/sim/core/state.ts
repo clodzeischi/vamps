@@ -493,7 +493,7 @@ interface PendingBattle {
   live?: { title: string; battle: PackedBattle };
 }
 
-/** A defence waiting for the player: a house's assault on a base, or the fall of Padua. */
+/** A defence waiting for the player: a house's assault on a base, or the fall of Padova. */
 export interface PendingDefence {
   kind: "assault" | "fall";
   baseId: string;

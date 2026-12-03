@@ -28,7 +28,7 @@ describe("base building", () => {
     expect(total(face)).toBeCloseTo(9 * 0.2);
   });
 
-  it("lays out Padua when the Order is founded, keeping the entrance clear", () => {
+  it("lays out Padova when the Order is founded, keeping the entrance clear", () => {
     const s = newCampaign("inquisitor", 1);
     const b = s.installations.find((i) => i.kind === "base")!;
     const rooms = roomsOf(b);

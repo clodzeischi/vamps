@@ -74,7 +74,7 @@ high-Tradecraft operative missions where they're the right pick.
 | Dud | search the hideout, then withdraw | a raid on a hideout that has moved on: civilians only, no vampire layer | yes |
 | Extraction | there and back | rescuing one or more hostages (below); evading capture (the double agent's ambush, below) | yes |
 | Horde | survive the waves, save the civilians | stopping a feeding (below) | yes |
-| Defence | hold the base | a found lair's assault on a base (can be won); the battle for Padua (Act I: doomed, the roof is the way out, [story.md](story.md)) | yes |
+| Defence | hold the base | a found lair's assault on a base (can be won); the battle for Padova (Act I: doomed, the roof is the way out, [story.md](story.md)) | yes |
 
 * **Dud**: a nest or den that moves on (or lapses) while a team is flying
   to it stays on the map for that team, marked moved; the team lands to an
@@ -133,7 +133,7 @@ high-Tradecraft operative missions where they're the right pick.
   dropped.)
 
 * **Defence**: one of our bases attacked: a house with a found lair
-  (`assaultBase`), or the fall of Padua (`theFall`). With the battlescape on
+  (`assaultBase`), or the fall of Padova (`theFall`). With the battlescape on
   and anyone at home, the attack waits as a **defence** event: take command,
   or leave it to the defenders (the auto-combat, as before);
   `sim/campaign/defence.ts` settles either from the same random state.
@@ -158,7 +158,7 @@ high-Tradecraft operative missions where they're the right pick.
     house, plant, and the **helipad**: the extraction zone. No hangars.
   * **The battle**: everyone at home in tactical kit, starting in the core
     and the lobby; waves from the edges (an assault 3/4/5 by difficulty,
-    growing as a horde's; the fall of Padua never stops). The **fusion
+    growing as a horde's; the fall of Padova never stops). The **fusion
     centre and the SIGINT room burn** from the first turn (imminent capture
     procedures). The **staff** (scientists, engineers, analysts, each in
     their own kind of room) aren't commanded: each turn, before the enemy

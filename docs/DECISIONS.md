@@ -306,3 +306,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-01: Weapons live in data/equipment.ts with their own TU per fire mode, rounds per burst, effective range (cone widens past it) and maximum range (user).
 - 2026-12-02: Covert offers, leads, walk-ins and debriefs written in a restrained intelligence-desk register; volunteers are called walk-ins on screen (user).
 - 2026-12-02: Story beats read as the cardinal's cables; item descriptions read as field-manual entries, their numbers checked against the data (user).
+- 2026-12-02: Padua is called Padova everywhere, the base id included (ob-padova) (user).

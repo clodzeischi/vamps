@@ -22,7 +22,7 @@ couriers and the rest, aren't modelled; operations stand in for them.)
 
 **Analysts** are staff working in a base's **fusion centre** (10 a room), with aptitudes OSINT, HUMINT,
 SIGINT and CI, and a lead analyst whose aptitudes multiply the rest
-([base.md](base.md)). Padua starts with 2; they die with it at the fall.
+([base.md](base.md)). Padova starts with 2; they die with it at the fall.
 Analysts at every base work as **one section** for the Order, like
 research, and either:
 
@@ -97,7 +97,7 @@ defenders ([levels.md](levels.md), Defence); held or lost, the house waits
 before trying again. Lose and the base is lost.
 
 **Agnes**: in Act I the laboratory's work on a Perfecti sample brings the
-assault on Padua (the fall, [story.md](story.md)); if it never gets far
+assault on Padova (the fall, [story.md](story.md)); if it never gets far
 enough, she attacks anyway around day 60–75. Her network goes quiet in Act II and reopens in Act III,
 the den clues and lair intel kept.
 

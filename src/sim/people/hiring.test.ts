@@ -21,13 +21,13 @@ const quiet = () => {
   s.story.fallAt = 8.64e15;
   return s;
 };
-const padua = (s: ReturnType<typeof quiet>) => s.installations.find((i) => i.kind === "base")!;
+const padova = (s: ReturnType<typeof quiet>) => s.installations.find((i) => i.kind === "base")!;
 
 describe("the monthly pool", () => {
   it("offers named candidates for every role, and hiring takes the one chosen", () => {
     const s = quiet();
     s.funds = 1e9;
-    const b = padua(s);
+    const b = padova(s);
     expect(candidatesOf(s, "operator")).toHaveLength(CANDIDATES_PER_MONTH);
     for (const role of ["scientist", "engineer", "analyst"] as const)
       expect(candidatesOf(s, role)).toHaveLength(STAFF_CANDIDATES_PER_MONTH);
@@ -53,7 +53,7 @@ describe("the monthly pool", () => {
 
   it("runs out until next month", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.candidates = candidatesOf(s, "engineer");
     expect(hireBlocker(s, b.id, "scientist")).toMatch(/Nobody left/);
     expect(hireBlocker(s, b.id, "operator")).toMatch(/Nobody left/);
@@ -63,7 +63,7 @@ describe("the monthly pool", () => {
 
   it("lets anyone go by id: an operator at home, a member of staff who has arrived", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     const a = s.agents[0]!;
     expect(dismiss(s, a.id)).toBeNull();
     expect(s.agents.includes(a)).toBe(false);

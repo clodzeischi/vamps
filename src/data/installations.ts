@@ -70,7 +70,7 @@ export type BaseUpgradeKind =
   | "combat";
 
 /** Facilities built at an Operational Base: everything about each is here, and the rest of the
- *  game reads it from here. `start` is what Base Padua begins with (other new bases get
+ *  game reads it from here. `start` is what Base Padova begins with (other new bases get
  *  `startNew`); each build adds `step`. */
 export interface FacilityDef {
   kind: BaseUpgradeKind;
@@ -83,7 +83,7 @@ export interface FacilityDef {
   startNew: number;
   step: number;
   max: number;
-  /** Where Padua's room stands (floor −1 to 1, slot 0–7 clockwise from the front left); otherwise
+  /** Where Padova's room stands (floor −1 to 1, slot 0–7 clockwise from the front left); otherwise
    *  where synergy puts it. */
   startAt?: { floor: number; slot: number };
   /** Who or what one room holds: staff (lab, workshop, fusion centre) or captives (containment). */

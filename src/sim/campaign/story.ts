@@ -1,7 +1,7 @@
 // The campaign's three acts, from the book (docs/design/story.md).
 //
-//   Act 1  The Order at Padua hunts Agnes of Toulouse and learns she is far
-//          beyond it. The Serpenta Sigil strikes back: Base Padua falls.
+//   Act 1  The Order at Padova hunts Agnes of Toulouse and learns she is far
+//          beyond it. The Serpenta Sigil strikes back: Base Padova falls.
 //   Act 2  The hostage years. The Vatican is held to ransom: a trickle of a
 //          stipend, Europe closed, and if secrecy breaks Agnes exposes the
 //          Order. A cell outside Europe fights the five lesser bloodlines.
@@ -47,7 +47,7 @@ export type Act = 1 | 2 | 3;
 
 export interface StoryState {
   act: Act;
-  /** Act 1: from when the Serpenta Sigil strikes Padua (it waits for the team to be home).
+  /** Act 1: from when the Serpenta Sigil strikes Padova (it waits for the team to be home).
    *  A random day FALL_DAYS in, or at once when one of her dens is raided. */
   fallAt: number;
   fellAt: number | null;
@@ -72,11 +72,11 @@ export const ACT_NAMES: Record<Act, string> = {
 
 /** The fall is set by the science (docs/design/story.md): once the work on the Perfecti
  *  strain is STRAIN_FALL done, she knows how close we are and brings the Serpenta Sigil
- *  down on Padua; if we never get that far, she comes on a random day in FALL_DAYS. Either
- *  way she strikes the first hour the team is home (FALL_TEAM operators at Padua, or all
+ *  down on Padova; if we never get that far, she comes on a random day in FALL_DAYS. Either
+ *  way she strikes the first hour the team is home (FALL_TEAM operators at Padova, or all
  *  it has), and after FALL_DEADLINE_DAYS more whoever is there. */
 export const FALL_DAYS: [number, number] = [60, 75];
-/** The share of the Perfecti strain's work that brings her down on Padua. */
+/** The share of the Perfecti strain's work that brings her down on Padova. */
 export const STRAIN_FALL = 0.7;
 const FALL_TEAM = 3;
 export const FALL_DEADLINE_DAYS = 21;
@@ -87,7 +87,7 @@ export const CELL_AGENTS = 4;
 /** A parish basement costs little to keep (a built base is $500k a month). */
 export const CELL_MONTHLY_COST = 60_000;
 /**
- * The horde that takes Padua, wave by wave (scaled like any fight). Until the
+ * The horde that takes Padova, wave by wave (scaled like any fight). Until the
  * horde battle is built it is the auto-combat: the operators at home hold the
  * stairs as long as they can, each wave held gets a share of the staff out,
  * and whoever is standing leaves by the roof. Meant to be hopeless.
@@ -98,8 +98,8 @@ export const FALL_WAVES: Threat[] = [
   { thralls: 12, vampires: 5 },
 ];
 
-/** The defence of Padua, fought out: how many waves were held, and the whole night as one fight. */
-function holdPadua(s: GameState, defenders: Agent[]): { held: number; res: FightResult } {
+/** The defence of Padova, fought out: how many waves were held, and the whole night as one fight. */
+function holdPadova(s: GameState, defenders: Agent[]): { held: number; res: FightResult } {
   // The enemy at the gate: everyone takes the best the armoury has.
   for (const a of defenders) issueBest(s, a.id, "tactical");
   const r = rng(s);
@@ -128,7 +128,7 @@ function holdPadua(s: GameState, defenders: Agent[]): { held: number; res: Fight
   return { held, res };
 }
 
-/** How the night at Padua went, for the story. */
+/** How the night at Padova went, for the story. */
 function fallStand(defenders: number, held: number, saved: number, staff: number): string {
   if (!defenders)
     return "No operators were at the base to hold the stairs, and none of the staff got out.";
@@ -145,7 +145,7 @@ function fallStand(defenders: number, held: number, saved: number, staff: number
   return `${stand}${out}.`;
 }
 
-/** Support every European region loses when Padua falls. */
+/** Support every European region loses when Padova falls. */
 const FALL_SUPPORT_HIT = 2.5;
 /** Lesser sigils to break before Europe reopens: the elders the Root Strain needs (two; three on Grand). */
 export const sigilsToReturn = (s: GameState) => (s.difficulty === "grand" ? 3 : 2);
@@ -255,53 +255,53 @@ function churchCell(s: GameState): Installation {
   return cell;
 }
 
-/** Operators at Padua (not in the field). */
+/** Operators at Padova (not in the field). */
 const home = (s: GameState, baseIds: Set<string>) =>
   s.agents.filter((a) => baseIds.has(a.baseId) && !isDeployed(s, a)).length;
 
-/** Act 1 ends: the Serpenta Sigil destroys Base Padua and everything the Order has in Europe.
+/** Act 1 ends: the Serpenta Sigil destroys Base Padova and everything the Order has in Europe.
  *  Only those in the field live, and those in Europe must get out. */
 export function theFall(
   s: GameState,
-  /** The battle the player fought at Padua (null: left to the defenders; left out: not yet asked). */
+  /** The battle the player fought at Padova (null: left to the defenders; left out: not yet asked). */
   fought?: DefenceOutcome | null,
 ) {
   const st = s.story;
   if (st.act !== 1) return;
-  const padua =
-    s.installations.find((i) => i.id === "ob-padua") ??
+  const padova =
+    s.installations.find((i) => i.id === "ob-padova") ??
     s.installations.find((i) => i.kind === "base" && isEurope(i.regionId));
-  // With the battlescape on, the night at Padua waits for the player (sim/campaign/defence.ts).
+  // With the battlescape on, the night at Padova waits for the player (sim/campaign/defence.ts).
   if (fought === undefined && s.defence) return;
   if (
     fought === undefined &&
-    padua &&
-    holdDefence(s, "fall", AGNES, padua, {
-      title: `${padua.name}: the Serpenta Sigil`,
-      body: `${padua.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while staff evacuate by the roof, then withdraw. The fusion centre and the SIGINT room are being destroyed per the drill.`,
+    padova &&
+    holdDefence(s, "fall", AGNES, padova, {
+      title: `${padova.name}: the Serpenta Sigil`,
+      body: `${padova.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while staff evacuate by the roof, then withdraw. The fusion centre and the SIGINT room are being destroyed per the drill.`,
     })
   )
     return;
   const fallenBases = s.installations.filter((i) => i.kind === "base" && isEurope(i.regionId));
   const fallenIds = new Set(fallenBases.map((b) => b.id));
   const lost = s.installations.filter((i) => isEurope(i.regionId));
-  const refuge = haven(s, padua);
+  const refuge = haven(s, padova);
 
   // Those in the field live, and find their way to the refuge. The operators at the
-  // base hold the stairs (the horde, auto-resolved: holdPadua); each wave held gets a
+  // base hold the stairs (the horde, auto-resolved: holdPadova); each wave held gets a
   // share of the staff out, and the living go by the roof. Research is the Order's and is kept.
   const defenders = s.agents.filter(
     (a) => fallenIds.has(a.baseId) && !isDeployed(s, a) && a.hp > 0,
   );
   const { held, res } = fought
     ? { held: Math.min(FALL_WAVES.length, fought.waves), res: foughtResult(s, fought) }
-    : holdPadua(s, defenders);
+    : holdPadova(s, defenders);
   const { dead, wounded, improved } = afterDefence(
     s,
     rng(s),
     defenders,
     res,
-    padua?.name ?? "Base Padua",
+    padova?.name ?? "Base Padova",
   );
   const roof = defenders.filter((a) => !res.dead.includes(a.id)).map((a) => agentName(a));
   for (const a of s.agents) if (fallenIds.has(a.baseId)) a.baseId = refuge.id;
@@ -327,7 +327,7 @@ export function theFall(
       burned.push(a.name);
     }
   }
-  // What we know is the Order's, not Padua's: the work in its laboratories, and its tissue samples,
+  // What we know is the Order's, not Padova's: the work in its laboratories, and its tissue samples,
   // go out with the staff.
   let carried = false;
   for (const p of s.projects)
@@ -342,7 +342,7 @@ export function theFall(
         if (sampleOf(id)!.house === AGNES) carried = true;
       }
   for (const i of lost) razeInstallation(s, i);
-  // Teams out of Padua: those in Europe, or flying back into it, are stranded and must get out.
+  // Teams out of Padova: those in Europe, or flying back into it, are stranded and must get out.
   const stranded: string[] = [];
   for (const m of s.missions) {
     if (!fallenIds.has(m.baseId)) continue;
@@ -361,9 +361,9 @@ export function theFall(
   post(s, {
     kind: "story",
     speaker: AGNES,
-    title: `${padua?.name ?? "Base Padua"} has fallen`,
+    title: `${padova?.name ?? "Base Padova"} has fallen`,
     body:
-      `The Serpenta Sigil attacked ${padua?.name ?? "the base"} at dusk, in greater strength than any of our estimates. The base burned until morning.` +
+      `The Serpenta Sigil attacked ${padova?.name ?? "the base"} at dusk, in greater strength than any of our estimates. The base burned until morning.` +
       ` ${fallStand(defenders.length, held, saved.length, staff.length)}` +
       (roof.length ? ` ${roof.join(", ")} evacuated by the roof.` : "") +
       (dead.length ? ` ${dead.join(", ")} killed on the stairs.` : "") +
@@ -416,9 +416,9 @@ const DISPATCH_DAYS: [number, number] = [12, 20];
 
 export const DISPATCHES: { title: string; body: string }[] = [
   {
-    title: "What is left of Padua",
+    title: "What is left of Padova",
     body:
-      `The carabinieri have attributed Padua to a gas explosion at a former seminary: eleven bodies, unidentified. My request for the names was declined, and I was advised not to repeat it.\n\n` +
+      `The carabinieri have attributed Padova to a gas explosion at a former seminary: eleven bodies, unidentified. My request for the names was declined, and I was advised not to repeat it.\n\n` +
       `I said a requiem Mass for them this morning. The names are on file with me.`,
   },
   {
@@ -570,8 +570,8 @@ export function exposeOrder(s: GameState) {
 // ---------------------------------------------------------------------------
 // Act I: the nudges outward (docs/design/story.md, step 3). A few scripted
 // beats teach the shape of the war and push the player to look beyond Europe
-// before Padua falls: the Church's people abroad come forward, a problem in
-// North America can't be answered from Padua, and Agnes is out of reach.
+// before Padova falls: the Church's people abroad come forward, a problem in
+// North America can't be answered from Padova, and Agnes is out of reach.
 // ---------------------------------------------------------------------------
 
 /** Support the region loses if the Boston nest is left alone. */
@@ -631,7 +631,7 @@ const BEATS: Beat[] = [
         body:
           `From Cardinal Ettore Valsecchi, OPV. The Order is the Vatican's clandestine service, and has been at war with the Serpenta Sigil for eight hundred years. The Sigil is a vampire bloodline, led by Agnes of Toulouse.\n\n` +
           `We are closer to locating her than at any point in that history. She is in Europe. Use every capability available: SIGINT, HUMINT and covert action.\n\n` +
-          `You have command of Base Padua. Its SIGINT centre covers Italy; the rest of Europe has no coverage until you build it. The Church has contacts worldwide who are willing to assist.\n\n` +
+          `You have command of Base Padova. Its SIGINT centre covers Italy; the rest of Europe has no coverage until you build it. The Church has contacts worldwide who are willing to assist.\n\n` +
           `The objective is to end the war. God be with you.`,
       });
     },
@@ -655,7 +655,7 @@ const BEATS: Beat[] = [
     },
   },
   {
-    // A nest only an armed team can burn, an ocean away from Padua.
+    // A nest only an armed team can burn, an ocean away from Padova.
     id: "boston-nest",
     day: 17,
     play(s) {
@@ -717,7 +717,7 @@ const BEATS: Beat[] = [
         speaker: "cardinal",
         title: "Where would we go?",
         body:
-          `A contingency question: if Padua were lost, where would the Order go? All our assets are in Europe, and Europe is her ground.\n\n` +
+          `A contingency question: if Padova were lost, where would the Order go? All our assets are in Europe, and Europe is her ground.\n\n` +
           `A base outside Europe would preserve the Order in that event. So would agents abroad, or at minimum a listening station.`,
       });
     },
@@ -805,5 +805,5 @@ function otherElders(s: GameState) {
   });
 }
 
-// The night at Padua, held for the player, is settled here (sim/campaign/defence.ts).
+// The night at Padova, held for the player, is settled here (sim/campaign/defence.ts).
 settlers.fall = (s, _bloodline, _base, o) => theFall(s, o);

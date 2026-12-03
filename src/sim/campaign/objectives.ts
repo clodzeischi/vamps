@@ -87,7 +87,7 @@ export function objectives(s: GameState): Objective[] {
       text: "Build an Operational Base outside Europe",
       state: abroad ? "done" : undefined,
       optional: true,
-      tip: "So that the Order has somewhere to go if anything happens to Padua.",
+      tip: "So that the Order has somewhere to go if anything happens to Padova.",
     });
   const scripted = s.sites.find((x) => x.story === "boston");
   if (scripted)

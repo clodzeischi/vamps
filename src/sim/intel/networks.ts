@@ -602,7 +602,7 @@ export function dailyNetworks(s: GameState) {
 }
 
 /**
- * After a fight at one of our bases (an assault, the fall of Padua): the dead
+ * After a fight at one of our bases (an assault, the fall of Padova): the dead
  * are remembered and struck off, the living learn from it and nurse their
  * wounds. Returns the names for the debrief.
  */

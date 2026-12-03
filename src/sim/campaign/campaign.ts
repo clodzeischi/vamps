@@ -1,8 +1,8 @@
-// Starting a new campaign: Base Padua, an Operational Base with its own SIGINT centre.
+// Starting a new campaign: Base Padova, an Operational Base with its own SIGINT centre.
 import { newBloodlineStates } from "./bloodlines";
 import { newNetworks } from "../intel/networks";
 import { difficulty, type DifficultyId } from "../../data/difficulty";
-import { PADUA } from "../../data/places";
+import { PADOVA } from "../../data/places";
 import { REGIONS } from "../../data/regions";
 import { foundOrder } from "../people/personnel";
 import { addLog, STATE_VERSION, type GameState, type Installation } from "../core/state";
@@ -36,7 +36,7 @@ export function newCampaign(diff: DifficultyId, seed: number): GameState {
     networks: newNetworks(seed),
     exploits: [],
     interrogations: [],
-    // Act I: Padua hunts Agnes, so the section starts on her house.
+    // Act I: Padova hunts Agnes, so the section starts on her house.
     section: {
       find: { kind: "house", id: "carcassonne" },
       fixing: null,
@@ -75,17 +75,17 @@ export function newCampaign(diff: DifficultyId, seed: number): GameState {
       previous: null,
     },
   };
-  const padua: Installation = {
-    id: "ob-padua",
+  const padova: Installation = {
+    id: "ob-padova",
     kind: "base",
-    name: "Base Padua",
+    name: "Base Padova",
     regionId: "italy",
-    pos: PADUA,
+    pos: PADOVA,
     readyAt: s.startTime,
     evictionWarned: false,
   };
-  s.installations.push(padua);
-  foundOrder(s, padua.id);
+  s.installations.push(padova);
+  foundOrder(s, padova.id);
   s.monthStartSupport =
     Object.values(s.regions).reduce((a, x) => a + x.support, 0) / REGIONS.length;
   s.ledger = { current: openLedger(s, (id) => regionalContribution(s, id)), previous: null };

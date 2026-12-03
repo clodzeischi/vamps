@@ -215,7 +215,7 @@ let reserveFloor = 1_500_000;
 const reserve = (s: GameState) => Math.max(reserveFloor, -monthlyIncome(s).net * 4);
 
 interface RespondOptions {
-  /** Don't send teams from this base (the campaign bot holding Padua back until the fall). */
+  /** Don't send teams from this base (the campaign bot holding Padova back until the fall). */
   hold?: (baseId: string) => boolean;
   /** Send everyone available from this base (springing the fall with all aboard). */
   everyone?: (baseId: string) => boolean;
@@ -452,7 +452,7 @@ function develop(s: GameState, st: BotStats, stations = true, labs = false) {
   const week = Math.floor(s.time / (7 * 86_400_000));
   if (st._week === week) return;
   st._week = week;
-  // The main base: one abroad once there is one (Padua won't last).
+  // The main base: one abroad once there is one (Padova won't last).
   const home = bases.find((b) => !isEurope(b.regionId)) ?? bases[0];
   if (!home) return;
   stockArmouries(s, st, bases);
@@ -840,7 +840,7 @@ function playCampaign(s: GameState, st: BotStats) {
   campaignPlan(s, st);
   const act = s.story.act;
   const ready = (b: { readyAt: number }) => b.readyAt <= s.time;
-  // Somewhere for the survivors to go (they fly out on Padua's own jet), with a jet waiting.
+  // Somewhere for the survivors to go (they fly out on Padova's own jet), with a jet waiting.
   const abroadReady = s.installations.some(
     (b) =>
       b.kind === "base" &&
@@ -852,7 +852,7 @@ function playCampaign(s: GameState, st: BotStats) {
   const nearFall = act === 1 && s.time >= s.story.fallAt - 15 * 86_400_000;
   const armed = act === 1 && s.time >= s.story.fallAt;
   respond(s, st, {
-    // Close to the fall, Padua holds its people until the base abroad is ready, then sends everyone out at once.
+    // Close to the fall, Padova holds its people until the base abroad is ready, then sends everyone out at once.
     hold: (id) => european(id) && armed && !abroadReady,
     everyone: (id) => european(id) && armed && abroadReady,
     // Act I hunts Agnes; after, the lesser house nearest our bases.
@@ -864,12 +864,12 @@ function playCampaign(s: GameState, st: BotStats) {
             s.installations.filter((b) => b.kind === "base" && !(act < 3 && isEurope(b.regionId))),
           )?.id,
   });
-  // Recruit where the war will be fought: abroad once there's a base there, never at Padua near the fall.
+  // Recruit where the war will be fought: abroad once there's a base there, never at Padova near the fall.
   const main =
     s.installations.find((b) => b.kind === "base" && ready(b) && !isEurope(b.regionId)) ??
     (nearFall ? undefined : s.installations.find((b) => b.kind === "base" && ready(b)));
   recruitUp(s, st, main, tycoon ? 6 : act === 1 ? 8 : 9);
-  // The labs only abroad (Padua's are lost when it falls), and while the books balance.
+  // The labs only abroad (Padova's are lost when it falls), and while the books balance.
   if (tycoon || (act >= 2 && (monthlyIncome(s).net > 0 || s.funds > 1_500_000)))
     develop(s, st, false, true);
   if (tycoon) dealArms(s, st);

@@ -25,7 +25,7 @@ const QUIET = Object.fromEntries(
   ["ashgrove", "huaca", "carcassonne", "sahel", "jade", "nullarbor"].map((b) => [b, 1e15]),
 );
 
-/** A quiet campaign with one source lead near Padua, which could become an asset of `asset`. */
+/** A quiet campaign with one source lead near Padova, which could become an asset of `asset`. */
 function withSource(kind: LeadKind = "source", asset: AssetKind = "informant", seed = 1) {
   const s = newCampaign("inquisitor", seed);
   s.nextOperation = { ...QUIET };

@@ -12,7 +12,7 @@ export const CANDIDATES_PER_MONTH = 6;
 export const SISTER_SHARE = 0.35;
 /** Hit points a wounded agent recovers a day (field medicine raises it). A bad wound, 35 of 45, is about six days. */
 export const HEAL_PER_DAY = 6;
-/** Agents at Padua when a campaign starts. */
+/** Agents at Padova when a campaign starts. */
 export const STARTING_AGENTS = 4;
 
 /** An operator's Vitality (their hit points), rolled when they're put forward. Their aptitudes: data/aptitudes.ts. */

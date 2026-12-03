@@ -96,7 +96,7 @@ interface GameResult {
   /** Day the first den of the Perfecti (Agnes's line) was burned, or null. */
   /** The day the work on the Perfecti strain reached the mark that brings the fall. */
   strainDay: number | null;
-  /** Day Padua fell, or null. */
+  /** Day Padova fell, or null. */
   fallDay: number | null;
 }
 

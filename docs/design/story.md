@@ -36,7 +36,7 @@ Tactical traits per line are in [tactical.md](tactical.md).
 Target length about 12 months: Act I ~1.5, Act II ~9, Act III ~1.5.
 Code: `sim/campaign/story.ts`, `GameState.story`.
 
-**Act I: the fall.** Padua hunts Agnes. The only objective at the start
+**Act I: the fall.** Padova hunts Agnes. The only objective at the start
 is "Find and destroy Agnes of Toulouse"; the tissue sample joins it once
 Vatican Archives I says why we need one. A small economy, effectively a
 tutorial. Scripted beats (`BEATS`, each plays once) push the player to build
@@ -53,12 +53,12 @@ abroad:
 **The fall** is set by the science (user): a tissue sample from any of
 the Perfecti (a nest's, a den's) lets the laboratory study **the Perfecti
 strain**, and when that work is **70% done** she knows how close we are
-and brings the Sigil down on Padua (`STRAIN_FALL`). A player who gets
+and brings the Sigil down on Padova (`STRAIN_FALL`). A player who gets
 there fast gets hit fast. If the work never gets that far, she attacks
 anyway on a random day between 60 and 75. The assault is timed for when
 the team is home (at least 3 operators). The staff carry out the sample
 and the research under way ("We got out with the Perfecti tissue
-sample"); research is the Order's, not Padua's.
+sample"); research is the Order's, not Padova's.
 
 **The other elders.** When the Perfecti strain is finished (after the
 fall), the cardinal: "We have learned a great deal about the Perfecti, the
@@ -70,12 +70,12 @@ lair always brings its elder's home) give the Lineages the Family Tree
 needs, then the Root Strain and the Montségur silencer
 ([research.md](research.md)).
 
-**The battle for Padua** is a doomed horde battle against Agnes's elites
+**The battle for Padova** is a doomed horde battle against Agnes's elites
 ([levels.md](levels.md), Defence), not one that can be won: the extraction
 zone is on the roof, and each wave held gets more staff out before the
-team escapes. Research progress is the Order's, not Padua's, so it
-survives the fall; Padua's workshop orders and stores do not. Until the
-battle is built it is auto-resolved (`holdPadua`, `sim/campaign/story.ts`):
+team escapes. Research progress is the Order's, not Padova's, so it
+survives the fall; Padova's workshop orders and stores do not. Until the
+battle is built it is auto-resolved (`holdPadova`, `sim/campaign/story.ts`):
 the operators at home fight three growing waves in the auto-combat, a share
 of the staff (as the refuge has beds) gets out for each wave held, the dead
 are mourned and the living leave by the roof. Tuned to be a slaughter: one

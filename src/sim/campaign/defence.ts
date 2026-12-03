@@ -1,6 +1,6 @@
 // Our bases attacked (docs/design/levels.md, Defence): a house with a found
 // lair striking a base (sim/intel/networks.ts assaultBase), or the fall of
-// Padua (story.ts theFall). With the tactical layer on and someone at home to
+// Padova (story.ts theFall). With the tactical layer on and someone at home to
 // defend it, the attack waits for the player: command it on the battlescape,
 // or leave it to the defenders (the auto-combat, as before). Either way the
 // same code settles it, from the same random state; a fought battle hands it

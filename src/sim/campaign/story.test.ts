@@ -64,7 +64,7 @@ describe("the story", () => {
       "agnes",
       "where-would-we-go",
     ]; // tested below
-    // Six at Padua, so four stay home while two are out.
+    // Six at Padova, so four stay home while two are out.
     s.agents.push(
       ...s.agents.slice(0, 2).map((a, i) => ({ ...a, id: `agent-x${i}`, name: `Extra ${i}` })),
     );
@@ -104,18 +104,18 @@ describe("the story", () => {
     expect(
       dispatch(s, {
         target: { kind: "lead", id: "lead-t" },
-        baseId: "ob-padua",
+        baseId: "ob-padova",
         aircraftId: heli.id,
         agentIds: team,
       }),
     ).toBeNull();
     const agents = s.agents.length;
-    const padua = s.installations.find((i) => i.id === "ob-padua")!;
-    addStock(padua, "sample-vampire-carcassonne", 1);
+    const padova = s.installations.find((i) => i.id === "ob-padova")!;
+    addStock(padova, "sample-vampire-carcassonne", 1);
     s.projects.push({
       id: "proj-t",
       projectId: "perfecti-strain",
-      baseId: "ob-padua",
+      baseId: "ob-padova",
       progress: projectById("perfecti-strain")!.points * 0.5,
       startedAt: s.time,
     });
@@ -138,9 +138,9 @@ describe("the story", () => {
     expect(s.projects.find((p) => p.id === "proj-t")!.baseId).toBe(cell.id);
     expect(s.installations.some((i) => i.kind === "sigint")).toBe(false); // no SIGINT
     expect(s.aircraft.map((a) => a.id)).toEqual([heli.id]); // only the one in the air
-    // Those at Padua held the stairs (the horde, auto-resolved): the fallen are remembered, the rest got out.
+    // Those at Padova held the stairs (the horde, auto-resolved): the fallen are remembered, the rest got out.
     expect(s.fallen.length).toBeGreaterThan(0);
-    expect(s.fallen.every((f) => f.where === "Base Padua")).toBe(true);
+    expect(s.fallen.every((f) => f.where === "Base Padova")).toBe(true);
     expect(fall.casualties!.dead).toHaveLength(s.fallen.length);
     expect(s.agents.filter((a) => !team.includes(a.id))).toHaveLength(
       agents - 2 - s.fallen.length + CELL_AGENTS,
@@ -193,7 +193,7 @@ describe("the story", () => {
     expect(s.agents).toHaveLength(4 - s.fallen.length + CELL_AGENTS); // the living out by the roof, and the cell's rookies
   });
 
-  it("the defence of Padua is a horde: each wave held gets a share of the staff out, as the refuge has beds", () => {
+  it("the defence of Padova is a horde: each wave held gets a share of the staff out, as the refuge has beds", () => {
     let heldAny = 0;
     for (let seed = 1; seed <= 30; seed++) {
       const s = quiet(seed);
@@ -307,7 +307,7 @@ describe("the story", () => {
     expect(s.gameOver).toMatch(/Montségur/);
   });
 
-  it("Act I nudges: volunteers abroad, a Boston den Padua can't reach, Agnes out of reach, and the Prefect's question", () => {
+  it("Act I nudges: volunteers abroad, a Boston den Padova can't reach, Agnes out of reach, and the Prefect's question", () => {
     const s = quiet();
     s.story.fallAt = 8.64e15;
     const seen: string[] = [];

@@ -8,7 +8,7 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
 * **Staff** are named lay people: scientists (a lab, 10 a room), engineers
   (a workshop, 10) and analysts (a fusion centre, 10;
   [intelligence.md](intelligence.md)). A monthly pool of 6 candidates of
-  each, aptitudes shown; $20k vetting, then a salary. Padua starts with two
+  each, aptitudes shown; $20k vetting, then a salary. Padova starts with two
   of each.
 * **Four aptitudes each**, rolled 40–60 (a candidate too weak or strong
   all round is rerolled), growing with the work that uses them (about +1
@@ -124,7 +124,7 @@ sight.
   hour away restarts the week. Tradecraft academy, Battle academy, Chapel
   (Faith, after Pastoral theology).
 * Clearing a room refunds nothing and is blocked while in use.
-* **Padua starts** with storage and a fusion centre in the basement, a
+* **Padova starts** with storage and a fusion centre in the basement, a
   SIGINT centre upstairs, quarters, lab and workshop.
 * **On the battlescape** (a defence): the building as built, from its
   room templates, lines of a kind one long room ([levels.md](levels.md),

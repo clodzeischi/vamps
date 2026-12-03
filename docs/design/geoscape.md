@@ -37,10 +37,10 @@ name is suggested from the nearest town (`places.generated.json`) and
 editable.
 
 * **Operational Base**: troops, aircraft, labs, quarters (see
-  [base.md](base.md)). The player starts with **Base Padua**. $1.5M, 14
+  [base.md](base.md)). The player starts with **Base Padova**. $1.5M, 14
   days, $150k a month (halved again at +3).
 * **SIGINT Station**: no troops; $300k, 6 days, $80k a month. The player starts with none: Base
-  Padua's SIGINT centre listens to Italy.
+  Padova's SIGINT centre listens to Italy.
 * **Refuelling Station**: a quiet airstrip, $200k, 5 days, $30k a month, one
   per region. Our aircraft route through them automatically
   (`sim/missions/routes.ts`), 2 hours a stop.
@@ -56,7 +56,7 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
 ## Aircraft and flights
 
 * Aircraft are **owned**: bought on the dark web ([economy.md](economy.md)),
-  kept up by the month, sold for half in the base's Hangars. Padua starts
+  kept up by the month, sold for half in the base's Hangars. Padova starts
   with **two jets** (user: the helicopter's reach made it of little use).
 * **Transport jet** (drawn as the C-17 model): $1.5M, $80k a month, 12
   seats, reach 2,600 nm (3,600 with tanks), noise 0.5 (the old helicopter's, user). Flies a team in any

@@ -30,13 +30,13 @@ function setup() {
   s.coverUps = [];
   s.story.fallAt = 8.64e15;
   s.funds = 1e8;
-  const padua = s.installations.find((i) => i.kind === "base")!;
-  setStaff(s, padua, "scientist", 4); // a full helicopter's worth of people at Padua
+  const padova = s.installations.find((i) => i.kind === "base")!;
+  setStaff(s, padova, "scientist", 4); // a full helicopter's worth of people at Padova
   const vienna: Installation = {
     id: "ob-vienna",
     kind: "base",
     name: "Base Vienna",
-    regionId: padua.regionId,
+    regionId: padova.regionId,
     pos: { lat: 48.2, lon: 16.4 },
     readyAt: s.time,
     evictionWarned: false,
@@ -47,7 +47,7 @@ function setup() {
   };
   furnish(vienna, { quarters: 16, lab: 1 });
   s.installations.push(vienna);
-  return { s, padua, vienna };
+  return { s, padova, vienna };
 }
 function run(s: GameState, days: number) {
   const end = s.time + days * DAY;
@@ -62,15 +62,15 @@ function run(s: GameState, days: number) {
 
 describe("transfers", () => {
   it("ferries an aircraft with people aboard; beds move at departure", () => {
-    const { s, padua, vienna } = setup();
+    const { s, padova, vienna } = setup();
     const heli = s.aircraft.find((a) => a.kind === "jet")!;
-    const people = movablePeople(s, padua.id);
+    const people = movablePeople(s, padova.id);
     const ids = people
       .filter((x) => x.kind === "agent")
       .slice(0, 3)
       .map((x) => x.p.id);
     const sci = people.find((x) => x.kind === "staff" && x.p.role === "scientist")!.p.id;
-    padua.remains = 6; // 12 seats' worth of bodies, and one person more
+    padova.remains = 6; // 12 seats' worth of bodies, and one person more
     setRooms(vienna, "storage", 1);
     expect(ferryBlocker(s, heli.id, vienna.id, ids.slice(0, 1), { remains: 6, captives: [] })).toBe(
       "Over capacity.",
@@ -79,7 +79,7 @@ describe("transfers", () => {
     expect(occupantsAt(s, vienna.id)).toBe(4);
     expect(staffAt(s, vienna, "scientist")).toBe(0); // not there yet
     expect(isCraftDeployed(s, heli)).toBe(true);
-    expect(ferryBlocker(s, heli.id, padua.id, [])).toBe("The aircraft is away.");
+    expect(ferryBlocker(s, heli.id, padova.id, [])).toBe("The aircraft is away.");
     // Survives a save on the way.
     const back = deserialize(serialize(s));
     expect(back.aircraft.find((a) => a.id === heli.id)!.ferry).toBeTruthy();
@@ -95,24 +95,24 @@ describe("transfers", () => {
   });
 
   it("sends people by airline for a fee, and won't overfill beds", () => {
-    const { s, padua, vienna } = setup();
-    const ids = movablePeople(s, padua.id)
+    const { s, padova, vienna } = setup();
+    const ids = movablePeople(s, padova.id)
       .filter((x) => x.kind === "agent")
       .slice(0, 2)
       .map((x) => x.p.id);
     const funds = s.funds;
-    expect(sendByAirline(s, padua.id, vienna.id, ids)).toBeNull();
+    expect(sendByAirline(s, padova.id, vienna.id, ids)).toBeNull();
     expect(s.funds).toBe(funds - 2 * AIRLINE_FEE);
     // One airliner on the globe for the party, landing as they arrive.
     const legs = airlineTransfers(s);
     expect(legs).toHaveLength(1);
-    expect(legs[0]!.from).toEqual(padua.pos);
+    expect(legs[0]!.from).toEqual(padova.pos);
     expect(legs[0]!.end).toBe(s.agents.find((a) => a.id === ids[0])!.arriveAt);
     setRooms(vienna, "quarters", 0); // no beds left
-    const more = movablePeople(s, padua.id)
+    const more = movablePeople(s, padova.id)
       .slice(0, 1)
       .map((x) => x.p.id);
-    expect(airlineBlocker(s, padua.id, vienna.id, more)).toMatch(/beds/);
+    expect(airlineBlocker(s, padova.id, vienna.id, more)).toMatch(/beds/);
     run(s, 2);
     expect(
       s.agents
@@ -122,10 +122,10 @@ describe("transfers", () => {
   });
 
   it("carries remains and captives into kept cells, unloading on landing", () => {
-    const { s, padua, vienna } = setup();
+    const { s, padova, vienna } = setup();
     const heli = s.aircraft.find((a) => a.kind === "jet")!;
-    padua.remains = 5;
-    padua.captives = [
+    padova.remains = 5;
+    padova.captives = [
       { id: "cap-1", kind: "thrall", bloodline: "carcassonne", takenAt: s.time, city: "Milan" },
     ];
     setRooms(vienna, "containment", 1);
@@ -134,15 +134,15 @@ describe("transfers", () => {
     );
     setRooms(vienna, "storage", 1);
     // 5 remains (10) + a captive (2) = 12: full.
-    const one = movablePeople(s, padua.id)
+    const one = movablePeople(s, padova.id)
       .slice(0, 1)
       .map((x) => x.p.id);
     expect(ferryBlocker(s, heli.id, vienna.id, one, { remains: 5, captives: ["cap-1"] })).toBe(
       "Over capacity.",
     );
     expect(ferry(s, heli.id, vienna.id, [], { remains: 5, captives: ["cap-1"] })).toBeNull();
-    expect(padua.remains).toBe(0);
-    expect(padua.captives).toHaveLength(0);
+    expect(padova.remains).toBe(0);
+    expect(padova.captives).toHaveLength(0);
     expect(freeCells(vienna, s)).toBe(2); // one of three kept for the captive aboard
     run(s, 1);
     expect(vienna.remains).toBe(5);
@@ -151,34 +151,34 @@ describe("transfers", () => {
   });
 
   it("changes a transfer flight's course in the air; beds move with it", () => {
-    const { s, padua, vienna } = setup();
+    const { s, padova, vienna } = setup();
     const heli = s.aircraft.find((a) => a.kind === "jet")!;
-    const ids = movablePeople(s, padua.id)
+    const ids = movablePeople(s, padova.id)
       .filter((x) => x.kind === "agent")
       .slice(0, 2)
       .map((x) => x.p.id);
     expect(ferry(s, heli.id, vienna.id, ids)).toBeNull();
     s.time += 30 * 60_000;
     expect(redirectBlocker(s, heli.id, vienna.id)).toMatch(/already bound/);
-    expect(redirectFerry(s, heli.id, padua.id)).toBeNull(); // back home
-    expect(heli.baseId).toBe(padua.id);
+    expect(redirectFerry(s, heli.id, padova.id)).toBeNull(); // back home
+    expect(heli.baseId).toBe(padova.id);
     expect(occupantsAt(s, vienna.id)).toBe(0);
     run(s, 1);
     expect(isCraftDeployed(s, heli)).toBe(false);
     expect(
       s.agents
         .filter((a) => ids.includes(a.id))
-        .every((a) => a.baseId === padua.id && !isDeployed(s, a)),
+        .every((a) => a.baseId === padova.id && !isDeployed(s, a)),
     ).toBe(true);
   });
 
   it("carries armoury crates aboard (a quarter seat each), and trauma kits by courier", () => {
-    const { s, padua, vienna } = setup();
-    padua.armoury = { ...padua.armoury, rifle: 6, medkit: 4 }; // the founders' own kit is out of the armoury
+    const { s, padova, vienna } = setup();
+    padova.armoury = { ...padova.armoury, rifle: 6, medkit: 4 }; // the founders' own kit is out of the armoury
     const heli = s.aircraft.find((a) => a.kind === "jet")!;
-    const rifles = stockAt(padua, "rifle");
+    const rifles = stockAt(padova, "rifle");
     // 12 people would fill it; 11 and four crates is exactly full.
-    const seven = movablePeople(s, padua.id)
+    const seven = movablePeople(s, padova.id)
       .slice(0, 11)
       .map((x) => x.p.id);
     expect(
@@ -192,14 +192,14 @@ describe("transfers", () => {
     expect(
       ferry(s, heli.id, vienna.id, seven, { remains: 0, captives: [], items: { rifle: 4 } }),
     ).toBeNull();
-    expect(stockAt(padua, "rifle")).toBe(rifles - 4);
+    expect(stockAt(padova, "rifle")).toBe(rifles - 4);
     run(s, 1);
     expect(stockAt(vienna, "rifle")).toBe(4);
     // Courier: only to a base with storage (it has one now); no weapons; trauma kits yes.
-    expect(courierBlocker(s, padua.id, vienna.id, { rifle: 1 })).toMatch(/courier/);
-    const kits = stockAt(padua, "medkit");
-    expect(sendByCourier(s, padua.id, vienna.id, { medkit: 2 })).toBeNull();
-    expect(stockAt(padua, "medkit")).toBe(kits - 2);
+    expect(courierBlocker(s, padova.id, vienna.id, { rifle: 1 })).toMatch(/courier/);
+    const kits = stockAt(padova, "medkit");
+    expect(sendByCourier(s, padova.id, vienna.id, { medkit: 2 })).toBeNull();
+    expect(stockAt(padova, "medkit")).toBe(kits - 2);
     expect(deserialize(serialize(s)).shipments).toHaveLength(1);
     run(s, 3);
     expect(stockAt(vienna, "medkit")).toBe(2);

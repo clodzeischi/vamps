@@ -24,7 +24,7 @@ import { DAY, HOUR } from "../core/time";
 
 const MILAN = { lat: 45.46, lon: 9.19 };
 
-/** A quiet campaign (no bloodline operations) with one lead near Padua. */
+/** A quiet campaign (no bloodline operations) with one lead near Padova. */
 function withLead(kind: LeadKind, seed = 1, pos = MILAN) {
   const s = newCampaign("inquisitor", seed);
   s.nextOperation = Object.fromEntries(
@@ -71,7 +71,7 @@ function plan(
 ): DispatchPlan {
   const agentIds = s.agents.slice(0, n).map((a) => a.id);
   dressFor(s, agentIds, kit);
-  return { target: { kind: "lead", id: "lead-t" }, baseId: "ob-padua", aircraftId, agentIds };
+  return { target: { kind: "lead", id: "lead-t" }, baseId: "ob-padova", aircraftId, agentIds };
 }
 
 /** Runs the clock until an event of `kind` is at the front (dismissing others). */

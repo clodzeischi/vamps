@@ -42,7 +42,7 @@ productive or turns up leads ([intelligence.md](intelligence.md)).
 | The Family Tree | Any two Lineages (three on Grand) | One infection in 1244, Agnes its root; every discipline +5% |
 | The Root Strain | Family Tree, the Perfecti strain, a Perfecti sample [BSL-4] | The **Montségur silencer** (each uses up a Perfecti sample) |
 
-Through the acts ([story.md](story.md)): Act I (Padua) Archives,
+Through the acts ([story.md](story.md)): Act I (Padova) Archives,
 Physiology and the Perfecti strain, whose work brings the fall. Act II:
 Biocontainment and the Provirus; each lesser house's lair destroyed brings
 home the elder sample its Lineage needs (always, kit or none). Act III:
@@ -212,7 +212,7 @@ and the coated knife reward stealth.
 
 Points are scientist-days at 2.25 a day (1.5, sped up by half: user, the
 tree was too slow); a mid-tree topic is about 9 days with a lab of 10, and
-Archives I about 19 days with the two scientists Padua starts with. The whole tree is about 14,400 points: a good player gets
+Archives I about 19 days with the two scientists Padova starts with. The whole tree is about 14,400 points: a good player gets
 through 65–75% of it, as in an X-COM run, and per-house and feral topics
 open only with samples of what they've fought.
 

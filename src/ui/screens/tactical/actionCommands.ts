@@ -59,9 +59,9 @@ export interface CommandContext {
 const MODE_LABEL: Record<ShotMode, string> = { snap: "Snap", aimed: "Aimed", burst: "Burst" };
 
 function modeTip(me: Unit, mode: ShotMode): string {
-  if (mode === "snap") return "Quick, from the hip.";
-  if (mode === "aimed") return "Steadier: a cone about half as wide.";
-  return `${WEAPONS[me.weapon].burst} rounds at one target, each in a wider cone, until it drops.`;
+  if (mode === "snap") return "Snap shot.";
+  if (mode === "aimed") return "Aimed shot.";
+  return `${WEAPONS[me.weapon].burst} rounds at one target.`;
 }
 
 /** Fire modes (when the weapon has more than one) and reload. */
@@ -85,7 +85,7 @@ export function weaponCommands(c: CommandContext): Command[] {
     key: "reload",
     blocker: reloadBlocker(me),
     tip: [
-      `${plan?.cost ?? TU_COST.reload} TU${plan?.mag.in === "pack" ? " (from the backpack)" : ""}. Tops up from a stack of the round loaded; an empty gun takes the round last loaded, else any that fits.`,
+      `${plan?.cost ?? TU_COST.reload} TU${plan?.mag.in === "pack" ? " (from the backpack)" : ""}.`,
       `${me.ammo} of ${WEAPONS[me.weapon].clip} rounds of ${loaded}. ${cal ? CALIBRES[cal].name : "Rounds"} carried: ${carried}.`,
     ],
     run: () => c.act(commandReload(b, me)),
@@ -106,7 +106,7 @@ function fireModeCommand(c: CommandContext, mode: ShotMode): Command {
     tip: [
       `Fire mode: ${MODE_NAME[mode].toLowerCase()}, ${shotCost(me, mode)} TU.`,
       modeTip(me, mode),
-      "Clicking an enemy shoots in this mode; Ctrl-click fires at a spot.",
+      "Ctrl-click to target a spot.",
     ],
     run: () => {
       setMode(me, mode);
@@ -127,8 +127,8 @@ export function agentCommands(c: CommandContext): Command[] {
     blocker: null,
     tip: [
       me.sneak ? "Sneaking: on." : "Sneaking: off.",
-      `Each step costs ${SNEAK.move}× the time, and is heard ${SOUND.sneak} tile away instead of ${stepSound({ ...me, sneak: false })}.`,
-      "Enemies notice a sneaking operative only in front of them, so it can come up behind one with a knife. It holds its gun's reaction fire; a blade still strikes.",
+      `Cost: ${SNEAK.move}× TU. Heard at ${SOUND.sneak} tile (${stepSound({ ...me, sneak: false })} walking).`,
+      "Operator holds reaction fire. Can be used for knife takedowns from behind.",
     ],
     run: () => {
       setSneak(me, !me.sneak);
@@ -143,9 +143,7 @@ export function agentCommands(c: CommandContext): Command[] {
     on: c.stripOpen,
     badge: c.usableCount ? `${c.usableCount}` : undefined,
     blocker: c.usableCount ? null : "Nothing to use in the pockets or the backpack",
-    tip: [
-      "Grenades and trauma kits carried: pick one to hold it ready in place of the weapon, then click where to throw it, or who to patch. It stays ready while there's another; after the last, the weapon is back. Right click or Esc: the weapon now.",
-    ],
+    tip: ["Cycle through items in the backpack."],
     run: c.toggleStrip,
   };
   const inventory: Command = {
@@ -154,9 +152,7 @@ export function agentCommands(c: CommandContext): Command[] {
     label: "Inventory",
     key: "inventory",
     blocker: null,
-    tip: [
-      "The operative's sheet: stats, hand, pockets, backpack, and what lies on the ground near by. Moving things costs TU: a pocket is quick, the backpack and the ground slower.",
-    ],
+    tip: ["Open the operator's inventory and stats."],
     run: c.openInventory,
   };
   return [sneak, backpack, inventory];
@@ -174,9 +170,7 @@ export function evacuateCommand(c: CommandContext): Command {
     label: "Evacuate",
     key: "evacuate",
     blocker,
-    tip: [
-      `${TU_COST.evacuate} TU. This operative leaves the battle. If everyone left alive leaves, the mission is abandoned.`,
-    ],
+    tip: [`${TU_COST.evacuate} TU. Extract the operator from the battle.`],
     run: () => c.act(commandEvacuate(b, me)),
   };
 }

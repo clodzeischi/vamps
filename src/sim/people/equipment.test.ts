@@ -37,7 +37,7 @@ const setup = () => {
 };
 
 describe("per-agent equipment", () => {
-  it("starts everyone on standard issue, and Padua with the founding armoury", () => {
+  it("starts everyone on standard issue, and Padova with the founding armoury", () => {
     const { s, b } = setup();
     for (const a of s.agents) {
       expect(gearOf(a)).toMatchObject({ weapon: "pistol", armour: "soft-vest" });

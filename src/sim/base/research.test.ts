@@ -69,10 +69,10 @@ const quiet = (seed = 1) => {
     ["ashgrove", "huaca", "carcassonne", "sahel", "jade", "nullarbor"].map((b) => [b, 1e15]),
   );
   s.coverUps = [];
-  s.story.fallAt = 8.64e15; // Padua stands
+  s.story.fallAt = 8.64e15; // Padova stands
   return s;
 };
-const padua = (s: GameState) => s.installations.find((i) => i.kind === "base")!;
+const padova = (s: GameState) => s.installations.find((i) => i.kind === "base")!;
 /** A base with `n` engineers, every aptitude at `v` (50: today's 1.5 points a day each). */
 const engineers = (s: GameState, b: Installation, n: number, v = 50) => {
   setStaff(s, b, "engineer", n);
@@ -125,9 +125,9 @@ describe("staff and facilities", () => {
     ).toBe(20_000);
   });
 
-  it("Padua starts with a lab, a workshop, two scientists, two engineers and two analysts; salaries are paid", () => {
+  it("Padova starts with a lab, a workshop, two scientists, two engineers and two analysts; salaries are paid", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     expect([
       facilityCount(b, "lab"),
       facilityCount(b, "workshop"),
@@ -150,7 +150,7 @@ describe("staff and facilities", () => {
   it("hires up to the lab's room, and builds labs and containment", () => {
     const s = quiet();
     s.funds = 1e9;
-    const b = padua(s);
+    const b = padova(s);
     // 4 agents and 6 staff in 16 beds: six more, then quarters are full.
     for (let i = 0; i < 4; i++) expect(hire(s, b.id, "scientist")).toBeNull();
     for (let i = 0; i < 2; i++) expect(hire(s, b.id, "engineer")).toBeNull();
@@ -183,7 +183,7 @@ describe("research", () => {
   });
   it("is one queue for the Order: every scientist, at every base, works the top topic", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     const other = {
       ...b,
       id: "ob-two",
@@ -217,7 +217,7 @@ describe("research", () => {
 
   it("multiplies everyone else's aptitudes by the lead's over 50, whatever the topic", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     const [ada, ben, cy] = scientistsAt(s, b, 3);
     ada!.aptitudes = { biology: 80, psychology: 40, physics: 30, humanities: 50 };
     const med = projectById("field-medicine")!; // biology
@@ -247,7 +247,7 @@ describe("research", () => {
 
   it("studies material only at a base with a laboratory and a scientist; the queue skips what it can't work", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     const other = {
       ...b,
       id: "ob-two",
@@ -275,7 +275,7 @@ describe("research", () => {
 
   it("containment costs upkeep full or empty; vampires can be destroyed, thralls only released", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     expect(monthlyPersonnelCost(s).rooms).toBe(0);
     setRooms(b, "containment", 2);
     expect(monthlyPersonnelCost(s).rooms).toBe(2 * CONTAINMENT_UPKEEP); // nobody held yet
@@ -295,9 +295,9 @@ describe("research", () => {
   it("haematology raises every agent's vitality, and recruits get it too", () => {
     const s = quiet();
     s.research.done.push("field-medicine", "vampire-physiology");
-    scientistsAt(s, padua(s), 30);
+    scientistsAt(s, padova(s), 30);
     const vit = s.agents.map((a) => a.vitality);
-    expect(startProject(s, "haematology", padua(s).id)).toBeNull();
+    expect(startProject(s, "haematology", padova(s).id)).toBeNull();
     days(s, 7);
     expect(s.agents.map((a) => a.vitality)).toEqual(
       vit.map((v) => Math.min(95, v + RESEARCH_EFFECTS.vitality)),
@@ -306,7 +306,7 @@ describe("research", () => {
 
   it("grows the aptitudes a topic uses", () => {
     const s = quiet();
-    const [a] = scientistsAt(s, padua(s), 1, 60);
+    const [a] = scientistsAt(s, padova(s), 1, 60);
     s.research.done.push("archives-1", "vampire-physiology");
     expect(queueResearch(s, "composite-armour")).toBeNull(); // physics; 100 points at 1.8 a day
     for (let d = 0; d < 30; d++) dailyResearch(s);
@@ -316,7 +316,7 @@ describe("research", () => {
 
   it("survives a save round trip mid-project with its lead", () => {
     const s = quiet();
-    const [lead] = scientistsAt(s, padua(s), 2);
+    const [lead] = scientistsAt(s, padova(s), 2);
     setStaffLead(s, "scientist", lead!.id);
     queueResearch(s, "signal-analysis");
     days(s, 2);
@@ -343,7 +343,7 @@ describe("the spine (docs/design/research.md)", () => {
 
   it("studies a tissue sample as vampire material", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.research.done.push("archives-1");
     scientistsAt(s, b, 2);
     expect(researchBlocker(s, "vampire-physiology")).toMatch(/tissue sample/);
@@ -353,7 +353,7 @@ describe("the spine (docs/design/research.md)", () => {
 
   it("sequences a house's Strain only from a sample of that house", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.research.done.push("archives-1", "vampire-physiology", "vampire-physiology-2");
     scientistsAt(s, b, 2);
     expect(researchBlocker(s, "strain-huaca")).toBe("Not yet understood.");
@@ -372,7 +372,7 @@ describe("the spine (docs/design/research.md)", () => {
 
   it("builds the new rooms only once researched, and works their topics only there", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.funds = 1e9;
     scientistsAt(s, b, 2);
     expect(upgradeBlocker(s, b.id, "bsl4")).toBe("Needs Biocontainment.");
@@ -404,7 +404,7 @@ describe("the spine (docs/design/research.md)", () => {
 
   it("the faith topics: the Exercises, thrall dependence, pastoral theology and the chapel", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.research.done.push("archives-1");
     const before = s.agents.map((a) => a.aptitudes.faith);
     expect(learnTopic(s, "spiritual-exercises")).toBeNull();
@@ -448,7 +448,7 @@ describe("the spine (docs/design/research.md)", () => {
 
   it("the spine's end: the Perfecti strain from her house's blood; Lineages from elder samples, the Family Tree from two (three on Grand), the Root Strain", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     scientistsAt(s, b, 2);
     setRooms(b, "bsl4", 1);
     s.research.done.push(
@@ -486,7 +486,7 @@ describe("the spine (docs/design/research.md)", () => {
 
   it("makes silencer bolts, four to a sample, only for a sequenced house", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.funds = 1e9;
     engineers(s, b, 10);
     s.research.done.push("antisense");
@@ -507,7 +507,7 @@ describe("the spine (docs/design/research.md)", () => {
 
   it("makes haem serum, six doses to any tissue sample", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.funds = 1e9;
     engineers(s, b, 10);
     s.research.done.push("tissue-regeneration");
@@ -521,7 +521,7 @@ describe("the spine (docs/design/research.md)", () => {
 
   it("opens the feral branch only with a feral sample", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     scientistsAt(s, b, 2);
     s.research.done.push("archives-1", "vampire-physiology", "vampire-physiology-2");
     addStock(b, "sample-vampire-huaca", 1);
@@ -532,7 +532,7 @@ describe("the spine (docs/design/research.md)", () => {
 
   it("makes biopsy kits and batches of silver rounds into the base's armoury", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.funds = 1e9;
     s.research.done.push("archives-1", "vampire-physiology");
     const kits = stockAt(b, "biopsy-kit");
@@ -545,7 +545,7 @@ describe("the spine (docs/design/research.md)", () => {
 
   it("fits fuel tanks to one aircraft at a time, which then reaches further", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.funds = 1e9;
     s.research.done.push("archives-1", "archives-2");
     const [jet, other] = s.aircraft.filter((a) => a.kind === "jet");
@@ -563,7 +563,7 @@ describe("the spine (docs/design/research.md)", () => {
 describe("engineering", () => {
   it("draws materials as the work is done, and the station retrofit makes SIGINT hear more", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     engineers(s, b, 4);
     expect(projectBlocker(s, "station-retrofit", b.id)).toMatch(/understood/);
     s.research.done.push("signal-analysis");
@@ -585,7 +585,7 @@ describe("engineering", () => {
   it("builds jets into the base's own free hangars, one per hangar, one after another", () => {
     const s = quiet();
     s.funds = 1e9;
-    const b = padua(s);
+    const b = padova(s);
     engineers(s, b, 4); // 6 points a day: 50 days a jet
     expect(projectBlocker(s, "build-jet", b.id)).toMatch(/hangar/);
     b.hangars = 3;
@@ -623,7 +623,7 @@ describe("engineering", () => {
 
   it("makes the researched armour, trauma kits and UV flares into the armoury", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.funds = 1e9;
     s.research.done.push("archives-1", "vampire-physiology", "composite-armour", "field-medicine");
     expect(visibleProjects(s, "research").map((p) => p.id)).toEqual(
@@ -651,7 +651,7 @@ describe("engineering", () => {
 
   it("makes a better thing from a plainer one: taken from the armoury when ordered, given back if cut", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.funds = 1e9;
     engineers(s, b, 4);
     const sd = projectById("make-rifle-sd")!;
@@ -680,7 +680,7 @@ describe("engineering", () => {
       if (ITEMS[id].cost > 0 && !isAmmo(id)) expect(made.has(id), id).toBe(true);
     expect(projectById("make-rpg")!.requires).toEqual([]);
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     s.funds = 1e9;
     engineers(s, b, 4);
     s.aircraft = s.aircraft.filter((a) => a.baseId !== b.id);
@@ -694,7 +694,7 @@ describe("engineers", () => {
   /** The worked example in docs/design/base.md. */
   const example = () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     const team: [string, Aptitudes][] = [
       ["Ana", { ballistics: 78, avionics: 40, electronics: 32, chemistry: 55 }],
       ["Ben", { ballistics: 50, avionics: 62, electronics: 58, chemistry: 45 }],
@@ -736,7 +736,7 @@ describe("engineers", () => {
 
   it("wastes less material with a better team, more with a worse one", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     const people = engineers(s, b, 4);
     const plate = projectById("make-heavy-plate")!;
     expect(teamOn(s, b, plate).waste).toBe(1);
@@ -761,7 +761,7 @@ describe("engineers", () => {
     const s = quiet();
     s.funds = 1e9;
     s.research.done.push("composite-armour", "signal-analysis");
-    const b = padua(s);
+    const b = padova(s);
     engineers(s, b, 4); // 6 points a day; inserts are 25 points each
     expect(queueJob(s, "make-inserts", b.id, 12)).toBeNull();
     const ids = () => engineeringQueue(s, b.id).map((a) => `${a.projectId}×${a.count ?? 1}`);
@@ -807,7 +807,7 @@ describe("engineers", () => {
 
   it("stops for want of money, says so once, and goes on when there is some", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     engineers(s, b, 4);
     s.research.done.push("composite-armour");
     expect(startProject(s, "make-inserts", b.id)).toBeNull();
@@ -825,7 +825,7 @@ describe("engineers", () => {
     const s = quiet();
     s.funds = 1e9;
     s.research.done.push("composite-armour");
-    const b = padua(s);
+    const b = padova(s);
     const [e] = engineers(s, b, 1, 60);
     expect(queueJob(s, "make-inserts", b.id, 99)).toBeNull();
     days(s, 30);
@@ -852,13 +852,13 @@ describe("engineers", () => {
     expect(candidatesOf(s, "scientist")[0]!.aptitudes!.biology).toBeDefined(); // their own four
     expect(candidatesOf(s, "scientist")[0]!.aptitudes!.ballistics).toBeUndefined();
     s.funds = 1e9;
-    expect(hire(s, padua(s).id, "engineer", c.id)).toBeNull();
+    expect(hire(s, padova(s).id, "engineer", c.id)).toBeNull();
     expect(s.staff.at(-1)!.aptitudes).toEqual(c.aptitudes);
   });
 
   it("a lead leads where they are: one who leaves stops leading", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     const other = {
       ...b,
       id: "ob-two",
@@ -881,13 +881,13 @@ describe("engineers", () => {
 
   it("survives a save with its lead engineer and their aptitudes", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     const [e] = engineers(s, b, 2, 61);
     setStaffLead(s, "engineer", e!.id, b.id);
     s.research.done.push("boron-carbide");
     startProject(s, "make-heavy-plate", b.id);
     const back = deserialize(serialize(s));
-    expect(padua(back).leadEngineer).toBe(e!.id);
+    expect(padova(back).leadEngineer).toBe(e!.id);
     expect(back.staff.find((p) => p.id === e!.id)!.aptitudes).toEqual(
       flatAptitudes("engineer", 61),
     );
@@ -898,8 +898,8 @@ describe("SIGINT centre", () => {
   it("lets a base listen like a station, and the upgrade waits for signal analysis", () => {
     const s = quiet();
     s.funds = 1e8;
-    const b = padua(s);
-    expect(b.sigintCentre).toBe(1); // Padua starts with one, upstairs
+    const b = padova(s);
+    expect(b.sigintCentre).toBe(1); // Padova starts with one, upstairs
     setRooms(b, "sigint", 0);
     b.sigintCentre = 0;
     const before = sigintRates(s).get(b.regionId) ?? 0;
@@ -922,7 +922,7 @@ describe("the workshop by the hour", () => {
   it("fills a job's bar through the day, not only at its end", () => {
     const s = quiet();
     s.funds = 1e9;
-    const b = padua(s);
+    const b = padova(s);
     s.time = Math.floor(s.time / DAY) * DAY + 3600_000; // just past midnight: no daily tick in the next hours
     expect(queueJob(s, "make-9mm-ball", b.id, 1)).toBeNull();
     const a = topOfQueue(s, b.id)!;

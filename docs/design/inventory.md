@@ -24,7 +24,7 @@ the machine guns and the rocket launcher 2 × 5, a vest 2 × 3).
   see Ammunition below.
 * **One loadout** an operative, and all of it goes along. Standard issue:
   a pistol, 32 rounds of 9 mm ball, a soft vest. The founders start on it;
-  Padua's armoury holds a strike team's tactical kit.
+  Padova's armoury holds a strike team's tactical kit.
 
 ## Profile (user)
 

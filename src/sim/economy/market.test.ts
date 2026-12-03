@@ -70,7 +70,7 @@ const quiet = (diff: DifficultyId = "inquisitor", seed = 1) => {
   s.story.fallAt = 8.64e15;
   return s;
 };
-const padua = (s: ReturnType<typeof quiet>) => s.installations.find((i) => i.kind === "base")!;
+const padova = (s: ReturnType<typeof quiet>) => s.installations.find((i) => i.kind === "base")!;
 
 /** A working base abroad, at ordinary support: the base, six operators, a jet and a station. */
 const BASE_PACKAGE =
@@ -130,7 +130,7 @@ describe("pledges", () => {
 describe("the dark web: goods and artifacts", () => {
   it("sells vampire tissue from cold storage: worth more the more we know, at a cost in secrecy and demand", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     b.remains = 3;
     expect(stockOf(s, "tissue")).toBe(3);
     const raw = offerFor(s, "tissue");
@@ -151,7 +151,7 @@ describe("the dark web: goods and artifacts", () => {
   it("makes goods to order, into stores", () => {
     const s = quiet();
     s.research.done.push("haematology");
-    const b = padua(s);
+    const b = padova(s);
     setStaff(s, b, "engineer", 4);
     for (const p of s.staff) if (p.role === "engineer") p.aptitudes = flatAptitudes("engineer");
     expect(queueJob(s, "make-plasma", b.id, 5)).toBeNull();
@@ -193,7 +193,7 @@ describe("the dark web: goods and artifacts", () => {
   const wellRun = (diff: DifficultyId) => {
     const s = quiet(diff);
     s.research.done.push("composite-armour", "uv-weaponry", "pheromones", "haematology");
-    const b = padua(s);
+    const b = padova(s);
     setStaff(s, b, "engineer", 10);
     setStaff(s, b, "scientist", 0);
     const start = s.funds;
@@ -243,7 +243,7 @@ describe("the dark web: goods and artifacts", () => {
 describe("the dark web", () => {
   it("sells at list price at full demand at most, and the tumbler's fee stops buying and selling back from paying", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     const funds = s.funds;
     const o = { items: { rifle: 2 }, info: [], baseId: b.id };
     expect(orderTotal(s, o)).toEqual({
@@ -267,7 +267,7 @@ describe("the dark web", () => {
 
   it("is a market for each item: selling one brings its own price down, not the others', and it recovers", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     addStock(b, "rpg", 4);
     addStock(b, "helmet", 1);
     expect(sellItem(s, b.id, "rpg", 4)).toBeNull();
@@ -298,7 +298,7 @@ describe("the dark web", () => {
 
   it("ships equipment in 40 hours to the base chosen; a parcel for a lost base is lost", () => {
     const s = quiet();
-    const b = padua(s);
+    const b = padova(s);
     const before = stockAt(b, "helmet");
     expect(placeOrder(s, { items: { helmet: 3 }, info: [] })).toMatch(/where it ships/);
     expect(placeOrder(s, { items: { helmet: 3 }, info: [], baseId: b.id })).toBeNull();
@@ -318,7 +318,7 @@ describe("the dark web", () => {
     expect(infoForSale(s).map((p) => p.id)).toContain("field-medicine");
     expect(infoForSale(s).map((p) => p.id)).not.toContain("combat-surgery"); // field medicine first
     expect(infoForSale(s).map((p) => p.id)).not.toContain("vampire-physiology"); // ours alone
-    const b = padua(s);
+    const b = padova(s);
     expect(startProject(s, "field-medicine", b.id)).toBeNull();
     const funds = s.funds;
     expect(placeOrder(s, { items: {}, info: ["field-medicine"] })).toBeNull();
@@ -340,7 +340,7 @@ describe("the dark web", () => {
       expect(itemOnSale(s, "incendiary")).toBe(false);
       s.research.done.push("vampire-physiology", "uv-weaponry");
       expect(itemOnSale(s, "incendiary")).toBe(false);
-      expect(placeOrder(s, { items: { incendiary: 1 }, info: [], baseId: padua(s).id })).toMatch(
+      expect(placeOrder(s, { items: { incendiary: 1 }, info: [], baseId: padova(s).id })).toMatch(
         /Nobody sells/,
       );
       // ...until we sell the research and it gets out.
@@ -387,7 +387,7 @@ describe("the dark web", () => {
   it("deals with nobody once the Order is exposed", () => {
     const s = quiet();
     s.story.exposed = true;
-    expect(placeOrder(s, { items: { rifle: 1 }, info: [], baseId: padua(s).id })).toMatch(
+    expect(placeOrder(s, { items: { rifle: 1 }, info: [], baseId: padova(s).id })).toMatch(
       /Nobody will deal/,
     );
   });

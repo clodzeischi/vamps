@@ -17,7 +17,7 @@ const quiet = (seed = 1) => {
     ["ashgrove", "huaca", "carcassonne", "sahel", "jade", "nullarbor"].map((b) => [b, 1e15]),
   );
   s.coverUps = [];
-  s.story.fallAt = 8.64e15; // Padua stands (sim/campaign/story.ts has its own tests)
+  s.story.fallAt = 8.64e15; // Padova stands (sim/campaign/story.ts has its own tests)
   return s;
 };
 
@@ -72,7 +72,7 @@ describe("bloodlines", () => {
       burnDens(s, "jade");
       until(s, "site", 2);
       const lair = s.sites.find((x) => x.kind === "lair")!;
-      // Fly in from Padua by jet: everyone, veterans or not.
+      // Fly in from Padova by jet: everyone, veterans or not.
       lair.pos = { lat: 45.5, lon: 12.0 }; // next door, for the test
       for (const a of s.agents)
         if (strong)
@@ -87,7 +87,7 @@ describe("bloodlines", () => {
       const jet = s.aircraft.find((a) => a.kind === "jet")!;
       const p: DispatchPlan = {
         target: { kind: "site", id: lair.id },
-        baseId: "ob-padua",
+        baseId: "ob-padova",
         aircraftId: jet.id,
         agentIds: s.agents.slice(0, strong ? 12 : 2).map((a) => a.id),
       };

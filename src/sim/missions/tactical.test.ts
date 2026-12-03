@@ -42,7 +42,7 @@ function until(s: GameState, kind: string, days = 5) {
   return s.events[0]?.kind === kind ? s.events[0] : undefined;
 }
 
-/** A den near Padua, and the team flying out to burn it. */
+/** A den near Padova, and the team flying out to burn it. */
 function strikeOnDen(seed = 2) {
   const s = quiet(seed);
   const site: Site = {
@@ -63,7 +63,7 @@ function strikeOnDen(seed = 2) {
   const heli = s.aircraft.find((a) => a.kind === "jet")!;
   const plan: DispatchPlan = {
     target: { kind: "site", id: site.id },
-    baseId: "ob-padua",
+    baseId: "ob-padova",
     aircraftId: heli.id,
     agentIds: s.agents.slice(0, 4).map((a) => a.id),
   };

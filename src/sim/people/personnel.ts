@@ -690,13 +690,13 @@ export function loseBase(s: GameState, base: Installation): Installation | null 
   return refuge;
 }
 
-/** A new campaign: the founding team at Padua, and its science wing (a lab, a workshop, a few staff). */
+/** A new campaign: the founding team at Padova, and its science wing (a lab, a workshop, a few staff). */
 export function foundOrder(s: GameState, baseId: string) {
   const base = installationById(s, baseId);
   if (base) {
     base.hangars ??= FACILITIES.hangar.start;
     base.upgrades ??= [];
-    // Padua's rooms: FACILITIES' `start`, those with a `startAt` there, the rest where synergy puts them.
+    // Padova's rooms: FACILITIES' `start`, those with a `startAt` there, the rest where synergy puts them.
     furnish(
       base,
       Object.fromEntries(ROOM_KINDS.map((k) => [k, FACILITIES[k].start])),

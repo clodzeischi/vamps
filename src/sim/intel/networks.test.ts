@@ -28,7 +28,7 @@ const quiet = (seed = 1) => {
   const s = newCampaign("inquisitor", seed);
   s.nextOperation = Object.fromEntries(BLOODLINES.map((b) => [b.id, 1e15]));
   s.coverUps = [];
-  s.story.fallAt = 8.64e15; // Padua stands
+  s.story.fallAt = 8.64e15; // Padova stands
   s.events = [];
   return s;
 };
@@ -197,10 +197,10 @@ describe("the houses' networks", () => {
         s.agents.map((a) => ({ ...a, id: a.id + t, stats: { ...a.aptitudes } })),
       ),
     );
-    const padua = s.installations.find((i) => i.id === "ob-padua")!;
-    assaultBase(s, "carcassonne", padua);
-    expect(s.events.at(-1)!.title).toBe("Base Padua held");
-    expect(s.installations).toContain(padua);
+    const padova = s.installations.find((i) => i.id === "ob-padova")!;
+    assaultBase(s, "carcassonne", padova);
+    expect(s.events.at(-1)!.title).toBe("Base Padova held");
+    expect(s.installations).toContain(padova);
     expect(net(s, "carcassonne").nextAssaultAt).toBeGreaterThan(s.time);
     // Lost: nobody home, and a second base to fall back on.
     const t = quiet();
@@ -218,13 +218,13 @@ describe("the houses' networks", () => {
     assaultBase(
       t,
       "carcassonne",
-      t.installations.find((i) => i.id === "ob-padua")!,
+      t.installations.find((i) => i.id === "ob-padova")!,
     );
-    expect(t.events.at(-1)!.title).toBe("Base Padua has fallen");
-    expect(t.installations.some((i) => i.id === "ob-padua")).toBe(false);
+    expect(t.events.at(-1)!.title).toBe("Base Padova has fallen");
+    expect(t.installations.some((i) => i.id === "ob-padova")).toBe(false);
     expect(t.agents.map((a) => a.id)).toEqual(ids);
     expect(t.agents.every((a) => a.baseId === "ob-x")).toBe(true);
-    expect(t.aircraft.some((a) => a.baseId === "ob-padua")).toBe(false);
+    expect(t.aircraft.some((a) => a.baseId === "ob-padova")).toBe(false);
   });
 
   it("strikes only once the lair is found, and not in the days right after", () => {
@@ -238,7 +238,7 @@ describe("the houses' networks", () => {
       }
       advance(s, end - s.time);
     }
-    expect(s.installations.some((i) => i.id === "ob-padua")).toBe(true); // no lair, no assault
+    expect(s.installations.some((i) => i.id === "ob-padova")).toBe(true); // no lair, no assault
     for (const d of kind(s, "carcassonne", "den").slice(0, 2)) {
       d.raided = true;
       net(s, "carcassonne").lairIntel.push(d.id);

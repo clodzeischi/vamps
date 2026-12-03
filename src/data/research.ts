@@ -194,7 +194,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "The Languedoc registers end at the Pyrenees. The movements of the Montségur survivors do not. Letters in the Archive's later fonds, from nuncios, missionaries and merchants' confessors, describe the same signs in places the Perfect never preached. We propose to follow them.",
     findings:
-      "Reports place the survivors' descendants on four continents. A Perfectus is recorded on the Silk Road within a generation of 1244; others went south with the salt caravans, west with the Genoese silver, and over the sea with the Dutch. Each established a separate line. All six lie well beyond Padua's reach. Our transports reach two thousand six hundred nautical miles. Extended-range tanks of the kind fitted to tanker aircraft would take them a good deal further.",
+      "Reports place the survivors' descendants on four continents. A Perfectus is recorded on the Silk Road within a generation of 1244; others went south with the salt caravans, west with the Genoese silver, and over the sea with the Dutch. Each established a separate line. All six lie well beyond Padova's reach. Our transports reach two thousand six hundred nautical miles. Extended-range tanks of the kind fitted to tanker aircraft would take them a good deal further.",
     assessment:
       "The houses are global, and the Order's reach is not. Until it is, every house outside Europe operates beyond our response. Recommend extended-range tanks as the first engineering priority, and that bases be considered on the continents the registers name.",
     outcome: "The workshops can fit extended-range tanks to a jet (reach 3,600 nm).",
@@ -814,7 +814,7 @@ const WRITTEN: ProjectDef[] = [
     requires: [],
     trade: { public: true },
     proposal:
-      "Our operatives come home with wounds no casualty ward is trained for: bites to the neck and forearm, blood loss out of all proportion to the injury, and a fever on the third day that the antibiotics do not touch. Recovery is slow and we do not know why. We propose a review of every case file since 1990 with the trauma surgeons at Padua and Verona, to see what we are treating wrongly.",
+      "Our operatives come home with wounds no casualty ward is trained for: bites to the neck and forearm, blood loss out of all proportion to the injury, and a fever on the third day that the antibiotics do not touch. Recovery is slow and we do not know why. We propose a review of every case file since 1990 with the trauma surgeons at Padova and Verona, to see what we are treating wrongly.",
     findings:
       "The fever is not an infection. Their saliva carries a peptide anticoagulant, close kin to the hirudins of the medicinal leech, that keeps a bite bleeding for hours and sets off a systemic inflammatory response two days later. Our medics have been fighting it with antibiotics and transfusion. Early tranexamic acid, a corticosteroid on the second day and a pressure dressing soaked in thrombin close the wound and break the fever before it starts.",
     assessment:

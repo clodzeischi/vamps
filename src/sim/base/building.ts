@@ -181,7 +181,7 @@ export function furnish(
   }
 }
 
-/** A new Operational Base's facilities (Base Padua's are FACILITIES' `start`). */
+/** A new Operational Base's facilities (Base Padova's are FACILITIES' `start`). */
 export const NEW_BASE: Partial<Record<RoomKind, number>> = Object.fromEntries(
   ROOM_KINDS.map((k) => [k, FACILITIES[k].startNew]),
 );

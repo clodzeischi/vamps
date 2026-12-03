@@ -57,7 +57,7 @@ const op = (s: GameState, i: number, regionId = "italy") => {
 };
 
 describe("the intelligence section", () => {
-  it("starts with two analysts at Padua, looking at Agnes's house", () => {
+  it("starts with two analysts at Padova, looking at Agnes's house", () => {
     const s = quiet();
     expect(staffAtWork(s, "analyst")).toHaveLength(2);
     expect(s.section.find).toEqual({ kind: "house", id: "carcassonne" });
@@ -178,7 +178,7 @@ describe("the intelligence section", () => {
     for (const kit of ["plainclothes", "tactical"] as const) {
       const s = quiet();
       const lead = noiseLead(s, "osint", "italy", {
-        city: "Padua",
+        city: "Padova",
         pos: { lat: 45.42, lon: 11.9 },
       });
       s.events = [];
@@ -188,7 +188,7 @@ describe("the intelligence section", () => {
       expect(
         dispatch(s, {
           target: { kind: "lead", id: lead.id },
-          baseId: "ob-padua",
+          baseId: "ob-padova",
           aircraftId: heli.id,
           agentIds: team,
         }),
