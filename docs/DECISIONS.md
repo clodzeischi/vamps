@@ -308,3 +308,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-02: Story beats read as the cardinal's cables; item descriptions read as field-manual entries, their numbers checked against the data (user).
 - 2026-12-02: Padua is called Padova everywhere, the base id included (ob-padova) (user).
 - 2026-12-02: The section works a queue of tasks (targeting, source requirements, investigations), strictly top first, dragged to reorder; each kind of task has its own aptitude weights, CI vets candidates; one lead analyst (user).
+- 2026-12-02: The cardinal's guidance: Act I coached in role (France, suppressors, research, leads, posture, sampling, money, cover-ups) as messages and secondary objectives, never locks; off at the start if the player wants. The briefing sends everyone to France; a Perfecti den sits there and a nest feeds in Lyon once a station is up. The strain's work warns before the fall.

@@ -476,12 +476,19 @@ function checkStory(s: GameState) {
     [1, 2, 3].includes(st.act) &&
       typeof st.exposed === "boolean" &&
       typeof st.won === "boolean" &&
+      typeof st.guidance === "boolean" &&
       Array.isArray(st.beats),
     "story",
   );
   num(st.fallAt, "story fallAt");
   num(st.dispatches, "story dispatches");
   need(isTime(st.fellAt) && isTime(st.returnedAt) && isTime(st.nextDispatchAt), "story times");
+  need(
+    !!st.guided &&
+      typeof st.guided === "object" &&
+      Object.values(st.guided).every((t) => Number.isFinite(t)),
+    "story guided",
+  );
 }
 
 /**

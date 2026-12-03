@@ -51,7 +51,9 @@ describe("the houses' networks", () => {
       expect(n.sites.every((x) => !x.known && !x.raided)).toBe(true);
     }
     expect(kind(s, "carcassonne", "lair")[0]!.city).toBe("Montségur");
-    expect(JSON.stringify(newNetworks(1))).toBe(JSON.stringify(s.networks));
+    expect(JSON.stringify(quiet(1).networks)).toBe(JSON.stringify(s.networks));
+    // One of her dens is in France from the start (the cardinal sends us there).
+    expect(kind(s, "carcassonne", "den").some((d) => d.regionId === "france_benelux")).toBe(true);
     expect(JSON.stringify(newNetworks(2))).not.toBe(JSON.stringify(s.networks));
   });
 

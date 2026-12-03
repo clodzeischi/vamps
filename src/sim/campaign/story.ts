@@ -31,6 +31,7 @@ import {
   type Agent,
   type Installation,
   type Site,
+  type Operation,
   isCraftDeployed,
   isDeployed,
   agentName,
@@ -42,6 +43,8 @@ import { scaled } from "../missions/common";
 import { combatMods } from "../base/research";
 import { surfaceLead } from "../intel/operations";
 import { DAY, formatDate } from "../core/time";
+import { FRANCE, hourlyGuidance, startGuidance } from "./guidance";
+import { researched } from "../base/research";
 
 export type Act = 1 | 2 | 3;
 
@@ -62,6 +65,10 @@ export interface StoryState {
   /** Act II: the cardinal's dispatches from Europe played so far, and when the next is due. */
   dispatches: number;
   nextDispatchAt: number | null;
+  /** The cardinal's guidance is on (chosen at the start; sim/campaign/guidance.ts). */
+  guidance: boolean;
+  /** Guidance steps played, and goals met ("goal:<id>"), with when. */
+  guided: Record<string, number>;
 }
 
 export const ACT_NAMES: Record<Act, string> = {
@@ -163,7 +170,7 @@ export function fallDay(seed: number): number {
   return rng({ rng: (seed ^ FALL_SALT) | 0 }).real(FALL_DAYS[0], FALL_DAYS[1]);
 }
 
-export function newStory(startTime: number, seed = 0): StoryState {
+export function newStory(startTime: number, seed = 0, guidance = false): StoryState {
   return {
     act: 1,
     fallAt: startTime + fallDay(seed) * DAY,
@@ -174,6 +181,8 @@ export function newStory(startTime: number, seed = 0): StoryState {
     beats: [],
     dispatches: 0,
     nextDispatchAt: null,
+    guidance,
+    guided: {},
   };
 }
 
@@ -574,6 +583,8 @@ export function exposeOrder(s: GameState) {
 // North America can't be answered from Padova, and Agnes is out of reach.
 // ---------------------------------------------------------------------------
 
+/** The day "Where would we go?" is asked, if the strain's work hasn't asked it first. */
+const WHERE_WOULD_WE_GO_DAY = 34;
 /** Support the region loses if the Boston nest is left alone. */
 const BOSTON_SUPPORT_HIT = 0.8;
 /** How long the Boston nest waits. */
@@ -581,6 +592,7 @@ const BOSTON_DAYS = 6;
 
 interface Beat {
   id: string;
+  /** Not before this day (0: from the start, on its `when` alone). */
   day: number;
   /** Plays only if this holds (checked from `day` on, until the fall). */
   when?: (s: GameState) => boolean;
@@ -600,21 +612,54 @@ function scriptedOperation(
   bloodline: string,
   where: ReturnType<typeof placeIn>,
   days: number,
+  kind: Operation["kind"] = "recruitment",
+  siteId?: string,
 ) {
-  const op = {
+  const op: Operation = {
     id: `op-${s.nextId++}`,
     bloodline,
-    kind: "recruitment" as const,
+    kind,
     regionId: where.regionId,
     pos: { ...where.pos },
     city: where.city,
     startedAt: s.time,
     endsAt: s.time + days * DAY,
     leadId: null,
+    ...(siteId ? { siteId } : {}),
   };
   s.operations.push(op);
   return op;
 }
+
+/** The cardinal sends us to France (the briefing): one of her dens is there from the start, at
+ *  Toulouse unless the seed already put one in France, so the informants he asks for have
+ *  something to see. Called by newCampaign. */
+export function seatInFrance(s: GameState) {
+  const dens = networkOf(s, AGNES).sites.filter((x) => x.kind === "den");
+  if (dens.some((d) => d.regionId === FRANCE) || !dens.length) return;
+  const at = placeIn(FRANCE, "Toulouse");
+  Object.assign(dens[0]!, { regionId: at.regionId, city: at.city, pos: at.pos });
+}
+
+/** Days the scripted nest in France goes on feeding: long enough for the section to find it. */
+const FRANCE_NEST_DAYS = 12;
+
+/** The station in France pays off: one of her nests is at work in Lyon, under the French den,
+ *  for the section to find like any other operation (no lead is handed over). */
+function franceNest(s: GameState) {
+  const net = networkOf(s, AGNES);
+  const den = net.sites.find((x) => x.kind === "den" && x.regionId === FRANCE);
+  const free = net.sites.filter((x) => x.kind === "nest" && !x.known && !x.raided);
+  const nest = free.find((x) => x.parentId === den?.id) ?? free[0];
+  if (!nest) return;
+  const where = placeIn(FRANCE, "Lyon");
+  Object.assign(nest, { regionId: where.regionId, city: where.city, pos: { ...where.pos } });
+  scriptedOperation(s, AGNES, where, FRANCE_NEST_DAYS, "feeding", nest.id);
+}
+
+/** The Perfecti strain under way at the laboratory. */
+const strainBegun = (s: GameState) =>
+  s.projects.some((p) => p.projectId === "perfecti-strain") || researched(s, "perfecti-strain");
 
 const hasBaseAbroad = (s: GameState) =>
   s.installations.some((i) => i.kind === "base" && !isEurope(i.regionId));
@@ -630,8 +675,11 @@ const BEATS: Beat[] = [
         title: "OPV's Standing Orders",
         body:
           `From Cardinal Ettore Valsecchi, OPV. The Order is the Vatican's clandestine service, and has been at war with the Serpenta Sigil for eight hundred years. The Sigil is a vampire bloodline, led by Agnes of Toulouse.\n\n` +
-          `We are closer to locating her than at any point in that history. She is in Europe. Use every capability available: SIGINT, HUMINT and covert action.\n\n` +
+          `We are closer to locating her than at any point in that history. Her trail goes cold in France, and that is where we begin. Build a SIGINT station in France, and have the intelligence section find us informants there: police, hospital staff, anyone placed near her people.\n\n` +
           `You have command of Base Padova. Its SIGINT centre covers Italy; the rest of Europe has no coverage until you build it. The Church has contacts worldwide who are willing to assist.\n\n` +
+          (s.story.guidance
+            ? `The section works one task at a time, the top of its list first, and its lead analyst sets the pace for the rest. Put the right analyst at its head for the work in hand.\n\n`
+            : "") +
           `The objective is to end the war. God be with you.`,
       });
     },
@@ -708,9 +756,40 @@ const BEATS: Beat[] = [
     },
   },
   {
+    // The station in France finds what the cardinal sent us for.
+    id: "france-nest",
+    day: 0,
+    when: (s) =>
+      s.installations.some(
+        (i) =>
+          (i.kind === "sigint" || i.kind === "base") &&
+          i.regionId === FRANCE &&
+          i.readyAt <= s.time,
+      ),
+    play: franceNest,
+  },
+  {
+    // The fall is set by the science; the player is told so before it lands, not after.
+    id: "strain-warning",
+    day: 0,
+    when: strainBegun,
+    play(s) {
+      post(s, {
+        kind: "story",
+        speaker: "cardinal",
+        title: "If she learns of it",
+        body:
+          `The laboratory has begun work on her blood. Understand what that means. The further the work goes, the more people handle it, and she has had eight hundred years to place people wherever ours talk. When she learns how close we are, she will come for Padova.\n\n` +
+          `I will not tell you to slow the work. I will tell you to be ready for what follows from it.`,
+      });
+    },
+  },
+  {
+    // Asked at day 34, or as soon as the strain's work begins (it brings her).
     id: "where-would-we-go",
-    day: 34,
-    when: (s) => !hasBaseAbroad(s),
+    day: 0,
+    when: (s) =>
+      !hasBaseAbroad(s) && (strainBegun(s) || s.time - s.startTime >= WHERE_WOULD_WE_GO_DAY * DAY),
     play(s) {
       post(s, {
         kind: "story",
@@ -729,6 +808,7 @@ export function openingBriefing(s: GameState) {
   const b = BEATS[0]!;
   s.story.beats.push(b.id);
   b.play(s);
+  startGuidance(s);
 }
 
 function playBeats(s: GameState) {
@@ -788,6 +868,7 @@ export function hourlyStory(s: GameState) {
     st.act !== 1
   )
     otherElders(s);
+  hourlyGuidance(s);
   if (!st.won && !s.gameOver && isDestroyed(s, AGNES)) victory(s);
 }
 

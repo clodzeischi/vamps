@@ -6,13 +6,14 @@ import { PADOVA } from "../../data/places";
 import { REGIONS } from "../../data/regions";
 import { foundOrder } from "../people/personnel";
 import { addLog, STATE_VERSION, type GameState, type Installation } from "../core/state";
-import { newStory, openingBriefing } from "./story";
+import { newStory, openingBriefing, seatInFrance } from "./story";
 import { newMarket } from "../economy/market";
 import { regionalContribution } from "../economy/economy";
 import { openLedger } from "../economy/ledger";
 import { CAMPAIGN_START } from "../core/time";
 
-export function newCampaign(diff: DifficultyId, seed: number): GameState {
+/** `guidance`: the cardinal coaches the first weeks (sim/campaign/guidance.ts); the player's choice. */
+export function newCampaign(diff: DifficultyId, seed: number, guidance = false): GameState {
   const s: GameState = {
     version: STATE_VERSION,
     seed,
@@ -53,7 +54,7 @@ export function newCampaign(diff: DifficultyId, seed: number): GameState {
     engineering: { done: [] },
     projects: [],
     bloodlines: newBloodlineStates(seed),
-    story: newStory(CAMPAIGN_START, seed),
+    story: newStory(CAMPAIGN_START, seed, guidance),
     assets: [],
     market: newMarket(),
     debtMonths: 0,
@@ -87,6 +88,7 @@ export function newCampaign(diff: DifficultyId, seed: number): GameState {
     Object.values(s.regions).reduce((a, x) => a + x.support, 0) / REGIONS.length;
   s.ledger = { current: openLedger(s, (id) => regionalContribution(s, id)), previous: null };
   addLog(s, "The Ordo Potestatis Vera is reconstituted. May God forgive us what we must do.");
+  seatInFrance(s);
   openingBriefing(s);
   return s;
 }

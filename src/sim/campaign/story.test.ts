@@ -119,6 +119,7 @@ describe("the story", () => {
       progress: projectById("perfecti-strain")!.points * 0.5,
       startedAt: s.time,
     });
+    s.story.beats.push("strain-warning", "where-would-we-go"); // the warnings, already heard
     hourlyStory(s);
     expect(s.story.fallAt).toBeGreaterThan(s.startTime + 30 * DAY); // half done: not yet
     s.projects.find((p) => p.id === "proj-t")!.progress =

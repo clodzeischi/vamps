@@ -20,7 +20,7 @@
 .mm-difficulty { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 4px; align-items: center; align-content: start; text-align: left; cursor: pointer; }
 .mm-difficulty-blurb { grid-column: 1 / -1; }
 .mm-check { display: inline-block; position: relative; }
-.mm-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.mm-actions { display: flex; justify-content: flex-end; align-items: center; margin-top: 12px; }
 .mm-btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
 .mm-btn:disabled { cursor: default; }
 .mm-btn .menu-button-label { font: inherit; letter-spacing: inherit; text-transform: inherit; }
@@ -100,6 +100,11 @@
 .mm .mm-difficulty-name { font-family: var(--font); font-size: 14px; letter-spacing: 0.05em; color: var(--gold-bright); }
 .mm .mm-difficulty-blurb { font-family: var(--font); font-size: 15px; line-height: 1.25; color: var(--dim); }
 .mm-difficulty .mm-check { align-self: start; margin-top: 3px; }
+/* A yes/no beside the main action (the cardinal's guidance): a square check. */
+.mm-toggle { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; padding: 0; background: none; border: 0; cursor: pointer; font-family: var(--font); font-size: var(--fs-body); color: var(--dim); }
+.mm-toggle:hover, .mm-toggle.active { color: var(--text); }
+.mm .mm-toggle .mm-check { border-radius: 2px; }
+.mm .mm-toggle.active .mm-check { background: radial-gradient(circle at 40% 35%, #e05a60, #8e1a22 60%, #4a0a10); border-color: #e8737a; box-shadow: 0 0 6px rgba(208, 68, 76, 0.6); }
 .mm .mm-check { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--gold); background: #0d0c0f; box-shadow: inset 0 1px 2px #000; }
 .mm .mm-difficulty.active .mm-check { background: radial-gradient(circle at 40% 35%, #e05a60, #8e1a22 60%, #4a0a10); border-color: #e8737a; box-shadow: 0 0 6px rgba(208, 68, 76, 0.6); }
 

@@ -180,7 +180,8 @@ interface Store {
   settings: Settings;
   toast: { text: string; tone: "good" | "bad"; id: number } | null;
 
-  startNew(d: DifficultyId): void;
+  /** `guidance`: the cardinal coaches the first weeks. */
+  startNew(d: DifficultyId, guidance: boolean): void;
   loadGame(g: GameState): void;
   quitToMenu(): void;
   /** To the main menu without saving: the screen crashed, and the campaign may be why. */
@@ -315,9 +316,9 @@ export const useStore = create<Store>((set, get) => {
     settings: loadSettings(),
     toast: null,
 
-    startNew(d) {
+    startNew(d, guidance) {
       const seed = (Math.random() * 2 ** 31) | 0;
-      get().loadGame(newCampaign(d, seed));
+      get().loadGame(newCampaign(d, seed, guidance));
     },
     loadGame(game) {
       set({

@@ -42,13 +42,42 @@ Vatican Archives I says why we need one. A small economy, effectively a
 tutorial. Scripted beats (`BEATS`, each plays once) push the player to build
 abroad:
 
-| Day | Beat |
+| When | Beat |
 |---|---|
-| 0 | "OPV's Standing Orders", the cardinal's briefing |
-| 6, 11 | Volunteers in São Paulo and Boston |
-| 17 | An Ashgrove den in Boston only an armed team based abroad can reach. Ignored: US Northeast support −0.8 |
-| 24 | "The name Agnes" |
-| 34 | "Where would we go?" (only with no base outside Europe) |
+| Day 0 | "OPV's Standing Orders", the cardinal's briefing: her trail goes cold in France; build a SIGINT station there and have the section find informants. One of her dens is in France from the start (Toulouse unless the seed put one there) |
+| Day 6, 11 | Volunteers in São Paulo and Boston |
+| A station (or base) in France is ready | One of her nests feeds in Lyon (12 days), found by the section like any operation; no lead is handed over |
+| Day 17 | An Ashgrove den in Boston only an armed team based abroad can reach. Ignored: US Northeast support −0.8 |
+| Day 24 | "The name Agnes" |
+| The Perfecti strain's work begins | "If she learns of it": the work will bring her to Padova |
+| Day 34, or the strain's work begun | "Where would we go?" (only with no base outside Europe) |
+
+## Guidance (user)
+
+The cardinal coaches Act I in role, as in XCOM 2, but **guidance, never
+control**: nothing is locked and nothing waits on it. The player turns it
+off at the start ("Cardinal's guidance" beside Begin the war, on by
+default); the story beats above play either way. Code:
+`sim/campaign/guidance.ts`.
+
+* Each step is a message from him when the player reaches something hard
+  to read; some leave **secondary objectives**, ticked when done and
+  dropped once the next step has come (or two days on).
+* A step in the chain plays when the one before is done, or a few days
+  after it anyway, so a player who goes their own way isn't left waiting.
+  At most one message every 12 hours.
+* His words name no buttons; the objectives' tooltips say where.
+
+| Step | Plays when | Objectives |
+|---|---|---|
+| The briefing | Day 0 (adds: the section works the top task; pick its lead) | SIGINT station in France; a source requirement in France |
+| Working quietly | Both begun (or 8 days on) | Convert two H&K 416s to suppressed |
+| The laboratory | Ordered (or 3 days on); the lead scientist | Research Vatican Digital Archives I |
+| Reading a lead | The first lead a team could go to: confidence is a probability; develop or commit; a false raid in tactical kit costs | |
+| Before the team goes | After it, a lead in Europe: posture is what they carry | |
+| Bring one back | Archives I done: sample before burning | Make a biopsy kit (then the sample objective above) |
+| The first month's accounts | The first month-end: stipend, support, three months in debt | |
+| Keeping it quiet | The first cover-up offered: secrecy, and what zero means | |
 
 **The fall** is set by the science (user): a tissue sample from any of
 the Perfecti (a nest's, a den's) lets the laboratory study **the Perfecti

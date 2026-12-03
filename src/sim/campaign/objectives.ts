@@ -8,6 +8,7 @@ import type { GameState } from "../core/state";
 import { isEurope, lesserBroken, sigilsToReturn } from "./story";
 import { researched } from "../base/research";
 import { holdsHouseSample } from "../base/science";
+import { guidanceObjectives } from "./guidance";
 
 export interface Objective {
   text: string;
@@ -80,6 +81,9 @@ export function objectives(s: GameState): Objective[] {
       }
     }
   }
+
+  // The cardinal's guidance: what he has asked of us lately.
+  out.push(...guidanceObjectives(s));
 
   const abroad = s.installations.some((i) => i.kind === "base" && !isEurope(i.regionId));
   if (st.act === 1 && st.beats.includes("where-would-we-go"))

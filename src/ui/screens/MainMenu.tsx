@@ -149,6 +149,7 @@ function Section({
 function NewTab() {
   const startNew = useStore((s) => s.startNew);
   const [pick, setPick] = useState<DifficultyId>("inquisitor");
+  const [guidance, setGuidance] = useState(true);
 
   return (
     <Section title="New campaign · choose your burden">
@@ -160,7 +161,7 @@ function NewTab() {
             aria-checked={pick === d.id}
             className={`mm-difficulty${pick === d.id ? " active" : ""}`}
             onClick={() => setPick(d.id)}
-            onDoubleClick={() => startNew(d.id)}
+            onDoubleClick={() => startNew(d.id, guidance)}
           >
             <span className="mm-check" aria-hidden />
             <span className="mm-difficulty-name">{d.name}</span>
@@ -169,7 +170,17 @@ function NewTab() {
         ))}
       </div>
       <div className="mm-actions">
-        <button className="mm-btn mm-btn-primary" onClick={() => startNew(pick)}>
+        <button
+          role="checkbox"
+          aria-checked={guidance}
+          className={`mm-toggle${guidance ? " active" : ""}`}
+          data-tip="The cardinal coaches the first weeks in his briefings, with secondary objectives. Nothing is locked; the story is the same either way."
+          onClick={() => setGuidance(!guidance)}
+        >
+          <span className="mm-check" aria-hidden />
+          Cardinal's guidance
+        </button>
+        <button className="mm-btn mm-btn-primary" onClick={() => startNew(pick, guidance)}>
           Begin the war
         </button>
       </div>
