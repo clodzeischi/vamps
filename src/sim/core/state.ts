@@ -321,17 +321,30 @@ export interface HouseNetwork {
   nextAssaultAt: number | null;
 }
 
-/** What the Order's analysts are doing: looking for signs in a house or region (Find), and working
- *  one lead (Fix). While they fix, a thin trickle of Find goes on. */
+/** Where a targeting task looks: a house's homelands, or one region. */
+export type TargetScope = { kind: "house" | "region"; id: string };
+
+/** One job in the section's queue (sim/intel/section.ts). `points` is the work toward its next result. */
+export type SectionTask =
+  /** Targeting: look for signs of activity in a scope; turns up leads. Open-ended. */
+  | { id: string; kind: "target"; scope: TargetScope; points: number }
+  /** A source requirement: candidates of a kind in a region; done after enough are found. */
+  | {
+      id: string;
+      kind: "source";
+      asset: AssetKind;
+      regionId: string;
+      found: number;
+      points: number;
+    }
+  /** Investigating a lead: evidence for or against its case; done when nothing more can be learned. */
+  | { id: string; kind: "lead"; leadId: string; points: number };
+export type SectionTaskKind = SectionTask["kind"];
+
+/** What the Order's analysts are doing: a queue of tasks, top first. The whole section works the top
+ *  task it can; a task with nothing to work on passes the effort down. */
 interface IntelSection {
-  find: { kind: "house" | "region"; id: string } | null;
-  fixing: string | null;
-  /** Points toward the next lead found, and the next piece of evidence. */
-  findPoints: number;
-  fixPoints: number;
-  /** A source asked for: a kind of person in a region (sim/intel/requirements.ts), and points toward the next candidate. */
-  requirement: { asset: AssetKind; regionId: string; found: number } | null;
-  reqPoints: number;
+  tasks: SectionTask[];
 }
 
 /** Where the war stands with one bloodline. */

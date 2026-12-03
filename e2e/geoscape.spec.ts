@@ -298,3 +298,27 @@ test("the research queue is reordered by dragging", async ({ game, page }) => {
   game.ok("dragging the queue");
   await page.keyboard.press("Escape");
 });
+
+test("the section's tasks are added, reordered by dragging, and removed", async ({
+  game,
+  page,
+}) => {
+  await game.load("day-0");
+  await game.clearEvents();
+  await page.keyboard.press("4");
+  const kinds = () => game.read((s) => s.game!.section.tasks.map((t) => t.kind));
+  expect(await kinds()).toEqual(["target"]);
+  // A source requirement goes in above the open-ended targeting.
+  const box = page.locator(".new-task");
+  await box.locator("select").nth(0).selectOption("source");
+  await box.locator("select").nth(2).selectOption("brazil");
+  await box.getByRole("button", { name: "Add" }).click();
+  expect(await kinds()).toEqual(["source", "target"]);
+  const rows = page.locator(".task-row.rlist-drag");
+  await rows.nth(1).dragTo(rows.nth(0), { targetPosition: { x: 20, y: 4 } });
+  expect(await kinds()).toEqual(["target", "source"]);
+  await rows.nth(1).locator(".task-remove button").click();
+  expect(await kinds()).toEqual(["target"]);
+  game.ok("the section's queue");
+  await page.keyboard.press("Escape");
+});

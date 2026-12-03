@@ -38,12 +38,9 @@ export function newCampaign(diff: DifficultyId, seed: number): GameState {
     interrogations: [],
     // Act I: Padova hunts Agnes, so the section starts on her house.
     section: {
-      find: { kind: "house", id: "carcassonne" },
-      fixing: null,
-      findPoints: 0,
-      fixPoints: 0,
-      requirement: null,
-      reqPoints: 0,
+      tasks: [
+        { id: "task-0", kind: "target", scope: { kind: "house", id: "carcassonne" }, points: 0 },
+      ],
     },
     cases: [],
     fallen: [],

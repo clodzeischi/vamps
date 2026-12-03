@@ -1,19 +1,19 @@
 // Source requirements (docs/design/covert.md, "Sources"): the player tells the
 // analysts what kind of person they want and where ("find me a facilitator in
 // South China"), and the section turns up candidates there: source leads of
-// that kind, each one a person to make contact with. The section's Find
-// budget pays for it (sim/intel/intel.ts puts the points in reqPoints); two
-// candidates and the requirement is met.
+// that kind, each one a person to make contact with. It is a task in the
+// section's queue (sim/intel/section.ts); two candidates and it is met. The
+// section's CI vets them: fewer of the house's doubles get through.
 import { BLOODLINES, bloodlineById } from "../../data/bloodlines";
 import { regionById } from "../../data/regions";
 import { isDestroyed } from "../campaign/bloodlines";
 import { rng, type Rng } from "../core/rng";
-import { post, type GameState, type Lead, type LeadVia } from "../core/state";
+import { type GameState, type Lead, type LeadVia } from "../core/state";
 import { DAY } from "../core/time";
 import { ASSET_KINDS, DOUBLE_SHARE, humintRates, withArticle, type AssetKind } from "./humint";
-import { openCase, priorOf } from "./intel";
+import { openCase, priorOf, sectionPace } from "./intel";
+import { APTITUDE_MIDDLE } from "../../data/aptitudes";
 import { networkOf } from "./networks";
-import { announceLead } from "./operations";
 import { sigintRates } from "../core/commands";
 
 /** Points the section spends to turn up one candidate. */
@@ -22,6 +22,8 @@ export const REQUIREMENT_POINTS = 9;
 export const REQUIREMENT_LEADS = 2;
 /** A candidate stays reachable this long. */
 const CANDIDATE_DAYS = 10;
+/** CI at 100 cuts the share of doubles among candidates by this much (at 0, adds it). */
+export const VETTING = 0.5;
 
 export interface SourceRequirement {
   asset: AssetKind;
@@ -37,47 +39,9 @@ export function requirementBlocker(asset: AssetKind, regionId: string): string |
   return null;
 }
 
-/** Tasks the section with finding a source of a kind in a region (or clears it with null). */
-export function setRequirement(
-  s: GameState,
-  req: { asset: AssetKind; regionId: string } | null,
-): string | null {
-  if (!req) {
-    s.section.requirement = null;
-    s.section.reqPoints = 0;
-    return null;
-  }
-  const why = requirementBlocker(req.asset, req.regionId);
-  if (why) return why;
-  s.section.requirement = { ...req, found: 0 };
-  s.section.reqPoints = 0;
-  return null;
-}
-
 /** "A facilitator in South China". */
 export const requirementWords = (r: { asset: AssetKind; regionId: string }) =>
   `${withArticle(ASSET_KINDS[r.asset].name.toLowerCase())} in ${regionById(r.regionId)?.name ?? r.regionId}`;
-
-/** Daily, after the section's work: points become candidates. */
-export function dailyRequirements(s: GameState) {
-  const req = s.section.requirement;
-  if (!req) return;
-  while (s.section.reqPoints >= REQUIREMENT_POINTS && s.section.requirement) {
-    s.section.reqPoints -= REQUIREMENT_POINTS;
-    announceLead(s, candidate(s, req));
-    req.found++;
-    if (req.found >= REQUIREMENT_LEADS) {
-      post(s, {
-        kind: "info",
-        title: "Requirement met",
-        body: `The section has put forward ${REQUIREMENT_LEADS} candidates for ${requirementWords(req)}. Make contact, or task them again.`,
-        regionId: req.regionId,
-      });
-      s.section.requirement = null;
-      s.section.reqPoints = 0;
-    }
-  }
-}
 
 /** Where the candidate is: an informant near a den of a living house in the region (the periphery is the
  *  point of them), anyone else in one of the region's bigger cities. */
@@ -147,14 +111,20 @@ const TEXTS: Record<AssetKind, { title: string; text: string }[]> = {
   ],
 };
 
-/** One candidate: a source lead of the kind asked for, someone to make contact with. */
-function candidate(s: GameState, req: SourceRequirement): Lead {
+/** How much the section's CI changes the share of doubles among candidates (×). */
+export function vetting(s: GameState): number {
+  const ci = (sectionPace(s, "source").on("ci") - APTITUDE_MIDDLE) / APTITUDE_MIDDLE;
+  return 1 - VETTING * Math.max(-1, Math.min(1, ci));
+}
+
+/** One candidate: a source lead of the kind asked for, someone to make contact with (not yet posted). */
+export function candidate(s: GameState, req: SourceRequirement): Lead {
   const r = rng(s);
   const via = viaFor(s, r, req.regionId);
   const { city, pos } = placeFor(s, r, req);
   const role = r.pick(ASSET_KINDS[req.asset].roles);
   const t = r.pick(TEXTS[req.asset]);
-  const double = houseIn(s, req.regionId) && r.chance(DOUBLE_SHARE[via]);
+  const double = houseIn(s, req.regionId) && r.chance(DOUBLE_SHARE[via] * vetting(s));
   const fill = (x: string) =>
     x
       .replaceAll("{city}", city)

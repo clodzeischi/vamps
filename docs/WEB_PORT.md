@@ -11,7 +11,7 @@ Commands and checks: CLAUDE.md. Vitest has its own `vitest.config.ts`.
 ## Status (2026-11-28)
 
 Playable: the full geoscape loop (the houses' networks climbed from nest to
-lair, the intelligence section's Find and Fix, dispatch, missions,
+lair, the intelligence section's task queue, dispatch, missions,
 cover-ups, research, base building, transfers, equipment, the dark web),
 the campaign spine (Act I, the fall of Padova, the hostage years, the
 return, Montségur), and the battlescape (skirmish and campaign; every map

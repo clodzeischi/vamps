@@ -1,16 +1,14 @@
-// The intelligence section (docs/design/intelligence.md). Analysts at every
-// base work as one section for the Order, multiplied by one lead analyst.
-// They Find (look for signs of activity in a house or a region, which turns
-// up leads) or Fix (work one lead: each piece of evidence builds or breaks its
-// case, and some turn up follow-up leads). While they fix, a thin trickle of
-// Find goes on.
+// The intelligence section's work (docs/design/intelligence.md): targeting
+// (look for signs of activity in a house or a region, which turns up leads)
+// and investigating a lead (each piece of evidence builds or breaks its case,
+// and some turn up follow-up leads). The queue that orders the work is
+// sim/intel/section.ts. Analysts at every base work as one section, multiplied
+// by one lead analyst; each kind of task leans on its own aptitudes.
 //
 // A lead is a sign of a real site, or of nothing. Its case's confidence is
 // honest: the prior is the share of real leads from its discipline, and each
 // piece of evidence moves it by the likelihood ratio it was drawn with, so a
 // lead at 90% is wrong one time in ten. False leads are noise, never planted.
-/** Kept here (not imported from requirements.ts, which imports this file). */
-export const REQUIREMENT_SHARE = 2 / 3;
 import { DISCIPLINE_BOOSTS, RESEARCH_EFFECTS } from "../../data/research";
 import { fieldsFerals } from "../campaign/feeding";
 import {
@@ -21,7 +19,7 @@ import {
 } from "../../data/aptitudes";
 import { staffAtWork, staffLead } from "../people/personnel";
 import { synergy } from "../base/building";
-import { BLOODLINES, bloodlineById } from "../../data/bloodlines";
+import { bloodlineById } from "../../data/bloodlines";
 import { regionById } from "../../data/regions";
 import { aptitude, growAptitudes, leadMultiplier, skillOn } from "../people/aptitudes";
 import { sigintRates } from "../core/commands";
@@ -38,6 +36,8 @@ import {
   type IntelCase,
   type Lead,
   type Operation,
+  type SectionTaskKind,
+  type TargetScope,
   LeadVia,
   leadById,
   installationById,
@@ -66,9 +66,7 @@ export const FERAL_LEADS = 0.1;
 
 /** Points the section spends to turn up a lead, and to find a piece of evidence. */
 export const FIND_POINTS = 6;
-const FIX_POINTS = 3;
-/** While fixing, this share of the section's work still goes to Find. */
-export const FIND_TRICKLE = 0.25;
+export const FIX_POINTS = 3;
 /** OSINT works anywhere: its weight against a region's SIGINT and HUMINT collection. */
 const OSINT_WEIGHT = 0.25;
 /** How much a piece of evidence says (P(for | real)), by discipline, before CI. */
@@ -83,8 +81,21 @@ const FOLLOW_UP_CHANCE = 0.2;
 /** Watching a real site while we fix its lead: the extra daily chance it notices and moves. */
 const WATCH_MOVE = 0.03;
 
-/** Every analyst's four aptitudes count alike toward the section's pace. */
+/** Every analyst's four aptitudes count alike toward the section's general pace. */
 const SECTION_REQ: Requirement = { osint: 0.25, humint: 0.25, sigint: 0.25, ci: 0.25 };
+
+/**
+ * What each kind of task leans on (user: "who should I put as lead?"), as a project's
+ * requirement: the weights set the task's pace, and the lead analyst's aptitudes over 50
+ * multiply the rest on exactly these. Each aptitude also does something in the work itself:
+ * the disciplines decide what collection turns up (targeting, evidence), CI weighs evidence
+ * (investigating) and vets candidates (sources: fewer of the house's doubles).
+ */
+export const TASK_SKILLS: Record<SectionTaskKind, Requirement> = {
+  target: { osint: 0.35, sigint: 0.35, humint: 0.2, ci: 0.1 },
+  source: { humint: 0.6, ci: 0.25, osint: 0.15 },
+  lead: { ci: 0.5, sigint: 0.2, osint: 0.15, humint: 0.15 },
+};
 
 /** What research adds to each discipline's productivity (DISCIPLINE_BOOSTS), summed. */
 export function disciplineBoost(s: GameState): Partial<Record<AnalystAptitude, number>> {
@@ -96,13 +107,14 @@ export function disciplineBoost(s: GameState): Partial<Record<AnalystAptitude, n
   return out;
 }
 
-/** The section's points a day, and its skill on one aptitude (the lead's multiplier included). */
-export function sectionPace(s: GameState) {
+/** The section's points a day on a kind of task (or in general), and its skill on one aptitude (the
+ *  lead's multiplier included). `leadId` asks what it would be with another lead. */
+export function sectionPace(s: GameState, kind?: SectionTaskKind, leadId?: string) {
   const people = staffAtWork(s, "analyst");
-  const lead = staffLead(s, "analyst");
+  const lead = leadId ? people.find((p) => p.id === leadId) : staffLead(s, "analyst");
+  const req = kind ? TASK_SKILLS[kind] : SECTION_REQ;
   const total = people.reduce(
-    (t, p) =>
-      t + skillOn(SECTION_REQ, p, lead) * (1 + synergy(installationById(s, p.baseId), "fusion")),
+    (t, p) => t + skillOn(req, p, lead) * (1 + synergy(installationById(s, p.baseId), "fusion")),
     0,
   );
   const boost = disciplineBoost(s);
@@ -196,13 +208,19 @@ function noiseSource(
 // Find
 // ---------------------------------------------------------------------------
 
-/** Where the section can look: a house's homelands, or one region. */
-export function findRegions(s: GameState): string[] {
-  const f = s.section?.find;
-  if (!f) return [];
+/** Where a targeting task looks: a house's homelands, or one region. */
+export function findRegions(f: TargetScope): string[] {
   if (f.kind === "region") return regionById(f.id) ? [f.id] : [];
   return bloodlineById(f.id)?.homeRegions ?? [];
 }
+
+/** Operations in scope that nobody has found yet: what targeting can turn up. */
+export const findable = (s: GameState, f: TargetScope): Operation[] => {
+  const regions = new Set(findRegions(f));
+  return s.operations.filter(
+    (o) => !o.leadId && regions.has(o.regionId) && (f.kind === "region" || o.bloodline === f.id),
+  );
+};
 
 /** What a discipline can do in a region: its collection weight (OSINT always; SIGINT with a station in
  *  or next to it; HUMINT with assets there), times the section's aptitude for it. */
@@ -232,12 +250,11 @@ export function findOdds(s: GameState, regionId: string): number {
     : PRIOR.osint;
 }
 
-/** Find turns up one lead in the scope: a sign of an operation nobody has found, or noise. Where nothing
- *  is going on, nothing turns up (the analysts say so). */
-function findOne(s: GameState): Lead | null {
+/** Targeting turns up one lead in the scope: a sign of an operation nobody has found, or noise. Where
+ *  nothing is going on, nothing turns up. */
+export function findOne(s: GameState, scope: TargetScope): Lead | null {
   const r = rng(s);
-  const regions = new Set(findRegions(s));
-  const ops = s.operations.filter((o) => !o.leadId && regions.has(o.regionId));
+  const ops = findable(s, scope);
   if (!ops.length) return null;
   // Forensic epidemiology: a starving house leaves bodies in the public record.
   const epi = s.research.done.includes("forensic-epidemiology");
@@ -360,7 +377,7 @@ export function addEvidence(s: GameState, lead: Lead): Evidence | null {
     text: r.pick(EVIDENCE[disc][supports ? "for" : "against"]),
   };
   c.evidence.push(e);
-  growAptitudes(staffAtWork(s, "analyst"), { [disc]: 0.7, ci: 0.3 });
+  growAptitudes(staffAtWork(s, "analyst"), { [disc]: 0.5, ci: 0.5 });
   const follow = s.research.done.includes("advanced-signals")
     ? RESEARCH_EFFECTS.followUps
     : FOLLOW_UP_CHANCE;
@@ -389,35 +406,21 @@ function followUp(s: GameState, lead: Lead, c: IntelCase) {
   announceLead(s, next);
 }
 
-/** Starts the section on a lead (Fix). */
-export function fixLead(s: GameState, leadId: string | null): string | null {
-  if (leadId === null) {
-    s.section.fixing = null;
-    return null;
-  }
+/** Why the section can't investigate this lead, or null. */
+export function investigateBlocker(s: GameState, leadId: string): string | null {
   const lead = leadById(s, leadId);
   if (!lead) return "That lead has gone cold.";
   const c = caseOf(s, lead);
   if (!c) return "There is no case to build on this one.";
-  if (c.evidence.length >= MAX_EVIDENCE)
-    return "There's nothing more to learn without going there.";
-  if (!staffAtWork(s, "analyst").length) return "We have no analysts. Hire some at a base.";
-  s.section.fixing = leadId;
+  if (c.evidence.length >= MAX_EVIDENCE) return "Nothing more to learn without going there.";
+  if (lead.missionId) return "A team is on it.";
   return null;
 }
 
-/** Points the section at a house or a region (Find), or nowhere. */
-export function setFind(
-  s: GameState,
-  find: { kind: "house" | "region"; id: string } | null,
-): string | null {
-  if (
-    find &&
-    (find.kind === "house" ? !BLOODLINES.some((b) => b.id === find.id) : !regionById(find.id))
-  )
-    return "Nowhere we know.";
-  s.section.find = find;
-  return null;
+/** Takes these leads out of the section's queue (gone cold, dropped, a team sent, a file opened). */
+export function dropLeadTasks(s: GameState, leadIds: Iterable<string>) {
+  const ids = new Set(leadIds);
+  s.section.tasks = s.section.tasks.filter((t) => t.kind !== "lead" || !ids.has(t.leadId));
 }
 
 /** Drops a lead the player has judged false (or not worth it). Nothing is lost if it was noise. */
@@ -426,55 +429,13 @@ export function discardLead(s: GameState, leadId: string): string | null {
   if (!lead) return "That lead has gone cold.";
   if (lead.missionId) return "A team is on it.";
   s.leads = s.leads.filter((l) => l !== lead);
-  if (s.section.fixing === leadId) s.section.fixing = null;
+  dropLeadTasks(s, [leadId]);
   addLog(s, `Lead dropped: ${lead.title}.`);
   return null;
 }
 
-/** Daily: the section works. Find turns up leads in its scope; Fix adds evidence to one lead, and a
- *  real site being watched may notice and move (the lead goes cold). Cases with no leads left are closed. */
-export function dailyIntel(s: GameState) {
-  const sec = s.section;
-  if (sec.fixing && !s.leads.some((l) => l.id === sec.fixing)) sec.fixing = null;
-  const { rate } = sectionPace(s);
-  const fixing = sec.fixing ? leadById(s, sec.fixing)! : null;
-  // What would go to Find; a source requirement takes its share first (sim/intel/requirements.ts).
-  let budget = rate * (fixing ? FIND_TRICKLE : 1);
-  if (sec.requirement) {
-    const share = sec.find ? REQUIREMENT_SHARE : 1;
-    sec.reqPoints += budget * share;
-    budget *= 1 - share;
-  }
-  if (sec.find) {
-    sec.findPoints += budget;
-    while (sec.findPoints >= FIND_POINTS) {
-      sec.findPoints -= FIND_POINTS;
-      if (!findOne(s)) {
-        sec.findPoints = 0;
-        break;
-      }
-    }
-  }
-  if (fixing) {
-    sec.fixPoints += rate * (1 - (sec.find || sec.requirement ? FIND_TRICKLE : 0));
-    let found = 0;
-    while (sec.fixPoints >= FIX_POINTS && s.leads.includes(fixing)) {
-      sec.fixPoints -= FIX_POINTS;
-      if (!addEvidence(s, fixing)) {
-        sec.fixing = null;
-        sec.fixPoints = 0;
-        break;
-      }
-      found++;
-    }
-    if (found && sec.fixing) watched(s, fixing);
-  } else sec.fixPoints = 0;
-  const live = new Set(s.leads.map((l) => l.caseId));
-  s.cases = s.cases.filter((c) => live.has(c.id));
-}
-
 /** We are watching a real site: it may notice, and move. Its leads go cold; clues found are kept. */
-function watched(s: GameState, lead: Lead) {
+export function watched(s: GameState, lead: Lead) {
   const op = s.operations.find((o) => o.id === lead.opId);
   const found = findNetSite(s, op?.siteId);
   if (!op || !found || found.site.raided || !rng(s).chance(WATCH_MOVE)) return;
@@ -489,7 +450,7 @@ function watched(s: GameState, lead: Lead) {
 function coldCase(s: GameState, op: Operation, why: string) {
   const ids = new Set(s.leads.filter((l) => l.opId === op.id && !l.missionId).map((l) => l.id));
   s.leads = s.leads.filter((l) => !ids.has(l.id));
-  if (s.section.fixing && ids.has(s.section.fixing)) s.section.fixing = null;
+  dropLeadTasks(s, ids);
   op.handled = true;
   post(s, {
     kind: "info",

@@ -30,7 +30,7 @@ import {
 } from "../core/state";
 import { DAY } from "../core/time";
 import { skillChance, teamSkill } from "../people/skill";
-import { openCase } from "./intel";
+import { dropLeadTasks, openCase } from "./intel";
 import type { Tier, Weights } from "./judged";
 import {
   ASSET_KINDS,
@@ -224,7 +224,7 @@ export function openFile(s: GameState, leadId: string): Asset | string {
   );
   s.assets.push(a);
   s.leads = s.leads.filter((x) => x !== l);
-  if (s.section.fixing === l.id) s.section.fixing = null;
+  dropLeadTasks(s, [l.id]);
   addLog(s, `A file opened on ${withArticle(a.role)} in ${a.city}. First meeting to arrange.`);
   return a;
 }

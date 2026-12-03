@@ -46,7 +46,7 @@ editable.
   (`sim/missions/routes.ts`), 2 hours a stop.
 
 **Detection** is the intelligence section's work
-([intelligence.md](intelligence.md)): analysts Find leads where they are
+([intelligence.md](intelligence.md)): analysts turn up leads where they are
 pointed. Stations and agents are **collection**: rates add over sources
 (`sigintRates` in `sim/core/commands.ts`: a station in the region 0.5, next door
 0.015, a base's SIGINT centre as a station; `humintRates`: an informant

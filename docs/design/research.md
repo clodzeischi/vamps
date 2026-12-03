@@ -148,7 +148,7 @@ Chapel; a released thrall raises support).
 
 **Feral** (needs a feral sample): Feral neuropathology (each house's
 feeding shown) → Haem chelation (chelation bolts: the vampire hit goes
-feral 3 turns) · Forensic epidemiology (Find picks feeding operations
+feral 3 turns) · Forensic epidemiology (targeting picks feeding operations
 ×1.5).
 
 **Intelligence** (each a lasting boost to a discipline): Signal

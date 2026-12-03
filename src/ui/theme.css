@@ -1535,3 +1535,34 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .build-actions.dossier-actions:has(> .report-actions) { flex-direction: column; }
 .report-applies { color: var(--good); }
 .dossier-actions:empty { display: none; }
+
+/* The section's queue (BloodlinesScreen, Section tab): numbered tasks, top first, draggable. */
+.task-list { list-style: none; margin: 0 0 10px; padding: 0; }
+.task-row { display: flex; flex-direction: column; gap: 4px; padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+.task-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.task-num { min-width: 2ch; color: var(--gold); font-weight: bold; }
+.task-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-status { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; padding-left: calc(2ch + 8px); font-size: var(--fs-small, 12px); }
+.task-row .progress, .task-skills { margin-left: calc(2ch + 8px); }
+.new-task { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* An aptitude's weight in a task: one segment per tenth, coloured by aptitude. */
+.apt-weights { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.apt-weight { display: inline-flex; align-items: center; gap: 4px; }
+.apt-weight-name { font-size: 11px; color: var(--dim); }
+.apt-segs { display: inline-flex; gap: 1px; }
+.apt-seg { width: 5px; height: 8px; background: var(--dim); }
+.apt-seg.apt-osint, .apt-role-name.apt-osint { --apt: var(--gold); }
+.apt-seg.apt-humint, .apt-role-name.apt-humint { --apt: var(--good); }
+.apt-seg.apt-sigint, .apt-role-name.apt-sigint { --apt: var(--sigint); }
+.apt-seg.apt-ci, .apt-role-name.apt-ci { --apt: #b07fd8; }
+.apt-seg { background: var(--apt, var(--dim)); }
+.apt-roles { display: flex; flex-direction: column; gap: 6px; }
+.apt-role { display: grid; grid-template-columns: 14ch 1fr; gap: 8px; align-items: baseline; }
+.apt-role-name { color: var(--apt, var(--text)); font-weight: bold; }
+/* In the wide panel: one line per task, the details beside it. */
+.rdetail-panel .task-row { display: grid; grid-template-columns: minmax(0, 1fr) 7rem 15rem auto; column-gap: 14px; row-gap: 3px; align-items: center; }
+.rdetail-panel .task-line { grid-column: 1; }
+.rdetail-panel .task-status { grid-column: 1; }
+.rdetail-panel .task-row .progress { grid-column: 2; grid-row: 1 / span 2; margin-left: 0; }
+.rdetail-panel .task-skills { grid-column: 3; grid-row: 1 / span 2; margin-left: 0; }
+.rdetail-panel .task-remove { grid-column: 4; grid-row: 1 / span 2; }

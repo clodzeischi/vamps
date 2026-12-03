@@ -1,14 +1,9 @@
 // A lead in focus: what we know, how sure we are, and sending a team.
+import { activeTask, addInvestigation, leadTask, removeTask } from "../../../../sim/intel/section";
 import { pct, timeLeft } from "../../../format";
 import { regionById } from "../../../../data/regions";
 import { ASSET_KINDS } from "../../../../sim/intel/humint";
-import {
-  caseOf,
-  confidence,
-  discardLead,
-  fixLead,
-  MAX_EVIDENCE,
-} from "../../../../sim/intel/intel";
+import { caseOf, confidence, discardLead, MAX_EVIDENCE } from "../../../../sim/intel/intel";
 import { LEAD_KIND_NAMES } from "../../../../sim/intel/operations";
 import { basesInReach, staffAtWork } from "../../../../sim/people/personnel";
 import { shownLeadKind, type Lead, LeadVia } from "../../../../sim/core/state";
@@ -38,7 +33,8 @@ export function LeadPanel({ lead }: { lead: Lead }) {
   const person = (lead.kind === "source" || lead.kind === "double") && !lead.trap;
   const kase = caseOf(g, lead);
   const conf = confidence(g, lead);
-  const fixing = g.section?.fixing === lead.id;
+  const task = leadTask(g, lead.id);
+  const place = task ? g.section.tasks.indexOf(task) + 1 : 0;
   const fixBlocker =
     kase && kase.evidence.length >= MAX_EVIDENCE
       ? "Nothing more to learn without going there."
@@ -123,23 +119,29 @@ export function LeadPanel({ lead }: { lead: Lead }) {
       </div>
       {kase && !lead.missionId && (
         <div className="build-actions two">
-          {fixing ? (
+          {task ? (
             <ActionButton
               icon="findings"
-              label="Stop working it"
-              tip={["The analysts go back to looking for leads"]}
-              onClick={() => command((s) => fixLead(s, null))}
+              label={activeTask(g) === task ? "Stop investigating" : "Unqueue"}
+              tip={[
+                activeTask(g) === task
+                  ? "The section is working it now. Take it off the queue."
+                  : `Number ${place} in the section's queue. Take it off.`,
+              ]}
+              onClick={() => command((s) => removeTask(s, task.id))}
             />
           ) : (
             <ActionButton
               icon="findings"
-              label="Work this lead"
+              label="Investigate"
               blocker={fixBlocker}
               tip={[
-                "The analysts build or break the case: each piece of evidence moves the odds",
-                "Watching a real site may tip it off",
+                "Add it to the section's queue, above any targeting: each piece of evidence builds or breaks the case",
+                "Leans on CI, which weighs the evidence. Watching a real site may tip it off",
               ]}
-              onClick={() => command((s) => fixLead(s, lead.id), "The analysts are on it.")}
+              onClick={() =>
+                command((s) => addInvestigation(s, lead.id), "Queued for the section.")
+              }
             />
           )}
           <ActionButton

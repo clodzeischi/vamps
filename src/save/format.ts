@@ -299,7 +299,7 @@ function checkPeopleAndAircraft(s: GameState) {
   );
 }
 
-/** What the section is looking for: a house, or a region. */
+/** Where a targeting task looks: a house, or a region. */
 const isFindTarget = (find: unknown) =>
   isObject(find) &&
   ((find.kind === "house" && isBloodline(find.id as string)) ||
@@ -357,20 +357,20 @@ function checkHouses(s: GameState) {
       l.via in PRIOR && cases.has(l.caseId) && (l.asset === undefined || isAssetKind(l.asset)),
       "leads",
     );
-  const find = s.section.find;
-  need(find === null || isFindTarget(find), "section find");
-  num(s.section.findPoints, "section findPoints");
-  num(s.section.fixPoints, "section fixPoints");
-  num(s.section.reqPoints, "section reqPoints");
-  const req = s.section.requirement;
-  need(
-    req === null ||
-      (typeof req === "object" &&
-        isAssetKind(req.asset) &&
-        isRegionId(req.regionId) &&
-        typeof req.found === "number"),
-    "section requirement",
-  );
+  need(Array.isArray(s.section?.tasks), "section tasks");
+  for (const t of s.section.tasks)
+    need(
+      isObject(t) &&
+        typeof t.id === "string" &&
+        Number.isFinite(t.points) &&
+        ((t.kind === "target" && isFindTarget(t.scope)) ||
+          (t.kind === "source" &&
+            isAssetKind(t.asset) &&
+            isRegionId(t.regionId) &&
+            isCount(t.found)) ||
+          (t.kind === "lead" && typeof t.leadId === "string")),
+      "section task",
+    );
 }
 
 /** Teams in the field, cover-ups and HUMINT assets. */
@@ -514,7 +514,8 @@ function settle(s: GameState) {
   const ops = ids(s.operations);
   const noise = new Set(s.cases.filter((c) => !c.real).map((c) => c.id));
   s.leads = s.leads.filter((l) => ops.has(l.opId ?? "") || noise.has(l.caseId));
-  if (!s.leads.some((l) => l.id === s.section.fixing)) s.section.fixing = null;
+  const leads = ids(s.leads);
+  s.section.tasks = s.section.tasks.filter((t) => t.kind !== "lead" || leads.has(t.leadId));
   const sites = ids(s.sites);
   for (const b of Object.values(s.bloodlines))
     if (b.lairId && !sites.has(b.lairId)) b.lairId = null;

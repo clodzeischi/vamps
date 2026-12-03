@@ -46,8 +46,9 @@ assessment (value, betrayal risk) uses only what we know.
   silently.
 * **Where contacts come from**: source leads (**Make contact**: no team is
   ever sent to a source), a **source requirement** (user: the analysts are
-  told who and where, "a facilitator in South China"; it takes Find's
-  effort, or two thirds of it while Find runs, and puts forward two
+  told who and where, "a facilitator in South China"; a task in the
+  section's queue ([intelligence.md](intelligence.md)), leaning on HUMINT,
+  then CI (which vets out doubles) and OSINT; it puts forward two
   candidates, about a week at the start; an informant is placed near a den
   of the region, and where a house works some candidates are its doubles),
   and **Look for a source** around a known nest or

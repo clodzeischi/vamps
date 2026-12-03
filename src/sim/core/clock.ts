@@ -26,12 +26,11 @@ import { aliveBloodlines, boldness } from "../campaign/bloodlines";
 import { dailyNetworks } from "../intel/networks";
 import { tickExploits } from "../intel/exploit";
 import { tickInterrogations } from "../intel/interrogation";
-import { dailyIntel } from "../intel/intel";
+import { dailySection } from "../intel/section";
 import { rng } from "./rng";
 import { hourlyStory } from "../campaign/story";
 import { dailyHumint } from "../intel/humint";
 import { dailySources } from "../intel/sources";
-import { dailyRequirements } from "../intel/requirements";
 import { mediaDamping } from "../intel/turned";
 import { dailyMarket } from "../economy/market";
 import { post, type GameState } from "./state";
@@ -71,8 +70,7 @@ function daily(s: GameState) {
 
   dailyOperations(s);
   dailyFeeding(s);
-  dailyIntel(s);
-  dailyRequirements(s);
+  dailySection(s);
   dailyPersonnel(s);
   dailyResearch(s, false);
   dailyNetworks(s);

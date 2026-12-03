@@ -12,6 +12,7 @@
 // splitting off and coming back, and where a team is on its flight.
 import { changeSupport, creditRegion, PLEDGE } from "../economy/economy";
 import { NEVER, siteLapsed } from "../intel/networks";
+import { dropLeadTasks } from "../intel/intel";
 import { storySiteLapsed } from "../campaign/story";
 import { changeSecrecy } from "../campaign/secrecy";
 import {
@@ -90,7 +91,7 @@ export const FALSE_RAID = { support: 0.3, secrecy: 1 } as const;
  *  nothing; a tactical team kicking in an innocent door is a story. */
 export function nothingThere(s: GameState, m: Mission, lead: Lead) {
   s.leads = s.leads.filter((l) => l !== lead);
-  if (s.section?.fixing === lead.id) s.section.fixing = null;
+  dropLeadTasks(s, [lead.id]);
   const loud = m.kit === "tactical";
   const text = [
     `There was nothing in ${m.city}. ${lead.kind === "source" ? "Nobody came to the meeting, and nobody there had ever heard of us." : "The address is what it looks like: ordinary people, ordinary lives."} Whatever we read into it, it wasn't there.`,

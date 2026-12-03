@@ -21,18 +21,35 @@ couriers and the rest, aren't modelled; operations stand in for them.)
 ## The section
 
 **Analysts** are staff working in a base's **fusion centre** (10 a room), with aptitudes OSINT, HUMINT,
-SIGINT and CI, and a lead analyst whose aptitudes multiply the rest
+SIGINT and CI, and one lead analyst whose aptitudes multiply the rest
 ([base.md](base.md)). Padova starts with 2; they die with it at the fall.
 Analysts at every base work as **one section** for the Order, like
-research, and either:
+research, through a **queue of tasks** (user; `sim/intel/section.ts`):
 
-* **Find** in a house, a region or anywhere: points turn up leads on
-  operations in scope that have none yet; where nothing is going on,
-  nothing turns up.
-* **Fix** one lead at a time (Find goes on at 25%): each piece of evidence
-  says "for" or "against", more reliably by discipline and with the
-  section's CI. A piece for the case may turn up a **follow-up lead** on
-  the same case.
+* **Strictly top first.** The whole section works the top task it can; a
+  task with nothing to work on today (no unfound activity in its scope, a
+  dormant or destroyed house) passes the effort down. The player drags tasks
+  to reorder them. Finite tasks leave the queue when done; targeting is
+  open-ended, so new finite tasks go in above it.
+* **Targeting** a house (its own activity across its homelands) or a region
+  (anything there): points turn up leads on operations in scope that have
+  none yet; where nothing is going on, nothing turns up.
+* **Source requirement** (a kind of agent in a region, [covert.md](covert.md)):
+  two candidates and it is done.
+* **Investigating** a lead (from the lead's panel: "develop" is the same
+  thing): each piece of evidence says "for" or "against", more reliably by
+  discipline and with the section's CI. A piece for the case may turn up a
+  **follow-up lead** on the same case. Done when nothing more can be learned.
+
+**What each aptitude does** (user: "who should I put as lead?"). Each kind
+of task has weights, like a project's requirement: they set its pace, and
+the lead's multipliers apply to exactly those (`TASK_SKILLS`). Targeting:
+OSINT and SIGINT, then HUMINT, a little CI. Sources: HUMINT, then CI and
+OSINT. Investigating: CI, then the three disciplines. Beyond pace, the
+disciplines decide what collection turns up (targeting, evidence), CI
+weighs evidence and **vets candidates** (CI 100 halves the doubles among
+them, CI 0 adds half again). The screen names the best lead for the task
+being worked; there is one lead for the section, swapped by the player.
 
 **Collection** sets the discipline a lead comes by: OSINT anywhere (crude),
 SIGINT from a station in the region, HUMINT from agents there
@@ -104,8 +121,10 @@ the den clues and lair intel kept.
 A house takes about 6 raids; Act III needs two lesser houses destroyed,
 three on Grand (about 12 or 18 raids), then Montségur, with feedings and rescues between.
 
-**UI**: the Intelligence screen's Section tab (analysts, the Find picker,
-the lead being fixed, open leads by confidence) and Houses tab (the climb
+**UI**: the Intelligence screen's Section tab (the lead analyst and the best
+lead for the current task, adding a task, what each aptitude does; beside
+it the queue, numbered and draggable, each task's status, progress and
+aptitude weights as segmented bars, and open leads by confidence) and Houses tab (the climb
 as segmented bars, what its dens gave up with an operator to put on it,
 what we know). The 3 → 2 → 1 of nests, dens and the lair is masked (user):
 no counts anywhere, and every text in the intel register ("We're getting
@@ -140,4 +159,6 @@ paused until designed.
 * **Rates** (how often activity is seen, how fast sites move): set with
   `npm run batch`. The campaign bot burns about 2 sites a year and finds
   no lair; it doesn't climb on purpose yet. Needs a human playtest.
-* Several leads worked at once with more analysts?
+* The strict queue: in a 120-game batch the campaign bot found its first
+  lair in 42% of games against 55% with the old side-by-side Find and Fix
+  (investigating now pauses targeting). Watch it in playtests.

@@ -278,7 +278,10 @@ describe("saves", () => {
       (s) => (s.networks.huaca!.clues = -1),
       (s) => (s.installations.find((i) => i.kind === "base")!.rooms = undefined),
       (s) => (s.heat = NaN),
-      (s) => (s.section.find = { kind: "house", id: "nobody" }),
+      (s) =>
+        (s.section.tasks = [
+          { id: "t", kind: "target", scope: { kind: "house", id: "nobody" }, points: 0 },
+        ]),
     ];
     for (const harm of damaged) {
       const s = newCampaign("inquisitor", 2);
@@ -287,12 +290,12 @@ describe("saves", () => {
     }
     const s = newCampaign("inquisitor", 2);
     s.leadScientist = "gone";
-    s.section.fixing = "gone";
+    s.section.tasks.unshift({ id: "t", kind: "lead", leadId: "gone", points: 0 });
     (s.shipments ??= []).push({ id: "x", toBaseId: "gone", arriveAt: s.time, items: {} });
     const back = deserialize(serialize(s));
-    expect([back.leadScientist, back.section.fixing, back.shipments]).toEqual([
+    expect([back.leadScientist, back.section.tasks.length, back.shipments]).toEqual([
       undefined,
-      null,
+      1,
       [],
     ]);
   });

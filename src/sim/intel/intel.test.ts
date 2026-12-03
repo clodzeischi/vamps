@@ -9,10 +9,8 @@ import {
   addEvidence,
   caseOf,
   confidence,
-  dailyIntel,
   discardLead,
   FIND_POINTS,
-  fixLead,
   isReal,
   MAX_EVIDENCE,
   noiseLead,
@@ -20,8 +18,8 @@ import {
   posterior,
   PRIOR,
   sectionPace,
-  setFind,
 } from "./intel";
+import { addInvestigation, addTarget, dailySection } from "./section";
 import { decide } from "../missions/arrival";
 import { dispatch } from "../missions/dispatch";
 import { FALSE_RAID } from "../missions/missions";
@@ -60,7 +58,9 @@ describe("the intelligence section", () => {
   it("starts with two analysts at Padova, looking at Agnes's house", () => {
     const s = quiet();
     expect(staffAtWork(s, "analyst")).toHaveLength(2);
-    expect(s.section.find).toEqual({ kind: "house", id: "carcassonne" });
+    expect(s.section.tasks).toMatchObject([
+      { kind: "target", scope: { kind: "house", id: "carcassonne" } },
+    ]);
     expect(sectionPace(s).rate).toBeGreaterThan(2);
   });
 
@@ -110,13 +110,14 @@ describe("the intelligence section", () => {
 
   it("Find turns up leads in its scope, real at the prior's rate; where nothing goes on, nothing", () => {
     const s = quiet();
-    setFind(s, { kind: "region", id: "italy" });
+    s.section.tasks = [];
+    addTarget(s, { kind: "region", id: "italy" });
     for (let i = 0; i < 300; i++) op(s, i);
     let real = 0,
       shown = 0;
     for (let d = 0; d < 300 && s.leads.length < 120; d++) {
-      s.section.findPoints = FIND_POINTS;
-      dailyIntel(s);
+      s.section.tasks[0]!.points = FIND_POINTS;
+      dailySection(s);
     }
     for (const l of s.leads) {
       shown += confidence(s, l);
@@ -127,27 +128,28 @@ describe("the intelligence section", () => {
     expect(Math.abs(real / s.leads.length - shown / s.leads.length)).toBeLessThan(0.15);
     // A region with nothing going on: nothing turns up.
     const t = quiet();
-    setFind(t, { kind: "region", id: "brazil" });
-    t.section.findPoints = FIND_POINTS * 3;
-    dailyIntel(t);
+    t.section.tasks = [];
+    addTarget(t, { kind: "region", id: "brazil" });
+    t.section.tasks[0]!.points = FIND_POINTS * 3;
+    dailySection(t);
     expect(t.leads).toHaveLength(0);
   });
 
   it("Fix adds evidence to one lead, day by day, until there is nothing more to learn", () => {
     const s = quiet();
-    setFind(s, null);
+    s.section.tasks = [];
     const lead = surfaceLead(s, op(s, 1), "sigint");
     expect(caseOf(s, lead)!.evidence).toHaveLength(0);
-    expect(fixLead(s, lead.id)).toBeNull();
-    for (let d = 0; d < 40 && s.section.fixing; d++) dailyIntel(s);
+    expect(addInvestigation(s, lead.id)).toBeNull();
+    for (let d = 0; d < 40 && s.section.tasks.length; d++) dailySection(s);
     const n = caseOf(s, s.leads.find((l) => l.id === lead.id) ?? lead)?.evidence.length ?? 0;
     expect(n === MAX_EVIDENCE || !s.leads.includes(lead)).toBe(true); // done, or the site noticed and the lead went cold
-    expect(s.section.fixing).toBeNull();
+    expect(s.section.tasks).toHaveLength(0); // the finished task leaves the queue
   });
 
   it("follow-up leads join the same case", () => {
     const s = quiet();
-    setFind(s, null);
+    s.section.tasks = [];
     let found = false;
     for (let i = 0; i < 60 && !found; i++) {
       const lead = surfaceLead(s, op(s, 100 + i), "sigint");
@@ -233,9 +235,9 @@ describe("the intelligence section", () => {
     const s = quiet();
     const lead = surfaceLead(s, op(s, 1), "osint");
     addEvidence(s, lead);
-    fixLead(s, lead.id);
+    addInvestigation(s, lead.id);
     const back = deserialize(serialize(s));
-    expect(back.section.fixing).toBe(lead.id);
+    expect(back.section.tasks[0]).toMatchObject({ kind: "lead", leadId: lead.id });
     expect(caseOf(back, back.leads[0]!)!.evidence).toHaveLength(1);
     expect(confidence(back, back.leads[0]!)).toBeCloseTo(confidence(s, lead));
   });

@@ -18,6 +18,7 @@
 //             from day one, the trade goods' research before anything else,
 //             the workshops never idle, goods sold while demand is high, and
 //             any research no good depends on sold to the highest bidder.
+import { addInvestigation, addTarget, removeTask } from "../intel/section";
 import { exploitOn, exploitOperators, materials, spentWhy, startExploit } from "../intel/exploit";
 import {
   detainees,
@@ -37,15 +38,7 @@ import { FACILITIES, INSTALLATIONS } from "../../data/installations";
 import { neighboursOf, REGIONS, regionById } from "../../data/regions";
 import { isDestroyed, isDormant, ownerOf } from "../campaign/bloodlines";
 import { knowledgeOf } from "../intel/networks";
-import {
-  caseOf,
-  collection,
-  confidence,
-  discardLead,
-  fixLead,
-  MAX_EVIDENCE,
-  setFind,
-} from "../intel/intel";
+import { caseOf, collection, confidence, discardLead, MAX_EVIDENCE } from "../intel/intel";
 import { distanceNm } from "../core/geo";
 import { isEurope } from "../campaign/story";
 import { DAY, type LatLon } from "../core/time";
@@ -251,10 +244,11 @@ function analyse(s: GameState, st: BotStats, house?: string) {
     }
   }
   // With no house named, keep looking where we are, unless that house is gone or quiet: then the nearest.
-  const cur = s.section.find
-    ? s.section.find.kind === "house"
-      ? s.section.find.id
-      : (ownerOf(s.section.find.id) ?? null)
+  const target = s.section.tasks.find((t) => t.kind === "target");
+  const cur = target
+    ? target.scope.kind === "house"
+      ? target.scope.id
+      : (ownerOf(target.scope.id) ?? null)
     : null;
   if (!house && (!cur || isDestroyed(s, cur) || isDormant(s, cur)))
     house =
@@ -278,16 +272,21 @@ function analyse(s: GameState, st: BotStats, house?: string) {
       near && near.w > 0
         ? { kind: "region" as const, id: near.r }
         : { kind: "house" as const, id: house };
-    if (s.section.find?.kind !== want.kind || s.section.find.id !== want.id) setFind(s, want);
+    // One targeting task, on what we want: the rest of the queue is investigations.
+    if (!target || target.scope.kind !== want.kind || target.scope.id !== want.id) {
+      for (const t of s.section.tasks.filter((x) => x.kind === "target")) removeTask(s, t.id);
+      addTarget(s, want);
+    }
   }
   for (const l of [...s.leads])
     if (!l.missionId && confidence(s, l) < BOT_DROP && !discardLead(s, l.id))
       bump(st, "dropped_lead");
   // A case that's settled either way needs no more work.
-  const working = leadById(s, s.section.fixing);
-  if (working && (confidence(s, working) >= BOT_COMMIT || confidence(s, working) < BOT_DROP))
-    fixLead(s, null);
-  if (s.section.fixing) return;
+  for (const t of s.section.tasks) {
+    const l = t.kind === "lead" ? leadById(s, t.leadId) : undefined;
+    if (l && (confidence(s, l) >= BOT_COMMIT || confidence(s, l) < BOT_DROP)) removeTask(s, t.id);
+  }
+  if (s.section.tasks.some((t) => t.kind === "lead")) return;
   const doubtful = s.leads
     .filter(
       (l) =>
@@ -296,7 +295,7 @@ function analyse(s: GameState, st: BotStats, house?: string) {
         (caseOf(s, l)?.evidence.length ?? MAX_EVIDENCE) < MAX_EVIDENCE,
     )
     .sort((a, b) => confidence(s, b) - confidence(s, a))[0];
-  if (doubtful && !fixLead(s, doubtful.id)) bump(st, "fixed_lead");
+  if (doubtful && !addInvestigation(s, doubtful.id)) bump(st, "fixed_lead");
 }
 
 function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
