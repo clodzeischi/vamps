@@ -24,7 +24,8 @@ export const KIT: Record<KitId, KitDef> = {
     firepower: 0.55,
     armour: 0,
     bonus: { tradecraft: 10, insight: 8 },
-    description: "The most discreet option. Operatives are unarmed.",
+    description:
+      "Most discreet. Operatives carry no firearms or armour; suited to meetings and surveillance.",
   },
   plainclothes: {
     id: "plainclothes",
@@ -33,7 +34,7 @@ export const KIT: Record<KitId, KitDef> = {
     armour: 0.15,
     bonus: {},
     description:
-      "Concealed sidearms, soft vests, minimum equipment. If it goes wrong, they can shoot their way out.",
+      "Concealed sidearms, soft vests and minimal equipment. Low profile, with enough firepower to break contact if compromised.",
   },
   tactical: {
     id: "tactical",
@@ -41,7 +42,8 @@ export const KIT: Record<KitId, KitDef> = {
     firepower: 1.3,
     armour: 0.4,
     bonus: { tradecraft: -20, insight: -10 },
-    description: "Least discreet. Full tactical kit. Nobody mistakes it for anything else.",
+    description:
+      "Least discreet. Full tactical equipment and body armour; unmistakably an armed team.",
   },
 };
 

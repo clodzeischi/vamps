@@ -310,9 +310,9 @@ export function addClues(s: GameState, bloodline: string, n: number): string[] {
       title: `A den of ${nameOf(bloodline)}: ${den.city}`,
       body:
         `What we have taken from ${nameOf(bloodline)} points to one address in ${den.city}: a den, where the nests send their blood and money. ` +
-        `About ${site.thralls} thralls and ${site.vampires === 1 ? "one of them" : `${site.vampires} of them`}. It will stay where it is until we hit it.` +
+        `About ${site.thralls} thralls and ${site.vampires === 1 ? "one of them" : `${site.vampires} of them`}. It will not relocate unless struck.` +
         (close
-          ? `\n\nWe're getting close. We suspect there is a lieutenant at the den who is in contact with the house's elder. We have to capture him alive, or at least get our hands on his communication devices.`
+          ? `\n\nWe assess that a lieutenant at the den is in contact with the house's elder. He should be taken alive; failing that, his communications devices must be recovered.`
           : ""),
       regionId: den.regionId,
       pos: den.pos,
@@ -354,7 +354,7 @@ export function revealFromLead(
   return {
     site,
     lines: [],
-    text: `It leads somewhere: a nest of ${nameOf(bloodline)} in ${ns.city}. It won't stay there long.`,
+    text: `It points to a nest of ${nameOf(bloodline)} in ${ns.city}. Nests relocate quickly.`,
   };
 }
 
@@ -440,10 +440,10 @@ export function learnOfLair(
       heading: "The hunt for the lair",
       title: `The lair of ${b.name}: somewhere in ${region}`,
       body:
-        `We are confident that the lair is somewhere in ${region}. We will need more precise intel to pinpoint it: another of the house's dens, and whoever or whatever we can take out of it.\n\n` +
+        `We assess with confidence that the lair is in ${region}. Pinpointing it requires another of the house's dens, and whoever or whatever can be taken from it.\n\n` +
         (how === "interrogation"
-          ? "They now know that one of theirs was taken. They may be looking for us as well."
-          : "By now they know what was taken from the den, and what is on it. They may be looking for us as well."),
+          ? "The house knows one of its own was taken, and may be looking for us."
+          : "The house knows what was taken from the den and what it contains, and may be looking for us."),
       regionId: lair.regionId,
       pos: lair.pos,
     });
@@ -474,8 +474,8 @@ function revealLair(s: GameState, bloodline: string) {
     title: `The lair of ${b.name}: ${ns.city}`,
     body:
       (elder ? `"${elder.reveal}"\n\n` : "") +
-      `We have a high-confidence grid for the lair: ${ns.city}. ${elder ? `${elder.name} sleeps there` : "Its eldest sleeps there"}, under the sigil, guarded by everything the line has. Destroy the lair and the bloodline dies with it. ` +
-      `It is better to raid as soon as possible: they are on high alert now. The lair will not move, but it will strike back: until it burns, ${b.name.replace(/^The /, "the ")} may come for any of our bases it can reach.`,
+      `We have a high-confidence grid for the lair: ${ns.city}. ${elder ? `${elder.name} sleeps there` : "Its eldest sleeps there"}, under the sigil, with the line's full strength around it. Destroying the lair ends the bloodline. ` +
+      `Recommend an early raid: the house is on high alert. The lair will not move, but until it is destroyed ${b.name.replace(/^The /, "the ")} may strike any of our bases within reach.`,
     regionId: ns.regionId,
     pos: site.pos,
     refId: site.id,
@@ -655,7 +655,7 @@ export function assaultBase(
     fought === undefined &&
     holdDefence(s, "assault", bloodline, base, {
       title: `${base.name} under attack`,
-      body: `${name.charAt(0).toUpperCase() + name.slice(1)} ${name.startsWith("the ") ? "are" : "is"} at the gate of ${base.name}, in force, in the small hours. The fusion centre and the SIGINT room are being burned as the drill says. The staff are making for the roof.`,
+      body: `${name.charAt(0).toUpperCase() + name.slice(1)} ${name.startsWith("the ") ? "are" : "is"} at the gate of ${base.name} in force. The fusion centre and the SIGINT room are being destroyed per the drill. Staff are evacuating by the roof.`,
     })
   )
     return;
@@ -677,7 +677,7 @@ export function assaultBase(
     pos: base.pos,
   });
   const foes = fought
-    ? `wave after wave of them, ${fought.thrallsKilled + fought.vampiresKilled} dead in the yard and the halls`
+    ? `repeated waves, ${fought.thrallsKilled + fought.vampiresKilled} of them killed in the yard and the halls`
     : `${threat.thralls} thralls and ${threat.vampires} of them`;
   if (res.won) {
     const staff = fought ? settleStaff(s, base, fought, false, null) : null;
@@ -686,12 +686,12 @@ export function assaultBase(
       kind: "debrief",
       title: `${base.name} held`,
       body:
-        `${name.charAt(0).toUpperCase() + name.slice(1)} came for ${base.name} in the small hours: ${foes}, over the wall and through the hangar doors. ` +
-        `They were thrown back. ${res.vampiresKilled ? `${res.vampiresKilled} of them burned in the yard. ` : ""}` +
+        `${name.charAt(0).toUpperCase() + name.slice(1)} attacked ${base.name} before dawn: ${foes}, over the wall and through the hangar doors. ` +
+        `The assault was repelled. ${res.vampiresKilled ? `${res.vampiresKilled} of them destroyed in the yard. ` : ""}` +
         (staff && fought!.staffDead.length
-          ? `${fought!.staffDead.length === 1 ? "One of the staff" : `${fought!.staffDead.length} of the staff`} didn't live to see it. `
+          ? `${fought!.staffDead.length === 1 ? "One staff member" : `${fought!.staffDead.length} staff`} killed. `
           : "") +
-        `They will come again when they have regrouped. The lair is still there to be hit.`,
+        `Expect another attempt once they regroup. The lair remains a target.`,
       regionId: base.regionId,
       pos: base.pos,
       refId: base.id,
@@ -708,16 +708,16 @@ export function assaultBase(
     kind: "evicted",
     title: `${base.name} has fallen`,
     body:
-      `${name.charAt(0).toUpperCase() + name.slice(1)} came for ${base.name} in the small hours: ${foes}. ` +
-      (defenders.length ? "The defenders couldn't hold. " : "There was nobody there to hold it. ") +
+      `${name.charAt(0).toUpperCase() + name.slice(1)} attacked ${base.name} before dawn: ${foes}. ` +
+      (defenders.length ? "The defenders could not hold. " : "The base had no defenders. ") +
       (staff
         ? staff.out === staff.of
-          ? `The base burned; every one of the staff got out by the roof.`
+          ? `The base was destroyed; all staff evacuated by the roof.`
           : staff.out
-            ? `The base burned; ${staff.out} of the staff got out by the roof, the rest burned with it.`
-            : `The base burned, and the staff with it.`
-        : `The base burned, and the staff with it.`) +
-      (refuge ? ` Whoever got out is making for ${refuge.name}.` : ""),
+            ? `The base was destroyed; ${staff.out} of the staff evacuated by the roof, and the rest were killed.`
+            : `The base was destroyed, and all staff were killed.`
+        : `The base was destroyed, and all staff were killed.`) +
+      (refuge ? ` Survivors are making for ${refuge.name}.` : ""),
     regionId: base.regionId,
     pos: base.pos,
     casualties: { dead, wounded },

@@ -171,3 +171,7 @@ fire; not one round). Vampires regenerate each turn (a vampire 4, a feral
 * Encumbrance: weight is measured against **Vitality** (user, 2026-11-29); not built.
 * Smoke and frag grenades (same "use item" path as the rest).
 * Worn armour and helmets on the figures: waiting for the characters (item art: [item-art.md](item-art.md)).
+
+**Descriptions** (user): item text reads like a field manual or encyclopedia
+entry: what it is, then what it does in numbers that match the data. No
+flourish.

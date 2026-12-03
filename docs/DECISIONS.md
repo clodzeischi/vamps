@@ -304,3 +304,5 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-01: Research proposals are one marked paragraph; done topics read as a final report memo with an assessment (user).
 - 2026-12-01: Detainees: their own lifecycle in Sources; sessions of ~12 h on Tradecraft + Insight; above 150 one can turn a thrall (never a vampire), sent back it reveals the next node (user).
 - 2026-12-01: Weapons live in data/equipment.ts with their own TU per fire mode, rounds per burst, effective range (cone widens past it) and maximum range (user).
+- 2026-12-02: Covert offers, leads, walk-ins and debriefs written in a restrained intelligence-desk register; volunteers are called walk-ins on screen (user).
+- 2026-12-02: Story beats read as the cardinal's cables; item descriptions read as field-manual entries, their numbers checked against the data (user).

@@ -72,7 +72,7 @@ describe("HUMINT", () => {
     const end = s.time + 120 * DAY;
     while (s.time < end) {
       const e = s.events[0];
-      if (e?.kind === "lead" && e.heading === "A volunteer") seen.push(e.refId!);
+      if (e?.kind === "lead" && e.heading === "Walk-in") seen.push(e.refId!);
       if (s.events.length) dismissEvent(s);
       else advance(s, end - s.time);
     }

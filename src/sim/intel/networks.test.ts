@@ -112,7 +112,7 @@ describe("the houses' networks", () => {
     s.events = [];
     expect(learnOfLair(s, "huaca", den.id, "interrogation")).toBe("narrowed");
     expect(s.events.at(-1)!.title).toMatch(/somewhere in/);
-    expect(s.events.at(-1)!.body).toMatch(/one of theirs was taken/);
+    expect(s.events.at(-1)!.body).toMatch(/one of its own was taken/);
     expect(s.events.at(-1)!.body).not.toMatch(/\d/); // no counts shown
     expect(learnOfLair(s, "huaca", den.id, "domex")).toBeNull(); // each den tells it once
     expect(s.bloodlines.huaca!.lairId).toBeNull();

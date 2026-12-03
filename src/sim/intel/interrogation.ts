@@ -221,8 +221,8 @@ function finish(
       heading: "Interrogation",
       title: ok ? `Turned: ${what}` : `Not turned: ${what}`,
       body: ok
-        ? `${who} sat with ${what} through the night, and near morning it asked what would happen to it. It will go back to ${houseName(c)} as ours, and take us one step further up the line.`
-        : `${who} could not reach it. It listened, and gave nothing back. Another session may go differently.`,
+        ? `${who} sat with ${what} overnight. Toward morning it asked what would happen to it. It has agreed to return to ${houseName(c)} as our informant, which will take us one step further up the line.`
+        : `${who} made no progress. It listened and gave nothing. Another session may go differently.`,
       ...base_,
       effects: ok ? "Ready to send back to its house" : "Still broken, not turned",
       improved,
@@ -234,7 +234,7 @@ function finish(
       kind: "coverup-result",
       heading: "Interrogation",
       title: `Not broken: ${what}`,
-      body: `${who} spent the session with ${what}. It held. ${c.kind === "vampire" ? "It watched them the whole time, and smiled when they left." : "It wept, and prayed to its master, and said nothing we could use."}`,
+      body: `${who} spent the session with ${what}. It did not break. ${c.kind === "vampire" ? "It watched them throughout and did not speak." : "It wept and prayed to its master, and gave nothing of use."}`,
       ...base_,
       effects: "Nothing learnt",
       improved,
@@ -248,8 +248,8 @@ function finish(
   if (c.kind === "vampire" && site?.kind === "den") {
     const lair = learnOfLair(s, c.bloodline, site.id, "interrogation");
     told = lair
-      ? `It runs a den, and the den answers to the elder. It told ${who} where the elder sleeps, or near enough.`
-      : "It runs a den, but what it knows of the elder we have already.";
+      ? `It runs a den, and the den answers to the elder. It gave ${who} the elder's location, approximately.`
+      : "It runs a den, but what it knows of the elder we already hold.";
     effects =
       lair === "pinpointed"
         ? "The lair is pinpointed"
@@ -258,7 +258,7 @@ function finish(
           : "Nothing new";
   } else {
     const lines = addClues(s, c.bloodline, 1);
-    told = `It gave up what it knew of ${houseName(c)}: names, an address, who carries the blood and money up the line.`;
+    told = `It gave up what it knew of ${houseName(c)}: names, an address, and who moves the blood and money up the line.`;
     effects = lines.join(" · ");
   }
   post(s, {
@@ -312,7 +312,7 @@ export function releaseToHouse(s: GameState, captiveId: string): string | null {
   if (found?.site.kind === "den") {
     const lair = learnOfLair(s, captive.bloodline, found.site.id, "interrogation");
     next = lair
-      ? "It took us to the door of the den's master, and past it: toward the elder."
+      ? "It led us past the den's master toward the elder."
       : addClues(s, captive.bloodline, 1).join(" · ");
   } else {
     const den =
@@ -328,7 +328,7 @@ export function releaseToHouse(s: GameState, captiveId: string): string | null {
     kind: "coverup-result",
     heading: "Back to its house",
     title: `Sent back: the thrall from ${captive.city}`,
-    body: `The thrall from ${captive.city} went home to ${bl?.name ?? "its masters"}, with a story about where it had been. It is ours now: a voice inside the house, for as long as they don't notice.`,
+    body: `The thrall from ${captive.city} has returned to ${bl?.name ?? "its masters"} with a cover story for its absence. It now reports to us from inside the house, for as long as they do not notice.`,
     regionId,
     pos: a.pos,
     effects: `${next} · Informant in ${region?.name}, $${a.monthly.toLocaleString("en-US")}/mo`,

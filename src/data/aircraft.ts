@@ -53,7 +53,7 @@ export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
     noise: 0.5,
     costPerNm: 90,
     description:
-      "A military transport on a civil register. Flies a team in any kit and brings home what it took: bodies, captives, crates.",
+      "Military transport on a civil register. Carries a team in any kit, and returns with recovered bodies, captives and materiel.",
   },
 };
 
@@ -91,7 +91,7 @@ export const COMMERCIAL: HiredFlight = {
   kits: ["civilian"],
   sub: "airline, 2 seats, unarmed, any range",
   description:
-    "Reaches anywhere, for two operatives. Airport security means civilian clothes and no weapon.",
+    "Unlimited range, two operatives. Airport security restricts them to civilian clothes, unarmed.",
 };
 
 export const HIRED_FLIGHTS = [COMMERCIAL] as const;

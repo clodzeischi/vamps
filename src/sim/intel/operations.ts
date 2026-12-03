@@ -118,95 +118,95 @@ const TEMPLATES: Record<Exclude<LeadKind, "double">, LeadTemplate[]> = {
   capture: [
     {
       title: "Night orderly, {city}",
-      text: "Phone intercepts tie a night-shift orderly at a {city} hospital to blood bags that never reach the wards. He knows who collects them. He'll talk, given the right room.",
+      text: "Phone intercepts link a night-shift orderly at a {city} hospital to blood bags that never reach the wards. He knows who collects them. He is assessed as likely to talk under interrogation.",
     },
     {
       title: "The courier, {city}",
-      text: "A courier firm in {city} makes 3 a.m. deliveries to an address where nobody lives. By every sign we can read, the driver is a familiar. Take him.",
+      text: "A courier firm in {city} makes 0300 deliveries to an address with no registered occupants. All indicators are that the driver is a thrall. Recommend capture.",
     },
     {
       title: "Club promoter, {city}",
-      text: "A promoter in {city} keeps posting guest lists for parties no venue has on its books. Guests who go don't come back to work. Bring him in.",
+      text: "A promoter in {city} posts guest lists for parties no venue has booked. Several guests have not returned to work afterwards. Recommend capture.",
     },
   ],
   source: [
     {
-      title: "Came back wrong, {city}",
-      text: 'A parish priest in {city} passes on a message: {a role} says their brother "came back wrong" from a private party, and wants to talk to someone who will believe them.',
+      title: "A brother changed, {city}",
+      text: 'A parish priest in {city} relays a message: {a role} says their brother "came back wrong" from a private party, and wants to speak to someone who will take it seriously.',
     },
     {
       title: "A detective, off the record, {city}",
-      text: "A police detective in {city} has a stack of missing-persons files his superiors keep closing. He asked his confessor whether anyone in the Church takes such things seriously.",
+      text: "A police detective in {city} has a stack of missing-persons files his superiors keep closing. He asked his confessor whether anyone in the Church takes such cases seriously.",
       who: { role: "police detective", asset: "informant", female: false },
     },
     {
       title: "A nurse with questions, {city}",
-      text: "A nurse in {city} has noticed transfusions billed to patients who never needed them. She has copies. She'll meet once, somewhere public.",
+      text: "A nurse in {city} has noticed transfusions billed to patients who did not need them, and has kept copies. She will meet once, in a public place.",
       who: { role: "night-shift nurse", asset: "informant", female: true },
     },
     {
-      title: "A call at 2 a.m., {city}",
-      text: "{A role} in {city} rang a Catholic radio phone-in at two in the morning, asked whether the dead can walk, and hung up before going on air. We traced the number.",
+      title: "Late-night caller, {city}",
+      text: "{A role} in {city} called a Catholic radio phone-in at 0200, asked whether the dead can walk, and hung up before going on air. The number has been traced.",
     },
   ],
   surveillance: [
     {
       title: "Blackout glass, {city}",
-      text: "Bank records show a {city} property firm ordering blackout glass by the container. Somebody should watch who comes and goes after dark.",
+      text: "Bank records show a {city} property firm ordering blackout glass in container quantities. The site should be watched after dark to establish who uses it.",
     },
     {
-      title: "A clinic that never closes, {city}",
-      text: "A private clinic in {city} admits patients after dark and discharges no one. Watch it for a few nights before anyone goes in.",
+      title: "Clinic with night admissions, {city}",
+      text: "A private clinic in {city} admits patients after dark and has no recorded discharges. Recommend several nights of surveillance before any entry.",
     },
     {
       title: "The gallery, {city}",
-      text: "An art gallery in {city} with no sales and enormous wire transfers. Its owner has never been photographed in daylight.",
+      text: "An art gallery in {city} records no sales but receives large wire transfers. Its owner has never been photographed in daylight.",
     },
   ],
   recovery: [
     {
-      title: "A body in the morgue, {city}",
-      text: "Police in {city} have a body drained through the femoral artery. The autopsy is scheduled for the morning. We need the samples, and the file, first.",
+      title: "Body at the morgue, {city}",
+      text: "Police in {city} hold a body drained through the femoral artery. The autopsy is scheduled for the morning. We need the samples and the file before then.",
     },
     {
       title: "Traffic camera, {city}",
-      text: "A traffic camera in {city} caught something it shouldn't have. The footage sits on a municipal server until a clerk deletes it, or a journalist finds it.",
+      text: "A traffic camera in {city} recorded an attack. The footage is on a municipal server until a clerk deletes it or a journalist finds it.",
     },
     {
-      title: "The evidence locker, {city}",
-      text: "Clothing from an attack in {city} sits in a police evidence locker, soaked in blood that won't test as human. It cannot reach a lab.",
+      title: "Evidence locker, {city}",
+      text: "Clothing from an attack in {city} is held in a police evidence locker, stained with blood that will not type as human. It must not reach a lab.",
     },
   ],
   rescue: [
     {
       title: "Missing three days, {city}",
-      text: "A missing-person case in {city} fits a feeding pattern: three days gone, phone pinging from the same block every night. She may still be alive.",
+      text: "A missing-person case in {city} fits a feeding pattern: missing three days, phone registering on the same block every night. She may still be alive.",
     },
     {
       title: "The guest of honour, {city}",
-      text: 'A teenager in {city} vanished after a casting call. Intercepts mention "the guest of honour". There is maybe a day left.',
+      text: 'A teenager in {city} disappeared after a casting call. Intercepts refer to "the guest of honour". Estimated time remaining: one day.',
     },
     {
       title: "The basement, {city}",
-      text: "Neighbours in {city} report screaming from a basement that, according to the deeds, doesn't exist.",
+      text: "Neighbours in {city} report screaming from a basement that does not appear on the property deeds.",
     },
     {
-      title: "Ignored by the police, {city}",
-      text: "A parishioner in {city} reported her mother missing to the police, and was sent home. The parish priest took it more seriously: the mother's last call came from a building that changed hands last month, for cash.",
+      title: "Dismissed by police, {city}",
+      text: "A parishioner in {city} reported her mother missing and was sent home by police. The parish priest followed it up: the mother's last call came from a building sold last month, for cash.",
     },
   ],
   feeding: [
     {
-      title: "The parish asks for help, {city}",
-      text: "The parish priest in {city} writes that something big is about to happen there: strangers renting every empty flat on two streets, the homeless gone from the park. The parish is asking for security. If it's a feeding, it will be soon, and it will be at night.",
+      title: "Parish request, {city}",
+      text: "The parish priest in {city} reports preparations for something large: strangers renting every vacant flat on two streets, and the homeless gone from the park. He is asking for protection. If it is a feeding, it will be soon, and at night.",
     },
     {
-      title: "A spike in missing persons, {city}",
-      text: "Missing-person reports in a {city} suburb have tripled in a fortnight, and almost none of them made the news. It has the shape of a feeding party gathering. The next night they hunt, a team there could stop it.",
+      title: "Missing-persons spike, {city}",
+      text: "Missing-person reports in a {city} suburb have tripled in two weeks, with almost no press coverage. The pattern matches a feeding party assembling. A team in place on the night they hunt could stop it.",
     },
     {
-      title: "The block party, {city}",
-      text: "Intercepts out of {city} talk about a party in the old quarter, everyone invited, no guest list. The last time a house threw one of those, a street was emptied in a night.",
+      title: "Open invitation, {city}",
+      text: "Intercepts from {city} refer to a party in the old quarter, open to all, no guest list. The last such event by a house emptied a street in one night.",
     },
   ],
 };
@@ -216,47 +216,47 @@ const NEWS_TEMPLATES: Record<NewsKind, LeadTemplate[]> = {
   rescue: [
     {
       title: "Missing, {city}",
-      text: "Local news in {city} leads with a missing woman, twenty-six, last seen leaving a night shift. The police have found her car. Her phone still answers from somewhere in the city, and only at night. We have hours, not days.",
+      text: "Local news in {city} leads with a missing woman, 26, last seen leaving a night shift. Police have found her car. Her phone still connects from within the city, only at night. Time is measured in hours.",
     },
     {
-      title: "A child taken, {city}",
-      text: "Every channel in {city} is running the same school photograph: a boy taken from a bus stop, a white van on a doorbell camera. The van is registered to a company that does not exist.",
+      title: "Child abducted, {city}",
+      text: "Every channel in {city} is showing the same school photograph: a boy taken from a bus stop, a white van on a doorbell camera. The van is registered to a company that does not exist.",
     },
     {
       title: "The top two floors, {city}",
-      text: "Live from {city}: a police cordon round an apartment block. Residents say nobody has come down from the top two floors in three days. The police are waiting for a negotiator. Nobody up there is going to negotiate.",
+      text: "Live from {city}: a police cordon around an apartment block. Residents say no one has come down from the top two floors in three days. Police are waiting for a negotiator. There will be no negotiation.",
     },
   ],
   feeding: [
     {
-      title: "A district in the dark, {city}",
-      text: "Rolling coverage from {city}: a district without power, residents told to stay indoors, the emergency rooms reporting bite wounds. It is still going on. A team that goes in tonight can end it.",
+      title: "District blackout, {city}",
+      text: "Rolling coverage from {city}: a district without power, residents told to stay indoors, emergency rooms reporting bite wounds. It is ongoing. A team inserted tonight can end it.",
     },
     {
       title: "Curfew, {city}",
-      text: "The mayor of {city} has declared a curfew after a third night of disappearances in one neighbourhood. The footage is short and shaky. It is a feeding, and it will happen again tonight.",
+      text: "The mayor of {city} has declared a curfew after a third night of disappearances in one neighbourhood. The footage is brief and unclear. It is a feeding, and it will continue tonight.",
     },
   ],
   recovery: [
     {
-      title: "The video, {city}",
-      text: "A phone video from {city} is gaining a hundred thousand views an hour: something crossing a lit car park that moves wrong. The original is on the phone, and the phone is in a police evidence room.",
+      title: "Viral video, {city}",
+      text: "A phone video from {city} is gaining a hundred thousand views an hour: a figure crossing a lit car park in a way no person moves. The original is on the phone, and the phone is in a police evidence room.",
     },
     {
-      title: "Cameras at the morgue, {city}",
-      text: "News crews outside the morgue in {city}. The police have a body they will not describe. We want it before the cameras get in.",
+      title: "Press at the morgue, {city}",
+      text: "News crews are outside the morgue in {city}. Police hold a body they will not describe. We need it before the cameras get in.",
     },
   ],
   capture: [
     {
-      title: "In a holding cell, {city}",
-      text: "Police in {city} arrested a man found feeding on a stranger in a tram shelter. He will not be in his cell at dawn: either someone comes for him or he walks out. We want him first.",
+      title: "In custody, {city}",
+      text: "Police in {city} arrested a man found feeding on a stranger in a tram shelter. He will not be in his cell at dawn: either he is collected or he walks out. We need him first.",
     },
   ],
   surveillance: [
     {
-      title: "Who bought the block, {city}",
-      text: "A business reporter in {city} is asking who bought a city block overnight, for cash, through four shell companies. The story runs tomorrow. We should be watching the block tonight.",
+      title: "Cash purchase, {city}",
+      text: "A business reporter in {city} is asking who bought a city block overnight, for cash, through four shell companies. The story runs tomorrow. The block should be under observation tonight.",
     },
   ],
 };
@@ -298,17 +298,17 @@ function launchOperation(s: GameState, bloodlineId: string) {
  *  `laity`: only for someone who would go to a parish priest (not a priest, a prioress or the bishop's own office). */
 const VOLUNTEER_TEMPLATES: (LeadTemplate & { laity?: boolean })[] = [
   {
-    title: "{A role} comes forward, {city}",
-    text: "{A role} in {city} went to their parish priest, who went to the bishop, who called us. They have seen something they can't explain, and want to talk to someone who will believe them.",
+    title: "Walk-in via the parish, {city}",
+    text: "{A role} in {city} approached their parish priest, who referred it to the bishop, who contacted us. They report seeing something they cannot explain and want to speak to someone who will take it seriously.",
     laity: true,
   },
   {
-    title: "A letter to the nunciature, {city}",
-    text: "A handwritten letter from {a role} in {city}: names, dates, and a request to meet. The nuncio's secretary thinks it is genuine. He is not always right.",
+    title: "Letter to the nunciature, {city}",
+    text: "A handwritten letter from {a role} in {city}: names, dates and a request to meet. The nuncio's secretary assesses it as genuine. His assessments have been wrong before.",
   },
   {
-    title: "A confession, {city}",
-    text: "{A role} in {city} told a priest more than a confession should hold, and asked him to pass it on. They will meet one of us, once.",
+    title: "Referral from a confessor, {city}",
+    text: "{A role} in {city} disclosed more to a priest than a confession should hold, and asked him to pass it on. They will meet one of us, once.",
   },
 ];
 
@@ -401,7 +401,7 @@ export function announceLead(s: GameState, lead: Lead) {
   const via = lead.via;
   const heading =
     via === "volunteer"
-      ? "A volunteer"
+      ? "Walk-in"
       : via === "humint"
         ? "From an informant"
         : via === "osint"
@@ -495,56 +495,56 @@ export function hourlyOperations(s: GameState) {
 export const OPENERS: Record<"open" | "hostage", Record<LeadVia, string[]>> = {
   open: {
     sigint: [
-      "Our listeners have something. Read it and decide.",
-      "This came off the intercepts overnight. It's yours.",
-      "The analysts flagged this one for you before breakfast.",
-      "Something in the traffic. I don't like the look of it.",
+      "From the overnight intercepts. Your call.",
+      "The analysts flagged this one for you this morning.",
+      "Intercept traffic. I don't like it.",
+      "Our listeners picked this up. Read it and decide.",
     ],
     humint: [
-      "One of our people heard this, and took a risk to tell us.",
-      "From our source. Treat it kindly; they won't get many chances.",
-      "Our informant has been busy. Here is what they brought.",
+      "From one of our sources, at some risk to themselves.",
+      "From our source. Handle it carefully; they won't get many chances.",
+      "Our informant's latest reporting.",
     ],
     osint: [
-      "The analysts found this in the open: the papers, the registries, the forums.",
-      "Nothing secret about this one. Somebody just had to read it all.",
-      "Open sources. Thin, maybe. Read it and decide.",
+      "The analysts found this in open sources: press, registries, forums.",
+      "Nothing secret here. Someone had to read it all.",
+      "Open sources. Possibly thin. Read it and decide.",
     ],
     news: [
-      "It's on every channel. Nobody needed to find this one.",
-      "The whole world is watching this. So are they.",
-      "Live, on the news. Decide quickly.",
+      "It's on every channel.",
+      "Everyone is watching this, including them.",
+      "Live coverage. Decide quickly.",
     ],
     volunteer: [
-      "Someone came forward. They were frightened, and they came anyway.",
-      "A parish priest passed this up the chain. He asked for nothing.",
-      "Not everyone out there is theirs. Someone wants to help.",
+      "A walk-in. They were afraid, and came forward anyway.",
+      "A parish priest passed this up the chain.",
+      "Someone has come forward on their own.",
     ],
   },
   hostage: {
     sigint: [
       "Reserve channel. Our stations caught this. Act on it if you can.",
-      "Valsecchi, reserve channel. The intercept is below. Be careful.",
+      "Valsecchi, reserve channel. Intercept below.",
       "I am told this is good. I am also told I should not be sending it.",
-      "From our listeners, by way of a room nobody is supposed to know about.",
+      "From our listeners, routed through a room no one is supposed to know about.",
     ],
     humint: [
-      "Reserve channel. Our source is still talking to us, God bless them.",
-      "Valsecchi. One of our people sent this. They are braver than I am.",
+      "Reserve channel. Our source is still reporting.",
+      "Valsecchi. From one of our people, at real risk.",
       "From our informant, passed hand to hand to reach you.",
     ],
     osint: [
-      "Reserve channel. Our analysts read the papers so you don't have to.",
-      "Valsecchi. From the open sources. Worth a look, perhaps no more.",
+      "Reserve channel. From the analysts' reading of open sources.",
+      "Valsecchi. Open sources. Worth a look, perhaps no more.",
     ],
     news: [
-      "Reserve channel. You will have seen this already. Everyone has.",
-      "Valsecchi. It's on the news. They are not even hiding now.",
+      "Reserve channel. You will have seen this already.",
+      "Valsecchi. It's on the news. They are no longer hiding.",
     ],
     volunteer: [
-      "Reserve channel. Someone still trusts the Church. Don't make them regret it.",
-      "A volunteer, who found us even now. I don't know how.",
-      "Valsecchi. A frightened soul came forward. I gave them your channel.",
+      "Reserve channel. A walk-in, still willing to trust the Church.",
+      "A walk-in, who found us even now. I don't know how.",
+      "Valsecchi. Someone came forward. I gave them your channel.",
     ],
   },
 };

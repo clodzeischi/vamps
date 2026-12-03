@@ -36,7 +36,7 @@ describe("patrons", () => {
     noteBleeding(s, "brazil", PATRON.bled);
     monthlyPatrons(s);
     expect(s.events.map((e) => [e.kind, e.refId])).toEqual([["patron", "south_china"]]);
-    expect(s.events[0]!.body).toMatch(/guaranteed response to all vampire incidents/);
+    expect(s.events[0]!.body).toMatch(/guaranteed response to every vampire incident/);
     monthlyPatrons(s);
     expect(s.events.filter((e) => e.refId === "south_china")).toHaveLength(1); // not again so soon
   });

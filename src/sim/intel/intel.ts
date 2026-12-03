@@ -309,7 +309,7 @@ const EVIDENCE: Record<Discipline, { for: string[]; against: string[] }> = {
     ],
     against: [
       "HUMINT: the police have no reports from there, and the neighbours sleep well.",
-      "HUMINT: our agent's cousin works there nights. Nothing stranger than a broken boiler.",
+      "HUMINT: our agent's cousin works nights there and reports nothing unusual.",
       "HUMINT: the source who started this has told the same story about four other places.",
     ],
   },
@@ -481,7 +481,7 @@ function watched(s: GameState, lead: Lead) {
   coldCase(
     s,
     op,
-    `${lead.city}: they noticed us watching. The ${found.site.kind} has packed up, and the lead is cold.`,
+    `${lead.city}: our surveillance was detected. The ${found.site.kind} has relocated, and the lead is cold.`,
   );
   moveSite(s, found.site, found.bloodline);
 }

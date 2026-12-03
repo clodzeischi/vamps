@@ -53,8 +53,8 @@ export function monthlyPatrons(s: GameState) {
     kind: "patron",
     title: `An offer from ${region.name}`,
     body:
-      `The authorities in ${region.name} have been plagued by vampire activity and are willing to increase their monthly contribution and offer intelligence sharing, in exchange for a guaranteed response to all vampire incidents.` +
-      `\n\nTheir liaison was plain about the terms. Every incident on their soil, answered. They will know if it isn't.`,
+      `The authorities in ${region.name} are facing sustained vampire activity. They offer an increased monthly contribution and intelligence sharing, in exchange for a guaranteed response to every vampire incident.` +
+      `\n\nTheir liaison was explicit: every incident on their territory must be answered, and they will know if one is not.`,
     regionId: id,
     pos: { lat: region.label.lat, lon: region.label.lon },
     refId: id,
@@ -120,7 +120,7 @@ export function patronFailed(s: GameState, regionId: string) {
   post(s, {
     kind: "info",
     title: `${name(regionId)} ends its cooperation`,
-    body: `The liaison in ${name(regionId)} called once, briefly. Incidents on their soil went unanswered, as they said they would know. Their contribution returns to what it was, and their services stop sharing.`,
+    body: `The liaison in ${name(regionId)} called briefly to end the arrangement: incidents on their territory went unanswered. Their contribution reverts to its previous level, and intelligence sharing stops.`,
     regionId,
   });
 }

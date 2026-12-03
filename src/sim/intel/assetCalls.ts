@@ -119,7 +119,7 @@ export function offerHumint(s: GameState, a: Asset, kind: "call" | "disinfo") {
     // An agent of ours on the line: the HUMINT card.
     ...(kind === "call" ? { scene: "humint" as const } : {}),
     title: c.title,
-    body: c.text + (kind === "call" ? "\n\nIgnore it, and we may lose them anyway." : ""),
+    body: c.text + (kind === "call" ? "\n\nIf the call goes unanswered, we may lose them." : ""),
     regionId: c.regionId,
     pos: c.pos,
     refId: c.id,
@@ -148,7 +148,7 @@ export function ignoredCall(s: GameState, c: CoverUp) {
   const a = s.assets.find((x) => x.id === c.assetId);
   if (!a) return;
   if (!rng(s).chance(IGNORED_BURN)) {
-    addLog(s, `Nobody answered ${a.name}'s call. They are still with us, for now.`);
+    addLog(s, `${a.name}'s call went unanswered. They remain with us, for now.`);
     return;
   }
   burn(s, a, false);
@@ -156,7 +156,7 @@ export function ignoredCall(s: GameState, c: CoverUp) {
     kind: "coverup-result",
     heading: "An agent is lost",
     title: `${a.name} is gone`,
-    body: `Nobody answered when ${a.name}, our ${a.role} in ${a.city}, called. They stopped calling.`,
+    body: `${a.name}, our ${a.role} in ${a.city}, called and got no answer. They have stopped calling.`,
     regionId: a.regionId,
     pos: a.pos,
     effects: `${ASSET_KINDS[a.kind].name} agent lost`,
@@ -184,8 +184,7 @@ export function settleHumint(
 ): { body: string; effects: string[] } {
   const t = humintTemplate(c.template);
   const a = s.assets.find((x) => x.id === c.assetId);
-  if (!a)
-    return { body: "The agent it depended on is gone. There was nothing to do.", effects: [] };
+  if (!a) return { body: "The agent it depended on is gone. The job was not run.", effects: [] };
   const region = regionById(c.regionId)?.name ?? c.regionId;
   const bl = bloodlineById(c.bloodline);
   const fill = (x: string) => fillHumint(x, a, region, bl?.name);
@@ -196,15 +195,15 @@ export function settleHumint(
     body = fill(variant?.success ?? t?.success ?? "It worked.");
     effects.push(...applyEffect(s, c, a));
   } else if (result === "shaken") {
-    body = fill(t?.shaken ?? "It didn't work, but they are still with us.");
+    body = fill(t?.shaken ?? "It did not work, but they remain with us.");
     effects.push(`${a.name} stays, shaken`);
   } else {
     const lost = burn(s, a, result === "catastrophe");
     if (result === "catastrophe") changeSecrecy(s, -2, `our network in ${region} is blown`, c);
     body = fill(
       result === "catastrophe"
-        ? (t?.catastrophe ?? "Everything went wrong.")
-        : (t?.fail ?? "It didn't work."),
+        ? (t?.catastrophe ?? "The network in the region is compromised.")
+        : (t?.fail ?? "It did not work."),
     );
     effects.push(
       lost.length > 1 ? `${lost.length} agents in ${region} burned` : `${a.name} burned`,

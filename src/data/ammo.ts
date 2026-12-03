@@ -121,32 +121,32 @@ function bullets(
     ...rest,
   });
   return [
-    t("ball", "ball", 1, 1, 1, { description: `${name} full metal jacket: the plain round.` }),
+    t("ball", "ball", 1, 1, 1, { description: `${name} full metal jacket. The standard round.` }),
     t("hp", "hollow-point", 1.25, 1, 1.25, {
       armour: 2,
-      description: `${name} hollow-point: opens in flesh, harder on people, poor against armour.`,
+      description: `${name} hollow-point. Expands on impact: greater damage to unarmoured targets, poor against armour.`,
     }),
     t("ap", "armour-piercing", 0.9, 1, 1.5, {
       armour: 1 / 3,
-      description: `${name} armour-piercing: a hardened core, little stops it, a little less harm.`,
+      description: `${name} armour-piercing. Hardened core defeats most armour, at slightly reduced damage.`,
     }),
     t("incendiary", "incendiary", 0.8, 1.05, 2.5, {
       fire: Math.round(ball.damage * 0.3),
       requires: "pyrotechnics",
-      description: `${name} incendiary: a burning tip. Enough of them burn a vampire in torpor to ash.`,
+      description: `${name} incendiary. Burning tip; sustained hits reduce a vampire in torpor to ash.`,
     }),
     t("match", "match", 1.15, 0.75, 2, {
-      description: `${name} match: hand-loaded, dear, tighter and harder-hitting.`,
+      description: `${name} match grade. Hand-loaded and expensive; tighter grouping and greater damage.`,
     }),
     t("silver", "silver frangible", 1, 1.05, 5, {
       class: "silver",
       requires: "vampire-physiology",
-      description: `${name} silver frangible: hurts vampires more and people less.`,
+      description: `${name} silver frangible. Greater damage to vampires, reduced damage to people.`,
     }),
     t("haemolytic", "haemolytic", 0.9, 1, 6.5, {
       class: "haemolytic",
       requires: "haemolytic-chemistry",
-      description: `${name} haemolytic: their blood gels; a vampire it drops never rises, one it hits is slowed.`,
+      description: `${name} haemolytic. Coagulates vampire blood: a vampire it brings down does not rise again; one it wounds is slowed.`,
     }),
   ];
 }
@@ -176,7 +176,7 @@ const LIST: AmmoDef[] = [
     class: "ballistic",
     armour: 1,
     cost: 12,
-    description: "12 gauge buckshot: eight pellets, cruel close in.",
+    description: "12-gauge buckshot: eight pellets per shell. Most effective at close range.",
   },
   {
     id: "12g-slug",
@@ -187,7 +187,7 @@ const LIST: AmmoDef[] = [
     class: "ballistic",
     armour: 0.5,
     cost: 15,
-    description: "12 gauge slug: one heavy lead slug, through most armour.",
+    description: "12-gauge solid lead slug. Penetrates most body armour.",
   },
   {
     id: "12g-incendiary",
@@ -203,7 +203,8 @@ const LIST: AmmoDef[] = [
     ignites: true,
     cost: 60,
     requires: "pyrotechnics",
-    description: "12 gauge dragon's breath: magnesium that sets what it hits alight for a turn.",
+    description:
+      '12-gauge incendiary shell ("dragon\'s breath"): magnesium pellets that set the target alight.',
   },
   {
     id: "bolt-standard",
@@ -214,7 +215,7 @@ const LIST: AmmoDef[] = [
     class: "ballistic",
     armour: 1,
     cost: 60,
-    description: "A plain broadhead crossbow bolt. Silent.",
+    description: "Standard broadhead crossbow bolt. Silent.",
   },
   {
     id: "bolt-coated",
@@ -227,7 +228,7 @@ const LIST: AmmoDef[] = [
     cost: 400,
     requires: "metalloporphyrins",
     description:
-      "A bolt coated in tin porphyrin, which stalls their repair: a vampire it drops never rises.",
+      "Crossbow bolt coated in tin porphyrin, which halts vampire tissue repair. A vampire it brings down does not rise again.",
   },
   {
     id: "bolt-explosive",
@@ -240,7 +241,8 @@ const LIST: AmmoDef[] = [
     blast: { radius: 1 },
     cost: 600,
     requires: "pyrotechnics",
-    description: "A bolt with a small charge in the head: it goes off where it stops. Not silent.",
+    description:
+      "Crossbow bolt with a small explosive charge in the head, detonating on impact. Not silent.",
   },
   {
     id: "bolt-incendiary",
@@ -254,7 +256,7 @@ const LIST: AmmoDef[] = [
     ignites: true,
     cost: 400,
     requires: "pyrotechnics",
-    description: "A bolt with a magnesium head: what it hits burns for a turn.",
+    description: "Crossbow bolt with a magnesium head. Sets the target alight.",
   },
   {
     id: "bolt-haemolytic",
@@ -267,7 +269,7 @@ const LIST: AmmoDef[] = [
     cost: 500,
     requires: "haemolytic-chemistry",
     description:
-      "A bolt with a haemolytic charge: a vampire it drops never rises, one it hits is slowed.",
+      "Crossbow bolt with a haemolytic charge. A vampire it brings down does not rise again; one it wounds is slowed.",
   },
   {
     id: "bolt-chelation",
@@ -281,7 +283,7 @@ const LIST: AmmoDef[] = [
     cost: 800,
     requires: "haem-chelation",
     description:
-      "A bolt that strips the haem from a vampire's blood: it goes feral for a while, its will gone.",
+      "Crossbow bolt carrying a chelating agent that strips haem from vampire blood. The target turns feral for several turns, losing all restraint.",
   },
   {
     id: "bolt-sedative",
@@ -294,7 +296,7 @@ const LIST: AmmoDef[] = [
     sedates: "thrall",
     cost: 150,
     description:
-      "A dart with a dose of the anaesthetic in its head: a thrall it hits goes to sleep, to be taken alive. Vampires burn it off.",
+      "Dart with a dose of fast-acting anaesthetic. A thrall it hits is rendered unconscious and can be taken alive. Vampires metabolise it without effect.",
   },
   {
     id: "bolt-vampire-sedative",
@@ -308,7 +310,7 @@ const LIST: AmmoDef[] = [
     cost: 900,
     requires: "vampire-sedation",
     description:
-      "A dart with the sedative their blood can't break down: a vampire badly hurt goes into torpor and stays there long enough to be taken alive; one in torpor stays down longer; a fresh one is only slowed.",
+      "Dart with a sedative vampire blood cannot break down. Below half health, the target enters torpor long enough to be taken alive; in torpor, it stays down longer; otherwise it is slowed.",
   },
   ...(Object.keys(SILENCER_HOUSES) as SampleHouse[]).map((house): AmmoDef => ({
     id: `silencer-${house}`,
@@ -321,7 +323,7 @@ const LIST: AmmoDef[] = [
     silences: house,
     cost: 4_000,
     requires: "antisense",
-    description: `A crossbow bolt carrying antisense strands built against ${SILENCER_HOUSES[house]}: one of its vampires hit loses its armour and, once down, never rises. Nothing more than a bolt to anyone else, or to Agnes.`,
+    description: `Crossbow bolt carrying antisense strands synthesised against ${SILENCER_HOUSES[house]}. A vampire of that house it hits loses its armour and, once down, does not rise again. Against any other target, including Agnes, it acts as a standard bolt.`,
   })),
   {
     id: "montsegur-silencer",
@@ -334,7 +336,8 @@ const LIST: AmmoDef[] = [
     silences: "agnes",
     cost: 50_000,
     requires: "root-strain",
-    description: "Built against Agnes herself: the one thing that keeps her down.",
+    description:
+      "Antisense bolt synthesised against Agnes of Toulouse. The only known means of keeping her in torpor.",
   },
   {
     id: "84mm-he",
@@ -348,7 +351,8 @@ const LIST: AmmoDef[] = [
     ignites: true,
     cost: 800,
     tactical: true,
-    description: "84 mm high explosive for the Carl Gustav: blast and fire where it lands.",
+    description:
+      "84 mm high-explosive round for the Carl Gustav. Blast and fire at the point of impact.",
   },
   {
     id: "84mm-shrapnel",
@@ -361,7 +365,7 @@ const LIST: AmmoDef[] = [
     blast: { radius: 3, class: "ballistic" },
     cost: 800,
     tactical: true,
-    description: "84 mm anti-personnel: a cloud of flechettes over a wide area, little fire.",
+    description: "84 mm anti-personnel round. Disperses flechettes over a wide area; little fire.",
   },
   {
     id: "84mm-incendiary",
@@ -376,7 +380,7 @@ const LIST: AmmoDef[] = [
     cost: 1_000,
     tactical: true,
     requires: "pyrotechnics",
-    description: "84 mm incendiary: a fireball that leaves the ground burning.",
+    description: "84 mm incendiary round. Leaves the impact area burning.",
   },
   {
     id: "lamp-battery",
@@ -389,7 +393,7 @@ const LIST: AmmoDef[] = [
     cost: 125,
     tactical: true,
     requires: "led-arrays",
-    description: "Charge for the Lumen lamps: four shots a battery.",
+    description: "Rechargeable battery for the Lumen lamps. Four shots per battery.",
   },
   {
     id: "lance-capacitor",
@@ -402,7 +406,7 @@ const LIST: AmmoDef[] = [
     cost: 500,
     tactical: true,
     requires: "excimer",
-    description: "Charge for the excimer lance: four shots a bank.",
+    description: "Capacitor bank for the excimer lance. Four shots per bank.",
   },
 ];
 

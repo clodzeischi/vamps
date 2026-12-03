@@ -130,17 +130,18 @@ function holdPadua(s: GameState, defenders: Agent[]): { held: number; res: Fight
 
 /** How the night at Padua went, for the story. */
 function fallStand(defenders: number, held: number, saved: number, staff: number): string {
-  if (!defenders) return "There was nobody home to hold the stairs, and none of the staff got out.";
+  if (!defenders)
+    return "No operators were at the base to hold the stairs, and none of the staff got out.";
   const stand = held
     ? `Our operators held the stairs against ${held === 1 ? "the first wave" : held === FALL_WAVES.length ? "every wave" : `${held} waves`}`
-    : "They were through the first floor before our operators could hold it";
+    : "The attackers took the ground floor before our operators could establish a position";
   const out = !staff
     ? ""
     : saved === staff
-      ? ", and every one of the staff got out ahead of them"
+      ? ", long enough for all staff to evacuate"
       : saved
-        ? `, long enough for ${saved} of the staff to get out ahead of them`
-        : ", and none of the staff got out";
+        ? `, long enough for ${saved} of the staff to evacuate`
+        : ", but none of the staff got out";
   return `${stand}${out}.`;
 }
 
@@ -277,7 +278,7 @@ export function theFall(
     padua &&
     holdDefence(s, "fall", AGNES, padua, {
       title: `${padua.name}: the Serpenta Sigil`,
-      body: `They are coming over the wall at dusk, more of them than we knew existed. ${padua.name} cannot be held: hold it as long as you can, while the staff get up to the roof, and then go. The fusion centre and the SIGINT room are already burning.`,
+      body: `${padua.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while staff evacuate by the roof, then withdraw. The fusion centre and the SIGINT room are being destroyed per the drill.`,
     })
   )
     return;
@@ -362,21 +363,21 @@ export function theFall(
     speaker: AGNES,
     title: `${padua?.name ?? "Base Padua"} has fallen`,
     body:
-      `They came at dusk, more of them than we knew existed, under the Serpenta Sigil. ${padua?.name ?? "The base"} burned until morning.` +
+      `The Serpenta Sigil attacked ${padua?.name ?? "the base"} at dusk, in greater strength than any of our estimates. The base burned until morning.` +
       ` ${fallStand(defenders.length, held, saved.length, staff.length)}` +
-      (roof.length ? ` ${roof.join(", ")} got out by the roof.` : "") +
-      (dead.length ? ` ${dead.join(", ")} died on the stairs.` : "") +
+      (roof.length ? ` ${roof.join(", ")} evacuated by the roof.` : "") +
+      (dead.length ? ` ${dead.join(", ")} killed on the stairs.` : "") +
       (stations
-        ? ` Our ${stations === 1 ? "station" : `${stations} stations`} in Europe went dark the same night.`
+        ? ` Our ${stations === 1 ? "station" : `${stations} stations`} in Europe went off the air the same night.`
         : "") +
-      `\n\nThen Agnes sent a letter to the Holy Father. She holds proof of everything the Order has done, and will publish it the day the Vatican moves against her. The Holy See can do nothing: the stipend is cut to a trickle and Europe is closed to us.` +
+      `\n\nAgnes has since written to the Holy Father. She holds documentation of the Order's operations and will publish it if the Vatican moves against her. The Holy See has complied: the stipend is cut to a fraction and Europe is closed to us.` +
       (stranded.length
-        ? `\n\nOur team in ${stranded.join(" and ")} is all that got out. With Europe closed, they will have to find their own way to ${refuge.name}.`
+        ? `\n\nOur team in ${stranded.join(" and ")} was in the field and is unharmed. With Europe closed, they must make their own way to ${refuge.name}.`
         : "") +
       (carried
-        ? `\n\nWe got out with the Perfecti tissue sample, and with everything our laboratory had learned from it. That is what she came for.`
+        ? `\n\nThe Perfecti tissue sample and all of our laboratory's work on it were evacuated. We assess the sample was the objective of the attack.`
         : "") +
-      `\n\nWhat is left of the Order gathers at ${refuge.name}. Break ${NUMBER_WORDS[sigilsToReturn(s)]} of the lesser bloodlines and her hold will weaken. Until then, whatever happens, the world must not learn of us: if the secret breaks, Agnes will make sure it breaks on the Church.`,
+      `\n\nThe Order regroups at ${refuge.name}. Destroying ${NUMBER_WORDS[sigilsToReturn(s)]} of the lesser bloodlines will weaken her hold on the Holy See. Until then, secrecy is critical: if the Order is exposed, Agnes will ensure the exposure falls on the Church.`,
     regionId: refuge.regionId,
     pos: refuge.pos,
     refId: refuge.id,
@@ -396,10 +397,10 @@ export function theFall(
     speaker: "cardinal",
     title: "The reserve channel",
     body:
-      `This is still Ettore Valsecchi. I am speaking on the reserve channel, from a room in the Apostolic Palace that I am told is not listened to. I pray that is true.\n\n` +
-      `The Holy See cannot support the Order as it did. Our accounts are watched, our friends are frightened, and there are men in the Curia now who take her calls. Officially, the Order no longer exists. ` +
-      `But rest assured: the war continues. I will feed you what I can, the leads and the money and whatever I learn of what she is doing in Europe.\n\n` +
-      `Break the lesser bloodlines. Every one that falls makes her weaker, and makes the cowards here braver. I will be listening.`,
+      `Valsecchi, on the reserve channel, from a room in the Apostolic Palace that I am assured is not monitored.\n\n` +
+      `The Holy See can no longer support the Order openly. Our accounts are monitored, our allies are under pressure, and some in the Curia are now in contact with her. Officially, the Order no longer exists. ` +
+      `Nonetheless, the war continues. I will pass you what I can: leads, funds, and whatever I learn of her activity in Europe.\n\n` +
+      `Priority is the lesser bloodlines. Each one destroyed weakens her, and strengthens our position in the Curia. This channel stays open.`,
     regionId: refuge.regionId,
     pos: refuge.pos,
   });
@@ -417,50 +418,50 @@ export const DISPATCHES: { title: string; body: string }[] = [
   {
     title: "What is left of Padua",
     body:
-      `The carabinieri report a gas explosion at a former seminary outside Padua. Eleven bodies, they say, unidentified. I have asked for the names and been told, politely, to stop asking.\n\n` +
-      `I said a Mass for them this morning, alone, in a side chapel. I read every name. I wanted you to know that someone did.`,
+      `The carabinieri have attributed Padua to a gas explosion at a former seminary: eleven bodies, unidentified. My request for the names was declined, and I was advised not to repeat it.\n\n` +
+      `I said a requiem Mass for them this morning. The names are on file with me.`,
   },
   {
     title: "Her people in the Curia",
     body:
-      `Three cardinals dined last week at a villa outside Lyon owned by a holding company in Geneva. The company's directors do not exist. One of the three now chairs the commission that reviews my budget.\n\n` +
-      `I do not know if they are hers or only afraid of her. In Rome the difference has never mattered much.`,
+      `Three cardinals dined last week at a villa outside Lyon owned by a Geneva holding company. The company's listed directors are fictitious. One of the three now chairs the commission that reviews my budget.\n\n` +
+      `I cannot yet say whether they are hers or merely intimidated. The practical effect is the same.`,
   },
   {
     title: "The night trains",
     body:
-      `Something is moving on the night freight between Toulouse and Milan: refrigerated wagons, manifested as pharmaceuticals, that no pharmacy ever receives. A railwayman in Modane counted them for me and then stopped answering his phone.\n\n` +
-      `She is feeding something, or someone, at a scale we have not seen. I have no team to send. I am telling you so that someone knows.`,
+      `Refrigerated wagons are running on the night freight between Toulouse and Milan, manifested as pharmaceuticals that no pharmacy receives. A railway employee in Modane counted them for me; he has since stopped answering his phone.\n\n` +
+      `The volume indicates feeding on a scale we have not seen before. I have no team to send. I am reporting it for the record.`,
   },
   {
     title: "Sermons in Carcassonne",
     body:
-      `A new preacher fills the cathedral in Carcassonne every evening. He speaks of the Perfect, of purity, of a Church that burns its saints. The young love him. The bishop has stopped coming to his own cathedral.\n\n` +
-      `It is the old heresy, dressed for television. She is not hiding any more. She is recruiting.`,
+      `A new preacher fills the cathedral in Carcassonne each evening. His themes are the Perfect, purity, and a Church that burns its saints. His audience is largely young. The bishop no longer attends his own cathedral.\n\n` +
+      `It is the Cathar heresy, updated for television. Assessment: she is no longer concealing herself, and is recruiting openly.`,
   },
   {
     title: "A letter for the Holy Father",
     body:
-      `Another letter came, on paper eight hundred years old, sealed with a serpent. The Holy Father read it in front of me and then burned it in his own hand. He would not tell me what it said.\n\n` +
-      `Afterwards he asked me how the war was going. I told him the truth: that you are still fighting. He said, "Good," and nothing else. I think he meant it.`,
+      `A second letter has arrived, on medieval parchment, sealed with a serpent. The Holy Father read it in my presence and burned it. He declined to tell me its contents.\n\n` +
+      `He then asked for a report on the war. I told him you are still operating. He said, "Good," and nothing further.`,
   },
   {
     title: "The Swiss Guard",
     body:
-      `Two of the Swiss Guard were found at the foot of the Leonine Wall, drained. The Vatican has announced a training accident. The Guard knows better, and the Guard is angry.\n\n` +
-      `Their commandant came to me last night and asked, very quietly, whether the Order is hiring. I told him to wait. When we return to Europe, we will need men who are angry.`,
+      `Two Swiss Guards were found at the foot of the Leonine Wall, exsanguinated. The Vatican has announced a training accident. The Guard does not accept that account.\n\n` +
+      `Their commandant came to me privately last night and asked whether the Order is recruiting. I told him to wait. When we return to Europe, his men will be useful.`,
   },
   {
     title: "Montségur",
     body:
-      `A geologist from Toulouse sent me survey data from the mountain at Montségur: chambers under the castle, cut into the rock, older than the castle itself. The survey was never published. Its author has moved to Canada, suddenly, and does not want to talk about it.\n\n` +
-      `That is where she began. I think it is where she sleeps. Keep breaking her allies and one day we will go and see.`,
+      `A Toulouse geologist has sent me unpublished survey data from Montségur: rock-cut chambers beneath the castle, older than the castle itself. The author has since relocated abruptly to Canada and declines to discuss it.\n\n` +
+      `Montségur is where her line began. I assess it is also where she sleeps. Continue against her allies; when they are broken, we will confirm it.`,
   },
   {
-    title: "Faith",
+    title: "A warning",
     body:
-      `I have been asked by friends I trust to resign, for my health. I said my health is excellent. They said that it might not stay so.\n\n` +
-      `I am an old man, and I have been afraid of the wrong things all my life. Not any more. Whatever happens to me, the channel stays open. There are others who know how to use it.`,
+      `Colleagues I trust have advised me to resign on grounds of health. I said my health is excellent. They suggested it might not remain so.\n\n` +
+      `I am not resigning. Should anything happen to me, this channel remains open; others have been briefed on its use.`,
   },
 ];
 
@@ -495,7 +496,7 @@ export function exfiltrate(
   if (air && reachOf(air) >= distance) {
     addLog(
       s,
-      `${air.name} slips out of European airspace with the team from ${m.city}, bound for ${base.name}.`,
+      `${air.name} has left European airspace with the team from ${m.city}, bound for ${base.name}.`,
     );
     return null;
   }
@@ -509,10 +510,10 @@ export function exfiltrate(
     kind: "story",
     title: `Out of Europe: the team from ${m.city}`,
     body:
-      `${air ? `${air.name} can't reach ${base.name} and every airfield is watched; the team leaves it where it stands. ` : ""}` +
+      `${air ? `${air.name} lacks the range for ${base.name}, and airfields are under observation; the team abandons the aircraft. ` : ""}` +
       (ratline
-        ? `${ratline.name}, our ${ratline.role} in ${ratline.city}, takes them out along the ratline. About ${days} days to ${base.name}.`
-        : `They go the old way: priests' houses, convent cellars, fishing boats at night. It will take about ${days} days to reach ${base.name}, if nobody talks.`),
+        ? `${ratline.name}, our ${ratline.role} in ${ratline.city}, is moving them out on the ratline. Estimated ${days} days to ${base.name}.`
+        : `They are moving overland on the Church's old escape routes: presbyteries, convents, fishing boats at night. Estimated ${days} days to ${base.name}, barring compromise.`),
     regionId: m.regionId,
     pos: m.pos,
   });
@@ -530,8 +531,8 @@ function theReturn(s: GameState) {
     speaker: "cardinal",
     title: "Europe reopens",
     body:
-      `This is Valsecchi, on an open line, for the first time in a long time. ${cap(NUMBER_WORDS[lesserBroken(s)]!)} sigils are broken, and her allies have learned what it costs to stand beside her. Cardinals who would not take my calls now ask for meetings. The Holy See has found the nerve to send us money again, and Europe is open to us.` +
-      `\n\nShe knows we are coming. Rebuild in Europe, learn where she sleeps, and end it at Montségur, where her line began.`,
+      `Valsecchi, on an open line. ${cap(NUMBER_WORDS[lesserBroken(s)]!)} sigils are broken, and her remaining allies are reconsidering. Cardinals who would not take my calls are requesting meetings. The Holy See has restored most of the stipend, and Europe is open to us again.` +
+      `\n\nShe will expect us. Re-establish in Europe, locate her lair, and end it at Montségur, where her line began.`,
   });
   addLog(s, "Europe reopens to the Order.", "good");
 }
@@ -540,11 +541,11 @@ function victory(s: GameState) {
   s.story.won = true;
   const left = BLOODLINES.filter((b) => b.id !== AGNES && !isDestroyed(s, b.id)).length;
   s.gameOver =
-    `Agnes of Toulouse is ash, and the Serpenta Sigil is broken at Montségur, where it was made eight hundred years ago. ` +
+    `Agnes of Toulouse is destroyed, reduced to ash at Montségur, where the Serpenta Sigil was founded eight hundred years ago. ` +
     (left
-      ? `The ${left === 1 ? "last lesser bloodline scatters" : `${left} lesser bloodlines left scatter`} without her, to be hunted for years. `
+      ? `The ${left === 1 ? "last lesser bloodline is" : `${left} remaining lesser bloodlines are`} leaderless and dispersing; mopping up will take years. `
       : "Every bloodline is destroyed. ") +
-    `The Holy See is free, and the Order returns to the shadows it came from. Victory, ${formatDate(s.time)}.`;
+    `The Holy See is no longer under duress, and the Order returns to covert status. Victory, ${formatDate(s.time)}.`;
   post(s, {
     kind: "game-over",
     speaker: "cardinal",
@@ -561,8 +562,8 @@ export function exposeOrder(s: GameState) {
     speaker: AGNES,
     title: "Agnes exposes the Order",
     body:
-      `The Masquerade is broken, and Agnes was ready. Within the hour every newsroom in Europe has the Order's files: the burned houses, the disappeared, the Vatican's money. The Holy See disowns us before nightfall.` +
-      `\n\nNo more stipend, no more protection. The bloodlines stop pretending. This is open war, and we fight it alone.`,
+      `Secrecy has failed, and Agnes acted immediately. Within the hour every major newsroom in Europe had the Order's files: the raids, the disappearances, the Vatican's funding. The Holy See disowned us before nightfall.` +
+      `\n\nThe stipend and all protection are withdrawn. The bloodlines are no longer concealing themselves. This is open war, without state or Church support.`,
   });
 }
 
@@ -628,10 +629,10 @@ const BEATS: Beat[] = [
         speaker: "cardinal",
         title: "OPV's Standing Orders",
         body:
-          `I am Ettore Valsecchi, the Cardinal of OPV. We are the Vatican's clandestine Order, and we have been at war with the Serpenta Sigil for eight hundred years. The Sigil is a bloodline of vampires, and Agnes of Toulouse is its mistress.\n\n` +
-          `We are closer than ever to finding her and destroying her brood once and for all. She is somewhere here in Europe. You will need to leverage every tool: SIGINT, HUMINT, and covert action.\n\n` +
-          `We are granting you control of Base Padua. Its SIGINT centre listens to Italy; beyond it, Europe is dark until you build. We also have many allies all over the world willing to help us.\n\n` +
-          `You have a chance to finish an 800-year war. May the Lord guide you.`,
+          `From Cardinal Ettore Valsecchi, OPV. The Order is the Vatican's clandestine service, and has been at war with the Serpenta Sigil for eight hundred years. The Sigil is a vampire bloodline, led by Agnes of Toulouse.\n\n` +
+          `We are closer to locating her than at any point in that history. She is in Europe. Use every capability available: SIGINT, HUMINT and covert action.\n\n` +
+          `You have command of Base Padua. Its SIGINT centre covers Italy; the rest of Europe has no coverage until you build it. The Church has contacts worldwide who are willing to assist.\n\n` +
+          `The objective is to end the war. God be with you.`,
       });
     },
   },
@@ -682,10 +683,10 @@ const BEATS: Beat[] = [
         speaker: "cardinal",
         title: `A den of House Ashgrove, ${where.city}`,
         body:
-          `The archdiocese of Boston has found it for us: a house in Dorchester where three parishioners went in and came out wrong. Four thralls at least, and two of Ashgrove's own. They will move within the week.\n\n` +
+          `Reported by the archdiocese of Boston: a house in Dorchester where three parishioners entered and came out changed. Estimated strength at least four thralls and two of Ashgrove's vampires. Expect them to relocate within the week.\n\n` +
           (reach
-            ? "We have a base close enough to send an armed team."
-            : "This needs an armed team, and we have none on that side of the ocean. On an airline, two of ours could go, with nothing at all. If nobody goes, Boston will pay for it."),
+            ? "One of our bases is close enough to send an armed team."
+            : "This requires an armed team, and we have none on that side of the ocean. Two operatives could travel by airline, unarmed. If no one goes, support in the region will suffer."),
         regionId: where.regionId,
         pos: site.pos,
         refId: site.id,
@@ -701,8 +702,8 @@ const BEATS: Beat[] = [
         speaker: "cardinal",
         title: "The name Agnes",
         body:
-          `Every thread we have pulled in Europe ends in the same place. The money, the couriers, the cardinals who stopped returning our calls: all of it runs back to Agnes of Toulouse and the Serpenta Sigil.\n\n` +
-          `And there it stops. We don't know where she sleeps. We don't know how many serve her. We know she has been doing this for eight hundred years, and that she knows our names. For now she is out of our reach. Pray that we are out of hers.`,
+          `Every line of inquiry in Europe converges: the money, the couriers, the cardinals who stopped returning our calls. All of it leads to Agnes of Toulouse and the Serpenta Sigil.\n\n` +
+          `There the trail ends. Her location is unknown, as is the size of her following. She has operated for eight hundred years and is assumed to know our people by name. For now she is beyond our reach. We should not assume the reverse.`,
       });
     },
   },
@@ -716,8 +717,8 @@ const BEATS: Beat[] = [
         speaker: "cardinal",
         title: "Where would we go?",
         body:
-          `A question, and I want you to sit with it: if something happened to Padua, where would the Order go? Everything we have is in Europe, and Europe is hers.\n\n` +
-          `A base of our own outside Europe would keep the Order alive if the worst came. So would people of our own abroad, or at least a station listening there.`,
+          `A contingency question: if Padua were lost, where would the Order go? All our assets are in Europe, and Europe is her ground.\n\n` +
+          `A base outside Europe would preserve the Order in that event. So would agents abroad, or at minimum a listening station.`,
       });
     },
   },
@@ -750,8 +751,8 @@ export function storySiteLapsed(s: GameState, site: Site) {
     speaker: "cardinal",
     title: `Nobody came to ${site.city}`,
     body:
-      `The house in ${site.city} is empty now. Two more parishioners are missing, and the archdiocese has stopped calling. They asked the Church for help and the Church had nothing to send.\n\n` +
-      `Our reach ends where our aircraft's does. A base in North America, or anywhere outside Europe, would have changed that.`,
+      `The house in ${site.city} has been vacated. Two more parishioners are missing, and the archdiocese has stopped contacting us. They asked for help and we had nothing to send.\n\n` +
+      `Our reach is limited to our aircraft's range. A base in North America, or anywhere outside Europe, would have covered it.`,
     regionId: site.regionId,
     pos: site.pos,
     effects: `Support in ${regionById(site.regionId)?.name} −${BOSTON_SUPPORT_HIT}`,
@@ -799,8 +800,8 @@ function otherElders(s: GameState) {
     speaker: "cardinal",
     title: "The blood of other elders",
     body:
-      `The laboratory has finished with her sample. We have learned a great deal about the Perfecti, the original strain, but some of the genetic data is incomplete: eight hundred years of her own repair have written over what we would need.\n\n` +
-      `If we want to defeat the Perfecti elder, we will need to supplement it with genetic material from at least ${n} other elders. Each house has kept a different part of what she lost. Find their lairs; bring their elders' blood home. Every one of them we destroy also loosens her grip on the Holy See.`,
+      `The laboratory has completed its work on her sample. We now understand the Perfecti, the original strain, in considerable detail, but the genetic record is incomplete: eight hundred years of self-repair have overwritten the sections we need.\n\n` +
+      `To defeat the Perfecti elder, we need genetic material from at least ${n} other elders. Each house preserves a different part of what she has lost. Locate their lairs and recover their elders' blood. Each house destroyed also weakens her hold on the Holy See.`,
   });
 }
 

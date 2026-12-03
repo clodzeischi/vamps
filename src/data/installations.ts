@@ -24,7 +24,7 @@ export const INSTALLATIONS: Record<InstallationKind, InstallationDef> = {
     buildDays: 14,
     monthlyCost: 150_000,
     description:
-      "A clandestine base for the Order's aircraft, staff and operations. Can be upgraded with a variety of facilities.",
+      "Clandestine base housing the Order's aircraft, staff and operations. Expandable with additional facilities.",
   },
   sigint: {
     kind: "sigint",
@@ -34,7 +34,8 @@ export const INSTALLATIONS: Record<InstallationKind, InstallationDef> = {
     buildCost: 300_000,
     buildDays: 6,
     monthlyCost: 80_000,
-    description: "Intercepts digital and analog communications. Supports the intelligence efforts.",
+    description:
+      "Intercepts digital and analogue communications in its region. Supports the intelligence section's collection.",
   },
   fuel: {
     kind: "fuel",
@@ -45,7 +46,7 @@ export const INSTALLATIONS: Record<InstallationKind, InstallationDef> = {
     buildDays: 5,
     monthlyCost: 30_000,
     description:
-      "A discrete airstrip with fuel and a mechanic. Extends the strike range of our aircraft.",
+      "Discreet airstrip with fuel and a mechanic. Extends the operating range of our aircraft.",
   },
 };
 

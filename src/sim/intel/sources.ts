@@ -89,7 +89,7 @@ const MOTIVES: Record<Motive, { stat: OperatorAptitude; name: string; hint: stri
   faith: {
     stat: "faith",
     name: "Faith: they believe the Church should be doing this",
-    hint: "They talk about their faith, and about what they have seen and can't confess to anyone.",
+    hint: "They talk about their faith, and about what they have seen and cannot confess to anyone.",
   },
   money: {
     stat: "insight",
@@ -99,7 +99,7 @@ const MOTIVES: Record<Motive, { stat: OperatorAptitude; name: string; hint: stri
   grievance: {
     stat: "combat",
     name: "Grievance: they lost someone to them",
-    hint: "They lost someone to them and want it answered. They respect hard men, not talkers.",
+    hint: "They lost someone to them and want it answered. They respect strength, not talk.",
   },
   fear: {
     stat: "tradecraft",
@@ -452,10 +452,10 @@ function denTreeIntel(s: GameState, a: Asset): string[] {
 }
 
 const DEMEANOUR: Record<UsStance, string[]> = {
-  hostile: ["Guarded and short with us; they left early.", "They came, and said almost nothing."],
+  hostile: ["Guarded and brief; they left early.", "They attended and said almost nothing."],
   wary: ["Relatively cautious, but candid.", "Careful with every answer, but they kept talking."],
   open: ["Relaxed; they talked freely about work.", "Friendly, and curious about who we are."],
-  committed: ["Eager: they asked what they could do.", "They had been waiting for someone to ask."],
+  committed: ["Eager; they asked what they could do.", "They had been waiting for someone to ask."],
 };
 const PLACES = [
   "a café",
@@ -490,7 +490,7 @@ export function settleSource(
     removeAsset(s, a);
     changeSecrecy(s, -1, `a source walked away: ${a.city}`, c);
     return {
-      body: `It went badly. ${a.name} got up halfway through, said they wanted nothing more to do with us, and left. They know a face, and a phone number.`,
+      body: `It went badly. ${a.name} left partway through, saying they wanted nothing more to do with us. They can identify a face and a phone number.`,
       effects: [`${a.name} is gone`, "Secrecy −1"],
     };
   }
@@ -500,7 +500,7 @@ export function settleSource(
     if (!worse) {
       removeAsset(s, a);
       return {
-        body: `${hName} met ${a.name} at ${r.pick(PLACES)}. It went nowhere, and at the end they said not to call again.`,
+        body: `${hName} met ${a.name} at ${r.pick(PLACES)}. It went nowhere, and they asked not to be contacted again.`,
         effects: [`${a.name} is gone`],
       };
     }
@@ -508,7 +508,7 @@ export function settleSource(
     if (a.read.us) a.read.us = worse;
     const l = learn(s, a, r);
     return {
-      body: `${hName} met ${a.name} at ${r.pick(PLACES)}. It didn't go well: they left less sure of us than they came.${l ? `\n\n${l}.` : ""}`,
+      body: `${hName} met ${a.name} at ${r.pick(PLACES)}. It went poorly: they left less sure of us than they came.${l ? `\n\n${l}.` : ""}`,
       effects: [`${a.name} cooler toward us`],
     };
   }
@@ -520,7 +520,7 @@ export function settleSource(
   if (a.vamps === "theirs" && purpose !== "intro" && r.chance(catchChance)) {
     a.read.vamps = "theirs";
     return {
-      body: `${hName} met ${a.name} at ${r.pick(PLACES)}, and came back certain of one thing: they are the house's. A phone checked twice, a story that moved, a car that followed them in and out. Nothing they gave us can be trusted, and nothing more should be arranged.`,
+      body: `${hName} met ${a.name} at ${r.pick(PLACES)}, and assesses with confidence that they work for the house: a phone checked twice, an account that shifted, a car that followed them in and out. Nothing they have given us can be trusted, and no further meetings should be arranged.`,
       effects: [`${a.name} is a double`],
     };
   }
@@ -580,7 +580,7 @@ export function settleSource(
     return { body: [opening, ...intel.map((x) => `${x}.`)].join("\n\n"), effects: intel };
   }
   return {
-    body: `${opening}\n\n${fresh ? "Nothing new of the houses, but they are still with us." : "Too soon since the last time: nothing new. They are still with us."}`,
+    body: `${opening}\n\n${fresh ? "Nothing new on the houses, but they remain with us." : "Too soon since the last meeting: nothing new. They remain with us."}`,
     effects: [`${a.name} stays close`],
   };
 }
@@ -596,19 +596,19 @@ function sprung(
   removeAsset(s, a);
   changeSecrecy(s, -2, `a meeting was a trap: ${a.city}`, c);
   const effects = [`${a.name} was the house's`, "Secrecy −2"];
-  if (!handler) return { body: "It was a setup. Nobody was there to take.", effects };
+  if (!handler) return { body: "It was a setup. No one was there to be taken.", effects };
   const who = agentName(handler);
   if (hasAsset(s, a.regionId, "facilitator") && r.chance(RATLINE_ESCAPE)) {
     s.funds -= FACILITATOR_FEE;
     return {
-      body: `It was a setup. The door opened behind ${who} and the room filled. ${who} went out through the kitchen and into our ratline, and was over the border by morning. ${a.name} was theirs all along.`,
+      body: `It was a setup. The house's people came in behind ${who}. ${who} left through the kitchen into our ratline and was across the border by morning. ${a.name} had been theirs from the start.`,
       effects: [...effects, `Ratline used ($${FACILITATOR_FEE.toLocaleString("en-US")})`],
     };
   }
   s.agents = s.agents.filter((x) => x !== handler);
   s.fallen.push({ name: handler.name, female: handler.female, died: s.time, where: a.city });
   return {
-    body: `It was a setup. ${a.name} was the house's all along, and they were waiting. ${who} was unarmed. ${handler.female ? "She" : "He"} has not been seen since.`,
+    body: `It was a setup. ${a.name} had been the house's from the start, and they were waiting. ${who} was unarmed and has not been seen since.`,
     effects: [...effects, `${who} lost`],
   };
 }
@@ -624,7 +624,7 @@ function settleSpot(
   const den = site ? denOver(s, site.netId) : null;
   if (result !== "success" || !site || !den)
     return {
-      body: "Weeks of rosters and shift patterns, and nobody we could approach: everyone near it is either theirs or too frightened to be useful.",
+      body: "Weeks of rosters and shift patterns produced no one we could approach: everyone near it is either theirs or too frightened to be useful.",
       effects: ["Nobody found"],
     };
   const role = r.pick(ASSET_KINDS.informant.roles.slice(0, 8));
@@ -637,7 +637,7 @@ function settleSpot(
   a.known.access = true;
   s.assets.push(a);
   return {
-    body: `We have someone: ${a.name}, ${withArticle(a.role)} in ${a.city}, in the den's periphery every week. They don't know us yet. A first meeting is the next step.`,
+    body: `Candidate identified: ${a.name}, ${withArticle(a.role)} in ${a.city}, in the den's periphery weekly. No prior contact with us. A first meeting is the next step.`,
     effects: [`A contact: ${a.name}, ${a.role}`],
   };
 }
@@ -665,7 +665,7 @@ export function springTrap(s: GameState, assetId: string): string | null {
     expiresAt: s.time + 4 * DAY,
     intel: 0.8,
     title: `Their trap: ${a.name}, ${a.city}`,
-    text: `${a.name} has asked for another meeting, and we know who will be waiting. An armed team could be there first: sweep the ground, take whoever comes, and take ${a.name} with them.`,
+    text: `${a.name} has requested another meeting, and we know the house will be waiting. An armed team could be in place first to clear the ground, take whoever comes, and take ${a.name} with them.`,
     missionId: null,
     via: "humint",
     who: a.role,
@@ -704,7 +704,7 @@ export function dailySources(s: GameState) {
           kind: "coverup-result",
           heading: "An agent is lost",
           title: `${a.name} has stopped answering`,
-          body: `Nobody had met ${a.name}, our ${a.role} in ${a.city}, for months. They stopped answering.`,
+          body: `${a.name}, our ${a.role} in ${a.city}, had not been met for months and has stopped answering.`,
           regionId: a.regionId,
           pos: a.pos,
           effects: `${ASSET_KINDS[a.kind].name} agent lost`,
@@ -712,7 +712,7 @@ export function dailySources(s: GameState) {
         continue;
       }
       a.us = worse;
-      addLog(s, `${a.name} (${a.city}) has not heard from us in weeks, and it shows.`);
+      addLog(s, `${a.name} (${a.city}) has not been met in weeks, and is drifting.`);
     }
     if (a.vamps === "afraid" && US_STANCES.indexOf(a.us) <= 1 && r.chance(TURN_RATE))
       a.vamps = "theirs";

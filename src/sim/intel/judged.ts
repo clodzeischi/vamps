@@ -97,15 +97,15 @@ export function pickJudged(
 }
 
 const BAD_LUCK = [
-  "The right person went, and it still went wrong. It happens.",
-  "Nobody could have done it better. Some days it goes this way.",
-  "It was well done, and it didn't work.",
-  "We sent the right one. It wasn't enough this time.",
+  "The right person went, and it still failed.",
+  "The job was well chosen and well run. It did not come off.",
+  "Execution was sound; the result was not.",
+  "We sent the right person. It was not enough this time.",
 ];
 const TOO_GREEN = [
-  "It was the right kind of person for it, but it wanted someone more seasoned.",
-  "The right instinct, but not yet the experience a job like this asks for.",
-  "A good choice that needed a few more years behind it.",
+  "The right kind of person, but the job needed someone more seasoned.",
+  "The right choice of profile, without the experience a job at this level requires.",
+  "A sound choice that needed more years in the field.",
 ];
 
 /**

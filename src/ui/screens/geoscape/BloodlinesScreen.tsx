@@ -490,7 +490,7 @@ function Line({ id }: { id: string }) {
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 const VIA_SHORT: Record<LeadVia, string> = {
-  volunteer: "Volunteer",
+  volunteer: "Walk-in",
   humint: "HUMINT",
   osint: "OSINT",
   sigint: "SIGINT",

@@ -135,6 +135,14 @@ free operatives in roster order with all stats, none preselected.
 * A failure's debrief says, in the fiction, whether it was a misread, the
   right person short of experience, or bad luck.
 
+**Register** (user): every covert offer, lead, walk-in and debrief reads as
+reporting at an intelligence desk: who, what, where, the deadline, what is
+needed; observed indicators, not mood; results as outcome then consequence.
+No metaphor or flourish; the uncanny is reported flatly ("attendants report
+it moved in the drawer"). Operatives are "our operative", never gendered.
+The cardinal's openers and story messages stay in his voice but read as cables:
+fact, assessment, instruction, no sentiment.
+
 **Hint vocabulary** (keep it consistent so players learn it):
 * Faith: grief, guilt, fear for a soul, confession, "hasn't slept since",
   someone who saw one of them, clergy.
