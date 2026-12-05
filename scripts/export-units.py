@@ -86,6 +86,9 @@ if CLIPS:
                 unit_kit.drop(src)
             continue
         act = unit_kit.retarget(src, arm, clip)
+        # Fingers: only the keys a straight blend can't give (most of the file otherwise).
+        n0, n1 = unit_kit.thin(act)
+        print(f"  fingers {n0} -> {n1} keys")
         bpy.data.actions.remove(unit_kit.drop(src))
         t = arm.animation_data.nla_tracks.new()
         t.name = clip

@@ -120,3 +120,113 @@ def retarget(src, tgt, name, in_place=False):
             k.interpolation = "LINEAR"
         fc.update()
     return act
+
+
+FINGERS = ("Thumb", "Index", "Middle", "Ring", "Pinky")
+
+
+def thin(act, bones=lambda n: any(f in n for f in FINGERS), eps=0.002):
+    """Drops a bone's rotation keys that a straight blend between the keys kept either side
+    already gives (every quaternion component within eps, about 0.2°): fingers mostly hold
+    still or curl evenly, and every frame was keyed. Returns (keys before, after)."""
+    groups = {}
+    for fc in act.fcurves:
+        if fc.data_path.endswith(".rotation_quaternion"):
+            name = fc.data_path.split('"')[1]
+            if bones(short(name)):
+                groups.setdefault(name, [None] * 4)[fc.array_index] = fc
+    before = after = 0
+    for fcs in groups.values():
+        if None in fcs:
+            continue
+        frames = [k.co[0] for k in fcs[0].keyframe_points]
+        vals = [[k.co[1] for k in fc.keyframe_points] for fc in fcs]
+        n = len(frames)
+        keep = [0]
+        i = 0
+        while i < n - 1:
+            j = i + 1
+            # Stretch the span from i while every frame inside it stays on the line i..j+1.
+            while j + 1 < n:
+                a, b = i, j + 1
+                ok = True
+                for m in range(a + 1, b):
+                    t = (frames[m] - frames[a]) / (frames[b] - frames[a])
+                    if any(abs(v[a] + (v[b] - v[a]) * t - v[m]) > eps for v in vals):
+                        ok = False
+                        break
+                if not ok:
+                    break
+                j += 1
+            keep.append(j)
+            i = j
+        before += n
+        after += len(keep)
+        if len(keep) == n:
+            continue
+        kept = set(keep)
+        for fc, v in zip(fcs, vals):
+            pts = [(frames[k], v[k]) for k in sorted(kept)]
+            fc.keyframe_points.clear()
+            fc.keyframe_points.add(len(pts))
+            for kp, (f, val) in zip(fc.keyframe_points, pts):
+                kp.co = (f, val)
+                kp.interpolation = "LINEAR"
+            fc.update()
+    return before, after
+
+
+LEG_PARTS = ("UpLeg", "Leg", "Foot", "ToeBase", "Toe_End")
+
+
+def tidy(arm, meshes, apply=True, finger_reach=0.08, hand_reach=0.2, leg_above=0.25):
+    """Drop weights Tripo leaves on bones far from the vertex: a finger's on
+    a coat flap beside the hand (it goes to the hand if it's near, else it's
+    dropped), a leg's above the hips (on an armpit). The rest are scaled back
+    to a whole. Returns {mesh: (fingers moved, legs dropped)}."""
+    from mathutils.geometry import intersect_point_line
+
+    seg = {b.name: (arm.matrix_world @ b.head_local, arm.matrix_world @ b.tail_local) for b in arm.data.bones}
+    hips_z = next(h.z for n, (h, t) in seg.items() if short(n) == "Hips")
+
+    def dist(p, n):
+        h, t = seg[n]
+        q, f = intersect_point_line(p, h, t)
+        f = min(max(f, 0.0), 1.0)
+        return (p - (h + (t - h) * f)).length
+
+    hands = {s: next((n for n in seg if short(n) == s + "Hand"), None) for s in ("Left", "Right")}
+    out = {}
+    for m in meshes:
+        names = {g.index: g.name for g in m.vertex_groups}
+        nf = nl = 0
+        for v in m.data.vertices:
+            p = m.matrix_world @ v.co
+            w = {g.group: g.weight for g in v.groups if names[g.group] in seg}
+            new = dict(w)
+            for gi, wt in w.items():
+                n = short(names[gi])
+                if any(f in n for f in FINGERS) and dist(p, names[gi]) > finger_reach:
+                    del new[gi]
+                    hand = hands["Left" if n.startswith("Left") else "Right"]
+                    if hand and dist(p, hand) < hand_reach:
+                        hg = m.vertex_groups.get(hand) or m.vertex_groups.new(name=hand)
+                        names[hg.index] = hand
+                        new[hg.index] = new.get(hg.index, w.get(hg.index, 0.0)) + wt
+                    nf += 1
+                elif n.replace("Left", "").replace("Right", "") in LEG_PARTS and p.z > hips_z + leg_above:
+                    del new[gi]
+                    nl += 1
+            if new == w:
+                continue
+            total = sum(new.values())
+            if total <= 1e-4:
+                continue  # nothing else holds it: leave it be
+            if apply:
+                for gi in w:
+                    if gi not in new:
+                        m.vertex_groups[gi].remove([v.index])
+                for gi, wt in new.items():
+                    m.vertex_groups[gi].add([v.index], wt / total, "REPLACE")
+        out[m.name] = (nf, nl)
+    return out

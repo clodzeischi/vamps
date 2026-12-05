@@ -22,6 +22,9 @@
 # height (m, after scaling); below it the fix fades out again over SKIRT_FADE,
 # so trousers and boots under the hem keep their legs.
 #
+# Every import then drops Tripo's stray weights (unit_kit.tidy): a finger's on
+# cloth beside the hand (to the hand, or dropped), a leg's above the waist.
+#
 # --held <Left|Right> (a cane, a staff): a loose piece of mesh beside that
 # hand (its own island, not the body) goes wholly to the hand. Tripo weights a
 # cane to the thigh beside it, so a kneel swings it through the coat.
@@ -335,6 +338,12 @@ if HELD:
                         m.vertex_groups[g.group].remove([i])
                 grp.add([i], 1.0, "REPLACE")
             print(f"held: {len(comp)} vertices to {hand_bone} on {m.name}")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import unit_kit
+
+for mesh, (nf, nl) in unit_kit.tidy(ARM, MESHES).items():
+    print(f"tidy: {nf} finger and {nl} leg weights moved on {mesh}")
 
 faces = sum(len(m.data.polygons) for m in MESHES)
 print(f"{name}: {faces} faces, {len(ARM.data.bones)} bones")

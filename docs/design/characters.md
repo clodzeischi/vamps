@@ -43,9 +43,20 @@ $B -b --python scripts/export-units.py -- $U public/assets/characters [--only a,
   hips the legs' weights are pooled and shared 40% hips, 30% each thigh
   (fading in over 15 cm): the gown follows the legs' average, swinging
   forward in a crouch and hanging still while they scissor. `--skirt <hem>`
-  for a coat or robe that stops short (elder_jade 0.4, elder_nullarbor
-  0.6): the fix fades out again below that height, so trousers and boots
-  keep their legs.
+  for a coat or robe that stops short (elder_jade 0.3, elder_nullarbor
+  0.45): the fix fades out again below that height, so trousers and boots
+  keep their legs. Set it low, near the cloth's own hem: a hem set high
+  leaves the bottom of the coat on one leg, and a crouch kicks it out as a
+  flap. (Splitting coat from boot by distance from the leg bones was tried:
+  boot cuffs and layered hems tear.)
+* **Stray weights** (`unit_kit.tidy`, every import): a finger bone's weight
+  more than 8 cm from that finger goes to the hand if within 20 cm, else is
+  dropped (Tripo ties coat flaps and robe edges to fingertips); a leg bone's
+  more than 25 cm above the hips is dropped (armpits).
+* **Clip size**: finger rotations keep only the keys a straight blend
+  between their neighbours can't give within 0.002 per quaternion component
+  (`unit_kit.thin`, about 0.2°): 120k finger keys become 12k, and
+  animations.glb went from 3.5 to 1.9 MB with no visible change.
 * **A held prop** (`--held Left|Right`, Vos's cane): a loose piece of mesh
   beside that hand goes wholly to the hand (Tripo weights a cane to the
   thigh, so a kneel swings it through the coat).
@@ -91,11 +102,11 @@ mixer.
   Fr.) `_m` (`agentLook` in battleSetup.ts sets the spec's `kit` and
   `female`; a change of armour mid-battle swaps the figure). The battle
   unit's `female` comes from the person in the campaign, from the title in
-  a skirmish. Familiars (tier `familiar`) `familiar`, other thralls
-  `thrall`; vampires `vamp_m` or `vamp_f` (by id). An elder is their
-  house's `elder_<bloodline>` (jade, nullarbor, carcassonne, sahel; Agnes is
-  carcassonne's wherever she turns up); Ashgrove and Huaca, without one yet,
-  are drawn as `vamp_m` and `vamp_f`. Base
+  a skirmish. Familiars (tier `familiar`) `familiar` (idling in `familiar_idle`
+  unless they carry a long gun), other thralls `thrall`; ferals `feral` (with their own idle, lope, bite and
+  headbutt clips); other vampires `vamp_m` or `vamp_f` (by `female` if set, else by id). An elder is their
+  house's `elder_<bloodline>` (all six; Agnes is carcassonne's wherever she
+  turns up). Base
   staff `civilian_f` or `civilian_m` by their sex; other civilians and
   hostages by id.
 * **Poses to clips** (`clipFor`): by side and by how the weapon is carried
@@ -139,5 +150,3 @@ mixer.
 * Which kit (tac, low-vis, ops-core) an operative wears.
 * Long coats (vamp_f) are skinned to the legs: lying down, the skirt
   wedges up.
-* `animations.glb` is 3.3 MB (every bone keyed every frame): thin it if
-  loading shows.

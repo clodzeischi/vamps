@@ -29,19 +29,22 @@ export type Character =
   | "thrall"
   | "vamp_m"
   | "vamp_f"
+  | "feral"
+  | "elder_ashgrove"
   | "elder_carcassonne"
+  | "elder_huaca"
   | "elder_jade"
   | "elder_nullarbor"
   | "elder_sahel";
 
-/** Each house's elder, by bloodline; one without a figure yet is drawn as a vampire of their sex. */
+/** Each house's elder, by bloodline (a house without one is drawn with the common vampires). */
 const ELDER_FIGURES: Record<string, Character> = {
   carcassonne: "elder_carcassonne",
   jade: "elder_jade",
   nullarbor: "elder_nullarbor",
   sahel: "elder_sahel",
-  ashgrove: "vamp_m",
-  huaca: "vamp_f",
+  ashgrove: "elder_ashgrove",
+  huaca: "elder_huaca",
 };
 
 /** Which character draws a unit (until the battle says more: tier). */
@@ -51,8 +54,11 @@ export function characterOf(
   if (u.side === "agent")
     return `operator_${u.kit === "tactical" ? "opscore" : "lowvis"}_${u.female ? "f" : "m"}`;
   if (u.side === "thrall") return u.tier === "familiar" ? "familiar" : "thrall";
+  if (u.side === "vampire" && u.tier === "feral" && !u.elder) return "feral";
   if (u.side === "vampire")
-    return (u.elder && ELDER_FIGURES[u.elder]) || (hash(u.id) % 2 ? "vamp_f" : "vamp_m");
+    return (
+      (u.elder && ELDER_FIGURES[u.elder]) || ((u.female ?? hash(u.id) % 2) ? "vamp_f" : "vamp_m")
+    );
   return (u.female ?? hash(u.id) % 2) ? "civilian_f" : "civilian_m";
 }
 
@@ -238,6 +244,15 @@ function clipFor(u: UnitSpec, pose: Pose): string {
   const carry = carryOf(u.held);
   const vampire = u.side === "vampire";
   const people = u.side === "civilian" || u.side === "hostage";
+  // A feral has its own idle, lope and attacks (a bite, or for some a headbutt).
+  if (vampire && u.tier === "feral") {
+    if (pose === "idle") return "feral_idle";
+    if (pose === "move") return "feral_run";
+    if (pose === "melee") return hash(u.id) % 3 ? "feral_bite" : "feral_headbutt";
+  }
+  // A familiar waits in his own slouch (a long gun needs both hands: the rifle idle).
+  if (u.side === "thrall" && u.tier === "familiar" && pose === "idle" && carry !== "rifle")
+    return "familiar_idle";
   switch (pose) {
     case "idle":
       return people ? "civilian_idle" : vampire ? "idle" : `${carry}_idle`;

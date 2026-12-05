@@ -77,7 +77,18 @@ describe("agents' figures", () => {
     v.agnes = true;
     expect(look()).toBe("elder_carcassonne");
     v.agnes = false;
-    b.bloodline = "ashgrove"; // no figure of his own yet
-    expect(look()).toBe("vamp_m");
+    b.bloodline = "ashgrove";
+    expect(look()).toBe("elder_ashgrove");
+  });
+
+  it("a feral is drawn as the feral (an elder never is)", () => {
+    const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, arrival: "jet", bloodline: "jade" });
+    const v = b.units.find((u) => u.kind === "thrall")!;
+    v.kind = "vampire";
+    v.tier = "feral";
+    const look = () => characterOf(unitSpecs(b, undefined, [], false).find((s) => s.id === v.id)!);
+    expect(look()).toBe("feral");
+    v.elder = true;
+    expect(look()).toBe("elder_jade");
   });
 });

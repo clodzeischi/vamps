@@ -23,7 +23,7 @@
 //                              crouch, dead, torpor, down (bleeding); agents also
 //                              tac (a plate carrier; else low-vis); anyone f or m (a
 //                              woman, a man; else by chance); thralls familiar;
-//                              vampires elder=<bloodline> (jade, sahel, …)
+//                              vampires feral, or elder=<bloodline> (jade, sahel, …)
 //   pose=fire&pt=0.33          the figures frozen that share of the way into a pose's clip
 //                              (idle, crouch, move, sneak, fire, melee, throw, death, torpor)
 //   facing=90                  every figure facing so (degrees; 0 is east)
@@ -184,6 +184,7 @@ async function main() {
           kit: how.includes("tac") ? "tactical" : "lowvis",
           ...(how.includes("f") || how.includes("m") ? { female: how.includes("f") } : {}),
           ...(how.includes("familiar") ? { tier: "familiar" as const } : {}),
+          ...(how.includes("feral") ? { tier: "feral" as const } : {}),
           ...(how.find((h) => h.startsWith("elder="))
             ? { elder: how.find((h) => h.startsWith("elder="))!.slice(6) }
             : {}),
