@@ -449,7 +449,7 @@ function feral(b: Battle, e: Unit): BattleEvent[] {
 /** Claws: if an agent it knows of is in reach this turn, close and strike while the TU last. */
 function claw(b: Battle, e: Unit): BattleEvent[] | null {
   const events: BattleEvent[] = [];
-  const blow = tuCost(e, "melee");
+  const blow = tuCost("melee");
   const r = reach(b, e, e.tu - blow);
   // A free tile next to an agent, cheapest first.
   let best: { p: Pt3; a: Unit; cost: number } | null = null;
@@ -498,7 +498,7 @@ function claw(b: Battle, e: Unit): BattleEvent[] | null {
  * the rest of the turn. Null if it doesn't try.
  */
 function dominate(b: Battle, e: Unit): BattleEvent[] | null {
-  if (e.will <= 0 || isFeral(e) || (e.dominatedOnce && !e.elder) || e.tu < tuCost(e, "aimed"))
+  if (e.will <= 0 || isFeral(e) || (e.dominatedOnce && !e.elder) || e.tu < tuCost("aimed"))
     return null;
   const marks = knownAgents(b).filter(
     (a) =>

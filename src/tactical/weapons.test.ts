@@ -2,9 +2,9 @@
 // its cone widens past its effective range.
 import { describe, expect, it } from "vitest";
 import { WEAPONS } from "../data/equipment";
-import { modesOf, rangeFactor, weaponTu } from "./battle";
+import { agentTu, modesOf, rangeFactor, weaponTu } from "./battle";
 
-const unit = (weapon: keyof typeof WEAPONS) => ({ weapon, maxTu: 80 });
+const unit = (weapon: keyof typeof WEAPONS) => ({ weapon });
 
 describe("weapons", () => {
   it("every weapon states its modes, costs and range, consistently", () => {
@@ -22,6 +22,12 @@ describe("weapons", () => {
     expect(modesOf(unit("m249"))).toEqual(["burst"]);
     expect(modesOf(unit("m110"))).toEqual(["snap", "aimed"]);
     expect(weaponTu(unit("m110"), "aimed")).toBeGreaterThan(weaponTu(unit("m110"), "snap"));
+  });
+
+  it("a shot costs the same flat fee whoever fires it, so a skilled shooter fires more often", () => {
+    const shots = (combat: number) => Math.floor(agentTu(combat) / weaponTu(unit("rifle"), "snap"));
+    expect(shots(20)).toBe(2); // 50 TU
+    expect(shots(90)).toBe(4); // 85 TU
   });
 
   it("past its effective range a weapon's cone widens; within it, it doesn't", () => {

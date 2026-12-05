@@ -157,15 +157,17 @@ describe("the inventory on the battlescape", () => {
     const b = duel();
     const a = agents(b)[0]!;
     a.gear.stowed = [
-      { item: "556-ap", in: "pocket0", x: 0, y: 0, count: 20 },
+      { item: "556-ap", in: "pocket0", x: 0, y: 0, count: 40 },
       { item: "556-ball", in: "pocket1", x: 0, y: 0, count: 20 },
+      { item: "556-ball", in: "pack", x: 0, y: 0, count: 20 },
     ];
     a.loaded = "556-ball";
     a.lastLoaded = "556-ball";
     a.ammo = 3;
     commandReload(b, a);
     expect(a.ammo).toBe(WEAPONS.rifle.clip);
-    expect(countOf(a.gear, "556-ball")).toBe(15); // topped up with 5 of the same
+    // Topped up with 27 of the same: the first stack and 7 of the next.
+    expect(countOf(a.gear, "556-ball")).toBe(40 - (WEAPONS.rifle.clip - 3));
     // None of its type left and the gun not dry: unload first.
     a.gear.stowed = a.gear.stowed.filter((x) => x.item !== "556-ball");
     a.ammo = 2;
@@ -180,33 +182,33 @@ describe("the inventory on the battlescape", () => {
     expect(a.loaded).toBe("556-ap");
   });
 
-  it("stacks: a Shift-drag splits off the remainder over 16; a merge stops at 64; other rounds don't stack", () => {
+  it("stacks: a Shift-drag splits off the remainder over 40; a merge stops at 160; other rounds don't stack", () => {
     const g = emptyGear();
     g.stowed = [
-      { item: "9mm-ball", in: "pocket0", x: 0, y: 0, count: 40 },
-      { item: "9mm-ball", in: "pocket0", x: 1, y: 0, count: 60 },
-      { item: "9mm-silver", in: "pocket1", x: 0, y: 0, count: 10 },
+      { item: "9mm-ball", in: "pocket0", x: 0, y: 0, count: 100 },
+      { item: "9mm-ball", in: "pocket0", x: 1, y: 0, count: 150 },
+      { item: "9mm-silver", in: "pocket1", x: 0, y: 0, count: 20 },
     ];
-    // 40: the first split is 8, then 16s.
+    // 100: the first split is 20, then 40s.
     expect(
       moveWithin(g, { in: "pocket0", x: 0, y: 0 }, { in: "pack", x: 0, y: 0 }, true),
     ).toBeNull();
-    expect(stowedAt(g, "pack", 0, 0)!.count).toBe(8);
-    expect(stowedAt(g, "pocket0", 0, 0)!.count).toBe(32);
-    // Merged into the 60: it takes 4, the rest stays put.
+    expect(stowedAt(g, "pack", 0, 0)!.count).toBe(20);
+    expect(stowedAt(g, "pocket0", 0, 0)!.count).toBe(80);
+    // Merged into the 150: it takes 10, the rest stays put.
     expect(moveWithin(g, { in: "pack", x: 0, y: 0 }, { in: "pocket0", x: 1, y: 0 })).toBeNull();
-    expect(stowedAt(g, "pocket0", 1, 0)!.count).toBe(64);
-    expect(stowedAt(g, "pack", 0, 0)!.count).toBe(4);
+    expect(stowedAt(g, "pocket0", 1, 0)!.count).toBe(160);
+    expect(stowedAt(g, "pack", 0, 0)!.count).toBe(10);
     // Silver onto ball: back where it was.
     expect(moveWithin(g, { in: "pocket1", x: 0, y: 0 }, { in: "pocket0", x: 0, y: 0 })).toMatch(
       /don't stack/,
     );
-    expect(stowedAt(g, "pocket1", 0, 0)!.count).toBe(10);
+    expect(stowedAt(g, "pocket1", 0, 0)!.count).toBe(20);
     // Onto an empty Glock: it loads, the rest stays.
     g.weapon = "pistol";
     expect(moveWithin(g, { in: "pocket1", x: 0, y: 0 }, { slot: "weapon" })).toBeNull();
     expect(g).toMatchObject({ ammo: WEAPONS.pistol.clip, loaded: "9mm-silver" });
-    expect(stowedAt(g, "pocket1", 0, 0)!.count).toBe(10 - WEAPONS.pistol.clip);
+    expect(stowedAt(g, "pocket1", 0, 0)!.count).toBe(20 - WEAPONS.pistol.clip);
     // Ball onto a gun holding silver: no.
     expect(moveWithin(g, { in: "pocket0", x: 0, y: 0 }, { slot: "weapon" })).toMatch(/unload/);
   });
@@ -282,7 +284,7 @@ describe("the inventory on the battlescape", () => {
     a.gear.stowed = a.gear.stowed.filter((x) => x !== g);
     a.gear.stowed.push({ item: "incendiary", in: "pack", x: 3, y: 4 });
     commandIncendiary(b, a, P(8, 8));
-    expect(a.tu).toBe(100 - tuCost(a, "throw") - RUMMAGE_TU);
+    expect(a.tu).toBe(100 - tuCost("throw") - RUMMAGE_TU);
     expect(countOf(a.gear, "incendiary")).toBe(0);
   });
 

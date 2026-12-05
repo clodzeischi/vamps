@@ -131,7 +131,7 @@ const GUN_OF: Partial<Record<keyof typeof CALIBRES, ItemId>> = {
   capacitor: "excimer-lance",
 };
 
-/** Rounds in the workshop: a batch of each type (64 small-arms rounds; bolts and rockets one at a time). */
+/** Rounds in the workshop: a batch of each type (a box of small-arms rounds; bolts and rockets one at a time). */
 const AMMO_PROJECTS: ProjectDef[] = AMMO_IDS.filter(
   (id) => !id.startsWith("silencer-") && id !== "montsegur-silencer",
 ).map((id) => {

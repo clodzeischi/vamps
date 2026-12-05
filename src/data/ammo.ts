@@ -23,10 +23,12 @@ export interface CalibreDef {
 }
 
 export const CALIBRES: Record<Calibre, CalibreDef> = {
-  "9mm": { name: "9 mm", stack: 64, split: 16, batch: 64, size: [1, 1] },
-  "556": { name: "5.56 mm", stack: 64, split: 16, batch: 64, size: [1, 1] },
-  "762": { name: "7.62 mm", stack: 64, split: 16, batch: 64, size: [1, 1] },
-  "12g": { name: "12 gauge", stack: 64, split: 16, batch: 64, size: [1, 1] },
+  // Small arms: a stack and a box hold the same number of loads for the gun each calibre is mostly
+  // for (9 mm the Glock's 15, 5.56 the 416's 30, 7.62 the M110's 20, 12 gauge the Mossberg's 8).
+  "9mm": { name: "9 mm", stack: 160, split: 40, batch: 160, size: [1, 1] },
+  "556": { name: "5.56 mm", stack: 240, split: 60, batch: 240, size: [1, 1] },
+  "762": { name: "7.62 mm", stack: 128, split: 32, batch: 128, size: [1, 1] },
+  "12g": { name: "12 gauge", stack: 160, split: 40, batch: 160, size: [1, 1] },
   bolt: { name: "Bolt", stack: 8, split: 1, batch: 1, size: [1, 2] },
   "84mm": { name: "84 mm", stack: 1, split: 1, batch: 1, size: [1, 3] },
   battery: { name: "LED battery", stack: 4, split: 4, batch: 4, size: [1, 1] },
@@ -116,7 +118,7 @@ function bullets(
     spread: Math.round(ball.spread * spr * 100) / 100,
     class: "ballistic",
     armour: 1,
-    cost: Math.round(ball.cost * cost),
+    cost: Math.round(ball.cost * cost * 100) / 100,
     ...(tactical ? { tactical } : {}),
     ...rest,
   });
@@ -162,9 +164,9 @@ const SILENCER_HOUSES: Record<SampleHouse, string> = {
 };
 
 const LIST: AmmoDef[] = [
-  ...bullets("9mm", { damage: 15, spread: 2.2, cost: 4 }),
-  ...bullets("556", { damage: 16, spread: 1.1, cost: 6 }),
-  ...bullets("762", { damage: 22, spread: 0.7, cost: 10 }, true),
+  ...bullets("9mm", { damage: 15, spread: 2.2, cost: 1.6 }),
+  ...bullets("556", { damage: 16, spread: 1.1, cost: 1.6 }),
+  ...bullets("762", { damage: 22, spread: 0.7, cost: 5 }, true),
   {
     id: "12g-buckshot",
     calibre: "12g",
@@ -175,7 +177,7 @@ const LIST: AmmoDef[] = [
     pelletSpread: 5,
     class: "ballistic",
     armour: 1,
-    cost: 12,
+    cost: 4.8,
     description: "12-gauge buckshot: eight pellets per shell. Most effective at close range.",
   },
   {
@@ -186,7 +188,7 @@ const LIST: AmmoDef[] = [
     spread: 1.4,
     class: "ballistic",
     armour: 0.5,
-    cost: 15,
+    cost: 6,
     description: "12-gauge solid lead slug. Penetrates most body armour.",
   },
   {
@@ -201,7 +203,7 @@ const LIST: AmmoDef[] = [
     armour: 1,
     fire: 3,
     ignites: true,
-    cost: 60,
+    cost: 24,
     requires: "pyrotechnics",
     description:
       '12-gauge incendiary shell ("dragon\'s breath"): magnesium pellets that set the target alight.',

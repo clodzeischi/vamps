@@ -736,12 +736,12 @@ export function profileOf(item: ItemId): number {
   return d.slot === "weapon" ? 3 : d.slot === "carried" ? 1 : 2;
 }
 
-/** What a new agent is issued (free): a pistol, 32 rounds of 9 mm ball, a soft vest. */
+/** What a new agent is issued (free): a pistol, 80 rounds of 9 mm ball, a soft vest. */
 export const STANDARD_ISSUE = {
   weapon: "pistol" as ItemId,
   armour: "soft-vest" as ItemId,
   carried: [] as ItemId[],
-  rounds: [["9mm-ball", 32]] as [AmmoId, number][],
+  rounds: [["9mm-ball", 80]] as [AmmoId, number][],
 };
 /** Padova's armoury at the start: a full strike team in tactical kit. */
 export const FOUNDING_ARMOURY: Partial<Record<ItemId, number>> = {
@@ -751,9 +751,9 @@ export const FOUNDING_ARMOURY: Partial<Record<ItemId, number>> = {
   helmet: 8,
   incendiary: 8,
   medkit: 4,
-  "556-ball": 192,
-  "12g-buckshot": 64,
-  "9mm-ball": 128,
+  "556-ball": 720,
+  "12g-buckshot": 160,
+  "9mm-ball": 320,
 };
 
 // ---------------------------------------------------------------------------
@@ -810,9 +810,10 @@ export interface WeaponDef {
   /** Rounds in a burst (0: no burst fire). */
   burst: number;
   /**
-   * What each way of firing costs, as a share of the operator's time units: a snap shot, an aimed
-   * shot, a burst, a blow (blades and claws). A mode left out, the weapon hasn't got: a machine gun
-   * only bursts (reaction fire is still a single round, at the burst's cost).
+   * What each way of firing costs, in time units, the same for every shooter (so a unit with more TU
+   * fires more often): a snap shot, an aimed shot, a burst, a blow (blades and claws). A mode left
+   * out, the weapon hasn't got: a machine gun only bursts (reaction fire is still a single round, at
+   * the burst's cost).
    */
   tu: { snap?: number; aimed?: number; burst?: number; strike?: number };
   /** Tiles out to which it is as accurate as its cone; beyond, the cone widens (ballistics.ts). */
@@ -855,10 +856,10 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     damage: [12, 24],
     spread: 2.2,
     crit: 5,
-    clip: 6,
+    clip: 15,
     melee: false,
     burst: 0,
-    tu: { snap: 0.25, aimed: 0.45 },
+    tu: { snap: 15, aimed: 27 },
     effectiveRange: 8,
   },
   "pistol-sd": {
@@ -870,11 +871,11 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     damage: [10, 22],
     spread: 2.5,
     crit: 5,
-    clip: 6,
+    clip: 15,
     melee: false,
     burst: 0,
     suppressed: true,
-    tu: { snap: 0.25, aimed: 0.45 },
+    tu: { snap: 15, aimed: 27 },
     effectiveRange: 7,
   },
   smg: {
@@ -886,10 +887,10 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     damage: [12, 24],
     spread: 2.6,
     crit: 5,
-    clip: 12,
+    clip: 30,
     melee: false,
     burst: 3,
-    tu: { snap: 0.3, aimed: 0.5, burst: 0.4 },
+    tu: { snap: 18, aimed: 30, burst: 24 },
     effectiveRange: 10,
   },
   rifle: {
@@ -901,11 +902,11 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     damage: [18, 30],
     spread: 1.1,
     crit: 10,
-    clip: 8,
+    clip: 30,
     melee: false,
     burst: 3,
     scope: 22,
-    tu: { snap: 0.35, aimed: 0.6, burst: 0.5 },
+    tu: { snap: 21, aimed: 36, burst: 30 },
     effectiveRange: 20,
   },
   "rifle-sd": {
@@ -917,12 +918,12 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     damage: [16, 28],
     spread: 1.3,
     crit: 10,
-    clip: 8,
+    clip: 30,
     melee: false,
     burst: 3,
     scope: 22,
     suppressed: true,
-    tu: { snap: 0.35, aimed: 0.6, burst: 0.5 },
+    tu: { snap: 21, aimed: 36, burst: 30 },
     effectiveRange: 18,
   },
   shotgun: {
@@ -936,10 +937,10 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     pellets: 8,
     pelletSpread: 5,
     crit: 20,
-    clip: 3,
+    clip: 8,
     melee: false,
     burst: 0,
-    tu: { snap: 0.4, aimed: 0.6 },
+    tu: { snap: 24, aimed: 36 },
     effectiveRange: 6,
   },
   "shotgun-semi": {
@@ -953,10 +954,10 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     pellets: 8,
     pelletSpread: 5,
     crit: 20,
-    clip: 6,
+    clip: 7,
     melee: false,
     burst: 0,
-    tu: { snap: 0.35, aimed: 0.55 },
+    tu: { snap: 21, aimed: 33 },
     effectiveRange: 6,
   },
   m249: {
@@ -968,25 +969,25 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     damage: [18, 28],
     spread: 1.9,
     crit: 10,
-    clip: 30,
+    clip: 50,
     melee: false,
     burst: 6,
-    tu: { burst: 0.5 },
+    tu: { burst: 30 },
     effectiveRange: 16,
   },
   m240b: {
     id: "m240b",
     calibre: "762",
-    dmgMul: 1.27,
+    dmgMul: 1.48,
     spreadMul: 3.0,
     name: "M240B",
-    damage: [22, 34],
+    damage: [16, 49],
     spread: 2.1,
     crit: 10,
-    clip: 28,
+    clip: 100,
     melee: false,
     burst: 6,
-    tu: { burst: 0.55 },
+    tu: { burst: 40 },
     effectiveRange: 18,
   },
   rpg: {
@@ -1003,7 +1004,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     burst: 0,
     blast: { radius: 2 },
     scope: 30,
-    tu: { snap: 0.55, aimed: 0.75 },
+    tu: { snap: 33, aimed: 45 },
     effectiveRange: 20,
   },
   m110: {
@@ -1015,11 +1016,11 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     damage: [26, 38],
     spread: 0.7,
     crit: 25,
-    clip: 10,
+    clip: 20,
     melee: false,
     burst: 0,
     scope: 30,
-    tu: { snap: 0.45, aimed: 0.75 },
+    tu: { snap: 27, aimed: 45 },
     effectiveRange: 30,
   },
   "m110-sd": {
@@ -1031,12 +1032,12 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     damage: [24, 35],
     spread: 0.85,
     crit: 25,
-    clip: 10,
+    clip: 20,
     melee: false,
     burst: 0,
     scope: 30,
     suppressed: true,
-    tu: { snap: 0.45, aimed: 0.75 },
+    tu: { snap: 27, aimed: 45 },
     effectiveRange: 26,
   },
   knife: {
@@ -1048,7 +1049,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     clip: 0,
     melee: true,
     burst: 0,
-    tu: { strike: 0.3 },
+    tu: { strike: 18 },
     effectiveRange: 1,
   },
   "coated-knife": {
@@ -1061,7 +1062,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     melee: true,
     burst: 0,
     coated: true,
-    tu: { strike: 0.3 },
+    tu: { strike: 18 },
     effectiveRange: 1,
   },
   crossbow: {
@@ -1078,7 +1079,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     burst: 0,
     suppressed: true,
     maxRange: 12,
-    tu: { snap: 0.4, aimed: 0.6 },
+    tu: { snap: 24, aimed: 36 },
     effectiveRange: 10,
   },
   "lumen-365": {
@@ -1096,7 +1097,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     suppressed: true,
     maxRange: 4,
     uv: { band: "uva", human: 0 },
-    tu: { snap: 0.35, aimed: 0.55 },
+    tu: { snap: 21, aimed: 33 },
     effectiveRange: 4,
   },
   "lumen-405": {
@@ -1114,7 +1115,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     suppressed: true,
     maxRange: 4,
     uv: { band: "violet", human: 0 },
-    tu: { snap: 0.35, aimed: 0.55 },
+    tu: { snap: 21, aimed: 33 },
     effectiveRange: 4,
   },
   "excimer-lance": {
@@ -1132,7 +1133,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     suppressed: true,
     maxRange: 20,
     uv: { band: "uvb", human: 8 },
-    tu: { snap: 0.45, aimed: 0.7 },
+    tu: { snap: 27, aimed: 42 },
     effectiveRange: 16,
   },
   claws: {
@@ -1144,7 +1145,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     clip: 0,
     melee: true,
     burst: 0,
-    tu: { strike: 0.35 },
+    tu: { strike: 21 },
     effectiveRange: 1,
   },
 };

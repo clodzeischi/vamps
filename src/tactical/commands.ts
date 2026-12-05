@@ -332,7 +332,7 @@ function throwPlan(
         ? what
         : undefined
       : stowedOf(u.gear, (x) => x === what)[0];
-  return g ? { grenade: g, cost: tuCost(u, "throw") + (g.in === "pack" ? RUMMAGE_TU : 0) } : null;
+  return g ? { grenade: g, cost: tuCost("throw") + (g.in === "pack" ? RUMMAGE_TU : 0) } : null;
 }
 
 export function throwBlocker(
@@ -650,12 +650,16 @@ export function commandReload(b: Battle, u: Unit): BattleEvent[] | CommandError 
   if (why) return why;
   const plan = reloadPlan(u)!;
   u.tu -= plan.cost;
-  // As many rounds as it takes from the stack; the stack goes when it's empty.
+  // As many rounds as it takes, from that stack and then any others of the type (a 100-round belt
+  // is more than one stack); a stack goes when it's empty.
   const s = plan.mag;
-  const n = Math.min(w.clip - u.ammo, s.count ?? 1);
-  s.count = (s.count ?? 1) - n;
-  if (s.count <= 0) u.gear.stowed = u.gear.stowed.filter((x) => x !== s);
-  u.ammo += n;
+  for (const t of [s, ...stowedOf(u.gear, (x) => x === s.item).filter((x) => x !== s)]) {
+    if (u.ammo >= w.clip) break;
+    const n = Math.min(w.clip - u.ammo, t.count ?? 1);
+    t.count = (t.count ?? 1) - n;
+    if (t.count <= 0) u.gear.stowed = u.gear.stowed.filter((x) => x !== t);
+    u.ammo += n;
+  }
   u.loaded = s.item as AmmoId;
   u.lastLoaded = u.loaded;
   u.gear.ammo = u.ammo;

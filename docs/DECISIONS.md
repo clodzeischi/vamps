@@ -324,3 +324,7 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-05: Feral model made (vest and shirtsleeves, Nexus v2, 1,210 faces); ferals draw it and play feral_idle/run/bite/headbutt. Clip export thins finger keys (lossless within ~0.2°): animations.glb 3.5 → 1.9 MB.
 - 2026-12-05: Familiars idle in familiar_idle (rifle carriers keep the two-handed rifle idle).
 - 2026-12-05: Model audit (all 17, posed in nine clips): import now drops Tripo's stray finger/leg weights (unit_kit.tidy); vamp_f re-imported (a calf spike in her gown); elder_jade and elder_nullarbor hems lowered to 0.3 / 0.45 (coat flaps in a crouch). Vampires honour `female` when set.
+- 2026-12-05: Weapon TU are flat fees per weapon (Paradise Cracked), not a share of the unit's TU: more TU is more shots. Fees are the old shares × 60 TU; enemy pools unchanged.
+- 2026-12-05: M240B burst 40 TU (M249 30): the heavier gun costs time, so the M249 has a place.
+- 2026-12-05: M240B hits harder: dmgMul 1.27 → 1.48 (16–49 with ball, avg 32.5; M249 12–35).
+- 2026-12-05: Real magazine sizes (Glock 15, MPX/416/M249 30, Mossberg 8, Benelli 7, M240B 100, M110 20). Stacks, boxes, starting stocks and standard issue (80 rounds 9 mm) scaled to keep the same loads; price a round cut so a load costs the same. Reload draws from every stack of the type.

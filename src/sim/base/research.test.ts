@@ -6,7 +6,7 @@ import { FACILITIES, TRAINING } from "../../data/installations";
 const CONTAINMENT_UPKEEP = FACILITIES.containment.upkeep!;
 import { MATERIALS_SHARE, projectById, PROJECTS, RESEARCH_EFFECTS } from "../../data/research";
 import { ITEM_IDS, ITEMS } from "../../data/equipment";
-import { isAmmo } from "../../data/ammo";
+import { CALIBRES, isAmmo } from "../../data/ammo";
 import { deserialize, serialize } from "../../save/format";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
@@ -540,7 +540,7 @@ describe("the spine (docs/design/research.md)", () => {
     expect(queueJob(s, "make-9mm-silver", b.id, 3)).toBeNull();
     days(s, 30);
     expect(stockAt(b, "biopsy-kit")).toBe(kits + 2);
-    expect(stockAt(b, "9mm-silver")).toBe(3 * 64);
+    expect(stockAt(b, "9mm-silver")).toBe(3 * CALIBRES["9mm"].batch);
   });
 
   it("fits fuel tanks to one aircraft at a time, which then reaches further", () => {

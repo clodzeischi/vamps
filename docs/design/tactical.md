@@ -10,11 +10,13 @@ and `tactical/battle.ts` (units, TU).
 
 * **Time units**: operatives 40 + Combat/2 a turn; thralls 50, vampires 72,
   the eldest 80. Walking 4 TU a tile (a flight of stairs 16, a climb 12);
-  **each weapon its own costs** (user), as a share of the unit's TU: a
-  pistol's snap 25% and aimed 45%, a rifle's 35/60 and a burst 50%, a
-  shotgun's 40/60, an M110's 45/75, a machine gun bursts only (50–55%); a
-  knife 30%, claws 35%; a throw 35%. The player moves every unit, then
-  every enemy moves.
+  **each weapon its own flat fee** (user; Paradise Cracked, not X-COM's
+  share of the unit's TU), the same whoever fires: so more TU is more shots,
+  and a skilled operative fires more often (with a rifle, a 50-TU recruit
+  snaps twice a turn, an 85-TU veteran four times). A pistol's snap 15 and
+  aimed 27, a rifle's 21/36 and a burst 30, a shotgun's 24/36, an M110's
+  27/45, a machine gun bursts only (M249 30, M240B 40); a knife 18, claws
+  21; a throw 21. The player moves every unit, then every enemy moves.
 * **A weapon's data** (`WeaponDef`, data/equipment.ts): calibre, harm and
   cone, magazine, its fire modes and each one's TU, rounds per burst (0: no
   burst), **effective range** (tiles), and for some a **maximum range**

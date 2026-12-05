@@ -178,7 +178,7 @@ describe("battle", () => {
     expect(a!.tu).toBe(before - attackCost(a!));
   });
 
-  it("a snap shot costs a share of the TU, an aimed one more; both need sight", () => {
+  it("a snap shot costs its weapon's fee, an aimed one more; both need sight", () => {
     const m = field();
     setTile(m, 8, 8, 0, T.WALL, "brick");
     const b = duel(m, [P(2, 8)], [P(12, 8)]);

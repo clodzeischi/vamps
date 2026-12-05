@@ -53,7 +53,7 @@ export function itemTipLines(item: ItemId, c: ItemTipContext = {}): string[] {
     const dmg = `${f.damage[0]}–${f.damage[1]}${f.pellets ? ` × ${f.pellets}` : ""}`;
     out.push(tipRow("Harm", dmg, "bad"));
     if (wd.melee && wd.tu.strike !== undefined)
-      out.push(tipRow("Time", `a blow ${Math.round(wd.tu.strike * 100)}% of TU`));
+      out.push(tipRow("Time", `a blow ${wd.tu.strike} TU`));
     if (!wd.melee) {
       out.push(
         tipRow("Spread", `${f.spread}°`, f.spread <= 1.2 ? "good" : f.spread <= 2.5 ? "" : "warn"),
@@ -64,13 +64,12 @@ export function itemTipLines(item: ItemId, c: ItemTipContext = {}): string[] {
           `accurate to ${wd.effectiveRange}${wd.maxRange ? `, at most ${wd.maxRange}` : ""} tiles`,
         ),
       );
-      const pct = (x?: number) => (x === undefined ? null : `${Math.round(x * 100)}%`);
       const tu = [
-        wd.tu.snap !== undefined && `snap ${pct(wd.tu.snap)}`,
-        wd.tu.aimed !== undefined && `aimed ${pct(wd.tu.aimed)}`,
-        wd.tu.burst !== undefined && wd.burst > 0 && `burst of ${wd.burst} ${pct(wd.tu.burst)}`,
+        wd.tu.snap !== undefined && `snap ${wd.tu.snap}`,
+        wd.tu.aimed !== undefined && `aimed ${wd.tu.aimed}`,
+        wd.tu.burst !== undefined && wd.burst > 0 && `burst of ${wd.burst} ${wd.tu.burst}`,
       ].filter(Boolean);
-      out.push(tipRow("Time", `${tu.join(" · ")} of TU`));
+      out.push(tipRow("Time", `${tu.join(" · ")} TU`));
       if (wd.clip) out.push(tipRow("Magazine", wd.clip));
       if (wd.clip && c.ammo !== undefined)
         out.push(

@@ -424,10 +424,10 @@ export function itemOnSale(s: GameState, item: ItemId): boolean {
   return !d.requires || topicPublic(s, d.requires);
 }
 
-/** What the market sells at a time: a batch of rounds (a box of 64 small-arms rounds), else one. */
+/** What the market sells at a time: a batch of rounds (a box of small-arms rounds: data/ammo.ts), else one. */
 export const lotOf = (item: ItemId) => (isAmmo(item) ? CALIBRES[AMMO[item].calibre].batch : 1);
 /** Equipment at list price, whichever way it goes: a lot of rounds, else one. */
-export const itemPrice = (item: ItemId) => ITEMS[item].cost * lotOf(item);
+export const itemPrice = (item: ItemId) => Math.round(ITEMS[item].cost * lotOf(item));
 
 const aircraftLines = (o: Order) =>
   (Object.entries(o.aircraft ?? {}) as [AircraftKind, number][]).filter(([, n]) => n > 0);

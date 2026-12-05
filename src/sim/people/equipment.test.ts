@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FOUNDING_ARMOURY, MEDKIT_HEAL } from "../../data/equipment";
+import { FOUNDING_ARMOURY, MEDKIT_HEAL, WEAPONS } from "../../data/equipment";
 import { newCampaign } from "../campaign/campaign";
 import { winChance } from "../missions/combat";
 import { hourlyTransfers } from "../base/transfers";
@@ -41,8 +41,8 @@ describe("per-agent equipment", () => {
     const { s, b } = setup();
     for (const a of s.agents) {
       expect(gearOf(a)).toMatchObject({ weapon: "pistol", armour: "soft-vest" });
-      // 32 rounds of 9 mm ball, the pistol loaded from them.
-      expect(countOf(gearOf(a), "9mm-ball") + (gearOf(a).ammo ?? 0)).toBe(32);
+      // 80 rounds of 9 mm ball, the pistol loaded from them.
+      expect(countOf(gearOf(a), "9mm-ball") + (gearOf(a).ammo ?? 0)).toBe(80);
       expect(gearOf(a).loaded).toBe("9mm-ball");
     }
     expect(b.armoury).toEqual(FOUNDING_ARMOURY);
@@ -80,8 +80,8 @@ describe("per-agent equipment", () => {
     expect(gearOf(a)).toMatchObject({ weapon: "rifle", armour: "tactical-vest", helmet: "helmet" });
     for (const x of ["incendiary", "medkit"] as const) expect(countOf(gearOf(a), x)).toBe(1);
     // The rifle loaded from the armoury, and two loads more of its rounds.
-    expect(gearOf(a)).toMatchObject({ ammo: 8, loaded: "556-ball" });
-    expect(countOf(gearOf(a), "556-ball")).toBe(16);
+    expect(gearOf(a)).toMatchObject({ ammo: WEAPONS.rifle.clip, loaded: "556-ball" });
+    expect(countOf(gearOf(a), "556-ball")).toBe(2 * WEAPONS.rifle.clip);
     // For plainclothes: the tactical things go back, and nothing better that hides comes out.
     expect(issueBest(s, a.id, "plainclothes")).toBeNull();
     expect(gearOf(a)).toMatchObject({ weapon: "pistol", armour: "soft-vest" });

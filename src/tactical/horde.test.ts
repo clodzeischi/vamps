@@ -33,7 +33,7 @@ describe("a feeding party (the horde's waves)", () => {
     const people = b.units.filter((u) => u.prey);
     const toPeople = () => wave.map((u) => Math.min(...people.map((c) => distance(u, c))));
     const before = toPeople();
-    for (let turn = 0; turn < 2; turn++) {
+    for (let turn = 0; turn < 3; turn++) {
       for (const u of wave) u.tu = u.maxTu;
       enemyTurn(b);
     }

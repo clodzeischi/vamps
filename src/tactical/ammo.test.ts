@@ -42,7 +42,7 @@ describe("rounds through guns", () => {
       expect(w.dmgMul!).toBeGreaterThanOrEqual(1);
       expect(w.spreadMul!).toBeGreaterThanOrEqual(1);
     }
-    // The same 7.62: tighter and harder through the M110 than the M240B; match tighter still.
+    // The same 7.62: tighter through the M110 than the M240B; match tighter still, and harder.
     expect(fireOf("m110", "762-ball").spread).toBeLessThan(fireOf("m240b", "762-ball").spread);
     expect(fireOf("m110", "762-match").spread).toBeLessThan(fireOf("m110", "762-ball").spread);
     expect(fireOf("m110", "762-match").damage[1]).toBeGreaterThan(

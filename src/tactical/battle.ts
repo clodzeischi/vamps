@@ -1,8 +1,7 @@
 // A battle (docs/design/tactical.md): units on a map, time units (TU) a turn,
 // the player's side then the enemy's. An agent's TU come from Combat; a step
-// costs TU, and so does every action, a share of the unit's whole allowance
-// for weapons (a snap shot, an aimed shot, a blow) or a fixed few for the
-// rest. Every command returns the events it caused
+// costs TU, and so does every action: each weapon its own flat fee (a snap
+// shot, an aimed shot, a blow), a fixed few for the rest. Every command returns the events it caused
 // (moves, shots, deaths) for the view to play back; the state is already
 // final when it returns.
 //
@@ -512,8 +511,9 @@ export const ENEMY_TU = {
   hostage: 48,
   staff: 44,
 };
-/** Weapon actions cost a share of the unit's whole allowance (as in X-COM). */
-const TU_SHARE = { snap: 0.35, aimed: 0.6, burst: 0.5, melee: 0.35, throw: 0.35 };
+/** Weapon actions cost a flat fee (as in Paradise Cracked), so more TU is more shots; the
+ *  weapon's own fees are in its data, these are for what has none (a throw, a mind bent). */
+const ACTION_TU = { snap: 21, aimed: 36, burst: 30, melee: 21, throw: 21 };
 /** Everything else costs a fixed few. */
 export const TU_COST = {
   reload: 15,
@@ -568,14 +568,13 @@ export const RUMMAGE_TU = 6;
 export type { ShotMode };
 type ActionKind = ShotMode | "melee" | "throw";
 
-/** What an action costs this unit. */
-export const tuCost = (u: Pick<Unit, "maxTu">, k: ActionKind) => Math.ceil(u.maxTu * TU_SHARE[k]);
-/** What the weapon in hand costs to fire in a mode (a blow for a blade or claws): its own share of
- *  the unit's TU (data/equipment.ts WEAPONS `tu`). */
-export const weaponTu = (u: Pick<Unit, "maxTu" | "weapon">, mode: ShotMode) => {
-  const t = WEAPONS[u.weapon].tu;
-  const share = WEAPONS[u.weapon].melee ? t.strike : t[mode];
-  return Math.ceil(u.maxTu * (share ?? TU_SHARE[WEAPONS[u.weapon].melee ? "melee" : mode]));
+/** What an action costs, whoever does it. */
+export const tuCost = (k: ActionKind) => ACTION_TU[k];
+/** What the weapon in hand costs to fire in a mode (a blow for a blade or claws): its own flat fee
+ *  (data/equipment.ts WEAPONS `tu`). */
+export const weaponTu = (u: Pick<Unit, "weapon">, mode: ShotMode) => {
+  const w = WEAPONS[u.weapon];
+  return (w.melee ? w.tu.strike : w.tu[mode]) ?? ACTION_TU[w.melee ? "melee" : mode];
 };
 /** The fire modes the weapon in hand has, as its data lists them: a blow; else snap, aimed, burst. */
 export const modesOf = (u: Pick<Unit, "weapon">): ShotMode[] => {
@@ -586,7 +585,7 @@ export const modesOf = (u: Pick<Unit, "weapon">): ShotMode[] => {
   );
 };
 /** The cheapest attack this unit has: a snap shot (a burst, for a gun that only bursts), or a blow. */
-export const attackCost = (u: Pick<Unit, "maxTu" | "weapon">) => weaponTu(u, modesOf(u)[0]!);
+export const attackCost = (u: Pick<Unit, "weapon">) => weaponTu(u, modesOf(u)[0]!);
 /** The mode a shot is fired in: the one asked for if the weapon has it, else its first. */
 export const fireMode = (u: Pick<Unit, "weapon">, mode: ShotMode): ShotMode =>
   modesOf(u).includes(mode) ? mode : modesOf(u)[0]!;

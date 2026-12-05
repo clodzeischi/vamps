@@ -159,5 +159,5 @@ researched items are made.
   over the stock (drawn like the ground in battle, a stack a kind), the
   profile as a segmented bar (green to 3, red beyond), each stock item's
   profile in its note.
-* A recruit's standard issue: a pistol (loaded), 32 rounds of 9 mm ball, a soft vest. Gear
+* A recruit's standard issue: a pistol (loaded), 80 rounds of 9 mm ball, a soft vest. Gear
   travels and dies with the operative; consumables are used up.

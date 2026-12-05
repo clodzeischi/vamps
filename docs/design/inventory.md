@@ -23,7 +23,7 @@ the machine guns and the rocket launcher 2 × 5, a vest 2 × 3).
 * **Ammunition** is rounds of a calibre, not magazines (Paradise Cracked):
   see Ammunition below.
 * **One loadout** an operative, and all of it goes along. Standard issue:
-  a pistol, 32 rounds of 9 mm ball, a soft vest. The founders start on it;
+  a pistol, 80 rounds of 9 mm ball, a soft vest. The founders start on it;
   Padova's armoury holds a strike team's tactical kit.
 
 ## Profile (user)
@@ -57,7 +57,7 @@ lance 4. An operative's profile is the sum of what they carry.
   **bursts only**; holding for reaction fire, they fire a single round like
   any gun. A burst is so many rounds at one target, each in a cone ×1.3 and flying
   on its own (tactical.md, "Shooting is ballistic"); once it drops, the rest go
-  on at where it stood. 50% of the unit's TU. The mode is chosen on the action panel (M
+  on at where it stood. Its own TU fee (tactical.md). The mode is chosen on the action panel (M
   cycles); clicking an enemy, or T, shoots in it. Reaction fire uses snap
   shots.
 * **Suppressed** weapons (the Glock, the H&K 416 and the M110, each made
@@ -89,11 +89,17 @@ Rounds of a calibre, whatever gun takes them: 9 mm (Glocks, MPX), 5.56 mm
   more or less of its harm (a Glock ×1.2, suppressed ×1.0; the MPX ×1.5).
   A hit rolls 50–150% of the round's damage × the gun's (a graze, a good
   hit), then the target's armour and resistance.
-* **Stacks**, one cell each (1 × 1; bolts 1 × 2, rockets 1 × 3): small arms
-  up to 64, bolts 8, rockets 1. Dragging moves the whole stack; onto a stack
-  of the same type it merges up to the cap (the rest stays where it came
-  from); onto another type it goes back, free. **Shift**-drag splits off the
-  remainder over 16 (16 when it divides; a bolt for bolts).
+* **Magazines are real sizes** (`clip`): Glock 15, MPX and H&K 416 30,
+  Mossberg 8, Benelli 7, M249 30, M240B 100 (a belt), M110 20.
+* **Stacks**, one cell each (1 × 1; bolts 1 × 2, rockets 1 × 3): a small-arms
+  stack holds eight loads of the gun its calibre is mostly for, and the
+  market and workshop sell it as a box (9 mm 160, 5.56 240, 7.62 128, 12
+  gauge 160), at the same price a load as before; bolts 8, rockets 1.
+  Dragging moves the whole stack; onto a stack of the same type it merges
+  up to the cap (the rest stays where it came from); onto another type it
+  goes back, free. **Shift**-drag splits off the remainder over a quarter
+  stack (all of it when it divides; a bolt for bolts). A reload draws on
+  every stack of the type (a belt is more than one).
 * **Loading**: a stack dragged onto a gun loads it if it's empty or holds
   the same type (the rest stays). **Reload** tops up from a stack of the
   type loaded; a dry gun takes the type last loaded, else any of its
