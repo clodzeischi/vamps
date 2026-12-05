@@ -94,6 +94,7 @@ export function newSkirmish(
       return {
         id: `a${i}`,
         name: AGENT_NAMES[(seed + i) % AGENT_NAMES.length]!,
+        female: AGENT_NAMES[(seed + i) % AGENT_NAMES.length]!.startsWith("Sr."),
         aim: agentAim(combat),
         hp,
         maxHp: hp,
@@ -357,6 +358,7 @@ function furnishDefence(b: Battle, d: NonNullable<SkirmishOptions["defence"]>) {
         kind: "staff",
         side: "neutral",
         name: s.name,
+        ...(s.female !== undefined ? { female: s.female } : {}),
         ...p,
         hp: 16,
         maxHp: 16,

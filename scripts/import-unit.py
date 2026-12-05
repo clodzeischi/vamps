@@ -13,6 +13,19 @@
 #   with the Head joint at the back, sloping down in front to under the chin,
 #   with a short fade into the neck below it. --no-head-fix skips it.
 #
+# --skirt (a long gown or coat to the floor): Tripo ties each side of a skirt to
+# that side's leg, so a stride throws a sheet of it out behind. Below the hips
+# the legs' weights are pooled and shared out evenly, to the hips and both
+# thighs: the skirt follows the legs' average (forward when crouching, still
+# when they scissor), fading in over SKIRT_FADE below the hips joint.
+# --skirt <hem> for a coat or robe that stops short of the floor: the hem's
+# height (m, after scaling); below it the fix fades out again over SKIRT_FADE,
+# so trousers and boots under the hem keep their legs.
+#
+# --held <Left|Right> (a cane, a staff): a loose piece of mesh beside that
+# hand (its own island, not the body) goes wholly to the hand. Tripo weights a
+# cane to the thigh beside it, so a kneel swings it through the coat.
+#
 # --texture <png> uses that image as the colour map instead of the FBX's: for
 # a rig export that dropped its material (Tripo does), or a hand-painted fix.
 # The UVs must be the ones it was painted on.
@@ -21,7 +34,7 @@
 #
 # B=/Applications/Blender.app/Contents/MacOS/Blender
 # $B -b --python scripts/import-unit.py -- <in.fbx> ~/Documents/Blends/Vamps/battlescape/units/<name>.blend \
-#   [--height 1.78] [--no-head-fix] [--texture colour.png]
+#   [--height 1.78] [--no-head-fix] [--skirt [hem]] [--held Left] [--texture colour.png]
 import math, os, sys
 import bpy
 from mathutils import Vector
@@ -30,6 +43,10 @@ args = sys.argv[sys.argv.index("--") + 1 :]
 SRC, OUT = os.path.abspath(args[0]), os.path.abspath(os.path.expanduser(args[1]))
 HEIGHT = float(args[args.index("--height") + 1]) if "--height" in args else 1.78
 HEAD_FIX = "--no-head-fix" not in args
+HELD = args[args.index("--held") + 1] if "--held" in args else None
+SKIRT = "--skirt" in args
+_i = args.index("--skirt") + 1 if SKIRT else 0
+SKIRT_HEM = float(args[_i]) if SKIRT and _i < len(args) and args[_i].replace(".", "", 1).isdigit() else 0.0
 TEXTURE = os.path.abspath(os.path.expanduser(args[args.index("--texture") + 1])) if "--texture" in args else None
 TEX = 512
 
@@ -47,6 +64,9 @@ JAW_WIDTH = 0.3
 # Elsewhere below the joint (the jaw's angle by the ears): beyond it, a stand collar, a radio.
 JAW_SIDE = 0.4
 BLEND = 0.02
+# The skirt fix: the pooled legs' weight shared hips : each thigh, and the fade below the hips (m).
+SKIRT_HIPS = 0.4
+SKIRT_FADE = 0.15
 
 
 def unit_kit_short(name):
@@ -240,6 +260,81 @@ if HEAD_FIX:
             head.add([v.index], t, "REPLACE")
             moved += 1
         print(f"head fix: {moved} vertices weighted to Head on {m.name}")
+
+# The skirt fix.
+if SKIRT:
+    rest = {b.name: ARM.matrix_world @ b.head_local for b in ARM.data.bones}
+    hips_z = rest[bone("Hips")].z
+    LEGS = [bone(s + p) for s in ("Left", "Right") for p in ("UpLeg", "Leg", "Foot", "ToeBase", "Toe_End")
+            if any(unit_kit_short(b.name) == s + p for b in ARM.data.bones)]
+    share = {bone("Hips"): SKIRT_HIPS, bone("LeftUpLeg"): (1 - SKIRT_HIPS) / 2, bone("RightUpLeg"): (1 - SKIRT_HIPS) / 2}
+    for m in MESHES:
+        idx = {n: (m.vertex_groups.get(n) or m.vertex_groups.new(name=n)).index for n in LEGS + list(share)}
+        legs = {idx[n] for n in LEGS}
+        moved = 0
+        for v in m.data.vertices:
+            w_ = m.matrix_world @ v.co
+            b = min(1.0, max(0.0, (hips_z - w_.z) / SKIRT_FADE))
+            if SKIRT_HEM > 0:
+                b *= min(1.0, max(0.0, (w_.z - (SKIRT_HEM - SKIRT_FADE)) / SKIRT_FADE))
+            if b <= 0:
+                continue
+            w = {g.group: g.weight for g in v.groups}
+            pool = sum(wt for gi, wt in w.items() if gi in legs)
+            if pool <= 0:
+                continue
+            new = {gi: wt * (1 - b) for gi, wt in w.items() if gi in legs}
+            for n, f in share.items():
+                new[idx[n]] = new.get(idx[n], w.get(idx[n], 0.0)) + pool * f * b
+            for gi in set(new) | (legs & set(w)):
+                wt = new.get(gi, 0.0)
+                if wt > 1e-4:
+                    m.vertex_groups[gi].add([v.index], wt, "REPLACE")
+                elif gi in w:
+                    m.vertex_groups[gi].remove([v.index])
+            moved += 1
+        print(f"skirt fix: {moved} vertices on {m.name}")
+
+# A held prop: a loose island beside the hand goes to it.
+if HELD:
+    import bmesh
+
+    hand_bone = bone(HELD + "Hand")
+    hand = ARM.matrix_world @ ARM.data.bones[hand_bone].head_local
+    for m in MESHES:
+        bm = bmesh.new()
+        bm.from_mesh(m.data)
+        bm.verts.ensure_lookup_table()
+        seen, islands = set(), []
+        for v in bm.verts:
+            if v.index in seen:
+                continue
+            stack, comp = [v], []
+            seen.add(v.index)
+            while stack:
+                x = stack.pop()
+                comp.append(x.index)
+                for e in x.link_edges:
+                    o = e.other_vert(x)
+                    if o.index not in seen:
+                        seen.add(o.index)
+                        stack.append(o)
+            islands.append(comp)
+        bm.free()
+        islands.sort(key=len)
+        grp = m.vertex_groups.get(hand_bone) or m.vertex_groups.new(name=hand_bone)
+        for comp in islands[:-1]:  # the largest is the body
+            if len(comp) < 5:
+                continue
+            near = min((m.matrix_world @ m.data.vertices[i].co - hand).length for i in comp)
+            if near > 0.25:
+                continue
+            for i in comp:
+                for g in list(m.data.vertices[i].groups):
+                    if g.group != grp.index:
+                        m.vertex_groups[g.group].remove([i])
+                grp.add([i], 1.0, "REPLACE")
+            print(f"held: {len(comp)} vertices to {hand_bone} on {m.name}")
 
 faces = sum(len(m.data.polygons) for m in MESHES)
 print(f"{name}: {faces} faces, {len(ARM.data.bones)} bones")

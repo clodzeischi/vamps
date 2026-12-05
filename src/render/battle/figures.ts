@@ -21,21 +21,39 @@ const gltf = new GLTFLoader();
 export type Character =
   | "civilian_m"
   | "civilian_f"
+  | "familiar"
   | "operator_lowvis_f"
   | "operator_lowvis_m"
   | "operator_opscore_f"
   | "operator_opscore_m"
   | "thrall"
   | "vamp_m"
-  | "vamp_f";
+  | "vamp_f"
+  | "elder_carcassonne"
+  | "elder_jade"
+  | "elder_nullarbor"
+  | "elder_sahel";
+
+/** Each house's elder, by bloodline; one without a figure yet is drawn as a vampire of their sex. */
+const ELDER_FIGURES: Record<string, Character> = {
+  carcassonne: "elder_carcassonne",
+  jade: "elder_jade",
+  nullarbor: "elder_nullarbor",
+  sahel: "elder_sahel",
+  ashgrove: "vamp_m",
+  huaca: "vamp_f",
+};
 
 /** Which character draws a unit (until the battle says more: tier). */
-export function characterOf(u: Pick<UnitSpec, "id" | "side" | "kit" | "female">): Character {
+export function characterOf(
+  u: Pick<UnitSpec, "id" | "side" | "kit" | "female" | "tier" | "elder">,
+): Character {
   if (u.side === "agent")
     return `operator_${u.kit === "tactical" ? "opscore" : "lowvis"}_${u.female ? "f" : "m"}`;
-  if (u.side === "thrall") return "thrall";
-  if (u.side === "vampire") return hash(u.id) % 2 ? "vamp_f" : "vamp_m";
-  return hash(u.id) % 2 ? "civilian_f" : "civilian_m";
+  if (u.side === "thrall") return u.tier === "familiar" ? "familiar" : "thrall";
+  if (u.side === "vampire")
+    return (u.elder && ELDER_FIGURES[u.elder]) || (hash(u.id) % 2 ? "vamp_f" : "vamp_m");
+  return (u.female ?? hash(u.id) % 2) ? "civilian_f" : "civilian_m";
 }
 
 const hash = (s: string) => {

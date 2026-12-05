@@ -132,7 +132,7 @@ export function battleForDefence(s: GameState): { battle: Battle; title: string;
     defence: {
       staff: s.staff
         .filter((p) => p.baseId === base.id && !p.arriveAt)
-        .map((p) => ({ id: p.id, name: p.name, role: p.role })),
+        .map((p) => ({ id: p.id, name: p.name, female: p.female, role: p.role })),
       captive: (base.captives ?? []).some((c) => c.kind === "vampire"),
       // An assault comes in waves until it's beaten; the Serpenta Sigil doesn't stop.
       ...(d.kind === "assault" ? { waves: HORDE_WAVES[s.difficulty] } : {}),
@@ -247,6 +247,7 @@ export function battleForMission(
     return {
       id: a.id,
       name: `${agentName(a)}`,
+      female: a.female,
       aim: agentAim(a.aptitudes.combat),
       maxHp,
       hp: Math.max(1, Math.min(maxHp, Math.round(a.hp))),

@@ -27,7 +27,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { type BattleMap, type Pt3, type Vehicle } from "../../tactical/map/map";
-import type { BattleEvent } from "../../tactical/battle";
+import type { BattleEvent, Tier } from "../../tactical/battle";
 import { type Volume } from "./lightVolume";
 import { rainMap, setRainMap } from "../shaders/rain";
 import { setSnowMap, snowMap } from "../shaders/snow";
@@ -84,8 +84,12 @@ export interface UnitSpec {
   held?: string;
   /** Agents: what they wear, by their armour (a plate carrier: tactical; else low-vis). */
   kit?: "tactical" | "lowvis";
-  /** Agents: a sister (Sr.), not a brother or father. */
+  /** Agents and staff: a woman (a sister); others (or left out) by chance. */
   female?: boolean;
+  /** Thralls and vampires: their rank (a familiar has a figure of its own). */
+  tier?: Tier;
+  /** An elder: whose (a bloodline's id; each elder has a figure of their own). */
+  elder?: string;
 }
 
 export interface Edge extends Pt3 {

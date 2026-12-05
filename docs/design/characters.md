@@ -38,6 +38,17 @@ $B -b --python scripts/export-units.py -- $U public/assets/characters [--only a,
   running. So a high chin on a long neck leaves the throat to the neck, and
   a beard's low chin goes with the head. Rerunning it
   overwrites the .blend.
+* **Long skirts** (`--skirt`, vamp_f): Tripo ties each side of a gown to
+  that side's leg, so a stride throws a sheet of it out behind. Below the
+  hips the legs' weights are pooled and shared 40% hips, 30% each thigh
+  (fading in over 15 cm): the gown follows the legs' average, swinging
+  forward in a crouch and hanging still while they scissor. `--skirt <hem>`
+  for a coat or robe that stops short (elder_jade 0.4, elder_nullarbor
+  0.6): the fix fades out again below that height, so trousers and boots
+  keep their legs.
+* **A held prop** (`--held Left|Right`, Vos's cane): a loose piece of mesh
+  beside that hand goes wholly to the hand (Tripo weights a cane to the
+  thigh, so a kneel swings it through the coat).
 * **A rig export without its material** (Tripo drops it when it rigs an
   uploaded model): `--texture colour.png` puts the colour map back, as
   long as the UVs are the ones it was painted on. Keep a painted fix as a
@@ -78,9 +89,15 @@ mixer.
   draws `operator_opscore_<f|m>`, any other armour or none
   `operator_lowvis_<f|m>`; a sister (Sr.) is `_f`, a brother or father (Br.,
   Fr.) `_m` (`agentLook` in battleSetup.ts sets the spec's `kit` and
-  `female`; a change of armour mid-battle swaps the figure). Thralls
-  and familiars `thrall`, vampires `vamp_m` or `vamp_f` (by id), civilians
-  and hostages `civilian_m` or `civilian_f` (by id). This will grow with kit, sex and tier.
+  `female`; a change of armour mid-battle swaps the figure). The battle
+  unit's `female` comes from the person in the campaign, from the title in
+  a skirmish. Familiars (tier `familiar`) `familiar`, other thralls
+  `thrall`; vampires `vamp_m` or `vamp_f` (by id). An elder is their
+  house's `elder_<bloodline>` (jade, nullarbor, carcassonne, sahel; Agnes is
+  carcassonne's wherever she turns up); Ashgrove and Huaca, without one yet,
+  are drawn as `vamp_m` and `vamp_f`. Base
+  staff `civilian_f` or `civilian_m` by their sex; other civilians and
+  hostages by id.
 * **Poses to clips** (`clipFor`): by side and by how the weapon is carried
   (rifle, pistol, unarmed: knives count as unarmed). Idle, crouch (beside
   half cover), move (the run), fire, melee (knife; a vampire's bite), throw

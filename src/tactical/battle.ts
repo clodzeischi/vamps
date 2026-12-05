@@ -55,6 +55,8 @@ export interface Unit extends Pt3 {
   kind: UnitKind;
   side: Side;
   name: string;
+  /** Agents and staff: a woman (the figure drawn; a sister's title). */
+  female?: boolean;
   hp: number;
   maxHp: number;
   aim: number;
@@ -336,6 +338,7 @@ export interface Loot extends Pt3 {
 export interface SquadMember {
   id: string;
   name: string;
+  female?: boolean;
   aim: number;
   hp: number;
   maxHp: number;
@@ -382,7 +385,7 @@ export interface SkirmishOptions {
    * waves (a number, or none: they never stop, the base is lost).
    */
   defence?: {
-    staff: { id?: string; name: string; role: StaffRole }[];
+    staff: { id?: string; name: string; female?: boolean; role: StaffRole }[];
     captive?: boolean;
     waves?: number;
   };

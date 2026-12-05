@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyMap, setTile, T, type BattleMap } from "../../../tactical/map/map";
 import { agents, DEFAULT_OPTIONS, type SkirmishOptions } from "../../../tactical/battle";
-import { newSkirmish } from "../../../tactical/setup";
+import { newSkirmish, unit } from "../../../tactical/setup";
 import { characterOf } from "../../../render/battle/figures";
 import { unitSpecs } from "./battleSetup";
 
@@ -34,5 +34,50 @@ describe("agents' figures", () => {
     for (const { u, c } of looks("plainclothes"))
       expect(c).toBe(u.name.startsWith("Sr.") ? "operator_lowvis_f" : "operator_lowvis_m");
     for (const { c } of looks("civilian")) expect(c.startsWith("operator_lowvis_")).toBe(true);
+  });
+
+  it("staff are drawn as the sex they are; familiars as the familiar", () => {
+    const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, arrival: "jet" });
+    const staff = (id: string, female: boolean) =>
+      unit({
+        id,
+        kind: "staff",
+        side: "neutral",
+        name: id,
+        x: 1,
+        y: 1,
+        z: 0,
+        hp: 16,
+        maxHp: 16,
+        aim: 0,
+        maxTu: 40,
+        armour: 0,
+        weapon: "knife",
+        female,
+      });
+    b.units.push(staff("dr-a", true), staff("dr-b", false));
+    const look = (id: string) =>
+      characterOf(unitSpecs(b, undefined, [], false).find((s) => s.id === id)!);
+    expect(look("dr-a")).toBe("civilian_f");
+    expect(look("dr-b")).toBe("civilian_m");
+    const thrall = b.units.find((u) => u.kind === "thrall")!;
+    thrall.tier = "familiar";
+    expect(look(thrall.id)).toBe("familiar");
+    thrall.tier = "thrall";
+    expect(look(thrall.id)).toBe("thrall");
+  });
+
+  it("an elder is drawn as their house's elder (Agnes as herself, wherever she turns up)", () => {
+    const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, arrival: "jet", bloodline: "jade" });
+    const v = b.units.find((u) => u.kind === "thrall")!;
+    v.kind = "vampire";
+    v.elder = true;
+    const look = () => characterOf(unitSpecs(b, undefined, [], false).find((s) => s.id === v.id)!);
+    expect(look()).toBe("elder_jade");
+    v.agnes = true;
+    expect(look()).toBe("elder_carcassonne");
+    v.agnes = false;
+    b.bloodline = "ashgrove"; // no figure of his own yet
+    expect(look()).toBe("vamp_m");
   });
 });

@@ -97,6 +97,7 @@ function sampleBase(seed: number): BaseRoom[] {
   return rooms;
 }
 
+/** A skirmish's base staff, and who are women. */
 const STAFF_NAMES = [
   "Dr Rossi",
   "Dr Okafor",
@@ -105,6 +106,7 @@ const STAFF_NAMES = [
   "Br. Matteo",
   "Dr Lindqvist",
 ];
+const STAFF_WOMEN = new Set(["Dr Okafor", "Sr. Paola", "Dr Lindqvist"]);
 const STAFF_ROLES = [
   "scientist",
   "scientist",
@@ -134,7 +136,11 @@ function defenceSkirmish(setup: SkirmishSetup, seed: number): Battle {
     arrival: "jet",
     difficulty: setup.difficulty,
     defence: {
-      staff: STAFF_NAMES.map((name, i) => ({ name, role: STAFF_ROLES[i]! })),
+      staff: STAFF_NAMES.map((name, i) => ({
+        name,
+        female: STAFF_WOMEN.has(name),
+        role: STAFF_ROLES[i]!,
+      })),
       captive: rooms.some((r) => r.kind === "containment"),
       waves: HORDE_WAVES[setup.difficulty],
     },
@@ -148,7 +154,7 @@ function heldModel(u: Unit): string | undefined {
   return u.kind === "agent" || u.kind === "thrall" ? "knife" : undefined;
 }
 
-/** An agent's figure: tactical kit under a tactical armour (a plate carrier), low-vis under anything else or none; a sister by the title. */
+/** An agent's figure: tactical kit under a tactical armour (a plate carrier), low-vis under anything else or none; a woman by the unit's `female` (a sister). */
 function agentLook(u: Unit): Pick<UnitSpec, "kit" | "female"> {
   const a = u.gear.armour;
   return {
@@ -190,6 +196,9 @@ export function unitSpecs(
       dominated: u.dominated,
       held: heldModel(u),
       ...(u.kind === "agent" ? agentLook(u) : {}),
+      ...(u.kind === "staff" && u.female !== undefined ? { female: u.female } : {}),
+      ...(u.tier ? { tier: u.tier } : {}),
+      ...(u.elder ? { elder: u.agnes ? "carcassonne" : b.bloodline } : {}),
       crouched,
       selected: u.id === me?.id && myTurn,
       targeted: myTurn && targets.has(u.id),
