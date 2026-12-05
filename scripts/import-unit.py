@@ -35,7 +35,11 @@ TEX = 512
 
 # The jawline (the head fix): its slope in front of the Head joint (down per metre forward),
 # its lowest point as a share of the head's height (joint to crown), and the fade below it (m).
-JAW_SLOPE = 1.1
+JAW_SLOPE = 1.1  # (when no chin is found in the profile)
+# The side profile's band either side of the middle (m), and the share of the mouth's reach
+# under which the profile has left the chin for the throat.
+PROFILE_BAND = 0.03
+CHIN_SHARE = 0.7
 JAW_DROP = 0.36
 # Under the chin (lower than a quarter of the head's height below the joint), how far to the side
 # of the head's middle the jawline reaches, as a share of the head's height (beyond: a collar).
@@ -176,6 +180,37 @@ if HEAD_FIX:
     for m in MESHES:
         head = m.vertex_groups.get(bone("Head")) or m.vertex_groups.new(name=bone("Head"))
         hi_ = head.index
+        # The chin, off the face's own side profile: down the middle, how far forward the
+        # face reaches at each centimetre below the joint, down to the Neck joint (below it,
+        # a collar or the chest reaches forward again). Walking down from the mouth, the
+        # chin is the last height before the profile falls back under CHIN_SHARE of the
+        # mouth's reach for two samples running (one alone is a stray vertex; a low-poly
+        # face skips heights).
+        prof = {}
+        floor = (N.z - H.z) + 0.01
+        for v in m.data.vertices:
+            w = m.matrix_world @ v.co
+            f, z = (w - H).dot(fwd), w.z - H.z
+            if abs((w - H).dot(side)) < PROFILE_BAND and floor < z <= 0.005 and f > 0:
+                k = round(-z * 100)
+                prof[k] = max(prof.get(k, 0.0), f)
+        chin = None
+        mouth = [prof[k] for k in range(0, 4) if k in prof]
+        if mouth and len(prof) > 2:
+            reach = max(mouth)
+            cut = CHIN_SHARE * reach
+            ks = sorted(prof)
+            last, low = ks[0], 0
+            for k in ks:
+                if prof[k] >= cut:
+                    last, low = k, 0
+                else:
+                    low += 1
+                    if low == 2:
+                        break
+            chin = (reach, -(last + 0.5) / 100)
+        if chin:
+            print(f"chin {chin[0]:.3f} m forward, {-chin[1]:.3f} m below the Head joint")
         moved = 0
         for v in m.data.vertices:
             w = m.matrix_world @ v.co
@@ -183,7 +218,11 @@ if HEAD_FIX:
             across = abs((w - H).dot(side))
             if z < 0 and across > (JAW_WIDTH if z < -0.25 * hh else JAW_SIDE) * hh:
                 continue
-            line = max(-JAW_SLOPE * max(f, 0.0), -JAW_DROP * hh)
+            if chin:
+                # From the base of the skull (behind the joint, level) down to under the chin.
+                line = chin[1] * min(1.0, max(0.0, f / chin[0]))
+            else:
+                line = max(-JAW_SLOPE * max(f, 0.0), -JAW_DROP * hh)
             t = min(1.0, max(0.0, (z - (line - BLEND)) / (BLEND + 0.005)))
             t = t * t * (3 - 2 * t)
             if t <= 0:

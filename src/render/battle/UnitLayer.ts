@@ -8,7 +8,7 @@ import { abovePinTexture } from "./overlayShapes";
 import { glowing, SIDE_COLOURS } from "./palette";
 import { BattleView, type UnitSpec, LYING_Y, type UnitView } from "./BattleView";
 import { itemMesh, itemRequested, loadItems, shimmerTime } from "./items";
-import { makeFigure, type Pose } from "./figures";
+import { characterOf, makeFigure, type Pose } from "./figures";
 
 // World units are metres (render/battle/scale.ts). Lamps light the map through a
 // baked light volume (render/battle/lightVolume.ts): their light is worked out once,
@@ -212,6 +212,13 @@ export class UnitLayer {
 
   /** Swaps the boxes for the unit's figure once its character is in (fetched on first want). */
   dress(v: UnitView) {
+    // Another character now (an agent changed armour): the old figure goes.
+    if (v.figure && v.figure.character !== characterOf(v.spec)) {
+      v.figure.dispose();
+      v.figure.root.removeFromParent();
+      v.figure = undefined;
+      v.boxes.visible = true;
+    }
     if (v.figure) return;
     const f = makeFigure(v.spec, () => this.refreshFigures());
     if (!f) return;

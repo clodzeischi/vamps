@@ -82,6 +82,10 @@ export interface UnitSpec {
   dominated?: boolean;
   /** The item model in hand (public/assets/items/models/<name>.glb): a weapon, or a knife. */
   held?: string;
+  /** Agents: what they wear, by their armour (a plate carrier: tactical; else low-vis). */
+  kit?: "tactical" | "lowvis";
+  /** Agents: a sister (Sr.), not a brother or father. */
+  female?: boolean;
 }
 
 export interface Edge extends Pt3 {

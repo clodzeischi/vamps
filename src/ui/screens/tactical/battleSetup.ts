@@ -148,6 +148,15 @@ function heldModel(u: Unit): string | undefined {
   return u.kind === "agent" || u.kind === "thrall" ? "knife" : undefined;
 }
 
+/** An agent's figure: tactical kit under a tactical armour (a plate carrier), low-vis under anything else or none; a sister by the title. */
+function agentLook(u: Unit): Pick<UnitSpec, "kit" | "female"> {
+  const a = u.gear.armour;
+  return {
+    kit: a && ITEMS[a].kit === "tactical" ? "tactical" : "lowvis",
+    female: u.name.startsWith("Sr."),
+  };
+}
+
 /** What the 3D view draws for each unit. */
 export function unitSpecs(
   b: Battle,
@@ -180,6 +189,7 @@ export function unitSpecs(
       torpor: u.torpor,
       dominated: u.dominated,
       held: heldModel(u),
+      ...(u.kind === "agent" ? agentLook(u) : {}),
       crouched,
       selected: u.id === me?.id && myTurn,
       targeted: myTurn && targets.has(u.id),

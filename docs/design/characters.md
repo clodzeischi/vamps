@@ -30,9 +30,13 @@ $B -b --python scripts/export-units.py -- $U public/assets/characters [--only a,
   armature and its meshes, turns the figure to face −Y (Tripo's exports
   vary), and scales it to its height. It keeps only the colour map (512 px,
   packed) on a matte material, and fixes the head. Everything above the
-  jawline goes wholly to Head: the jawline runs level with the Head joint at
-  the back and slopes down in front to under the chin, within the head's
-  width, scaled to the head's height, with a 2 cm fade into the neck. Rerunning it
+  jawline goes wholly to Head, with a 2 cm fade into the neck. The jawline
+  runs level with the Head joint at the back and slopes down to under the
+  chin, kept within the head's width. The chin is read off the face's own
+  side profile, between the Head and Neck joints: the last height before
+  the profile falls back under 70% of the mouth's reach for two samples
+  running. So a high chin on a long neck leaves the throat to the neck, and
+  a beard's low chin goes with the head. Rerunning it
   overwrites the .blend.
 * **A rig export without its material** (Tripo drops it when it rigs an
   uploaded model): `--texture colour.png` puts the colour map back, as
@@ -69,10 +73,14 @@ mixer.
   the height); another bone's position track would impose the reference's
   bone lengths. animations.glb holds only rotations and the hips' travel.
 
-* **Who wears what** (`characterOf`): agents `operator_lowvis_f` or
-  `operator_opscore_f` (by id), thralls
+* **Who wears what** (`characterOf`): agents by their armour and
+  title: a `tactical` armour item (plate carrier, heavy plate, lantern suit)
+  draws `operator_opscore_<f|m>`, any other armour or none
+  `operator_lowvis_<f|m>`; a sister (Sr.) is `_f`, a brother or father (Br.,
+  Fr.) `_m` (`agentLook` in battleSetup.ts sets the spec's `kit` and
+  `female`; a change of armour mid-battle swaps the figure). Thralls
   and familiars `thrall`, vampires `vamp_m` or `vamp_f` (by id), civilians
-  and hostages `civilian_m`. This will grow with kit, sex and tier.
+  and hostages `civilian_m` or `civilian_f` (by id). This will grow with kit, sex and tier.
 * **Poses to clips** (`clipFor`): by side and by how the weapon is carried
   (rifle, pistol, unarmed: knives count as unarmed). Idle, crouch (beside
   half cover), move (the run), fire, melee (knife; a vampire's bite), throw

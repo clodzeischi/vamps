@@ -19,14 +19,23 @@ const gltf = new GLTFLoader();
 
 /** The characters there are, and who wears which. */
 export type Character =
-  "civilian_m" | "operator_lowvis_f" | "operator_opscore_f" | "thrall" | "vamp_m" | "vamp_f";
+  | "civilian_m"
+  | "civilian_f"
+  | "operator_lowvis_f"
+  | "operator_lowvis_m"
+  | "operator_opscore_f"
+  | "operator_opscore_m"
+  | "thrall"
+  | "vamp_m"
+  | "vamp_f";
 
-/** Which character draws a unit (until the battle says more: kit, sex, tier). */
-export function characterOf(u: Pick<UnitSpec, "id" | "side">): Character {
-  if (u.side === "agent") return hash(u.id) % 2 ? "operator_opscore_f" : "operator_lowvis_f";
+/** Which character draws a unit (until the battle says more: tier). */
+export function characterOf(u: Pick<UnitSpec, "id" | "side" | "kit" | "female">): Character {
+  if (u.side === "agent")
+    return `operator_${u.kit === "tactical" ? "opscore" : "lowvis"}_${u.female ? "f" : "m"}`;
   if (u.side === "thrall") return "thrall";
   if (u.side === "vampire") return hash(u.id) % 2 ? "vamp_f" : "vamp_m";
-  return "civilian_m";
+  return hash(u.id) % 2 ? "civilian_f" : "civilian_m";
 }
 
 const hash = (s: string) => {
