@@ -8,6 +8,7 @@ import { abovePinTexture } from "./overlayShapes";
 import { glowing, SIDE_COLOURS } from "./palette";
 import { BattleView, type UnitSpec, LYING_Y, type UnitView } from "./BattleView";
 import { itemMesh, itemRequested, loadItems, shimmerTime } from "./items";
+import { makeFigure, type Pose } from "./figures";
 
 // World units are metres (render/battle/scale.ts). Lamps light the map through a
 // baked light volume (render/battle/lightVolume.ts): their light is worked out once,
@@ -67,6 +68,7 @@ export class UnitLayer {
       if (!keep.has(id)) {
         if (v.above) this.view.aboveGroup.remove(v.above);
         v.edge?.remove();
+        v.figure?.dispose();
         this.unitGroup.remove(v.group);
         this.view.disposeTree(v.group);
         this.view.units.delete(id);
@@ -85,9 +87,29 @@ export class UnitLayer {
       v.ring.visible = !!u.selected;
       v.mark.visible = !!u.targeted;
       const lying = u.dead || (u.torpor ?? 0) > 0 || (u.bleeding ?? 0) > 0 || !!u.stable;
-      v.body.rotation.z = lying ? Math.PI / 2 : 0;
-      v.body.position.y = lying ? LYING_Y : 0;
-      v.body.scale.y = !lying && u.crouched ? 0.66 : 1;
+      this.dress(v);
+      if (v.figure) {
+        // The figure lies down by its clip (the last frame of a fall); it never tips over.
+        v.body.rotation.z = 0;
+        v.body.position.y = 0;
+        v.body.scale.y = 1;
+        const pose: Pose =
+          (u.torpor ?? 0) > 0 && !u.dead
+            ? "torpor"
+            : lying
+              ? "death"
+              : u.crouched
+                ? "crouch"
+                : "idle";
+        // A fall already played (or playing) stays; anything else is set, a fall straight to its end.
+        if (v.figure.pose !== pose)
+          void v.figure.play(u, pose, pose === "death" || pose === "torpor");
+        else if (pose === "idle" || pose === "crouch") void v.figure.play(u, pose);
+      } else {
+        v.body.rotation.z = lying ? Math.PI / 2 : 0;
+        v.body.position.y = lying ? LYING_Y : 0;
+        v.body.scale.y = !lying && u.crouched ? 0.66 : 1;
+      }
       if (lying) this.bleed(v, fresh);
       else this.leavePool(v);
       const crate = v.body.getObjectByName("crate");
@@ -130,9 +152,10 @@ export class UnitLayer {
     v.above.position.set(wc(p.x), this.view.level * LEVEL_H + SLAB + 2.2, wc(p.y));
   }
 
-  makeUnit(u: UnitSpec) {
+  makeUnit(u: UnitSpec): UnitView {
     const group = new THREE.Group();
     const body = new THREE.Group();
+    const boxes = new THREE.Group();
     const colour = SIDE_COLOURS[u.side];
     const tall = u.side === "vampire" ? TORSO.vampire : TORSO.human;
     // Clothes: canvas kit for agents, velvet for vampires, wool for everyone else; a plain head.
@@ -150,7 +173,8 @@ export class UnitLayer {
     const skull = new THREE.Mesh(this.view.boxGeo, headMat);
     skull.scale.set(0.25, 0.25, 0.25);
     skull.position.y = tall + 0.145;
-    body.add(torso, skull);
+    boxes.add(torso, skull);
+    body.add(boxes);
     // A crate on the back, shown when carrying.
     const crate = new THREE.Mesh(this.view.boxGeo, this.crateMat);
     crate.scale.set(0.45, 0.45, 0.45);
@@ -164,7 +188,7 @@ export class UnitLayer {
         const claw = new THREE.Mesh(this.view.boxGeo, bone);
         claw.scale.set(0.34, 0.08, 0.08);
         claw.position.set(0.4, tall * 0.55, side * 0.26);
-        body.add(claw);
+        boxes.add(claw);
       }
     }
     body.traverse((o) => (o.castShadow = true));
@@ -183,7 +207,29 @@ export class UnitLayer {
     const head = new THREE.Object3D();
     head.position.y = tall + 0.6;
     group.add(body, ring, mark, head);
-    return { group, body, ring, mark, head, headHidden: false, spec: u };
+    return { group, body, boxes, ring, mark, head, headHidden: false, spec: u };
+  }
+
+  /** Swaps the boxes for the unit's figure once its character is in (fetched on first want). */
+  dress(v: UnitView) {
+    if (v.figure) return;
+    const f = makeFigure(v.spec, () => this.refreshFigures());
+    if (!f) return;
+    v.figure = f;
+    v.boxes.visible = false;
+    v.body.add(f.root);
+    // A weapon held by the boxes moves to the figure's hand.
+    if (v.held) {
+      v.body.remove(v.held);
+      v.held = v.heldName = undefined;
+    }
+  }
+
+  /** Characters that came in: dress everyone waiting for one. */
+  private refreshFigures() {
+    if (this.view.disposed) return;
+    const waiting = [...this.view.units.values()].filter((v) => !v.figure);
+    if (waiting.length) this.setUnits([...this.view.units.values()].map((v) => v.spec));
   }
 
   /**
@@ -193,20 +239,24 @@ export class UnitLayer {
   setHeld(v: UnitView) {
     const want = v.spec.dead ? undefined : v.spec.held;
     if (v.heldName !== want) {
-      if (v.held) v.body.remove(v.held);
+      v.held?.removeFromParent();
       v.held = v.heldName = undefined;
       const m = want ? itemMesh(want) : null;
       if (want && !m && !itemRequested(want))
         void loadItems([want]).then(() => this.refreshItems());
       if (want && m) {
-        const tall = v.spec.side === "vampire" ? TORSO.vampire : TORSO.human;
-        m.rotation.y = Math.PI / 2; // the muzzle (+z in the model) along the figure's facing (+x)
-        m.position.set(HAND.x, tall * HAND.y, HAND.z);
-        v.body.add(m);
+        // In the figure's right hand; with the boxes, at the firing hand's spot.
+        if (!v.figure?.hold(m, want)) {
+          const tall = v.spec.side === "vampire" ? TORSO.vampire : TORSO.human;
+          m.rotation.y = Math.PI / 2; // the muzzle (+z in the model) along the figure's facing (+x)
+          m.position.set(HAND.x, tall * HAND.y, HAND.z);
+          v.body.add(m);
+        }
         v.held = m;
         v.heldName = want;
       }
     }
+    if (v.figure) return;
     // A crouch squashes the body; the weapon keeps its shape (and drops with the hands).
     if (v.held) v.held.scale.y = 1 / v.body.scale.y;
   }
@@ -454,12 +504,36 @@ export class UnitLayer {
     }
   }
 
-  /** Each frame: the pools under the fallen spread. */
+  private lastFrame = 0;
+  private lastShadow = 0;
+  private readonly bodyAt = new THREE.Vector3();
+
+  /** Each frame: the figures move; the pools under the fallen spread. */
   update(now: number) {
     shimmerTime.value = now / 1000;
+    const dt = this.lastFrame ? Math.min(0.1, (now - this.lastFrame) / 1000) : 0;
+    this.lastFrame = now;
+    let moving = false;
+    for (const v of this.view.units.values())
+      if (v.figure && v.group.visible) {
+        v.figure.update(dt);
+        moving = true;
+      }
+    // An idle hardly moves its shadow: redrawn four times a second (playback redraws every frame).
+    if (moving && now - this.lastShadow > 250) {
+      this.lastShadow = now;
+      this.view.atmosphere.shadowsMoved();
+    }
     for (const v of this.view.units.values()) {
       const p = v.pool;
-      if (!p || p.userData.done) continue;
+      if (!p) continue;
+      // Under the body as it falls and lies (a figure's clip carries it off the tile's middle).
+      if (v.figure && v.group.visible) {
+        const at = v.group.worldToLocal(v.figure.bodyAt(this.bodyAt));
+        p.position.x = at.x;
+        p.position.z = at.z;
+      }
+      if (p.userData.done) continue;
       const t = Math.min(1, (now - p.userData.start) / 1000 / POOL_SPREAD);
       p.scale.setScalar(p.userData.size * (0.12 + 0.88 * Math.sqrt(t)));
       if (t >= 1) p.userData.done = true;

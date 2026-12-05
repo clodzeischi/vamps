@@ -39,6 +39,7 @@ blood, impacts, blasts and fire).
 | [levels.md](design/levels.md) | Terrains, gameplays, the block generator and blocks, what's still to come |
 | [block-design.md](design/block-design.md) | Drawing a block: the workflow, room sizes and layout rules, outside, playing well, versions, the checks |
 | [item-art.md](design/item-art.md) | Item models and icons: the Blender pipeline, conventions, the rig |
+| [characters.md](design/characters.md) | Unit models and animation: Tripo, Mixamo, the Blender pipeline |
 | [tooling.md](design/tooling.md) | Batch simulator, dev pages, build scripts, props palette, audio, journeys |
 | [ASSET_LIST.md](ASSET_LIST.md) | Models still to make |
 | [DECISIONS.md](DECISIONS.md) | Decision log. Append only; no need to read it |

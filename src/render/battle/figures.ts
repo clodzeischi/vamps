@@ -1,0 +1,559 @@
+// Character figures for the battle view: the skinned models in
+// public/assets/characters/ (docs/design/characters.md), one shared Mixamo
+// skeleton, and the clips in animations.glb played on them.
+//
+// Model space (glTF): metres, +Y up, the figure facing +Z. The battle's
+// figures face +x, so a figure is turned a quarter about Y in its unit's body.
+//
+// Each unit gets its own clone (SkeletonUtils) and AnimationMixer; geometry,
+// textures and materials are shared per character.
+import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
+import { litByLamps } from "../shaders/lamps";
+import { itemSupport } from "./items";
+import type { UnitSpec } from "./BattleView";
+
+const BASE = `${import.meta.env.BASE_URL}assets/characters/`;
+const gltf = new GLTFLoader();
+
+/** The characters there are, and who wears which. */
+export type Character =
+  "civilian_m" | "operator_lowvis_f" | "operator_opscore_f" | "thrall" | "vamp_m" | "vamp_f";
+
+/** Which character draws a unit (until the battle says more: kit, sex, tier). */
+export function characterOf(u: Pick<UnitSpec, "id" | "side">): Character {
+  if (u.side === "agent") return hash(u.id) % 2 ? "operator_opscore_f" : "operator_lowvis_f";
+  if (u.side === "thrall") return "thrall";
+  if (u.side === "vampire") return hash(u.id) % 2 ? "vamp_f" : "vamp_m";
+  return "civilian_m";
+}
+
+const hash = (s: string) => {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return Math.abs(h);
+};
+
+interface Loaded {
+  scene: THREE.Object3D;
+  /** The clips with the hips' travel scaled to this character's height. */
+  clips: Map<string, THREE.AnimationClip>;
+  grips: Partial<Record<"rifle" | "pistol", Grip>>;
+  /** Height at rest (m): the top of the head. */
+  height: number;
+}
+
+const loaded = new Map<Character, Loaded>();
+const fetching = new Map<Character, Promise<void>>();
+let clipsIn: Promise<{ clips: THREE.AnimationClip[]; hipsY: number; rig: THREE.Object3D }> | null =
+  null;
+
+const hipsOf = (root: THREE.Object3D) => {
+  let y = 0;
+  root.traverse((o) => {
+    if (o instanceof THREE.Bone && o.name.endsWith("Hips") && !y)
+      y = o.getWorldPosition(new THREE.Vector3()).y;
+  });
+  return y;
+};
+
+function fetchClips() {
+  clipsIn ??= gltf.loadAsync(BASE + "animations.glb").then((g) => {
+    g.scene.updateMatrixWorld(true);
+    return { clips: g.animations, hipsY: hipsOf(g.scene), rig: g.scene };
+  });
+  return clipsIn;
+}
+
+/**
+ * The clips, fitted to a character's rig. They were keyed on one reference
+ * rig (the skeleton in animations.glb), and a track holds each bone's whole
+ * turn from its parent. Tripo's rigs put the same bones in the same places
+ * but roll them differently, so the reference's values would twist another
+ * rig's bones (90° and more). Each bone gets a fixed correction instead:
+ *
+ *   local' = C(parent)⁻¹ · local · C(bone),  C = refRest⁻¹ · align · ownRest
+ *
+ * (rests in world space; align turns this rig's rest direction onto the
+ * reference's). It keeps every bone's turn from rest in world space, as the
+ * Blender retarget does (scripts/unit_kit.py). The hips' travel is turned
+ * the same way and scaled by the hips' heights.
+ */
+function fitClips(
+  ref: THREE.Object3D,
+  own: THREE.Object3D,
+  clips: THREE.AnimationClip[],
+  k: number,
+): Map<string, THREE.AnimationClip> {
+  const bonesOf = (root: THREE.Object3D) => {
+    const m = new Map<string, THREE.Object3D>();
+    root.traverse((o) => {
+      if (o instanceof THREE.Bone) m.set(o.name, o);
+    });
+    return m;
+  };
+  const R = bonesOf(ref),
+    O = bonesOf(own);
+  const worldQ = (o: THREE.Object3D) => o.getWorldQuaternion(new THREE.Quaternion());
+  const dir = (o: THREE.Object3D) => {
+    const child = o.children.find((c) => c instanceof THREE.Bone);
+    if (!child) return null;
+    const a = o.getWorldPosition(new THREE.Vector3());
+    return child.getWorldPosition(new THREE.Vector3()).sub(a).normalize();
+  };
+  const C = new Map<string, THREE.Quaternion>();
+  const corr = (r: THREE.Object3D, o: THREE.Object3D, bone: boolean) => {
+    const align = new THREE.Quaternion();
+    const dr = bone ? dir(r) : null,
+      d0 = bone ? dir(o) : null;
+    if (dr && d0) align.setFromUnitVectors(d0, dr);
+    return worldQ(r).invert().multiply(align).multiply(worldQ(o));
+  };
+  for (const [name, r] of R) {
+    const o = O.get(name);
+    if (o) C.set(name, corr(r, o, true));
+  }
+  // The parents above the first bone (the armature's node): no direction to align.
+  const parentC = (name: string) => {
+    const r = R.get(name)!,
+      o = O.get(name)!;
+    if (r.parent instanceof THREE.Bone) return C.get(r.parent.name)!;
+    return r.parent && o.parent ? corr(r.parent, o.parent, false) : new THREE.Quaternion();
+  };
+  const q = new THREE.Quaternion(),
+    pInv = new THREE.Quaternion(),
+    v = new THREE.Vector3();
+  const out = new Map<string, THREE.AnimationClip>();
+  for (const clip of clips) {
+    const fit = clip.clone();
+    // Only the hips travel and nothing scales: another bone's position track would put the
+    // reference rig's bone lengths on this one.
+    fit.tracks = fit.tracks.filter((t) =>
+      t.name.endsWith(".quaternion")
+        ? true
+        : t.name.endsWith(".position") && t.name.slice(0, t.name.lastIndexOf(".")).endsWith("Hips"),
+    );
+    for (const t of fit.tracks) {
+      const dot = t.name.lastIndexOf(".");
+      const name = t.name.slice(0, dot),
+        prop = t.name.slice(dot + 1);
+      if (!C.has(name)) continue;
+      pInv.copy(parentC(name)).invert();
+      const vals = t.values;
+      if (prop === "quaternion") {
+        const c = C.get(name)!;
+        for (let i = 0; i < vals.length; i += 4) {
+          q.fromArray(vals, i);
+          q.premultiply(pInv).multiply(c).toArray(vals, i);
+        }
+      } else if (prop === "position") {
+        for (let i = 0; i < vals.length; i += 3) {
+          v.fromArray(vals, i).applyQuaternion(pInv).multiplyScalar(k).toArray(vals, i);
+        }
+      }
+    }
+    out.set(clip.name, fit);
+  }
+  return out;
+}
+
+function fetchCharacter(c: Character): Promise<void> {
+  let p = fetching.get(c);
+  if (!p) {
+    p = Promise.all([gltf.loadAsync(`${BASE}${c}.glb`), fetchClips()]).then(([g, a]) => {
+      const scene = g.scene;
+      scene.updateMatrixWorld(true);
+      // The game's own lighting, matte: colour only (Tripo's PBR reads as plastic here).
+      scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const old = o.material as THREE.MeshStandardMaterial;
+        o.material = litByLamps(
+          new THREE.MeshStandardMaterial({ map: old.map, roughness: 1, metalness: 0 }),
+        );
+        old.dispose();
+        o.castShadow = true;
+        o.receiveShadow = false;
+        o.frustumCulled = false; // a posed figure leaves its rest bounds
+        o.userData.shared = true;
+      });
+      // The clips were made on one reference rig: fitted to this one (its bones' rolls, its height).
+      const k = a.hipsY ? hipsOf(scene) / a.hipsY : 1;
+      const clips = fitClips(a.rig, scene, a.clips, k);
+      const height = new THREE.Box3().setFromObject(scene).max.y;
+      loaded.set(c, { scene, clips, grips: measureGrips(scene, clips), height });
+    });
+    p.catch((err) => console.warn(`character ${c}:`, err));
+    fetching.set(c, p);
+  }
+  return p;
+}
+
+/** Fetches these characters and the clips; resolves when in, or failed. */
+export function loadCharacters(cs: Iterable<Character>): Promise<void> {
+  return Promise.allSettled([...new Set(cs)].map(fetchCharacter)).then(() => undefined);
+}
+
+export const characterRequested = (c: Character) => fetching.has(c);
+
+/** What a figure is doing: a loop held until told otherwise, or a one-off. */
+export type Pose =
+  "idle" | "crouch" | "move" | "sneak" | "fire" | "melee" | "throw" | "death" | "torpor";
+
+/** How a weapon is carried: the clips differ. */
+type Carry = "rifle" | "pistol" | "unarmed";
+
+const carryOf = (held?: string): Carry =>
+  !held || held.includes("knife") ? "unarmed" : held.startsWith("pistol") ? "pistol" : "rifle";
+
+/** The clip for a pose, by side and carry. Deaths pick one of three by the unit. */
+function clipFor(u: UnitSpec, pose: Pose): string {
+  const carry = carryOf(u.held);
+  const vampire = u.side === "vampire";
+  const people = u.side === "civilian" || u.side === "hostage";
+  switch (pose) {
+    case "idle":
+      return people ? "civilian_idle" : vampire ? "idle" : `${carry}_idle`;
+    case "crouch":
+      return people || vampire ? "unarmed_crouch" : `${carry}_crouch`;
+    case "move":
+      return people || vampire ? "unarmed_run" : `${carry}_run`;
+    case "sneak":
+      return people || vampire ? "unarmed_sneak" : `${carry}_sneak`;
+    case "fire":
+      return carry === "pistol" ? "pistol_fire" : "rifle_fire";
+    case "melee":
+      return vampire ? "vamp_bite" : "knife_attack";
+    case "throw":
+      return "throw";
+    case "torpor":
+      return "vamp_torpor";
+    case "death":
+      return `die${(hash(u.id) % 3) + 1}`;
+  }
+}
+
+/** Poses that play once and hold their last frame (the rest loop). */
+const ONCE = new Set<Pose>(["fire", "melee", "throw", "death", "torpor"]);
+
+/**
+ * How fast each locomotion clip carries a 1.78 m figure over the ground, in
+ * m/s: measured off its planted feet by scripts/clip-speeds.py (the clips are
+ * In Place). A figure moves at its clip's pace, scaled to its height, so its
+ * feet don't slide.
+ */
+const CLIP_SPEED: Record<string, number> = {
+  rifle_run: 2.86,
+  pistol_run: 4.67,
+  unarmed_run: 5.14,
+  feral_run: 2.75,
+  rifle_sneak: 1.86,
+  pistol_sneak: 2.36,
+  unarmed_sneak: 1.22,
+};
+/** Moves are this much brisker than the clips (the clip plays faster by as much). */
+export const MOVE_RATE = 1.25;
+/** The figure height CLIP_SPEED was measured on. */
+const MEASURED_ON = 1.78;
+
+/** A held item's place in the right hand bone's frame. */
+interface Grip {
+  pos: THREE.Vector3;
+  quat: THREE.Quaternion;
+}
+
+/**
+ * The grips, measured on the character itself (a clone posed a third of the
+ * way into its firing clip): the item's origin in the right palm, up kept up,
+ * the muzzle toward the left palm (a long gun) or along the forearm (a
+ * pistol: the left hand wraps the right).
+ */
+function measureGrips(scene: THREE.Object3D, clips: Map<string, THREE.AnimationClip>) {
+  const grips: Partial<Record<Exclude<Carry, "unarmed">, Grip>> = {};
+  for (const carry of ["rifle", "pistol"] as const) {
+    const clip = clips.get(`${carry}_fire`);
+    if (!clip) continue;
+    const c = SkeletonUtils.clone(scene);
+    const hands = new Hands(c);
+    const mixer = new THREE.AnimationMixer(c);
+    mixer.clipAction(clip).play();
+    mixer.setTime(clip.duration / 3);
+    c.updateMatrixWorld(true);
+    const want = new THREE.Matrix4();
+    const r = hands.palm("Right", new THREE.Vector3());
+    if (carry === "rifle") {
+      longGun(r, hands.palm("Left", new THREE.Vector3()), RIFLE_SUPPORT, UP, want);
+    } else {
+      // Arms out, the pistol points along them: shoulder to palm.
+      const fwd = r.clone().sub(hands.at("RightArm", new THREE.Vector3())).normalize();
+      const left = UP.clone().cross(fwd).normalize();
+      const up = fwd.clone().cross(left).normalize();
+      // Its grip's middle sits a little down in the fist, not at the palm's centre.
+      want.makeBasis(left, up, fwd).setPosition(r.addScaledVector(up, -PISTOL_DROP));
+    }
+    const local = hands.bone("RightHand").matrixWorld.clone().invert().multiply(want);
+    const pos = new THREE.Vector3(),
+      quat = new THREE.Quaternion(),
+      scale = new THREE.Vector3();
+    local.decompose(pos, quat, scale);
+    grips[carry] = { pos, quat };
+    mixer.stopAllAction();
+    mixer.uncacheRoot(c);
+  }
+  return grips;
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+/** A typical long gun's support point (the 416's), for the socket measured on load. */
+const RIFLE_SUPPORT = new THREE.Vector3(0, 0.075, 0.31);
+/** How far a pistol's grip sits below the palm's centre, in the fist (m). */
+const PISTOL_DROP = 0.015;
+/** Long guns are held two-handed while the palms are this far apart (m); else the socket. */
+const TWO_HANDS = { near: 0.1, far: 0.8 };
+
+/** A figure's hand bones, by Mixamo name; the palm is between the wrist and the middle knuckle. */
+class Hands {
+  private readonly bones = new Map<string, THREE.Bone>();
+  constructor(root: THREE.Object3D) {
+    root.traverse((o) => {
+      if (o instanceof THREE.Bone) this.bones.set(o.name.replace(/^mixamorig:?/, ""), o);
+    });
+  }
+  bone(n: string) {
+    return this.bones.get(n)!;
+  }
+  at(n: string, out: THREE.Vector3) {
+    return this.bones.get(n)!.getWorldPosition(out);
+  }
+  private readonly tmp = new THREE.Vector3();
+  palm(side: "Left" | "Right", out: THREE.Vector3) {
+    this.at(`${side}Hand`, out);
+    return out.add(this.at(`${side}HandMiddle1`, this.tmp)).multiplyScalar(0.5);
+  }
+}
+
+const _d = new THREE.Vector3(),
+  _left = new THREE.Vector3(),
+  _up = new THREE.Vector3(),
+  _pitch = new THREE.Matrix4();
+/**
+ * A long gun's place in the world: its grip (the model's origin) at the right
+ * palm `r`, turned so its support point `s` (model space) lies toward the
+ * left palm `l`, rolled to keep its top toward `upRef`.
+ */
+function longGun(
+  r: THREE.Vector3,
+  l: THREE.Vector3,
+  s: THREE.Vector3,
+  upRef: THREE.Vector3,
+  out: THREE.Matrix4,
+) {
+  const d = _d.copy(l).sub(r).normalize();
+  _left.copy(upRef).cross(d);
+  if (_left.lengthSq() < 1e-6) _left.copy(UP).cross(d);
+  _left.normalize();
+  _up.copy(d).cross(_left).normalize();
+  // The basis points the gun's +Z along d; first pitch the gun so its support point lies on +Z.
+  out.makeBasis(_left, _up, d).multiply(_pitch.makeRotationX(Math.atan2(s.y, s.z)));
+  return out.setPosition(r);
+}
+
+/** A unit's figure: its clone, its mixer, what it's doing. */
+export class Figure {
+  readonly root: THREE.Object3D;
+  readonly mixer: THREE.AnimationMixer;
+  readonly hand: THREE.Bone | null = null;
+  private action: THREE.AnimationAction | null = null;
+  pose: Pose | null = null;
+  private clipName = "";
+
+  /** The item in hand, its socket, and a long gun's support point (held two-handed when it can). */
+  private held: THREE.Object3D | null = null;
+  private socket: Grip | null = null;
+  private support: THREE.Vector3 | null = null;
+  private readonly hands: Hands;
+
+  constructor(
+    readonly character: Character,
+    private readonly data: Loaded,
+  ) {
+    this.root = SkeletonUtils.clone(data.scene);
+    this.root.rotation.y = Math.PI / 2; // +Z (the model's front) to +x (the battle's)
+    this.mixer = new THREE.AnimationMixer(this.root);
+    this.hands = new Hands(this.root);
+    this.root.traverse((o) => {
+      if (!(o instanceof THREE.Bone)) return;
+      if (o.name.endsWith("RightHand")) (this as { hand: THREE.Bone | null }).hand = o;
+      if (o.name.endsWith("Hips")) (this as { hips: THREE.Bone | null }).hips = o;
+    });
+  }
+
+  readonly hips: THREE.Bone | null = null;
+
+  /** Where the body is, over the ground (the hips: a fall carries them off the tile's middle). */
+  bodyAt(out: THREE.Vector3) {
+    return this.hips ? this.hips.getWorldPosition(out) : this.root.getWorldPosition(out);
+  }
+
+  /**
+   * Plays the pose's clip: a loop crossfaded in, or a one-off that holds its
+   * last frame. `atEnd`: straight to the last frame (a body already down).
+   * Resolves when a one-off is done (a loop: at once).
+   */
+  play(u: UnitSpec, pose: Pose, atEnd = false): Promise<void> {
+    const name = clipFor(u, pose);
+    if (name === this.clipName && this.pose === pose && !ONCE.has(pose)) return Promise.resolve();
+    const clip = this.data.clips.get(name);
+    if (!clip) return Promise.resolve();
+    const next = this.mixer.clipAction(clip);
+    const once = ONCE.has(pose);
+    next.reset();
+    next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, once ? 1 : Infinity);
+    next.clampWhenFinished = once;
+    // Idles start somewhere along, so a squad doesn't breathe in step.
+    if (!once && pose !== "move") next.time = ((hash(u.id) % 100) / 100) * clip.duration;
+    if (atEnd) next.time = clip.duration;
+    next.play();
+    if (this.action && this.action !== next) {
+      if (atEnd) this.action.stop();
+      else next.crossFadeFrom(this.action, once ? 0.12 : 0.25, false);
+    }
+    this.action = next;
+    this.pose = pose;
+    this.clipName = name;
+    // A throw is thrown with the right hand: the weapon's slung for it.
+    if (this.held) this.held.visible = pose !== "throw";
+    if (atEnd) this.mixer.update(0);
+    if (!once || atEnd) return Promise.resolve();
+    return new Promise((res) => {
+      const done = (e: { action: THREE.AnimationAction }) => {
+        if (e.action !== next) return;
+        this.mixer.removeEventListener("finished", done);
+        res();
+      };
+      this.mixer.addEventListener("finished", done);
+    });
+  }
+
+  /** Puts a held model in the right hand, placed for how it's carried. */
+  hold(m: THREE.Object3D, held: string) {
+    if (!this.hand) return false;
+    const carry = carryOf(held);
+    const g = this.data.grips[carry === "unarmed" ? "pistol" : carry];
+    if (!g) return false;
+    m.position.copy(g.pos);
+    m.quaternion.copy(g.quat);
+    this.hand.add(m);
+    this.held = m;
+    this.socket = g;
+    this.support = carry === "rifle" ? itemSupport(held) : null;
+    this.pistol = carry === "pistol";
+    this.grip();
+    return true;
+  }
+
+  private pistol = false;
+  private readonly _f = new THREE.Vector3();
+  private readonly _fore = new THREE.Vector3();
+
+  private readonly _r = new THREE.Vector3();
+  private readonly _l = new THREE.Vector3();
+  private readonly _ref = new THREE.Vector3();
+  private readonly _q = new THREE.Quaternion();
+  private readonly _m = new THREE.Matrix4();
+  private readonly _inv = new THREE.Matrix4();
+  private readonly _s = new THREE.Vector3();
+
+  /**
+   * Each frame, the item in hand. A long gun in both hands: its grip in the
+   * right palm and its support point toward the left, rolled as the socket
+   * would roll it; when the left hand lets go (a throw), the socket. A pistol:
+   * in the right fist, pointing the way the figure faces, pitched with the
+   * forearm (the left hand wraps the right, so the hands give no line).
+   */
+  private grip() {
+    const m = this.held,
+      g = this.socket;
+    if (!m || !g || m.parent !== this.hand) {
+      this.held = null;
+      return;
+    }
+    m.position.copy(g.pos);
+    m.quaternion.copy(g.quat);
+    if (!this.hand || (!this.support && !this.pistol)) return;
+    this.root.updateMatrixWorld(true);
+    if (this.pistol) {
+      const r = this.hands.palm("Right", this._r);
+      const fore = this._fore.copy(r).sub(this.hands.at("RightForeArm", this._l)).normalize();
+      const pitch = THREE.MathUtils.clamp(Math.asin(fore.y), -1.1, 0.5);
+      // The figure's front (its root's +Z), level, then pitched.
+      const f = this._f.setFromMatrixColumn(this.root.matrixWorld, 2).setY(0).normalize();
+      f.multiplyScalar(Math.cos(pitch)).addScaledVector(UP, Math.sin(pitch));
+      const left = this._ref.copy(UP).cross(f).normalize();
+      const up = this._s.copy(f).cross(left).normalize();
+      this._m.makeBasis(left, up, f).setPosition(r.addScaledVector(up, -PISTOL_DROP));
+      this._inv.copy(this.hand.matrixWorld).invert().multiply(this._m);
+      this._inv.decompose(m.position, m.quaternion, this._s);
+      return;
+    }
+    if (!this.support) return;
+    const r = this.hands.palm("Right", this._r);
+    const l = this.hands.palm("Left", this._l);
+    const apart = r.distanceTo(l);
+    if (apart < TWO_HANDS.near || apart > TWO_HANDS.far) return;
+    // The socket's up, in the world: the roll the hand gives the gun.
+    this.hand.getWorldQuaternion(this._q).multiply(g.quat);
+    const ref = this._ref.copy(UP).applyQuaternion(this._q);
+    longGun(r, l, this.support, ref, this._m);
+    this._inv.copy(this.hand.matrixWorld).invert().multiply(this._m);
+    this._inv.decompose(m.position, m.quaternion, this._s);
+  }
+
+  /** For looking (scene.html): plays a pose's clip and stops it `share` of the way in, no crossfade. */
+  freeze(u: UnitSpec, pose: Pose, share: number) {
+    this.mixer.stopAllAction();
+    this.action = null;
+    this.pose = null;
+    void this.play(u, pose);
+    const a = this.action as THREE.AnimationAction | null;
+    if (a) a.time = share * a.getClip().duration;
+    this.mixer.timeScale = 0;
+    this.mixer.update(0);
+    this.grip();
+  }
+
+  /** How fast this figure moves for a pose (m/s), at MOVE_RATE; null if the clip wasn't measured. */
+  speedFor(u: UnitSpec, pose: "move" | "sneak") {
+    const v = CLIP_SPEED[clipFor(u, pose)];
+    return v ? v * MOVE_RATE * (this.height / MEASURED_ON) : null;
+  }
+
+  /** Its height at rest (m), the top of the head. */
+  private get height() {
+    return this.data.height;
+  }
+
+  /** Quickens or slows every clip (1: as made). */
+  setSpeed(rate: number) {
+    this.mixer.timeScale = rate;
+  }
+
+  update(dt: number) {
+    this.mixer.update(dt);
+    if (this.held) this.grip();
+  }
+
+  dispose() {
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.root);
+  }
+}
+
+/** A figure for this unit, or null while its character is loading (it's fetched then). */
+export function makeFigure(u: UnitSpec, onLoaded: () => void): Figure | null {
+  const c = characterOf(u);
+  const d = loaded.get(c);
+  if (d) return new Figure(c, d);
+  if (!fetching.has(c)) void fetchCharacter(c).then(onLoaded);
+  return null;
+}

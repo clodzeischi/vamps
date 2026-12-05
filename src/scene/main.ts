@@ -4,6 +4,7 @@
 //
 //   blocks=house,shop,storage  bank blocks side by side (blockbank.ts ids)
 //   empty                      the blocks without their vampire layer (as a neighbour, a dud)
+//   bare                       open ground, no blocks (for looking at figures; &rural: grass)
 //   map=urban&size=den&seed=3  a generated map instead (&long: the long layout)
 //   map=lair&house=ashgrove    a house's lair (its block in its town; without a house, any)
 //   doors=shut|open|broken     every door so (blocks: shut by default; a map keeps its own)
@@ -16,9 +17,18 @@
 //                              (a round striking the floor; soft is grass), glass, door,
 //                              steel (a garage door), blast, incendiary, fire, flashbang,
 //                              pool (a body lying in its blood), muzzle
+//   units=agent:rifle,vampire:,civilian:,thrall:pistol:crouch
+//                              figures in a row east from the tile looked at, facing the
+//                              camera: side, then the item held (blank: none), then any of
+//                              crouch, dead, torpor, down (bleeding)
+//   pose=fire&pt=0.33          the figures frozen that share of the way into a pose's clip
+//                              (idle, crouch, move, sneak, fire, melee, throw, death, torpor)
+//   facing=90                  every figure facing so (degrees; 0 is east)
+//   look=1.2  tilt=0.2  fov=8  camera: aimed that high, that steep, that narrow (close-ups)
 //
 // window.sceneReady is set once the view has drawn with the props in.
-import { BattleView } from "../render/battle/BattleView";
+import { BattleView, type UnitSpec } from "../render/battle/BattleView";
+import type { Pose } from "../render/battle/figures";
 import { loadProps } from "../render/battle/props";
 import { BANK } from "../tactical/map/blockbank";
 import { stamp } from "../tactical/map/blocks";
@@ -106,8 +116,15 @@ function setDoors(m: BattleMap, how: string) {
         }
 }
 
+/** Open ground and nothing else, for looking at figures. */
+function bare(): BattleMap {
+  const m = emptyMap(12, 8, 1, 0, q.has("rural") ? "rural" : "urban", 1);
+  m.lz = [{ x: 6, y: 4, z: 0 }];
+  return m;
+}
+
 async function main() {
-  const m = q.has("map") ? fromGenerator() : fromBlocks();
+  const m = q.has("map") ? fromGenerator() : q.has("bare") ? bare() : fromBlocks();
   const doors = q.get("doors") ?? (q.has("map") ? "" : "shut");
   if (doors) setDoors(m, doors);
   m.winter = q.has("winter");
@@ -125,16 +142,53 @@ async function main() {
   const cx = (tx! + 0.5) * TILE,
     cz = (ty! + 0.5) * TILE,
     cy = m.ground * LEVEL_H;
-  view.controls.target.set(cx, cy, cz);
-  // Over the shoulder from the south-east, as the battle camera starts; `turn` swings it round.
+  // `look=1.2`: aim the camera that high over the floor (a figure's hands, say). The camera
+  // eases its target to the level's plane, so the plane is raised too.
+  view.baseY = cy + num("look", 0);
+  view.controls.target.set(cx, cy + num("look", 0), cz);
+  // Over the shoulder from the south-east, as the battle camera starts; `turn` swings it round,
+  // `tilt` sets how high it sits for its distance (0.8 as the battle starts; 0.2 nearly level).
   const out = { x: 0.3, z: 0.6 };
   view.camera.position.set(
     cx + dist * (out.x * Math.cos(turn) + out.z * Math.sin(turn)),
-    cy + dist * 0.8,
+    cy + num("look", 0) + dist * num("tilt", 0.8),
     cz + dist * (out.z * Math.cos(turn) - out.x * Math.sin(turn)),
   );
+  // `fov=8`: a narrow lens, for close-ups (the controls keep the camera 12 m off).
+  if (q.has("fov")) {
+    view.camera.fov = num("fov", 45);
+    view.camera.updateProjectionMatrix();
+  }
   view.controls.update();
   label.textContent = `${location.search.slice(1) || "defaults"}   ${m.w}×${m.h}`;
+  const units = (q.get("units") ?? "").split(",").filter(Boolean);
+  if (units.length) {
+    view.setUnits(
+      units.map((s, i) => {
+        const [side, held, ...how] = s.split(":");
+        return {
+          id: `u${i}`,
+          x: tx! + i,
+          y: ty!,
+          z: m.ground,
+          side: side as UnitSpec["side"],
+          held: held || undefined,
+          facing: Math.PI / 2 - turn * 0.9 + 0.4, // toward the camera, a little turned
+          crouched: how.includes("crouch"),
+          dead: how.includes("dead"),
+          torpor: how.includes("torpor") ? 2 : undefined,
+          bleeding: how.includes("down") ? 2 : undefined,
+        };
+      }),
+    );
+    await new Promise((r) => setTimeout(r, num("wait", 2500))); // the figures fetched and posed
+    // pose=fire&pt=0.33: every figure frozen that far into the pose's clip.
+    const pose = q.get("pose") as Pose | null;
+    if (pose) for (const v of view.units.values()) v.figure?.freeze(v.spec, pose, num("pt", 0.33));
+    if (q.has("facing"))
+      for (const v of view.units.values())
+        view.figures.placeUnit(v.group, v.spec, (num("facing", 0) * Math.PI) / 180);
+  }
   const fx = (q.get("fx") ?? "").split(",").filter(Boolean);
   if (fx.length) {
     await new Promise((r) => setTimeout(r, 600)); // the level drawn first

@@ -8,6 +8,9 @@ import { DOOR_LINTEL, LEVEL_H, SILL, SLAB, TILE, wc, WINDOW_LINTEL } from "./sca
 import { UNSEEN_GAIN, GUN_SOUND, BLOW_SOUND } from "./sounds";
 import { BattleView, type BattleEventLike, type Edge, type UnitView, LYING_Y } from "./BattleView";
 import { NEXT_ACT } from "./playbackPieces";
+import { MOVE_RATE } from "./figures";
+/** Milliseconds into the throw clip when the thing leaves the hand. */
+const THROW_RELEASE = 700;
 
 /** Playing battle events back: walking, shooting (tracers, muzzle flash, what each round struck, sound), blows, deaths, throws, blasts, glass and doors breaking, the numbers that pop up. */
 export class Playback {
@@ -267,8 +270,12 @@ export class Playback {
     const total = cum.at(-1)!;
     let d = 0,
       seg = 0;
-    const speed = 7 * TILE; // metres a second (7 tiles)
+    // A figure runs at its run clip's own pace (quickened by MOVE_RATE, clip and all), so its
+    // feet keep to the ground; the boxes at 7 tiles a second.
+    const speed = v.figure?.speedFor(v.spec, "move") ?? 7 * TILE; // metres a second
     this.view.input.focus(path.at(-1)!);
+    void v.figure?.play(v.spec, "move");
+    v.figure?.setSpeed(MOVE_RATE);
     return this.animate((dt) => {
       d = Math.min(total, d + dt * speed);
       while (seg < pts.length - 2 && cum[seg + 1]! < d) seg++;
@@ -286,7 +293,10 @@ export class Playback {
       this.view.figures.placeUnit(v.group, p, facing);
       v.group.visible = Math.ceil(p.z - 0.01) <= this.view.level;
       this.view.figures.placeAbove(v, p);
-      return d >= total;
+      if (d < total) return false;
+      v.figure?.setSpeed(1);
+      void v.figure?.play(v.spec, "idle");
+      return true;
     });
   }
 
@@ -386,6 +396,7 @@ export class Playback {
     // The muzzle where the figure now is (leaning or not), at the rules' height.
     const a = new THREE.Vector3(s.group.position.x, e.from.y, s.group.position.z);
     s.group.rotation.y = -Math.atan2(e.aim.z - a.z, e.aim.x - a.x);
+    void s.figure?.play(s.spec, e.melee ? "melee" : "fire");
     const every = rounds.length > 1 ? (GUN_SOUND[e.weapon]?.every ?? 0.1) : 0;
     this.gunfire(rounds, a);
     if (WEAPONS[e.weapon].blast) {
@@ -509,6 +520,21 @@ export class Playback {
     if (text && v.group.visible)
       this.popup(v.group.position, text, text === "Torpor" ? "#ff8a6a" : "#e8c987");
     v.headHidden = true;
+    if (v.figure) {
+      // Already down (one of ours bled out, a vampire in torpor finished): finished where it fell.
+      if (v.figure.pose === "death" || v.figure.pose === "torpor")
+        return void (await this.wait(500));
+      // The fall plays out; the next event waits only for the body to reach the ground.
+      void v.figure.play(v.spec, text === "Torpor" ? "torpor" : "death");
+      await this.wait(1100);
+      this.view.figures.bleed(v);
+      this.soundAt("thud", v.group.position, {
+        gain: v.group.visible ? 1 : UNSEEN_GAIN,
+        rate: 1 + (Math.random() - 0.5) * 0.1,
+      });
+      await this.wait(200);
+      return;
+    }
     if (v.body.rotation.z > 1) return void (await this.wait(500)); // already lying: finished where it fell
     let t = 0;
     await this.animate((dt) => {
@@ -537,6 +563,12 @@ export class Playback {
     const v = this.view.units.get(id);
     const back = v ? await this.leanOut(v, lean) : () => Promise.resolve();
     const to = new THREE.Vector3(wc(at.x), at.z * LEVEL_H + SLAB + 0.3, wc(at.y));
+    if (v?.figure) {
+      // Turn to the spot, wind up; the throw leaves the hand partway through the clip.
+      v.group.rotation.y = -Math.atan2(to.z - v.group.position.z, to.x - v.group.position.x);
+      void v.figure.play(v.spec, "throw");
+      await this.wait(THROW_RELEASE);
+    }
     const from = v ? v.group.position.clone().add(new THREE.Vector3(0, 1.6, 0)) : to.clone();
     const ball = new THREE.Mesh(this.view.boxGeo, this.view.lampMat);
     ball.scale.setScalar(0.2);

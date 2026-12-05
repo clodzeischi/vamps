@@ -12,6 +12,8 @@ import { loadProps, propMaterial } from "./props";
 import { shadedObject, type Feature } from "../shaders/patch";
 
 const geometries = new Map<string, THREE.BufferGeometry>();
+/** Long guns: where the support hand holds it (the model's `<id>_support` marker), in model space. */
+const supports = new Map<string, THREE.Vector3>();
 const fetching = new Map<string, Promise<void>>();
 const gltf = new GLTFLoader();
 
@@ -19,13 +21,20 @@ function fetchItem(name: string): Promise<void> {
   let p = fetching.get(name);
   if (!p) {
     p = gltf.loadAsync(`${import.meta.env.BASE_URL}assets/items/models/${name}.glb`).then((g) => {
-      let geo: THREE.BufferGeometry | null = null;
+      let mesh: THREE.Mesh | null = null;
+      g.scene.updateMatrixWorld(true);
       g.scene.traverse((o) => {
-        if (o instanceof THREE.Mesh && !geo) geo = (o.geometry as THREE.BufferGeometry).clone();
+        if (o instanceof THREE.Mesh && !mesh) mesh = o;
       });
-      if (geo) {
-        (geo as THREE.BufferGeometry).computeBoundingBox();
-        geometries.set(name, geo);
+      if (!mesh) return;
+      const m = mesh as THREE.Mesh;
+      const geo = (m.geometry as THREE.BufferGeometry).clone();
+      geo.computeBoundingBox();
+      geometries.set(name, geo);
+      const support = g.scene.getObjectByName(`${name}_support`);
+      if (support) {
+        const at = support.getWorldPosition(new THREE.Vector3());
+        supports.set(name, m.worldToLocal(at));
       }
     });
     p.catch((err) => console.warn(`item model ${name}:`, err));
@@ -33,6 +42,9 @@ function fetchItem(name: string): Promise<void> {
   }
   return p;
 }
+
+/** A long gun's support point (model space), or null: one-handed, or not in yet. */
+export const itemSupport = (name: string) => supports.get(name) ?? null;
 
 /** Has this model been asked for (in, on its way, or failed)? */
 export const itemRequested = (name: string) => fetching.has(name);

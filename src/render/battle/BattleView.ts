@@ -44,6 +44,7 @@ import { Overlays } from "./Overlays";
 import { Playback } from "./Playback";
 import { CameraControl } from "./CameraControl";
 import { Effects } from "./effects";
+import type { Figure } from "./figures";
 
 /** How high a body lying down is lifted (half the torso's width). */
 export const LYING_Y = 0.28;
@@ -116,6 +117,10 @@ export interface UnitView {
   heldName?: string;
   /** The blood pooled under it while it lies down (UnitLayer.bleed). */
   pool?: THREE.Mesh;
+  /** Its character model, animated (figures.ts); until it's in, the boxes stand in. */
+  figure?: Figure;
+  /** The placeholder boxes (torso, head, claws), hidden once the figure is in. */
+  boxes: THREE.Group;
 }
 
 export class BattleView {
