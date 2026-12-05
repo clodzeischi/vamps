@@ -2,13 +2,12 @@
 import { AIRCRAFT, hiredFlight } from "../../data/aircraft";
 import { BLOODLINES, bloodlineById } from "../../data/bloodlines";
 import { type KitId } from "../../data/kit";
-import { agentProfile, postureOf } from "../people/equipment";
+import { postureOf } from "../people/equipment";
 import { distanceNm } from "../core/geo";
 import { planRoute, routeLegs } from "./routes";
 import { ownerOf } from "../campaign/bloodlines";
 import { accessBlocker, FACILITATOR_FEE, facilitatorIn, type AssetKind } from "../intel/humint";
 import { capacityOf } from "../base/transfers";
-import { changeSecrecy } from "../campaign/secrecy";
 import {
   addLog,
   isWounded,
@@ -40,18 +39,9 @@ export interface DispatchPlan {
   agentIds: string[];
 }
 
-/** Secrecy a deployment costs per point of the team's profile (docs/design/inventory.md, "Profile"),
- *  and per operative beyond two (a group is noticed whatever it wears). */
-export const PROFILE_NOISE = 0.1;
-const CROWD_NOISE = 0.1;
-
 /** The team's posture as it stands, from what each of them carries. */
 export const planPosture = (s: GameState, plan: Pick<DispatchPlan, "agentIds">): KitId =>
   postureOf(s.agents.filter((a) => plan.agentIds.includes(a.id)));
-/** The team's profile, every point of it. */
-export const planProfile = (s: GameState, plan: Pick<DispatchPlan, "agentIds">): number =>
-  s.agents.filter((a) => plan.agentIds.includes(a.id)).reduce((t, a) => t + agentProfile(a), 0);
-
 interface TargetInfo {
   pos: LatLon;
   title: string;
@@ -144,7 +134,8 @@ export function legHours(s: GameState, aircraftId: string, distance: number): nu
   return air ? flightHours(distance, air.kind) : null;
 }
 
-/** What a deployment costs: secrecy (noise), money (fuel, crews), and when it arrives. */
+/** What a deployment costs: money (fuel, crews), and when it arrives. Travel costs no secrecy
+ *  (user, 2026-12-05): only being seen at the site does. */
 export function dispatchCost(s: GameState, plan: DispatchPlan) {
   const target = targetInfo(s, plan.target);
   const base = installationById(s, plan.baseId);
@@ -164,14 +155,6 @@ export function dispatchCost(s: GameState, plan: DispatchPlan) {
   );
   const route = slowest?.route ?? null;
   const distance = route?.distance ?? distanceNm(base.pos, target.pos);
-  const noise = hired ? hired.noise : flights.reduce((t, f) => t + AIRCRAFT[f.a.kind].noise, 0);
-  // One or two people in street clothes travel as passengers: no one notices the aircraft.
-  const airNoise = posture === "civilian" && n <= 2 && flights.length <= 1 ? 0 : noise;
-  const secrecy = n
-    ? Math.round(
-        (planProfile(s, plan) * PROFILE_NOISE + Math.max(0, n - 2) * CROWD_NOISE + airNoise) * 10,
-      ) / 10
-    : 0;
   // An airline team that carries anything has it waiting with our facilitator there.
   const armedThere = !!hired && n > 0 && posture !== "civilian";
   // Hired flights round to $500 (an airline ticket is cheap); our own to $1k.
@@ -187,7 +170,6 @@ export function dispatchCost(s: GameState, plan: DispatchPlan) {
   const hours = route?.hours ?? legHours(s, plan.aircraftId, distance)!;
   const arriveAt = ceilHour(s.time + ((hired ? hired.prepHours : PREP_HOURS) + hours) * HOUR);
   return {
-    secrecy,
     money,
     distance,
     hours,
@@ -333,7 +315,6 @@ export function dispatch(s: GameState, plan: DispatchPlan): string | null {
           " and ",
         )} ${w.escorts?.length ? "leave" : "leaves"} ${base.name} to join the team in ${target.city}, ${w.agentIds.length} aboard.`,
     );
-    changeSecrecy(s, -cost.secrecy, `a team is seen moving toward ${target.city}`, target);
     return null;
   }
   const m: Mission = {
@@ -402,6 +383,5 @@ export function dispatch(s: GameState, plan: DispatchPlan): string | null {
       `${who} fl${names.length > 1 ? "y" : "ies"} commercial from ${base.name} to ${target.city}.`,
     );
   }
-  changeSecrecy(s, -cost.secrecy, `a team is seen moving toward ${target.city}`, target);
   return null;
 }

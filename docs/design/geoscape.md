@@ -91,8 +91,8 @@ ignored real ones complete and cost support.
   feeding party gathering: intel, or a parish asking for security).
 * **Dispatch** (`sim/missions/missions.ts`): the player picks operatives and aircraft;
   what the team carries sets its profile and posture (civilian, plainclothes,
-  tactical; [inventory.md](inventory.md), Profile). Profile, size and aircraft
-  set the secrecy cost; one or two operatives at profile 0 travel unseen.
+  tactical; [inventory.md](inventory.md), Profile). Travel costs no secrecy:
+  only being seen at the site does.
   Several aircraft can fly together; teams from several bases can join one
   objective (wait for each other, start any time, no reinforcements).
 * **Lead notices** show where a lead came from: SIGINT and OSINT their own
@@ -144,6 +144,13 @@ ignored real ones complete and cost support.
 * One global **Secrecy** meter (a regional one defies common sense; local
   consequences come from the bloodline that was hit). Loud actions cost it;
   it recovers 0.1 a day; cover-ups restore it ([covert.md](covert.md)).
+* **On the battlescape only witnesses cost secrecy** (user, 2026-12-05):
+  each civilian who sees one of ours, by the profile they saw
+  (`WITNESS_SECRECY`), and a civilian killed in a dud. The fight's own
+  noise, and the plays' other losses, apply only when a fight is
+  auto-resolved. Civilians are few at night (one in town, none in the
+  country) and many by day (four and two: `civiliansAbout`, battle.ts).
+  Travel to the site costs nothing.
 * **Secrecy 0 forces open war, one-way.** In Act II it means exposure.
 * **Open war** (user, 2026-11-29; `sim/intel/operations.ts`): it works
   both ways. The secrecy meter goes, so noise, jets, tactical kit, rocket

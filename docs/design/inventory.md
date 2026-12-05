@@ -39,9 +39,8 @@ lance 4. An operative's profile is the sum of what they carry.
   up to 3 plainclothes, above it tactical (`postureOf`). It is no longer
   chosen. It still decides what an airline lets aboard (profile 0 only)
   and the posture's skill bonuses.
-* **Getting there** costs secrecy by the team's total profile (0.1 a
-  point, 0.1 an operative beyond two, plus the aircraft's noise; one or two
-  at profile 0 on one aircraft travel unseen).
+* **Getting there** costs no secrecy (user, 2026-12-05), whatever they
+  carry and however they fly.
 * **In battle**, thralls and vampires pick an operative out further the
   higher their profile (×0.85 at 0, ×1 at 3, up to ×1.4), and **every
   civilian who sees us** costs secrecy after: 0.07 for each point of the

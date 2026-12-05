@@ -325,11 +325,7 @@ function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
     const all = o.everyone?.(b.base.id) ?? false;
     const air = availableAircraft(s, b.base.id)
       .filter((a) => canReach(s, b.base.pos, t.pos, a))
-      .sort((a, c) =>
-        all
-          ? AIRCRAFT[c.kind].seats - AIRCRAFT[a.kind].seats
-          : AIRCRAFT[a.kind].noise - AIRCRAFT[c.kind].noise,
-      )[0];
+      .sort((a, c) => (all ? AIRCRAFT[c.kind].seats - AIRCRAFT[a.kind].seats : 0))[0];
     if (!air || !agents.length) continue;
     const strike = t.kind === "site" || t.lk === "rescue" || t.lk === "feeding";
     const lair = "lair" in t && t.lair;
@@ -346,10 +342,7 @@ function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
     if (!c || c.lateBy > 0) continue;
     // Kit up from the armoury for the posture wanted (what it wouldn't carry stays home).
     for (const id of p.agentIds) issueBest(s, id, strike || all ? "tactical" : "plainclothes");
-    if (!dispatch(s, p)) {
-      bump(st, "dispatched");
-      bump(st, "noise", c.secrecy);
-    }
+    if (!dispatch(s, p)) bump(st, "dispatched");
   }
   workSources(s, st);
   for (const c of s.coverUps) {

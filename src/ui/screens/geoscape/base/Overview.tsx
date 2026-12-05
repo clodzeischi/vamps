@@ -88,7 +88,7 @@ export function LeadEngineer({ base }: { base: Installation }) {
   return (
     <>
       <div className="kv">
-        <span title="Their aptitudes, over 50, multiply everyone else's here: above 50 helps, below 50 hurts">
+        <span title="Their skill on the work, over 50, multiplies everyone else's here: above 50 helps, below 50 hurts">
           Lead engineer
         </span>
         <select

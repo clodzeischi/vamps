@@ -28,6 +28,8 @@
 //                              (idle, crouch, move, sneak, fire, melee, throw, death, torpor)
 //   facing=90                  every figure facing so (degrees; 0 is east)
 //   look=1.2  tilt=0.2  fov=8  camera: aimed that high, that steep, that narrow (close-ups)
+//   cover=2,1,0,1              a move's end marker at the tile looked at, with the cover shields
+//                              on its +x, −x, +y, −y sides (0 none, 1 half, 2 full)
 //
 // window.sceneReady is set once the view has drawn with the props in.
 import { BattleView, type UnitSpec } from "../render/battle/BattleView";
@@ -198,6 +200,11 @@ async function main() {
     if (q.has("facing"))
       for (const v of view.units.values())
         view.figures.placeUnit(v.group, v.spec, (num("facing", 0) * Math.PI) / 180);
+  }
+  if (q.has("cover")) {
+    const cover = q.get("cover")!.split(",").map(Number);
+    const end = { x: tx!, y: ty!, z: m.ground };
+    view.overlays.setPath([{ ...end, x: end.x - 3 }, end], false, cover);
   }
   const fx = (q.get("fx") ?? "").split(",").filter(Boolean);
   if (fx.length) {

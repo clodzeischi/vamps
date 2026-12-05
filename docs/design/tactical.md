@@ -181,8 +181,13 @@ vampires and dazzles people (blind a turn).
   auto-combat brings them out 60% of the time.
 * **Fire**: an incendiary burns 3 × 3 for 2 turns, double to vampires
   through armour.
-* **The sun**: by day vampires keep indoors; one caught out burns. Below
-  ground is always night.
+* **The sun** (user, 2026-12-05): by day vampires keep indoors until they
+  hunt (alerted); then they come out, and the AI counts a sunlit spot as
+  worse. Outdoors by day a vampire takes a light bite each turn
+  (`SUN_DAMAGE`, 4; Nullarbor half) and doesn't regenerate. Below ground is
+  always night. The trade is the player's: by night the vampires are at full
+  strength but few civilians are about; by day they're weaker outside, but
+  the streets are full of witnesses ([geoscape.md](geoscape.md), Secrecy).
 * **Night**: humans see 7/9/11 tiles at new/half/full moon (9 below
   ground, 16 to anything lit); vampires 20.
 * **Climbing**: a wall face to a parapet or an upper window.
@@ -359,7 +364,9 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   ([inventory.md](inventory.md)). Evacuate and End turn bottom right;
   action chips (finish, free, stabilize, take alive, patch) bottom centre.
 * **Move range**: blue (time to attack), yellow beyond; the path a glowing
-  ribbon. **Aim lines** (Phoenix Point) from a hovered tile to every enemy
+  ribbon. At its end a **shield** stands on each side with cover
+  (`render/battle/shields.ts`): a solid shield for full cover, a shorter one
+  filled only to its waist for half. **Aim lines** (Phoenix Point) from a hovered tile to every enemy
   attackable from there. Enemies on a level cut away show as pins;
   off-screen ones as edge arrows.
 * **Mouse**: left selects and attacks (Ctrl: force fire), right moves

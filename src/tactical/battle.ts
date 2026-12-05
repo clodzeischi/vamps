@@ -413,6 +413,17 @@ export const DUD_EVIDENCE = 3;
 export const DEN_DEVICES = 2;
 /** A horde's town: people out on its streets. */
 export const HORDE_CIVILIANS = 6;
+/** People about, each a possible witness: by day the streets are full, by night nearly empty (the
+ *  vampires' hours trade their strength for fewer eyes). A town has more than the country; a dud's
+ *  neighbours are at home. */
+const CIVILIANS = {
+  day: { town: 4, country: 2, dudTown: 6, dudCountry: 3 },
+  night: { town: 1, country: 0, dudTown: 2, dudCountry: 1 },
+} as const;
+export const civiliansAbout = (o: { night: boolean; town: boolean; dud?: boolean }) => {
+  const t = CIVILIANS[o.night ? "night" : "day"];
+  return o.dud ? (o.town ? t.dudTown : t.dudCountry) : o.town ? t.town : t.country;
+};
 /** Health a vampire rises with. */
 export const RISE_HEALTH = 0.4;
 /** A vampire's will, before its line's bonus. */
@@ -482,8 +493,13 @@ export function daze(b: Battle, u: Unit): BattleEvent[] {
   }
   return [];
 }
-/** Sun damage to a vampire caught outdoors by day, at the start of its turn. */
-export const SUN_DAMAGE = 18;
+/** Sun damage to a vampire outdoors by day, at the start of its turn: a light bite, but it doesn't
+ *  regenerate out there either (turns.ts). Daylight trades their strength for fewer witnesses' cover. */
+export const SUN_DAMAGE = 4;
+
+/** Is this vampire out in the daylight (no regeneration, the sun's bite)? */
+export const inSun = (b: Battle, u: Pt3 & { kind: string }) =>
+  u.kind === "vampire" && !b.night && !indoors(b.map, u);
 /** A vampire (claws in rules.ts). Tuned against the auto-combat (tactical/calibrate.test.ts). */
 export const VAMPIRE = { hp: 48, aim: 65 };
 

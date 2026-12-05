@@ -97,4 +97,14 @@ describe("the section's queue", () => {
       sectionPace(s, "source", b!.id).rate,
     );
   });
+
+  it("the CI specialist leads an investigation best, however weak their other aptitudes", () => {
+    const s = quiet();
+    const [a, b] = staffAtWork(s, "analyst");
+    Object.assign(a!.aptitudes, { osint: 30, humint: 30, sigint: 30, ci: 95 });
+    Object.assign(b!.aptitudes, { osint: 90, humint: 50, sigint: 50, ci: 40 });
+    expect(bestLead(s, "lead")!.id).toBe(a!.id);
+    expect(sectionPace(s, "lead", a!.id).rate).toBeGreaterThan(sectionPace(s, "lead", b!.id).rate);
+    expect(sectionPace(s, "lead", a!.id).rate).toBeGreaterThan(sectionPace(s, "lead", "").rate);
+  });
 });

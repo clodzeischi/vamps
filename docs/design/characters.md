@@ -111,16 +111,18 @@ mixer.
   hostages by id.
 * **Poses to clips** (`clipFor`): by side and by how the weapon is carried
   (rifle, pistol, unarmed: knives count as unarmed). Idle, crouch (beside
-  half cover), move (the run), fire, melee (knife; a vampire's bite), throw
+  half cover), move (the run; a vampire's walk), fire, melee (knife; a vampire's bite), throw
   (the weapon slung meanwhile: it's thrown right-handed), death (one of
   three, by id; also bleeding and stabilised), torpor. One-offs hold their
   last frame; a body loaded lying goes straight to it.
-* **Moves keep the feet on the ground**: a figure moves at its run clip's
+* **Vampires walk** (user): never hurry. A long gun: `rifle_walk`, held in
+  both hands; a pistol or nothing: `unarmed_walk`. Ferals keep their lope.
+* **Moves keep the feet on the ground**: a figure moves at its move clip's
   own pace, measured off the planted feet (`scripts/clip-speeds.py`, the
   table `CLIP_SPEED` in figures.ts), scaled to its height, and both clip
   and pace quickened by `MOVE_RATE` (1.25). So a rifleman jogs (2.4 tiles a
-  second), a pistol carrier runs (3.9), the unarmed sprint (4.3; a vampire
-  4.5). A new run clip needs its speed measured.
+  second), a pistol carrier runs (3.9), the unarmed sprint (4.3); a vampire walks
+  (1.0 with a rifle, 1.3 without). A new move clip needs its speed measured.
 * **Held items** go in the right hand bone, solved every frame:
   * A long gun: its grip (the model's origin) in the right palm, turned so
     its support marker (`<id>_support`, item-art.md) lies toward the left

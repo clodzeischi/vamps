@@ -14,6 +14,7 @@ import {
   type Battle,
   type SkirmishOptions,
   type Unit,
+  SUN_DAMAGE,
 } from "./battle";
 import { commandFinish, commandIncendiary, commandMove, commandShoot } from "./commands";
 import { endTurn } from "./turns";
@@ -206,9 +207,14 @@ describe("vampires", () => {
     );
     const [inside, outside] = enemies(b);
     expect(reach(b, inside!, 999).cost.has(idx(m, 6, 1, 0))).toBe(false);
-    const hp = outside!.hp;
+    // Hunting, it comes out anyway.
+    inside!.alerted = true;
+    expect(reach(b, inside!, 999).cost.has(idx(m, 6, 1, 0))).toBe(true);
+    // Outdoors: a light bite each turn, and no healing (indoors it heals).
+    inside!.hp = outside!.hp = 20;
     endTurn(b);
-    expect(outside!.hp).toBeLessThan(hp);
+    expect(outside!.hp).toBe(20 - SUN_DAMAGE);
+    expect(inside!.hp).toBeGreaterThan(20);
   });
 
   it("dominate: the odds turn on will against Faith, and a dominated agent loses the turn", () => {

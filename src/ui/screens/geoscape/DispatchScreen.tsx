@@ -1,5 +1,5 @@
 // The team builder: who goes, in what, wearing what. Shows what it costs
-// (secrecy, money) and whether the team gets there before the lead goes cold.
+// (money) and whether the team gets there before the lead goes cold.
 import { facilitatorIn } from "../../../sim/intel/humint";
 import { type CSSProperties, useState } from "react";
 import { APTITUDES, type OperatorAptitude } from "../../../data/aptitudes";
@@ -16,7 +16,7 @@ import { KIT, type KitId } from "../../../data/kit";
 import { agentProfile, PLAINCLOTHES_PROFILE } from "../../../sim/people/equipment";
 import { NEVER } from "../../../sim/intel/networks";
 import { regionById } from "../../../data/regions";
-import { teamSkill } from "../../../sim/missions/combat";
+import { teamSkillParts } from "../../../sim/people/skill";
 import { distanceNm } from "../../../sim/core/geo";
 import {
   availableAgents,
@@ -67,14 +67,12 @@ function readyBases(g: GameState, pos: { lat: number; lon: number }) {
     .sort((a, b) => a.distance - b.distance);
 }
 
-/** The base's aircraft that can reach the target, quietest first; else airline seats. */
+/** The base's aircraft that can reach the target; else airline seats. */
 function pickAircraft(g: GameState, target: DispatchPlan["target"], baseId: string): string {
   const info = targetInfo(g, target)!;
   const base = installationById(g, baseId);
   const air = base
-    ? availableAircraft(g, baseId)
-        .filter((a) => canReach(g, base.pos, info.pos, a))
-        .sort((a, b) => AIRCRAFT[a.kind].noise - AIRCRAFT[b.kind].noise)
+    ? availableAircraft(g, baseId).filter((a) => canReach(g, base.pos, info.pos, a))
     : [];
   // Prefer the quiet aircraft unless only the fast one arrives in time.
   const onTime = air.find(
@@ -435,8 +433,8 @@ function AircraftPicker({
   );
 }
 
-/** The team's posture and profile, from what each of them carries: what it costs in secrecy, how it
- *  reads in the field, and what a hired flight lets aboard. Changed in the Armoury, not here. */
+/** The team's posture and profile, from what each of them carries: how it reads in the field (and to
+ *  any civilian who sees them), and what a hired flight lets aboard. Changed in the Armoury, not here. */
 function PostureSummary({
   team,
   kit,
@@ -456,7 +454,7 @@ function PostureSummary({
     <section>
       <h4
         className="section-title"
-        data-tip="Each item they carry adds to an operative's profile. Higher: more secrecy lost getting there, more for each civilian who sees them, and thralls spot them further off. Change what they carry in the Armoury."
+        data-tip="Each item they carry adds to an operative's profile. Higher: more secrecy lost for each civilian who sees them, and thralls spot them further off. Change what they carry in the Armoury."
       >
         Profile <span className="tab-count">{total}</span>
       </h4>
@@ -580,19 +578,42 @@ function TeamPicker({
   );
 }
 
-/** The team's aptitudes as kitted, one bar each. */
+/** "+4" / "−20". */
+const signed = (v: number) => (v > 0 ? `+${v}` : `−${-v}`);
+
+/** The team's aptitudes as kitted, one bar each: the number is the people's, then what the kit
+ *  and the team's size add or take, so a change is never a mystery. */
 function TeamSkills({ team, kit }: { team: Agent[]; kit: KitId }) {
   return (
     <section>
-      <h4 className="section-title">The team, as kitted</h4>
+      <h4
+        className="section-title"
+        data-tip="Each aptitude: the best member counts 60%, the team's average 40%. The kit, and a team's size, then add or take away."
+      >
+        The team, as kitted
+      </h4>
       <div className="skill-grid">
         {APTITUDES.operator.map((s) => {
-          const v = Math.round(teamSkill(team, s.id as OperatorAptitude, kit));
+          const p = teamSkillParts(team, s.id as OperatorAptitude, kit);
+          const v = Math.round(p.total);
+          const mod = Math.round(p.kit + p.crowd);
+          const why = [
+            `## ${s.name}`,
+            `~ ${s.covers}`,
+            team.length
+              ? `The people: ${Math.round(p.people)} (best ${Math.round(p.best)}, average ${Math.round(p.average)}).`
+              : "",
+            p.kit ? `${KIT[kit].name}: ${signed(p.kit)}.` : "",
+            p.crowd < 0 ? `A team of ${team.length} is hard to hide: ${signed(p.crowd)}.` : "",
+            p.crowd > 0 ? `A team of ${team.length} fights together: ${signed(p.crowd)}.` : "",
+          ]
+            .filter(Boolean)
+            .join("\n");
           return (
             <div
               key={s.id}
               className="skill"
-              title={s.covers}
+              data-tip={why}
               style={{ "--apt": aptColor(s.id) } as CSSProperties}
             >
               <span>{s.name}</span>
@@ -600,6 +621,9 @@ function TeamSkills({ team, kit }: { team: Agent[]; kit: KitId }) {
                 <span style={{ width: `${Math.max(0, Math.min(100, v))}%` }} />
               </span>
               <span className="stat-num">{team.length ? v : "–"}</span>
+              <span className={`skill-mod${mod < 0 ? " bad" : mod > 0 ? " good" : ""}`}>
+                {team.length && mod ? signed(mod) : ""}
+              </span>
             </div>
           );
         })}
@@ -608,7 +632,7 @@ function TeamSkills({ team, kit }: { team: Agent[]; kit: KitId }) {
   );
 }
 
-/** What it costs: secrecy, money, when they land, the light there. */
+/** What it costs: money, when they land, the light there. */
 function CostSummary({
   cost,
   hired,
@@ -623,10 +647,6 @@ function CostSummary({
   const late = cost.lateBy > 0;
   return (
     <section className="dispatch-cost">
-      <div className={`kv${cost.secrecy >= 3 ? " bad" : ""}`}>
-        <span>Secrecy</span>
-        <span>{cost.secrecy ? `−${cost.secrecy.toFixed(1)}` : "unnoticed"}</span>
-      </div>
       <div className="kv">
         <span>{fare}</span>
         <span>{money(cost.money)}</span>

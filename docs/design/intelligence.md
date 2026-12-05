@@ -21,7 +21,7 @@ couriers and the rest, aren't modelled; operations stand in for them.)
 ## The section
 
 **Analysts** are staff working in a base's **fusion centre** (10 a room), with aptitudes OSINT, HUMINT,
-SIGINT and CI, and one lead analyst whose aptitudes multiply the rest
+SIGINT and CI, and one lead analyst whose skill on the task multiplies the rest
 ([base.md](base.md)). Padova starts with 2; they die with it at the fall.
 Analysts at every base work as **one section** for the Order, like
 research, through a **queue of tasks** (user; `sim/intel/section.ts`):
@@ -43,7 +43,9 @@ research, through a **queue of tasks** (user; `sim/intel/section.ts`):
 
 **What each aptitude does** (user: "who should I put as lead?"). Each kind
 of task has weights, like a project's requirement: they set its pace, and
-the lead's multipliers apply to exactly those (`TASK_SKILLS`). Targeting:
+the lead's multiplier is their own skill on those weights (`TASK_SKILLS`), so
+the CI expert leads an investigation best. The section's CI for weighing
+evidence still takes the lead's CI over 50. Targeting:
 OSINT and SIGINT, then HUMINT, a little CI. Sources: HUMINT, then CI and
 OSINT. Investigating: CI, then the three disciplines. Beyond pace, the
 disciplines decide what collection turns up (targeting, evidence), CI

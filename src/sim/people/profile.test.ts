@@ -55,22 +55,16 @@ it("items carry a profile: what passes in street clothes nothing, a rifle and pl
   expect(profileSight(12)).toBe(1.4);
 });
 
-it("what the team carries sets its posture, what a flight lets aboard, and the secrecy it costs", () => {
+it("what the team carries sets its posture and what a flight lets aboard", () => {
   const s = withLead();
   const heli = s.aircraft.find((a) => a.kind === "jet")!.id;
   const team = s.agents.slice(0, 2).map((a) => a.id);
-  const cost = (k: "civilian" | "plainclothes" | "tactical", via = heli) => {
-    dressFor(s, team, k);
-    return dispatchCost(s, plan(s, 2, via))!.secrecy;
-  };
   dressFor(s, team, "civilian");
   expect(planPosture(s, plan(s, 2, heli))).toBe("civilian");
-  const quiet = cost("civilian");
-  const armed = cost("plainclothes");
-  const loud = cost("tactical");
-  expect(quiet).toBe(0); // two in street clothes pass as passengers
-  expect(armed).toBeGreaterThan(quiet);
-  expect(loud).toBeGreaterThan(armed);
+  dressFor(s, team, "plainclothes");
+  expect(planPosture(s, plan(s, 2, heli))).toBe("plainclothes");
+  dressFor(s, team, "tactical");
+  expect(planPosture(s, plan(s, 2, heli))).toBe("tactical");
   // Airport security takes nothing that shows.
   dressFor(s, team.slice(0, 1), "plainclothes");
   expect(dispatchBlocker(s, plan(s, 1, COMMERCIAL.id))).toMatch(/Airport security/);

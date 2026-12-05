@@ -41,6 +41,8 @@ import {
   weak,
   notice,
   isFeral,
+  inSun,
+  traits,
 } from "./battle";
 import { canStand, face, fromIdx, look, pathTo, reach, walk, tuTo } from "./movement";
 import { attack, burst } from "./harm";
@@ -325,8 +327,18 @@ function bestTarget(b: Battle, e: Unit, from: Pt3): { unit: Unit; chance: number
   return best;
 }
 
-/** How good a spot is: the best shot from it, less how exposed it is (×`care`) to every known agent who can see it. */
+/** What standing in the daylight is worth to a vampire choosing a spot: the bite, and no healing. */
+const SUN_SPOT = 15;
+const sunCost = (b: Battle, e: Unit, p: Pt3) =>
+  !traits(b).sunproof && inSun(b, { ...p, kind: e.kind }) ? SUN_SPOT : 0;
+
+/** How good a spot is: the best shot from it, less how exposed it is (×`care`) to every known agent
+ *  who can see it, less the sun's cost to a vampire. */
 function score(b: Battle, e: Unit, p: Pt3, care = 1): number {
+  return spotValue(b, e, p, care) - sunCost(b, e, p);
+}
+
+function spotValue(b: Battle, e: Unit, p: Pt3, care: number): number {
   let shot = 0;
   let exposure = 0;
   let seen = 0;
@@ -432,7 +444,7 @@ function feral(b: Battle, e: Unit): BattleEvent[] {
     if (!canStand(b, p)) continue;
     const d = Math.min(...to.map((g) => distance(g, p)));
     const seen = to.filter((g) => sees(b, watcher(g), p)).length;
-    const v = (d0 - d) * 3 - seen * 12;
+    const v = (d0 - d) * 3 - seen * 12 - sunCost(b, e, p);
     if (!best || v > best.v) best = { p, v };
   }
   if (!best || best.v <= 0) {

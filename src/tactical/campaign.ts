@@ -30,6 +30,7 @@ import {
   DUD_EVIDENCE,
   DEN_DEVICES,
   HORDE_CIVILIANS,
+  civiliansAbout,
   isDown,
   type Battle,
   type SquadMember,
@@ -206,17 +207,18 @@ export function battleForMission(
               : roll < 15
                 ? "industrial"
                 : "rural";
-  // A dud: they've gone; neighbours about (more in town), and what they left behind in the hideout.
-  // A horde: the town's people, out on the streets, the ones the team is there to keep alive.
+  // People about (more in town, far more by day); a dud's neighbours at home. A horde: the town's
+  // people, out on the streets, the ones the team is there to keep alive.
+  const night = isNight(s.time, m.pos.lon);
   const civilians = pending.horde
     ? HORDE_CIVILIANS
-    : pending.dud
-      ? setting === "urban" || setting === "apartments"
-        ? 4
-        : 2
-      : setting === "urban" || setting === "apartments"
-        ? 2
-        : 0;
+    : setting === "lair"
+      ? 0
+      : civiliansAbout({
+          night,
+          town: setting === "urban" || setting === "apartments",
+          dud: pending.dud,
+        });
   const map = generateMap({
     setting,
     size,
@@ -261,7 +263,6 @@ export function battleForMission(
   });
   // Our own transport waits at an airfield; its crew clears the site after a win. An airline team carries out what it can.
   const craft = craftById(s, m.aircraftId);
-  const night = isNight(s.time, m.pos.lon);
   const strain = s.bloodlines[m.bloodline]?.strain;
   const battle = newSkirmish(map, seed, {
     bloodline: m.bloodline,

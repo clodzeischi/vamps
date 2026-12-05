@@ -259,7 +259,9 @@ function clipFor(u: UnitSpec, pose: Pose): string {
     case "crouch":
       return people || vampire ? "unarmed_crouch" : `${carry}_crouch`;
     case "move":
-      return people || vampire ? "unarmed_run" : `${carry}_run`;
+      // Vampires don't hurry: they walk, a long gun in both hands, anything less held like nothing.
+      if (vampire) return carry === "rifle" ? "rifle_walk" : "unarmed_walk";
+      return people ? "unarmed_run" : `${carry}_run`;
     case "sneak":
       return people || vampire ? "unarmed_sneak" : `${carry}_sneak`;
     case "fire":
@@ -289,6 +291,8 @@ const CLIP_SPEED: Record<string, number> = {
   pistol_run: 4.67,
   unarmed_run: 5.14,
   feral_run: 2.75,
+  rifle_walk: 1.08,
+  unarmed_walk: 1.51,
   rifle_sneak: 1.86,
   pistol_sneak: 2.36,
   unarmed_sneak: 1.22,

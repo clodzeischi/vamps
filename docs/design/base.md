@@ -19,7 +19,9 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
 * **Pay follows aptitude**, for everyone: $20k a month at 50, in
   proportion to the mean (`monthlyPay`). A cheap, mediocre hire is a real
   choice.
-* **Leads**: a lead's aptitudes ÷ 50 multiply everyone else's. Research
+* **Leads**: a lead's skill on the work (the job's weights over their
+  aptitudes) ÷ 50 multiplies everyone else's: one number, so the best lead
+  is whoever is best at the job (user, 2026-12-05). Research
   and analysis are the Order's, worked from every base, so each has one
   lead for the Order; engineering is a base's, so each base has its own
   lead engineer. Change them when the work changes, or don't.
@@ -32,7 +34,7 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
 * **One queue for the Order** (Phoenix Point style): every scientist works
   the top topic; drag to reorder, progress kept. Points a day per
   scientist `1.5 × skill / 50` (skill: the topic's weights over the
-  aptitudes, times the lead's multipliers), times their lab's synergy.
+  aptitudes, times the lead's multiplier), times their lab's synergy.
 * **Material** (remains, a captive, a sample) must be at a base with a lab
   and a scientist; a topic waiting for it steps aside.
 * Research costs no money and no materials. What's learned is known

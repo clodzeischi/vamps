@@ -740,7 +740,7 @@ function Detail({ p }: { p: ProjectDef }) {
                       blocker={researchBlocker(g, p.id)}
                       tip={[
                         `${team.scientists} scientists at ${team.rate.toFixed(1)} points a day on it: done in ${eta(newTopicDays(g, p))}, after the topics ahead`,
-                        "The lead scientist's aptitudes multiply everyone else's",
+                        "The lead scientist's skill on the topic, over 50, multiplies everyone else's",
                       ]}
                       onClick={() =>
                         command(
@@ -794,7 +794,7 @@ function Detail({ p }: { p: ProjectDef }) {
                         p.cost
                           ? `Materials about ${money(Math.round(qty * p.cost * team.waste))} at today's team (×${team.waste.toFixed(2)}), drawn as the work is done`
                           : null,
-                        "The lead engineer's aptitudes multiply everyone else's",
+                        "The lead engineer's skill on the job, over 50, multiplies everyone else's",
                       ]}
                       onClick={() =>
                         command(

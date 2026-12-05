@@ -23,8 +23,6 @@ interface AircraftDef {
   monthly: number;
   /** What fuel tanks fitted add to its price on the dark web. */
   tankPrice: number;
-  /** Added to a team's secrecy cost when it flies (jets need an airfield and draw attention). */
-  noise: number;
   /** Fuel, crew and landing fees per nautical mile flown. */
   costPerNm: number;
   description: string;
@@ -50,7 +48,6 @@ export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
     price: 1_500_000,
     monthly: 80_000,
     tankPrice: 400_000,
-    noise: 0.5,
     costPerNm: 90,
     description:
       "Military transport on a civil register. Carries a team in any kit, and returns with recovered bodies, captives and materiel.",
@@ -69,8 +66,6 @@ export interface HiredFlight {
   /** Booking fee, plus per nautical mile there and back. */
   fee: number;
   costPerNm: number;
-  /** A passenger in street clothes is just a passenger; a concealed weapon is a risk. */
-  noise: number;
   /** What gets through the terminal. */
   kits: readonly KitId[];
   /** Short, for the dispatch screen's aircraft list. */
@@ -87,7 +82,6 @@ export const COMMERCIAL: HiredFlight = {
   prepHours: 6,
   fee: 2_500,
   costPerNm: 3.5,
-  noise: 0.2,
   kits: ["civilian"],
   sub: "airline, 2 seats, unarmed, any range",
   description:

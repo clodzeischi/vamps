@@ -117,6 +117,7 @@ function newContext(s: GameState, m: Mission, mode: Ctx["mode"]): Ctx {
     site: m.target.kind === "site" ? (siteById(s, m.target.id) ?? null) : null,
     text: [],
     secrecy: 0,
+    seen: 0,
     support: 0,
     clues: [],
     fought: null,
@@ -144,7 +145,11 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
   if (c.lead && play.id !== "abort" && !isReal(s, c.lead)) return nothingThere(s, m, c.lead);
 
   const result = play.run(c);
+  // On the battlescape secrecy is lost only to the civilians who saw us (user, 2026-12-05): what a
+  // fight costs off-screen (its noise, a scuffle in the street) stays off-screen. Gains still count.
+  if (typeof mode === "object") c.secrecy = Math.max(0, c.secrecy);
   witnessed(c);
+  c.secrecy -= c.seen;
   settleTarget(s, c, result);
   if (result === "abort") {
     addLog(s, `${m.city}: the team stands down and heads home.`);
@@ -198,7 +203,7 @@ function witnessed(c: Ctx) {
   const o = c.mode;
   if (typeof o !== "object" || !o.witnesses) return;
   const cost = Math.round((o.witnessed ?? 0) * WITNESS_SECRECY * 10) / 10;
-  c.secrecy -= cost;
+  c.seen += cost;
   c.text.push(
     (o.witnesses === 1 ? "One civilian saw the team" : `${o.witnesses} civilians saw the team`) +
       (cost ? "." : ", and saw nothing worth telling."),

@@ -8,6 +8,7 @@ import { dispatch, type DispatchPlan } from "./dispatch";
 import { hourlyMissions } from "./missions";
 import { SITE_KINDS } from "./common";
 import { tactical } from "./plays";
+import { WITNESS_SECRECY } from "./resolution";
 import type { GameState, Site } from "../core/state";
 import { DAY } from "../core/time";
 import { battleForMission } from "../../tactical/campaign";
@@ -170,6 +171,33 @@ describe("tactical battles in the campaign", () => {
     const hurt = s.agents.find((a) => a.id === second)!;
     expect(hurt.hp).toBeLessThan(hurt.vitality);
     expect(d.body).toMatch(/alive|cell/);
+  });
+
+  it("on the battlescape secrecy is lost only to civilians who saw us, however long the fight", () => {
+    const fought = (witnesses: number) => {
+      tactical.on = true;
+      const s = strikeOnDen();
+      decide(s, s.missions[0]!.id, "midday");
+      until(s, "battle", 3);
+      const before = s.secrecy;
+      finishBattle(s, s.missions[0]!.id, {
+        won: true,
+        turns: 14,
+        dead: [],
+        health: {},
+        thrallsKilled: 4,
+        vampiresKilled: 1,
+        captured: 0,
+        lootShare: 1,
+        hostage: null,
+        witnesses,
+        witnessed: witnesses * 5,
+      });
+      until(s, "debrief", 1);
+      return before - s.secrecy;
+    };
+    expect(fought(0)).toBeCloseTo(0, 1);
+    expect(fought(2)).toBeCloseTo(10 * WITNESS_SECRECY, 1);
   });
 
   it("a battle lost by hand fails the strike", () => {

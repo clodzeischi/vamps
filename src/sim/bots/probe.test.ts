@@ -37,9 +37,7 @@ function bot(s: GameState, stats: Record<string, number>) {
     const agents = availableAgents(s, b.base.id).sort(
       (a, c) => c.aptitudes.combat - a.aptitudes.combat,
     );
-    const air = availableAircraft(s, b.base.id)
-      .filter((a) => AIRCRAFT[a.kind].reachNm >= b.distance)
-      .sort((a, c) => AIRCRAFT[a.kind].noise - AIRCRAFT[c.kind].noise)[0];
+    const air = availableAircraft(s, b.base.id).find((a) => AIRCRAFT[a.kind].reachNm >= b.distance);
     if (!air || !agents.length) continue;
     const strike = t.kind === "site" || t.lk === "rescue";
     const n = Math.min(strike ? 5 : 2, agents.length);
@@ -54,7 +52,6 @@ function bot(s: GameState, stats: Record<string, number>) {
     if (!c || c.lateBy > 0) continue;
     if (!dispatch(s, p)) {
       stats.dispatched = (stats.dispatched ?? 0) + 1;
-      stats.noise = (stats.noise ?? 0) + c.secrecy;
     }
   }
   // Cover-ups: take them while secrecy is under 75 and money allows, best agents for the job.

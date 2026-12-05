@@ -89,12 +89,12 @@ function until(s: GameState, kind: string, days = 10) {
 }
 
 describe("dispatch", () => {
-  it("costs no secrecy for one agent in civilian clothes, a lot for a tactical squad by jet", () => {
+  it("costs no secrecy to send, even a tactical squad by jet: only being seen there does", () => {
     const s = withLead("capture");
-    expect(dispatchCost(s, plan(s, 1, "civilian"))!.secrecy).toBe(0);
     s.agents.push(...["x", "y"].flatMap((t) => s.agents.map((a) => ({ ...a, id: a.id + t }))));
-    expect(dispatchCost(s, plan(s, 8, "tactical", jet(s)))!.secrecy).toBeGreaterThanOrEqual(7);
-    expect(dispatchCost(s, plan(s, 2, "plainclothes"))!.secrecy).toBeLessThan(2.5);
+    const before = s.secrecy;
+    expect(dispatch(s, plan(s, 8, "tactical", jet(s)))).toBeNull();
+    expect(s.secrecy).toBe(before);
   });
 
   it("checks the team, the aircraft and the reach", () => {
@@ -127,7 +127,6 @@ describe("dispatch", () => {
     const p = plan(s, 2, "civilian", COMMERCIAL.id);
     const cost = dispatchCost(s, p)!;
     expect(Math.abs(cost.money - 2 * one.money)).toBeLessThanOrEqual(500); // a ticket each
-    expect(cost.secrecy).toBe(0); // passengers in street clothes
     expect(cost.lateBy).toBe(0);
     const funds = s.funds;
     const planes = s.aircraft.map((a) => isCraftDeployed(s, a));

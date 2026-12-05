@@ -722,10 +722,10 @@ describe("engineers", () => {
     expect(rate(plate, "Chiara")).toBeCloseTo(6.29); // a weak lead makes it worse
     expect(rate(retrofit, "Chiara")).toBeCloseTo(7.98);
     expect(rate(retrofit, "Ana")).toBeCloseTo(4.38);
-    // Two aptitudes: the all-rounder leads best.
+    // Two aptitudes: one multiplier, from the lead's skill on the job as a whole.
     const best = ["Ana", "Ben", "Chiara", "Dario"].sort((x, y) => rate(heli, y) - rate(heli, x))[0];
     expect(best).toBe("Ben");
-    expect(rate(heli, "Ben")).toBeCloseTo(7.05);
+    expect(rate(heli, "Ben")).toBeCloseTo(7.06);
     // Naming the lead is what the queue uses.
     expect(setStaffLead(s, "engineer", id("Ana"), b.id)).toBeNull();
     expect(staffLead(s, "engineer", b)?.name).toBe("Ana");

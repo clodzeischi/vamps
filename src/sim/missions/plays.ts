@@ -63,7 +63,10 @@ export interface Ctx {
   lead: Lead | null;
   site: Site | null;
   text: string[];
+  /** Secrecy the play moves (off-screen plays and fights; on the battlescape only `seen` counts). */
   secrecy: number;
+  /** Secrecy lost to civilians on the battlescape: those who saw us, those who died. */
+  seen: number;
   support: number;
   /** What we climbed of the house's network: den clues, dens found, the lair (sim/intel/networks.ts). */
   clues: string[];
@@ -811,7 +814,7 @@ function search(c: Ctx): number {
     // The neighbours who saw us are counted after every fight (sim/missions/resolution.ts); a dead one is a scandal.
     const dead = o.civiliansKilled ?? 0;
     if (dead) {
-      c.secrecy -= dead * DUD_CIVILIAN.secrecy;
+      c.seen += dead * DUD_CIVILIAN.secrecy;
       c.support -= dead * DUD_CIVILIAN.support;
       c.text.push(
         dead === 1 ? "A civilian died in the search." : `${dead} civilians died in the search.`,

@@ -12,6 +12,7 @@ import {
   DUD_EVIDENCE,
   DEN_DEVICES,
   HORDE_CIVILIANS,
+  civiliansAbout,
   seenByAgents,
   type Battle,
   type BattleEvent,
@@ -46,7 +47,11 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
     seed,
     thralls: dud || escape || horde ? 0 : site.thralls + traitsOf(bloodline).extraThralls,
     vampires: dud || escape || horde ? 0 : site.vampires,
-    civilians: lair ? 0 : horde ? HORDE_CIVILIANS : dud ? 4 : 2,
+    civilians: lair
+      ? 0
+      : horde
+        ? HORDE_CIVILIANS
+        : civiliansAbout({ night: setup.night, town: true, dud }),
     ...(horde ? { horde: true } : {}),
     ...(dud ? { evidence: DUD_EVIDENCE } : {}),
     ...(mission === "den" ? { devices: DEN_DEVICES } : {}),

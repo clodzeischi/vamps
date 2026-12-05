@@ -341,7 +341,10 @@ label.menu-button { user-select: none; }
 .pick-stats span { width: 46px; }
 .pick-stats i { font-style: normal; color: var(--dim); font-size: 11px; margin-right: 3px; letter-spacing: 0.06em; }
 .skill-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
-.skill { display: grid; grid-template-columns: 78px 1fr 24px; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); }
+.skill-mod { font-size: 11px; text-align: right; color: var(--dim); }
+.skill-mod.bad { color: var(--bad, #c0503a); }
+.skill-mod.good { color: var(--good, #7fa860); }
+.skill { display: grid; grid-template-columns: 78px 1fr 24px 28px; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); }
 .dispatch-cost { border-top: 1px solid var(--line); padding-top: 8px; }
 
 /* ----- Orders and debriefs ----- */

@@ -573,7 +573,7 @@ function LeadAnalyst() {
   return (
     <div className="lead-box">
       <div className="kv">
-        <span data-tip="One for the section: their aptitudes over 50 multiply every other analyst's, on whatever the task leans on">
+        <span data-tip="One for the section: their skill on the task being worked (its weights over their aptitudes), over 50, multiplies every other analyst's. The best lead is whoever is best at the task.">
           Lead analyst
         </span>
         <select

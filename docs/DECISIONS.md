@@ -328,3 +328,10 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-05: M240B burst 40 TU (M249 30): the heavier gun costs time, so the M249 has a place.
 - 2026-12-05: M240B hits harder: dmgMul 1.27 → 1.48 (16–49 with ball, avg 32.5; M249 12–35).
 - 2026-12-05: Real magazine sizes (Glock 15, MPX/416/M249 30, Mossberg 8, Benelli 7, M240B 100, M110 20). Stacks, boxes, starting stocks and standard issue (80 rounds 9 mm) scaled to keep the same loads; price a round cut so a load costs the same. Reload draws from every stack of the type.
+- 2026-12-05: Lead multiplier is one number: the lead's weighted skill on the job ÷ 50 (was per aptitude, so a specialist lead could slow the work they're best at). Best lead = best at the job.
+- 2026-12-05: Dispatch shows each team aptitude with the kit and crowd modifiers beside it and the breakdown in a tooltip (adding a rifle-carrier turns the team tactical, −20 tradecraft).
+- 2026-12-05: Vampires walk (rifle_walk with a long gun, unarmed_walk otherwise) instead of running.
+- 2026-12-05: Battlescape secrecy only from civilians who see us (plus dud deaths); fight noise and play costs only when auto-resolved. Civilians 1/0 at night, 4/2 by day (town/country; duds 2/1, 6/3). Sun 18 → 4 a turn, no regeneration outdoors by day; alerted vampires may leave cover by day.
+- 2026-12-05: Sending a team costs no secrecy (profile, size and aircraft noise dropped; the aircraft `noise` stat removed). Only being seen at the site costs.
+- 2026-12-05: Horde "Keep the people alive" is counted per person (support), not pass/fail: red only when all are dead, ticked when the battle ends with everyone alive.
+- 2026-12-05: Cover markers at a move's end are shield models (solid full, half-filled half) instead of boxes; scene.html takes cover=+x,−x,+y,−y.

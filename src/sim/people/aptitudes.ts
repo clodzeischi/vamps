@@ -57,13 +57,25 @@ export const leadMultiplier = (lead: StaffMember | undefined, id: Aptitude) =>
 export const requirementOf = (p: ProjectDef): Requirement =>
   p.skills ?? (p.kind === "research" ? { biology: 1 } : { ballistics: 1 });
 
-/** One person's skill on a project, with the lead's multipliers (the lead's own work isn't multiplied). */
+/** One person's skill on a project: its weights over their aptitudes, as a 0–100 score. */
+export function baseSkillOn(req: Requirement, p: { aptitudes: Aptitudes }): number {
+  const entries = Object.entries(req) as [Aptitude, number][];
+  const weight = entries.reduce((t, [, w]) => t + w, 0);
+  if (!weight) return 0;
+  return entries.reduce((t, [id, w]) => t + w * aptitude(p, id), 0) / weight;
+}
+
+/** The lead's multiplier on a project: their skill on the work as a whole over 50 (no lead: 1).
+ *  One number, so the best lead for a job is simply whoever is best at it. */
+export const leadMultiplierOn = (req: Requirement, lead: StaffMember | undefined) =>
+  lead ? baseSkillOn(req, lead) / APTITUDE_MIDDLE : 1;
+
+/** One person's skill on a project (the weights' sum times their score), with the lead's
+ *  multiplier (the lead's own work isn't multiplied). */
 export function skillOn(req: Requirement, p: StaffMember, lead?: StaffMember): number {
   const by = lead && lead.id !== p.id ? lead : undefined;
-  return (Object.entries(req) as [Aptitude, number][]).reduce(
-    (t, [id, w]) => t + w * aptitude(p, id) * leadMultiplier(by, id),
-    0,
-  );
+  const weight = Object.values(req).reduce((t, w) => t + w, 0);
+  return weight * baseSkillOn(req, p) * leadMultiplierOn(req, by);
 }
 
 /** Aptitudes grow with the work that uses them: fast up to 75, slowly after, to 100. */

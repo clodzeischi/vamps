@@ -1,5 +1,4 @@
 // Turns: the end of a side's turn, the start of the next, and whether the battle is over.
-import { indoors } from "./map/map";
 import { enemyTurn } from "./ai";
 import {
   type Battle,
@@ -15,6 +14,7 @@ import {
   unstoppable,
   AGNES_HEAL,
   TIERS,
+  inSun,
 } from "./battle";
 import { burn, dropLoot } from "./harm";
 import { holdForReactions } from "./commands";
@@ -61,7 +61,7 @@ function startOfTurn(b: Battle, side: "agent" | "enemy"): BattleEvent[] {
   for (const u of b.units.filter((x) => x.side === side && onMap(x))) {
     if (burning(b, u)) events.push(...burn(b, u, "fire"));
     if (!onMap(u)) continue;
-    if (u.kind === "vampire" && !b.night && !indoors(b.map, u)) events.push(...burn(b, u, "sun"));
+    if (inSun(b, u)) events.push(...burn(b, u, "sun"));
     if (!onMap(u)) continue;
     if (u.bleeding > 0 && --u.bleeding === 0) {
       u.alive = false;
@@ -122,9 +122,10 @@ export function endTurn(b: Battle): BattleEvent[] {
     e.overwatch = false;
     if (!e.torpor) events.push(...daze(b, e));
     if (e.feralTurns && --e.feralTurns === 0) delete e.feralTurns;
-    // A vampire's blood repairs it (not in torpor, not once silenced).
+    // A vampire's blood repairs it (not in torpor, not once silenced, not out in the daylight).
     const regen = e.tier ? TIERS[e.tier].regen : 0;
-    if (regen && !e.torpor && !e.silenced && e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + regen);
+    if (regen && !e.torpor && !e.silenced && !inSun(b, e) && e.hp < e.maxHp)
+      e.hp = Math.min(e.maxHp, e.hp + regen);
   }
   events.push(...startOfTurn(b, "enemy"));
   if (!b.result) events.push(...enemyTurn(b));

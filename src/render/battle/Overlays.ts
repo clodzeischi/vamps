@@ -1,4 +1,5 @@
 // What the player is shown on the map: the move range (blue: time for a shot; yellow: the TU run out), the path and the cover at its end, aim lines, the CEP circle, the landing zone, what enemies see, and where someone unseen was heard.
+import { SHIELD, shieldGeometry } from "./shields";
 import * as THREE from "three";
 import { type Pt3 } from "../../tactical/map/map";
 import { chaikin, chaikinLoop, type V3 } from "../../tactical/map/path";
@@ -91,16 +92,21 @@ export class Overlays {
   );
 
   readonly halfShieldMat = new THREE.MeshBasicMaterial({
-    color: 0x5aa0e8,
+    color: 0x3f86d8,
     transparent: true,
-    opacity: 0.75,
+    opacity: 0.85,
   });
 
   readonly fullShieldMat = new THREE.MeshBasicMaterial({
-    color: 0x9ad0ff,
+    color: 0x3f86d8,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.85,
   });
+
+  /** The shields' rims: brighter than their faces, so the empty top of a half shield still reads. */
+  readonly shieldRimMat = new THREE.MeshBasicMaterial({ color: 0x9fd2ff });
+  /** The two cover shields (shields.ts), shared by every marker. */
+  readonly shieldGeo = shieldGeometry();
 
   range: THREE.InstancedMesh | null = null;
   /** What the enemies in view see (setSight): tiles filled amber (unaware) or red (alerted). */
@@ -122,7 +128,7 @@ export class Overlays {
   readonly exposedMat = glowMaterial(RED);
   readonly rangeLines = new THREE.Group();
   pathLine: THREE.Object3D | null = null;
-  shields: THREE.Mesh[] = [];
+  shields: THREE.Object3D[] = [];
 
   /** A glowing ribbon, plus its faint ghost that shows through walls. */
   glow(geo: THREE.BufferGeometry, mat: THREE.ShaderMaterial, order: number): THREE.Group {
@@ -317,15 +323,20 @@ export class Overlays {
     cover.forEach((c, i) => {
       if (!c) return;
       const [dx, dy] = dirs[i]!;
-      const s = new THREE.Mesh(this.view.boxGeo, c === 2 ? this.fullShieldMat : this.halfShieldMat);
-      const h = c === 2 ? 1.05 : 0.6;
-      s.scale.set(dx ? 0.08 : 0.9, h, dy ? 0.08 : 0.9);
+      // A shield on that side, its face toward the cover: solid for full, half-filled for half.
+      const full = c === 2;
+      const geo = this.shieldGeo[full ? "full" : "half"];
+      const s = new THREE.Group();
+      const fill = new THREE.Mesh(geo.fill, full ? this.fullShieldMat : this.halfShieldMat);
+      const rim = new THREE.Mesh(geo.rim, this.shieldRimMat);
+      fill.renderOrder = rim.renderOrder = 3;
+      s.add(fill, rim);
+      if (dx) s.rotation.y = Math.PI / 2;
       s.position.set(
         wc(end.x) + dx * 0.42 * TILE,
-        end.z * LEVEL_H + SLAB + h / 2,
+        end.z * LEVEL_H + SLAB + SHIELD.lift,
         wc(end.y) + dy * 0.42 * TILE,
       );
-      s.renderOrder = 3;
       this.shields.push(s);
       this.view.scene.add(s);
     });
@@ -434,6 +445,7 @@ export class Overlays {
       this.endMarkMat.yellow,
       this.halfShieldMat,
       this.fullShieldMat,
+      this.shieldRimMat,
       this.aimMat,
     ])
       m.dispose();
@@ -442,5 +454,9 @@ export class Overlays {
       m.faint.dispose();
     }
     this.quadGeo.dispose();
+    for (const g of Object.values(this.shieldGeo)) {
+      g.fill.dispose();
+      g.rim.dispose();
+    }
   }
 }

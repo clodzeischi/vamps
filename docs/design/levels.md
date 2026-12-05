@@ -80,8 +80,8 @@ high-Tradecraft operative missions where they're the right pick.
   to it stays on the map for that team, marked moved; the team lands to an
   empty place and chooses: **search it**, or **leave it** (home, nothing
   lost). The search is a battle with nobody hostile: the hideout stamped
-  without its vampire layer, neighbours about (four in town, two in the
-  country), and three things left behind in its rooms, one a floor, the
+  without its vampire layer, neighbours about (six in town by day, three in the
+  country; two and one at night: `civiliansAbout`, battle.ts), and three things left behind in its rooms, one a floor, the
   cellar or the top storey first. They show once one of ours has seen the
   spot; walking onto one finds it. Every civilian who sees one of ours is a
   witness (secrecy by the profile they saw: [inventory.md](inventory.md), Profile); a dead one costs 1.5

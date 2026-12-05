@@ -139,9 +139,10 @@ function HordeObjectives({ b, title, lineName }: { b: Battle; title: string; lin
       : { text: "The last wave is in", tip: "Beat it and the town is held." },
     {
       text: `Keep the people alive: ${alive} of ${people.length}`,
-      state: alive < people.length ? "failed" : undefined,
+      // Counted one by one, not passed or failed: red only when there's nobody left to save.
+      state: !alive ? "failed" : b.result && alive === people.length ? "done" : undefined,
       optional: true,
-      tip: "The feeding party goes for the town's people as well as you. Each one alive at the end counts for us; each one dead counts against.",
+      tip: "The feeding party goes for the town's people as well as you. Not all or nothing: each one alive at the end raises the region's support, each one dead lowers it. Holding the town is what wins.",
     },
     { text: "Or withdraw: everyone evacuates from the landing zone", optional: true },
   ];
