@@ -16,7 +16,8 @@
 //                              blood, vampire (a vampire's), crit, metal, stone, wood, soft
 //                              (a round striking the floor; soft is grass), glass, door,
 //                              steel (a garage door), blast, incendiary, fire, flashbang,
-//                              pool (a body lying in its blood), muzzle
+//                              pool (a body lying in its blood), muzzle, inferno (20 tiles
+//                              burning); &live: left running, not frozen
 //   units=agent:rifle,vampire:,civilian:,thrall:pistol:crouch
 //                              figures in a row east from the tile looked at, facing the
 //                              camera: side, then the item held (blank: none), then any of
@@ -137,6 +138,7 @@ async function main() {
   m.spawns = [];
   await loadProps();
   const view = new BattleView(document.getElementById("view")!);
+  (window as unknown as { view: BattleView }).view = view; // for scripts (a benchmark)
   view.setMap(m, false);
   view.showLandingZone(false);
   view.setDaylight(q.has("night"));
@@ -211,7 +213,7 @@ async function main() {
     await new Promise((r) => setTimeout(r, 600)); // the level drawn first
     setOff(view, fx, { x: tx!, y: ty!, z: m.ground });
     await new Promise((r) => setTimeout(r, num("t", 0.25) * 1000));
-    view.fx.frozen = true;
+    if (!q.has("live")) view.fx.frozen = true;
   }
   // Two frames to draw, then ready for a screenshot.
   requestAnimationFrame(() =>
@@ -249,7 +251,13 @@ function setOff(view: BattleView, kinds: string[], p: { x: number; y: number; z:
         { ...p, y: p.y - 1 },
       ]);
     } else if (k === "fire") view.setFire([p, { ...p, x: p.x + 1 }, { ...p, y: p.y + 1 }]);
-    else if (k === "flashbang") view.fx.flash(up(0.3), 0xffffff, 7);
+    else if (k === "inferno") {
+      // Twenty tiles burning (a stress test for the fire's cost: bench).
+      const tiles = [];
+      for (let dy = -2; dy < 2; dy++)
+        for (let dx = -2; dx < 3; dx++) tiles.push({ ...p, x: p.x + dx, y: p.y + dy });
+      view.setFire(tiles);
+    } else if (k === "flashbang") view.fx.flash(up(0.3), 0xffffff, 7);
     else if (k === "muzzle") view.fx.muzzle(up(1.4), east, false);
     else if (k === "pool")
       view.setUnits([

@@ -9,10 +9,12 @@
 // edge; corner pieces have the building toward +X and -Z.
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { FIRE_PIECES } from "../../tactical/map/blocks";
 import { LAMPS } from "../shaders/lamps";
 import { shaded } from "../shaders/patch";
 import { RAIN } from "../shaders/rain";
 import { SNOW } from "../shaders/snow";
+import type { FireAnchor } from "./fire";
 
 const PROP_NAMES = [
   "window_casement",
@@ -75,15 +77,33 @@ const PAINTED = new Set(["car_sedan", "car_hatchback", "pickup", "box_truck"]);
 /** The paint swatch's UV centre (glTF: v down): column 4, row 3 of the 8 × 8 palette. */
 const PAINT_UV = [4.5 / 8, 3.5 / 8] as const;
 
-/** Splits a model into the faces on the paint swatch and the rest. */
-export function splitPaint(
+/** A swatch's UV centre (glTF: v down), by column and row of the 8 × 8 palette (scripts/blender_kit.py). */
+const swatch = (col: number, row: number) => [(col + 0.5) / 8, (row + 0.5) / 8] as const;
+/** The flame swatch ("fire") and the warm glow ("lamp_warm") a flame's core is drawn in. */
+const FLAME_UV = swatch(1, 7),
+  GLOW_UV = swatch(2, 5);
+/**
+ * Models with a fire in them: their flames (faces on the flame swatch, and
+ * the warm glow inside them) are taken off when they load and burn live
+ * instead (fire.ts), from anchors found where those faces were.
+ */
+const FLAMING = new Set([...FIRE_PIECES, "media_wall"]);
+const flameAnchors = new Map<string, FireAnchor[]>();
+/** Flames moved off where the model drew them: the grand fireplace's stood half inside its firebox (a solid block). */
+const FLAME_NUDGE: Record<string, [number, number, number]> = { fireplace_grand: [0, 0, 0.16] };
+
+const onSwatch = (uv: THREE.BufferAttribute, t: number, at: readonly [number, number]) =>
+  Math.abs(uv.getX(t * 3) - at[0]) < 0.02 && Math.abs(uv.getY(t * 3) - at[1]) < 0.02;
+
+/** Splits a model's triangles in two: those `test` picks, and the rest. */
+function split(
   geo: THREE.BufferGeometry,
+  test: (uv: THREE.BufferAttribute, t: number) => boolean,
 ): [THREE.BufferGeometry, THREE.BufferGeometry] {
   const g = geo.index ? geo.toNonIndexed() : geo;
-  const uv = g.getAttribute("uv"),
+  const uv = g.getAttribute("uv") as THREE.BufferAttribute,
     n = uv.count / 3;
-  const isPaint = (t: number) =>
-    Math.abs(uv.getX(t * 3) - PAINT_UV[0]) < 0.02 && Math.abs(uv.getY(t * 3) - PAINT_UV[1]) < 0.02;
+  const picked = Array.from({ length: n }, (_, t) => test(uv, t));
   const pick = (want: boolean) => {
     const out = new THREE.BufferGeometry();
     for (const [name, attr] of Object.entries(g.attributes)) {
@@ -91,7 +111,7 @@ export function splitPaint(
         size = a.itemSize,
         data: number[] = [];
       for (let t = 0; t < n; t++)
-        if (isPaint(t) === want)
+        if (picked[t] === want)
           for (let k = 0; k < 3; k++)
             for (let c = 0; c < size; c++) data.push(a.array[(t * 3 + k) * size + c]!);
       out.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
@@ -99,6 +119,69 @@ export function splitPaint(
     return out;
   };
   return [pick(false), pick(true)];
+}
+
+/** Splits a model into the faces on the paint swatch and the rest. */
+export const splitPaint = (geo: THREE.BufferGeometry) =>
+  split(geo, (uv, t) => onSwatch(uv, t, PAINT_UV));
+
+/**
+ * Where a model's flames burn: each separate flame (a cone or a strip of
+ * faces on the flame swatch, its triangles joined by shared corners) gives a
+ * fire at the middle of its foot, as big as the flame was; a long strip (a
+ * gas fire) gives a row of small ones along it.
+ */
+export function findFlames(flames: THREE.BufferGeometry): FireAnchor[] {
+  const pos = flames.getAttribute("position") as THREE.BufferAttribute;
+  const n = pos.count / 3;
+  const key = (i: number) =>
+    `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
+  // Union-find over triangles that share a corner.
+  const parent = Array.from({ length: n }, (_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i]!)));
+  const seen = new Map<string, number>();
+  for (let t = 0; t < n; t++)
+    for (let k = 0; k < 3; k++) {
+      const c = key(t * 3 + k),
+        o = seen.get(c);
+      if (o === undefined) seen.set(c, t);
+      else parent[root(t)] = root(o);
+    }
+  const boxes = new Map<number, THREE.Box3>();
+  for (let t = 0; t < n; t++) {
+    const r = root(t);
+    const b = boxes.get(r) ?? boxes.set(r, new THREE.Box3()).get(r)!;
+    for (let k = 0; k < 3; k++)
+      b.expandByPoint(new THREE.Vector3().fromBufferAttribute(pos, t * 3 + k));
+  }
+  const out: FireAnchor[] = [];
+  for (const b of boxes.values()) {
+    const s = b.getSize(new THREE.Vector3()),
+      c = b.getCenter(new THREE.Vector3());
+    const long = Math.max(s.x, s.z),
+      across = Math.min(s.x, s.z);
+    if (long > 0.4 && long > 3 * across) {
+      // A strip: small fires a hand apart along it.
+      const count = Math.round(long / 0.2),
+        alongX = s.x > s.z;
+      for (let i = 0; i < count; i++) {
+        const f = (i + 0.5) / count - 0.5;
+        out.push({
+          at: new THREE.Vector3(
+            c.x + (alongX ? f * s.x : 0),
+            b.min.y,
+            c.z + (alongX ? 0 : f * s.z),
+          ),
+          size: 0.16,
+        });
+      }
+    } else
+      out.push({
+        at: new THREE.Vector3(c.x, b.min.y, c.z),
+        size: Math.max(s.y * 0.95, long),
+      });
+  }
+  return out;
 }
 
 /** Pieces' models (tactical/map/pieces.ts), fetched the first time a map uses them. */
@@ -161,6 +244,19 @@ function fetchModel(name: string): Promise<void> {
         if (o instanceof THREE.Mesh && !geo) geo = (o.geometry as THREE.BufferGeometry).clone();
       });
       if (!geo) return;
+      if (FLAMING.has(name)) {
+        const [rest, flame] = split(
+          geo,
+          (uv, t) => onSwatch(uv, t, FLAME_UV) || onSwatch(uv, t, GLOW_UV),
+        );
+        const [, cones] = split(flame, (uv, t) => onSwatch(uv, t, FLAME_UV));
+        const nudge = FLAME_NUDGE[name];
+        flameAnchors.set(
+          name,
+          findFlames(cones).map((f) => (nudge && f.at.add(new THREE.Vector3(...nudge)), f)),
+        );
+        geo = rest;
+      }
       if (PAINTED.has(name)) {
         const [rest, paint] = splitPaint(geo);
         geometries.set(name, rest);
@@ -194,10 +290,15 @@ export const propMaterial = () => material;
 export class PropBatch {
   private readonly at = new Map<string, THREE.Matrix4[]>();
   private readonly painted = new Map<string, { m: THREE.Matrix4; c: THREE.Color }[]>();
+  /** The flames of the models placed with a fire in them, where they stand. */
+  readonly flames: FireAnchor[] = [];
 
   /** A model placed by m; a vehicle's `paint` colours its body panels. */
   add(name: PropName | (string & {}), m: THREE.Matrix4, paint?: number) {
     (this.at.get(name) ?? this.at.set(name, []).get(name)!).push(m.clone());
+    const scale = m.getMaxScaleOnAxis();
+    for (const f of flameAnchors.get(name) ?? [])
+      this.flames.push({ at: f.at.clone().applyMatrix4(m), size: f.size * scale });
     if (paint !== undefined && paintGeometries.has(name))
       (this.painted.get(name) ?? this.painted.set(name, []).get(name)!).push({
         m: m.clone(),

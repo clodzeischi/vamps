@@ -1,7 +1,7 @@
 // Battle effects (docs/design/tactical.md, "Effects"): what flies and fades
 // (sparks, chips, splinters, shards, blood, smoke, embers, a blast's
-// fireball), the fire on burning tiles, a blast's shake of the camera, and
-// the marks left for the rest of the fight (blood, scorches, bullet holes,
+// fireball), the fire on burning tiles and in braziers and torches
+// (fire.ts), a blast's shake of the camera, and the marks left for the rest of the fight (blood, scorches, bullet holes,
 // glass and splinters on the floor). Only the look: none of it is in the
 // rules or the save, so a battle loaded again starts clean but for the
 // scorches under fires still burning and the pools under bodies (UnitLayer).
@@ -14,6 +14,7 @@ import { E, edgeAt, T, tileAt, type Skin } from "../../tactical/map/map";
 import { litByLamps } from "../shaders/lamps";
 import { LEVEL_H, SILL, SLAB, TILE, wc } from "./scale";
 import type { BattleView } from "./BattleView";
+import { FireLayer, type FireAnchor } from "./fire";
 
 type V = THREE.Vector3;
 const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -100,33 +101,6 @@ const puffTex = () =>
       g.addColorStop(1, "rgba(255,255,255,0)");
       x.fillStyle = g;
       x.fillRect(0, 0, s, s);
-    }
-  });
-
-/** A tongue of flame: white at a round root, tapering up; nothing cut at the edges. */
-const flameTex = () =>
-  canvas(128, (x, s) => {
-    const root = s * 0.7,
-      r = s * 0.26;
-    // Above the root a tall ellipse, below it a round bottom.
-    for (const [y0, y1, tall] of [
-      [0, root, 2.5],
-      [root, s, 1],
-    ] as const) {
-      x.save();
-      x.beginPath();
-      x.rect(0, y0, s, y1 - y0);
-      x.clip();
-      x.translate(s / 2, root);
-      x.scale(1, tall);
-      const g = x.createRadialGradient(0, 0, 0, 0, 0, r);
-      g.addColorStop(0, "rgba(255,255,255,1)");
-      g.addColorStop(0.3, "rgba(255,255,255,0.85)");
-      g.addColorStop(0.65, "rgba(255,255,255,0.3)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      x.fillStyle = g;
-      x.fillRect(-s, -s, 2 * s, 2 * s);
-      x.restore();
     }
   });
 
@@ -310,12 +284,16 @@ const MAX_BITS = 1400;
 
 export class Effects {
   constructor(readonly view: BattleView) {
-    view.scene.add(this.group, this.fireGroup);
+    view.scene.add(this.group, this.fireGroup, this.flames.group);
   }
 
   readonly group = new THREE.Group();
-  /** The flames on burning tiles. */
+  /** The glow under burning tiles. */
   readonly fireGroup = new THREE.Group();
+  /** Every flame: burning tiles' and the props' with a fire in them (fire.ts). */
+  readonly flames = new FireLayer();
+  /** The flames of props with a fire in them (braziers, torches), on the levels shown (LevelLayer). */
+  propFlames: FireAnchor[] = [];
   readonly bits: Bit[] = [];
   /** Effects stand still (the scene preview, for a screenshot mid-effect). */
   frozen = false;
@@ -323,7 +301,6 @@ export class Effects {
   readonly tex = {
     soft: softTex(),
     puff: puffTex(),
-    flame: flameTex(),
     splat: splatTex(),
     pool: poolTex(),
     scorch: scorchTex(),
@@ -934,10 +911,13 @@ export class Effects {
   /** Each burning tile's emitters: when it next sheds an ember, and smoke. */
   readonly burning = new Map<string, { at: V; ember: number; smoke: number }>();
 
+  /** The burning tiles' flames, as setFire last drew them. */
+  tileFlames: FireAnchor[] = [];
+
   /**
-   * Burning tiles: tongues of flame, a glow low on the ground, embers and
-   * smoke rising; the tile scorched the first time it burns. Only tiles on
-   * the levels shown are drawn (they all light the map: Atmosphere).
+   * Burning tiles: flames, a glow low on the ground, embers and smoke
+   * rising; the tile scorched the first time it burns. Only tiles on the
+   * levels shown are drawn (they all light the map: Atmosphere).
    */
   setFire(tiles: { x: number; y: number; z: number }[]) {
     for (const c of [...this.fireGroup.children]) {
@@ -945,6 +925,7 @@ export class Effects {
       ((c as THREE.Sprite).material as THREE.Material).dispose();
     }
     this.burning.clear();
+    this.tileFlames = [];
     for (const p of tiles) {
       const key = `${p.x},${p.y},${p.z}`;
       const floor = p.z * LEVEL_H + SLAB - this.view.drop(p);
@@ -955,6 +936,7 @@ export class Effects {
       }
       if (p.z > this.view.level) continue;
       this.burning.set(key, { at, ember: Math.random() * 0.3, smoke: Math.random() * 0.4 });
+      this.tileFlames.push({ at, size: 1 });
       const glow = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: this.tex.soft,
@@ -967,42 +949,26 @@ export class Effects {
       );
       glow.position.copy(at).setY(floor + 0.35);
       glow.scale.setScalar(TILE * 1.3);
-      glow.userData = { phase: Math.random() * 6, glow: true };
+      glow.userData = { phase: Math.random() * 6 };
       this.fireGroup.add(glow);
-      for (let i = 0; i < 5; i++) {
-        const f = new THREE.Sprite(
-          new THREE.SpriteMaterial({
-            map: this.tex.flame,
-            color: i % 2 ? 0xff8a28 : 0xffb848,
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-          }),
-        );
-        const h = rnd(0.8, 1.6);
-        f.position.set(at.x + rnd(-0.5, 0.5), floor + h * 0.42, at.z + rnd(-0.5, 0.5));
-        f.scale.set(h * 0.6, h, 1);
-        f.userData = { phase: Math.random() * 6, h, x: f.position.x, floor };
-        this.fireGroup.add(f);
-      }
     }
+    this.flames.set([...this.tileFlames, ...this.propFlames]);
   }
 
-  /** The flames flicker; burning tiles shed embers and smoke. */
+  /** The flames of the props with a fire in them, on the levels drawn (LevelLayer, as it builds them). */
+  setPropFlames(flames: FireAnchor[]) {
+    this.propFlames = flames;
+    this.flames.set([...this.tileFlames, ...this.propFlames]);
+  }
+
+  /** The flames burn; the glow flickers; burning tiles shed embers and smoke. */
   updateFire(dt: number, now: number) {
     const t = now / 1000;
+    this.flames.update(t);
     for (const f of this.fireGroup.children as THREE.Sprite[]) {
       const u = f.userData;
       const k = 0.5 + 0.5 * Math.sin(t * 9 + u.phase) * Math.sin(t * 5.3 + u.phase * 2);
-      if (u.glow) {
-        f.material.opacity = 0.32 + 0.16 * k;
-        continue;
-      }
-      const h = u.h * (0.75 + 0.45 * k);
-      f.scale.set(u.h * 0.6 * (1.1 - 0.3 * k), h, 1);
-      f.position.y = u.floor + h * 0.42;
-      f.position.x = u.x + Math.sin(t * 3 + u.phase) * 0.06;
-      f.material.opacity = 0.55 + 0.4 * k;
+      f.material.opacity = 0.32 + 0.16 * k;
     }
     for (const b of this.burning.values()) {
       b.ember -= dt;
@@ -1190,6 +1156,7 @@ export class Effects {
   dispose() {
     this.reset();
     this.setFire([]);
+    this.flames.dispose();
     for (const t of Object.values(this.tex)) t.dispose();
     for (const k of Object.values(this.marks)) {
       k.mesh.dispose();

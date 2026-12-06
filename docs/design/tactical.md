@@ -326,8 +326,12 @@ its face), and the view answers by the surface:
 * **Blasts**: a flash, a fireball rolling up into smoke, debris and sparks,
   a ring along the ground, soot, and the camera shaken (less when unseen).
   A flashbang flashes white, a strobe flickers, UV glows violet.
-* **Fire**: tongues of flame, a glow, embers and thin smoke rising; each
-  tile scorched the first time it burns.
+* **Fire** (`fire.ts`): soft glowing particles rising, drawn in to the
+  middle, cooling white-yellow to orange to red, all moved on the GPU from
+  the clock (every fire on the map is one draw; 20 burning tiles cost
+  ~0.1 ms a frame); a glow, embers and thin smoke rising; each tile scorched
+  the first time it burns. Braziers, torches, the burning barrel and
+  fireplaces burn the same fire, where their models drew flames.
 * What falls doesn't pass through walls. The marks (blood, soot, holes,
   glass, splinters) last the fight, hidden with the levels cut away; a
   loaded battle keeps only the pools and the soot under fires still

@@ -204,7 +204,9 @@ The editor (and `npm test`, on every block) flags:
 * stairs with nowhere to step on or off;
 * a piece whose front is blocked, or that's broken by something on its tiles;
 * a prop or a lamp in a doorway;
-* a window at a corner or where an inside wall meets it;
+* a window at a corner or where an inside wall meets it; a door on a
+  building's outside corner (the quoins would cover it), unless the wall
+  there is two tiles or less (a narrow porch);
 * anything between a roller door and what drives out of it, or on the
   drive outside it; a roller or sliding door one tile wide;
 * a node on a tile nobody can stand on; targets without their nodes;

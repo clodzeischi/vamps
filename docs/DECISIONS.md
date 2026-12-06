@@ -341,3 +341,5 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-05: Destroying a captive vampire takes a tissue sample first, so taking one alive never costs the sample.
 - 2026-12-05: Every won fight brings home all its crates and everything on the ground (enemy guns and rounds too) to the armoury, to sell; the `airlift` flag is gone, and auto-resolved wins take all the spoils.
 - 2026-12-05: The M67 fragmentation grenade is in: radius 2 with falloff, blast harm, no fire; on sale from the start, issued with tactical kit.
+- 2026-12-05: Fire is GPU particles (fire.ts), picked from three prototypes (noise billboards, raymarched volume, particles); props' modelled flames become live fire.
+- 2026-12-05: No door on a building's outside corner (the quoins covered them): 17 blocks fixed, the editor flags it (walls of two tiles or less excepted), and quoins and downpipes skip a corner beside a door or window.

@@ -6,6 +6,7 @@ import {
   E,
   edgeAt,
   edgeOpen,
+  edgeSkinAt,
   flightEnds,
   reachable,
   skinAt,
@@ -14,6 +15,7 @@ import {
   walkable,
   furnitureCover,
   furnitureSkin,
+  indoors,
   type BattleMap,
 } from "../tactical/map/map";
 import { pieceLabel } from "../tactical/map/pieces";
@@ -160,6 +162,65 @@ export function blockIssues(m: BattleMap, meta: BlockMeta, nodes: BlockNode[]): 
     out.push({ text: "A rescue target needs a prisoner node" });
   if (meta.targets.length && !nodes.some((n) => n.role === "thrall"))
     out.push({ text: "A target block needs thrall nodes" });
+  for (const p of doorsOnCorners(m))
+    out.push({ text: "A door on a corner: the corner trim would cover it", ...p });
+  return out;
+}
+
+/** Facade skins that get corner trim (render/battle/LevelLayer.ts, dressLevel). */
+const TRIMMED = new Set(["brick", "plaster", "clinic", "stone", "none"]);
+
+/**
+ * Doors on a building's outside corner, where the facade's
+ * corner trim (quoins) would stand over them: one of the four tiles round a
+ * grid point indoors, an outside wall on both its sides. A wall two tiles
+ * long or less (a narrow porch) can't put its door anywhere else. (Windows
+ * at a corner: windowsAtJunctions.)
+ */
+export function doorsOnCorners(m: BattleMap): { x: number; y: number; z: number }[] {
+  const out: { x: number; y: number; z: number }[] = [];
+  const inside = (x: number, y: number, z: number) =>
+    x >= 0 &&
+    y >= 0 &&
+    x < m.w &&
+    y < m.h &&
+    tileAt(m, x, y, z) !== T.VOID &&
+    indoors(m, { x, y, z });
+  const trimmed = (x: number, y: number, z: number, dx: number, dy: number) => {
+    const k = edgeAt(m, x, y, z, dx, dy);
+    return k !== E.NONE && k !== E.GLASS && TRIMMED.has(edgeSkinAt(m, x, y, z, dx, dy));
+  };
+  for (let z = m.ground; z < m.levels; z++)
+    for (let vy = 0; vy <= m.h; vy++)
+      for (let vx = 0; vx <= m.w; vx++) {
+        const rooms = [
+          [vx - 1, vy - 1],
+          [vx, vy - 1],
+          [vx - 1, vy],
+          [vx, vy],
+        ].filter(([x, y]) => inside(x!, y!, z));
+        if (rooms.length !== 1) continue;
+        const [x, y] = rooms[0] as [number, number];
+        const dx = vx === x ? -1 : 1,
+          dy = vy === y ? -1 : 1;
+        if (!trimmed(x, y, z, dx, 0) || !trimmed(x, y, z, 0, dy)) continue;
+        for (const [ex, ey] of [
+          [dx, 0],
+          [0, dy],
+        ] as const) {
+          const k = edgeAt(m, x, y, z, ex, ey);
+          if (k !== E.DOOR && k !== E.SHUT) continue;
+          // Along the wall, away from the corner: a wall of two tiles or less is all corner.
+          const sx = ex ? 0 : -dx,
+            sy = ex ? -dy : 0;
+          const onWall = (k: number) =>
+            inside(x + k * sx, y + k * sy, z) &&
+            !inside(x + k * sx + ex, y + k * sy + ey, z) &&
+            edgeAt(m, x + k * sx, y + k * sy, z, ex, ey) !== E.NONE;
+          if (!onWall(1) || !onWall(2)) continue;
+          out.push({ x, y, z });
+        }
+      }
   return out;
 }
 

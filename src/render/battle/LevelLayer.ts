@@ -297,6 +297,7 @@ export class LevelLayer {
       this.world.add(this.instanced(list, this.mat(key), true));
     const kitMeshes = kit?.meshes() ?? [];
     if (kitMeshes.length) this.world.add(...kitMeshes); // (add() with nothing complains)
+    this.view.fx.setPropFlames(kit?.flames ?? []);
     const plants = foliage.meshes((k) => this.mat(k));
     if (plants.length) this.world.add(...plants);
     this.world.add(this.instanced(boxes.glass, this.glassMat, false));
@@ -1076,12 +1077,17 @@ export class LevelLayer {
         if (a.band && b.band) kit.add("band_corner", place(x, base + SLAB / 2, zz, rot));
         if (a.cornice && b.cornice)
           kit.add("cornice_corner", place(x, Math.max(a.corniceY, b.corniceY), zz, rot));
-        if (a.skin === "brick" && b.skin === "brick") kit.add("quoins", place(x, base, zz, rot));
+        // Quoins and a downpipe stand on the wall's face beside the corner: never over a
+        // door or a window there (a narrow porch's door can't be anywhere else).
+        const plain = (t: Trim) => t.kind === E.WALL;
+        if (a.skin === "brick" && b.skin === "brick" && plain(a) && plain(b))
+          kit.add("quoins", place(x, base, zz, rot));
         // A downpipe down one corner in three, a little way along one of its walls.
         const hv = hash(vx, vy, 11);
         if (hv % 3 === 0 && a.skin !== "stone") {
-          if (hv & 8) kit.add("downpipe", place(x, base, zz + bz * 0.3, a.rot));
-          else kit.add("downpipe", place(x + bx * 0.3, base, zz, b.rot));
+          if (hv & 8) {
+            if (plain(a)) kit.add("downpipe", place(x, base, zz + bz * 0.3, a.rot));
+          } else if (plain(b)) kit.add("downpipe", place(x + bx * 0.3, base, zz, b.rot));
         }
       }
     // Town roads: a manhole now and then, a drain by the kerb.

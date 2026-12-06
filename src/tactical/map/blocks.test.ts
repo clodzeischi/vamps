@@ -14,7 +14,7 @@ import {
   type BlockMeta,
 } from "./blocks";
 import { BLOCKS } from "../../data/blockBank";
-import { blockIssues } from "../../editor/checks";
+import { blockIssues, doorsOnCorners } from "../../editor/checks";
 import {
   E,
   edgeAt,
@@ -120,6 +120,31 @@ describe("blocks", () => {
       blockIssues(compile(b), b, b.nodes).map((i) => `${b.id}: ${i.text} ${i.x},${i.y},${i.z}`),
     );
     expect(issues).toEqual([]);
+  });
+
+  it("flags a door on a building's corner (the quoins would cover it), but not in a porch two tiles wide", () => {
+    const b = newBlock(meta, 8, 8, 0, 2);
+    b.lv[0]!.floor.fill("grass");
+    for (let y = 2; y < 6; y++)
+      for (let x = 2; x < 6; x++) {
+        b.lv[0]!.floor[y * 8 + x] = "wood/brick/plaster";
+        b.lv[1]!.floor[y * 8 + x] = "roof";
+      }
+    b.lv[0]!.ns[2 * 8 + 2] = "door";
+    expect(doorsOnCorners(compile(b))).toEqual([{ x: 2, y: 2, z: 0 }]);
+    b.lv[0]!.ns[2 * 8 + 2] = "";
+    b.lv[0]!.ns[2 * 8 + 3] = "door";
+    expect(doorsOnCorners(compile(b))).toEqual([]);
+    b.lv[0]!.ew[5 * 9 + 6] = "door";
+    expect(doorsOnCorners(compile(b))).toEqual([{ x: 5, y: 5, z: 0 }]);
+    // A porch two tiles wide out of the south wall: its door is on a corner whichever tile it's on.
+    for (const x of [3, 4]) {
+      b.lv[0]!.floor[6 * 8 + x] = "wood/brick/plaster";
+      b.lv[1]!.floor[6 * 8 + x] = "roof";
+    }
+    b.lv[0]!.ew[5 * 9 + 6] = "";
+    b.lv[0]!.ns[7 * 8 + 3] = "door";
+    expect(doorsOnCorners(compile(b))).toEqual([]);
   });
 
   it("lays stairs as a piece: no standing on them, open air over them, one step up that turns with the block", () => {
