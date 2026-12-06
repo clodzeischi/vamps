@@ -10,6 +10,16 @@ import {
   type Unit,
 } from "./battle";
 
+/** What a throw is called in the log. */
+const THROWN = {
+  incendiary: "an incendiary",
+  "uv-flare": "a UV flare",
+  flashbang: "a flashbang",
+  strobe: "a strobe",
+  sparkle: "a Sparkle",
+  frag: "a grenade",
+} as const;
+
 // The screen stamps each line with the turn and side from the "turn" events as
 // it plays them back (the battle's own turn has already moved on by then).
 
@@ -73,7 +83,10 @@ export function logLine(b: Battle, e: BattleEvent): Omit<BattleLogEntry, "turn" 
     case "blast":
       return e.seen ? { text: `A rocket goes off`, tone: "neutral" } : null;
     case "throw":
-      return { text: `${who(unitById(b, e.unit), true)} throws an incendiary`, tone: "neutral" };
+      return {
+        text: `${who(unitById(b, e.unit), true)} throws ${THROWN[e.item ?? "incendiary"]}`,
+        tone: "neutral",
+      };
     case "burn": {
       if (!e.seen) return null;
       const u = unitById(b, e.unit);

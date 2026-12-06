@@ -148,6 +148,26 @@ describe("flashbang and strobe", () => {
     expect(t.stunned).toBe(0);
   });
 
+  it("an M67 hurts everyone in reach, hardest at its centre, and sets nothing alight", () => {
+    const b = setup();
+    const a = agents(b)[0]!;
+    const t = thrall(b);
+    t.hp = t.maxHp = 200;
+    t.armour = 0;
+    vamp(b).hp = vamp(b).maxHp = 200;
+    a.gear.stowed = [{ item: "frag", in: "pocket0", x: 0, y: 0 }];
+    // On the thrall (8, 5); the vampire (8, 3) two tiles off.
+    const ev = commandThrow(b, a, P(8, 5), "frag");
+    expect(ev).not.toBeTypeOf("string");
+    const centre = 200 - t.hp;
+    const edge = 200 - vamp(b).hp;
+    expect(centre).toBeGreaterThanOrEqual(20);
+    expect(edge).toBeGreaterThan(0);
+    expect(edge).toBeLessThan(centre);
+    expect(Object.values(b.fire).some((n) => n > 0)).toBe(false);
+    expect(a.gear.stowed).toEqual([]);
+  });
+
   it("a flashbang leaves an ordinary house's vampires be", () => {
     const b = setup();
     const a = agents(b)[0]!;

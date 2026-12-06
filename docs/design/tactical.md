@@ -181,6 +181,11 @@ vampires and dazzles people (blind a turn).
   auto-combat brings them out 60% of the time.
 * **Fire**: an incendiary burns 3 × 3 for 2 turns, double to vampires
   through armour.
+* **The M67** (user, 2026-12-05: fire is too cruel for thralls, UV does
+  nothing to them): fragments out to 2 tiles, in full on its tile and less
+  each ring out (`FRAG`, battle.ts); blast harm, armour counts, vampires
+  shrug off a quarter; it hits ours too. Loud, no fire; glass and doors in
+  reach go. On sale from the start.
 * **The sun** (user, 2026-12-05): by day vampires keep indoors until they
   hunt (alerted); then they come out, and the AI counts a sunlit spot as
   worse. Outdoors by day a vampire takes a light bite each turn
@@ -343,9 +348,9 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   mostly at a hospital or supermarket, on the long map.
 * **Weather**: snow in winter months away from the equator (`snowy()`);
   otherwise rain about one battle in four (`rainy()`).
-* In the campaign the team comes by road from our jet's airfield; after a
-  win the jet's crew takes out every crate left (`airlift`). By airline,
-  only the crates operatives carry. The helicopter arrival (rooftop drop,
+* In the campaign the team comes by road from our jet's airfield. After a
+  win every crate comes home, however they came (the survivors carry it
+  out between them); withdrawing, only the crates operatives carry out. The helicopter arrival (rooftop drop,
   every pod on guard) is left to the skirmish.
 * **Saving**: a campaign battle under way is saved with the campaign
   (autosave after every command, the whole map kept); loading goes
@@ -393,7 +398,7 @@ after human playtesting.
 
 ## Still to build
 
-* Smoke, frag grenade; more stealth (daytime raids, stacking on a door);
+* Smoke grenade; more stealth (daytime raids, stacking on a door);
   encumbrance (against Vitality); finishing a body from
   range.
 * Later: destructible terrain beyond doors and glass;

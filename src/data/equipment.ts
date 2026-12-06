@@ -37,6 +37,7 @@ export type ItemId =
   | "crossbow"
   | "coated-knife"
   | "flashbang"
+  | "frag"
   | "strobe"
   | "haem-serum"
   | "sedative"
@@ -306,7 +307,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     id: "m110",
     name: "M110 sniper rifle",
     slot: "weapon",
-    size: [2, 5],
+    size: [2, 4],
     kit: "tactical",
     cost: 11_000,
     firepower: 1.4,
@@ -380,6 +381,18 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     consumable: true,
     description:
       "Thermite grenade. Sets a 3 × 3 area alight for two turns; vampires take double damage from the fire.",
+  },
+  frag: {
+    id: "frag",
+    name: "M67 grenade",
+    slot: "carried",
+    size: [1, 1],
+    kit: "tactical",
+    cost: 400,
+    use: "throw",
+    consumable: true,
+    description:
+      "Fragmentation grenade. Steel fragments out to 2 tiles, hardest where it lands; armour helps. Vampires shrug off some of it. Loud. Single use.",
   },
   medkit: {
     id: "medkit",

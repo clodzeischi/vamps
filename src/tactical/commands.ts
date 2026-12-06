@@ -17,6 +17,7 @@ import {
   type Unit,
   type Battle,
   type BattleEvent,
+  type ShotHit,
   tuCost,
   weaponTu,
   fireMode,
@@ -40,6 +41,7 @@ import {
   finishCost,
   unstoppable,
   FLASHBANG,
+  FRAG,
   STROBE,
   weak,
   notice,
@@ -65,11 +67,12 @@ import {
   noise,
   alertPod,
   wakeWhoSpots,
+  witness,
 } from "./movement";
-import { attack, burst, fire, burn, dropItem, sedate, uvBurn } from "./harm";
+import { attack, blastArea, burst, fire, burn, dropItem, sedate, uvBurn, wound } from "./harm";
 import { checkEnd } from "./turns";
 import { wreckVehicles } from "./setup";
-import { shatter, glassAround } from "./doors";
+import { shatter, glassAround, doorsAround, smash } from "./doors";
 
 export type CommandError = string;
 
@@ -312,13 +315,14 @@ export function blastTiles(b: Battle, p: Pt3): Pt3[] {
 }
 
 /** What can be thrown from the pockets and the backpack. */
-export type Throwable = "incendiary" | "uv-flare" | "flashbang" | "strobe" | "sparkle";
+export type Throwable = "incendiary" | "uv-flare" | "flashbang" | "strobe" | "sparkle" | "frag";
 const THROW_WORDS: Record<Throwable, string> = {
   incendiary: "No incendiaries left",
   "uv-flare": "No UV flares left",
   flashbang: "No flashbangs left",
   strobe: "No strobes left",
   sparkle: "No Sparkles left",
+  frag: "No grenades left",
 };
 
 /** The grenade it would throw (the one given, or the first of its kind, pockets first), and the cost. */
@@ -405,6 +409,7 @@ export function commandThrow(
   if (plan.grenade.item === "flashbang") return flashbang(b, u, p);
   if (plan.grenade.item === "strobe") return strobe(b, u, p);
   if (plan.grenade.item === "sparkle") return sparkle(b, u, p);
+  if (plan.grenade.item === "frag") return frag(b, u, p);
   const tiles = blastTiles(b, p);
   for (const q of tiles) b.fire[tileIndex(b, q)] = INCENDIARY.turns;
   wreckVehicles(b.map, tiles);
@@ -516,6 +521,43 @@ function sparkle(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
   );
   return events;
 }
+/** An M67: fragments round where it lands, less further out; glass and doors in reach go. Loud. */
+function frag(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
+  const area = blastArea(b, p, FRAG.radius);
+  const tiles = area.map((x) => x.q);
+  const r = battleRng(b);
+  const f = {
+    damage: [...FRAG.damage] as [number, number],
+    spread: 0,
+    class: "blast" as const,
+    armour: 1,
+  };
+  const hits: ShotHit[] = [];
+  const after: BattleEvent[] = [];
+  const struck: Unit[] = [];
+  for (const { q, d } of area) {
+    const v = unitAt(b, q);
+    if (!v || !active(v)) continue;
+    const raw = r.int(...FRAG.damage) * FRAG.falloff[Math.min(FRAG.falloff.length - 1, d)]!;
+    const res = wound(b, u, v, Math.max(1, Math.round(raw)), false, f);
+    hits.push(res.hit);
+    after.push(...res.events);
+    struck.push(v);
+  }
+  const events: BattleEvent[] = [
+    { kind: "throw", unit: u.id, at: p, tiles, lean: leanFor(b, u, p), item: "frag", hits },
+    ...shatter(b, glassAround(b, tiles), p),
+    ...smash(b, doorsAround(b, tiles), p),
+    ...after,
+    ...expose(b, u, p, loudness(b), struck),
+    ...noise(b, p),
+  ];
+  for (const v of struck)
+    if (v.side === "enemy") events.push(...alertPod(b, v.pod, u), ...witness(b, v));
+  events.push(...checkEnd(b));
+  return events;
+}
+
 const same = (a: Pt3, q: Pt3) => a.x === q.x && a.y === q.y && a.z === q.z;
 
 /** A device used where the agent stands: a motion tracker's sweep, an ISR drone's launch. */

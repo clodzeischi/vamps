@@ -14,7 +14,6 @@
 // shows where someone unseen was heard.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bloodlineById } from "../../../data/bloodlines";
-import { sfx } from "../../../audio/sfx";
 import { BattleView } from "../../../render/battle/BattleView";
 import { playbackPieces } from "../../../render/battle/playbackPieces";
 import { idx, type Pt3 } from "../../../tactical/map/map";
@@ -47,6 +46,7 @@ import {
   FLASHBANG,
   STROBE,
   SPARKLE,
+  FRAG,
 } from "../../../tactical/battle";
 import {
   blastTiles,
@@ -76,6 +76,7 @@ import { endTurn } from "../../../tactical/turns";
 import { fromIdx, pathTo, reach, tilesAlong } from "../../../tactical/movement";
 import { setMode } from "../../../tactical/inventory";
 import { doorsInReach } from "../../../tactical/doors";
+import { blastArea } from "../../../tactical/harm";
 import { ITEMS } from "../../../data/equipment";
 import { countOf } from "../../../sim/people/inventory";
 import type { ItemId } from "../../../data/equipment";
@@ -248,20 +249,14 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     stamp.current = { turn: b.turn, side: b.side };
     // After this commit's other effects have put the units in.
     let live = true;
-    let hush = () => {};
     const t = setTimeout(
       () =>
         void v.whenDrawn().then(() => {
-          if (!live) return;
-          loaded();
-          // Dropped by helicopter: it's heard flying off as the battle begins (not once anyone has acted).
-          const untouched = agents(b).every((u) => u.tu === u.maxTu);
-          if (b.airlift && b.turn === 1 && untouched) hush = sfx.play("helicopter");
+          if (live) loaded();
         }),
     );
     return () => {
       live = false;
-      hush();
       clearTimeout(t);
     };
   }, [map, b]);
@@ -337,11 +332,13 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
               ? flareTiles(b, aimed, STROBE.range)
               : activeItem === "sparkle"
                 ? flareTiles(b, aimed, SPARKLE.radius)
-                : blastTiles(b, aimed);
+                : activeItem === "frag"
+                  ? blastArea(b, aimed, FRAG.radius).map((x) => x.q)
+                  : blastTiles(b, aimed);
       const colour =
         activeItem === "uv-flare" || activeItem === "sparkle"
           ? 0x8a4dff
-          : activeItem === "incendiary"
+          : activeItem === "incendiary" || activeItem === "frag"
             ? 0xff6a30
             : 0xf4f0d8;
       v.setMoveRange(

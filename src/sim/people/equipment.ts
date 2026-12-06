@@ -281,7 +281,7 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
     if (x) equip(s, a.id, slot, x);
   }
   // Rounds for the weapon in hand (it loaded, and two loads more: the type there's most of), an
-  // incendiary with tactical kit, a medkit: while there's room.
+  // M67 and an incendiary with tactical kit, a medkit: while there's room.
   const gun = gearOf(a).weapon;
   const cal = calibreOf(gun);
   if (gun && cal) {
@@ -300,7 +300,7 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
       }
     }
   }
-  const wants: ItemId[] = ["incendiary", "medkit"];
+  const wants: ItemId[] = ["frag", "incendiary", "medkit"];
   const have: Partial<Record<ItemId, number>> = {};
   for (const want of wants) {
     have[want] = (have[want] ?? 0) + 1;

@@ -63,8 +63,6 @@ export const SPOILS: Record<SiteKind, [number, number]> = {
   haven: [250_000, 350_000],
   lair: [1_500_000, 2_000_000],
 };
-/** Share of the spoils a team carries out without our own aircraft. */
-export const SPOILS_CARRIED = 0.5;
 
 export const ceilHour = (t: number) => Math.ceil(t / HOUR) * HOUR;
 export const regionName = (id: string) => regionById(id)?.name ?? id;

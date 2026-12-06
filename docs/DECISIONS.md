@@ -335,3 +335,9 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-05: Sending a team costs no secrecy (profile, size and aircraft noise dropped; the aircraft `noise` stat removed). Only being seen at the site costs.
 - 2026-12-05: Horde "Keep the people alive" is counted per person (support), not pass/fail: red only when all are dead, ticked when the battle ends with everyone alive.
 - 2026-12-05: Cover markers at a move's end are shield models (solid full, half-filled half) instead of boxes; scene.html takes cover=+x,−x,+y,−y.
+- 2026-12-05: No helicopter sound as a battle begins (the sound and its file removed).
+- 2026-12-05: The M110 is 2 × 4 in the inventory, 2 × 5 suppressed.
+- 2026-12-05: Cover-ups cost half what they did (offers rounded to $5k).
+- 2026-12-05: Destroying a captive vampire takes a tissue sample first, so taking one alive never costs the sample.
+- 2026-12-05: Every won fight brings home all its crates and everything on the ground (enemy guns and rounds too) to the armoury, to sell; the `airlift` flag is gone, and auto-resolved wins take all the spoils.
+- 2026-12-05: The M67 fragmentation grenade is in: radius 2 with falloff, blast harm, no fire; on sale from the start, issued with tactical kit.

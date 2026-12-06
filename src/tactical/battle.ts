@@ -208,7 +208,9 @@ export type BattleEvent =
       at: Pt3;
       tiles: Pt3[];
       lean?: Pt3;
-      item?: "uv-flare" | "flashbang" | "strobe" | "sparkle";
+      item?: "uv-flare" | "flashbang" | "strobe" | "sparkle" | "frag";
+      /** A frag grenade's harm, unit by unit. */
+      hits?: ShotHit[];
     }
   /** A closed door opened (it stays open). */
   /** `more`: the other edges of a door two tiles wide, opened with it. */
@@ -301,8 +303,6 @@ export interface Battle {
   witnessProfile?: Record<string, number>;
   /** A den: its phones and laptops, in the hideout's rooms, to pick up (for DOMEX). */
   devices?: Evidence[];
-  /** A helicopter dropped the team and left; it comes back for a win, and lifts every crate. */
-  airlift: boolean;
   /** Items lying on the ground: dropped, or fallen with whoever carried them. */
   floor: FloorItem[];
   nextItem: number;
@@ -358,8 +358,6 @@ export interface SkirmishOptions {
   moon?: number;
   kit: "civilian" | "plainclothes" | "tactical";
   arrival: "helicopter" | "jet";
-  /** With a win, every crate left on the map comes home too (a helicopter coming back, or our transport's crew clearing the site). Default: a helicopter arrival. */
-  airlift?: boolean;
   /** The campaign's agents (else four random ones). */
   squad?: SquadMember[];
   mods?: Battle["mods"];
@@ -462,6 +460,9 @@ export const ISR = { range: 15, turns: 3, tu: 15 };
 export const UV_ON_BAND = 1.6;
 /** The Sparkle: ultraviolet within `radius`, to vampires (broadband: no band bonus). */
 export const SPARKLE = { radius: 2, damage: [20, 30] as const };
+/** An M67: fragments out to `radius`, in full on its tile, `falloff` of it a ring out, and so on;
+ *  blast harm (vampires shrug off a quarter), armour counts. Loud; no fire. */
+export const FRAG = { radius: 2, damage: [20, 36] as const, falloff: [1, 0.65, 0.35] as const };
 /** The Lantern suit: burn to a vampire that claws the wearer. */
 export const LANTERN_BURN = 10;
 

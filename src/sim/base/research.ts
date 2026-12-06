@@ -39,7 +39,7 @@ import {
 } from "../people/personnel";
 import { requirementOf, growAptitudes } from "../people/aptitudes";
 import { changeSupport } from "../economy/economy";
-import { tagLead } from "../intel/intel";
+import { genealogyLead, tagLead } from "../intel/intel";
 import { APTITUDE_CAP } from "../../data/aptitudes";
 import {
   holdsVampireMaterial,
@@ -72,6 +72,7 @@ import { addStock, stockAt } from "../people/equipment";
 import {
   ITEM_IDS,
   ITEMS,
+  SAMPLE_HOUSES,
   sampleId,
   sampleOf,
   type ItemId,
@@ -186,17 +187,23 @@ export function executeBlocker(s: GameState, captiveId: string): string | null {
   return null;
 }
 
-/** Destroys a captive vampire: fire and sunlight. Its remains go to cold storage. */
+/** Destroys a captive vampire: fire and sunlight. A tissue sample is taken first (to the stores),
+ *  so one taken alive is never worth less than one destroyed in the field; its remains go to cold storage. */
 export function executeCaptive(s: GameState, captiveId: string): string | null {
   const why = executeBlocker(s, captiveId);
   if (why) return why;
   const { base, captive } = findCaptive(s, captiveId)!;
   base.captives = (base.captives ?? []).filter((c) => c !== captive);
+  const sampled = captive.bloodline in SAMPLE_HOUSES;
+  if (sampled) {
+    addStock(base, sampleId("vampire", captive.bloodline as SampleHouse), 1);
+    genealogyLead(s, captive.bloodline);
+  }
   const kept = remainsRoom(s, base) > 0;
   if (kept) base.remains = (base.remains ?? 0) + 1;
   addLog(
     s,
-    `The vampire taken in ${captive.city} was destroyed at ${base.name}. ${kept ? "Its remains are in cold storage." : "Storage is full: its remains were burned."}`,
+    `The vampire taken in ${captive.city} was destroyed at ${base.name}. ${sampled ? "A tissue sample went to the stores. " : ""}${kept ? "Its remains are in cold storage." : "Storage is full: its remains were burned."}`,
   );
   return null;
 }

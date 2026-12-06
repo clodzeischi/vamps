@@ -7,10 +7,9 @@
 // out); a jet or a hired flight means arriving by road. Everyone starts
 // concealed.
 // The same mission always gets the same map.
-import { facilitatorIn } from "../sim/intel/humint";
 import { SAMPLE_HOUSES, sampleId, type SampleHouse } from "../data/equipment";
 import { carried } from "../sim/people/equipment";
-import { agentName, craftById } from "../sim/core/state";
+import { agentName } from "../sim/core/state";
 import { missionAgents, SITE_KINDS } from "../sim/missions/common";
 import { type TacticalOutcome } from "../sim/missions/plays";
 import { combatMods, researched } from "../sim/base/research";
@@ -261,8 +260,6 @@ export function battleForMission(
       tu: agentTu(a.aptitudes.combat),
     };
   });
-  // Our own transport waits at an airfield; its crew clears the site after a win. An airline team carries out what it can.
-  const craft = craftById(s, m.aircraftId);
   const strain = s.bloodlines[m.bloodline]?.strain;
   const battle = newSkirmish(map, seed, {
     bloodline: m.bloodline,
@@ -271,7 +268,6 @@ export function battleForMission(
     kit: m.kit,
     // An escape ends at the road out (the car), however the team came.
     arrival: "jet",
-    airlift: (!!craft || !!facilitatorIn(s, m.regionId)) && !pending.escape,
     difficulty: s.difficulty,
     // Elite guards show up once the first elder has fallen.
     guards: Object.values(s.bloodlines).some((x) => x.destroyedAt !== null) ? 0.34 : 0,
@@ -303,13 +299,13 @@ export function battleForMission(
 const LOOT_CRATES = { nest: 2, den: 3, haven: 4, lair: 5 } as const;
 
 /**
- * The share of the loot that comes home: all of it if the site is taken
- * and a helicopter comes back for the team; otherwise the crates in the
- * hands of agents who are alive at the win, or who got out (evacuated).
+ * The share of the loot that comes home: all of it if the site is taken (the
+ * survivors cross-load it and carry it out); otherwise the crates in the
+ * hands of agents who got out (evacuated).
  */
 export function lootShare(b: Battle): number {
   if (!b.loot.length) return 0;
-  if (b.result === "won" && b.airlift) return 1;
+  if (b.result === "won") return 1;
   const out = b.loot.filter((l) => {
     const u = l.by ? b.units.find((x) => x.id === l.by) : undefined;
     return u && u.alive && (u.evacuated || b.result === "won");
@@ -363,11 +359,18 @@ export function battleOutcome(b: Battle): TacticalOutcome {
         .filter((a) => !lost(a))
         .map((a) => [a.id, { ...a.gear, stowed: a.gear.stowed.map((x) => ({ ...x })) }]),
     ),
-    // With a win, the team picks up its own kit from the ground (what fell with the dead, what was dropped).
+    // With a win, the team picks up everything on the ground (our dead's kit, the enemy's guns and
+    // rounds) and what the enemy taken alive still hold: it all goes to the armoury, to keep or sell.
     recovered:
       b.result === "won"
         ? [
-            ...b.floor.filter((f) => f.ours).map((f) => f.item),
+            ...b.floor.map((f) => f.item),
+            ...b.units
+              .filter((u) => u.alive && (u.kind === "thrall" || u.kind === "vampire"))
+              .flatMap((u) => [
+                ...(u.gear.weapon ? [u.gear.weapon] : []),
+                ...u.gear.stowed.map((x) => x.item),
+              ]),
             ...(b.drones ?? []).map(() => "isr-drone" as const),
             // A lair's elder, beaten, always comes home as a sample (if nobody took one in the fight).
             ...b.units

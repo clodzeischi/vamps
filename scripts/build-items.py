@@ -919,7 +919,7 @@ def tactical_vest(k, C):
     return {}
 
 
-variant("m110-sd", m110, "side", "m110", sd=True)  # not an item in the game yet: the M110's grid size
+variant("m110-sd", m110, "side", "m110-sd", sd=True)
 variant("soft-vest", soft_vest, "front", "soft-vest", C=GREY)
 variant("soft-vest-coyote", soft_vest, "front", "soft-vest", C=COYOTE)
 variant("tactical-vest", tactical_vest, "front", "tactical-vest", C=COYOTE)

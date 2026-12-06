@@ -250,7 +250,6 @@ describe("tactical battles in the campaign", () => {
     until(s, "battle", 3);
     const m = s.missions[0]!;
     const { battle } = battleForMission(s, m);
-    expect(battle.airlift).toBe(true);
     expect(battle.loot.length).toBeGreaterThan(0);
     m.battle!.hostage = true;
     expect(battleForMission(s, m).battle.units.some((u) => u.kind === "hostage")).toBe(true);

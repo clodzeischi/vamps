@@ -59,6 +59,8 @@ const THRALL = { hp: 22, hit: 0.4, dmg: [6, 13] as const };
 const VAMPIRE = { hp: 80, hit: 0.62, dmg: [14, 26] as const };
 /** An incendiary's burn in the auto-combat (twice that to a vampire). */
 const INCENDIARY_DAMAGE = 18;
+/** An M67's harm to each of the two it catches (a vampire shrugs off a quarter). */
+const FRAG_DAMAGE = 22;
 
 /**
  * Resolves a fight. Mutates the agents' hp. `advantage` (−0.3..0.3) is added
@@ -91,6 +93,17 @@ export function fight(
       if (!live.length) break;
       const target = live.find((f) => f.vampire) ?? r.pick(live);
       target.hp -= INCENDIARY_DAMAGE * (target.vampire ? (mods.thinSkin ? 3 : 2) : 1);
+      useUp(a as Agent, x);
+    }
+  }
+  // Grenades next: at the thralls bunched together (two caught by each), then whoever is left.
+  for (const a of agents) {
+    for (const x of carried(a)
+      .stowed.filter((y) => y.item === "frag")
+      .map((y) => y.item)) {
+      const live = foes.filter((f) => f.hp > 0).sort((p, q) => +p.vampire - +q.vampire);
+      if (!live.length) break;
+      for (const target of live.slice(0, 2)) target.hp -= FRAG_DAMAGE * (target.vampire ? 0.75 : 1);
       useUp(a as Agent, x);
     }
   }

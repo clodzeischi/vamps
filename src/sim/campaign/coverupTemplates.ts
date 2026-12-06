@@ -32,7 +32,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "terror",
     title: "Attribution to a cell, {city}",
-    cost: [400_000, 650_000],
+    cost: [200_000, 325_000],
     days: [5, 7],
     agents: 1,
     gain: [5, 7],
@@ -72,7 +72,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "evidence",
     title: "Evidence room, {city}",
-    cost: [50_000, 110_000],
+    cost: [25_000, 55_000],
     days: [2, 4],
     agents: 2,
     gain: [1.5, 3],
@@ -111,7 +111,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "editor",
     title: "Pending story, {city}",
-    cost: [120_000, 220_000],
+    cost: [60_000, 110_000],
     days: [2, 3],
     agents: 1,
     gain: [1.5, 3],
@@ -145,7 +145,7 @@ export const TEMPLATES: Template[] = [
     id: "hoax",
     title: "Phone footage, {city}",
     text: "Phone footage from {city} shows a figure moving in ways a person cannot. Contacts in the visual-effects trade can release a dozen convincing fakes of the same clip, so that the original is dismissed with them.",
-    cost: [180_000, 320_000],
+    cost: [90_000, 160_000],
     days: [3, 5],
     agents: 0,
     gain: [2, 4],
@@ -158,7 +158,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "coroner",
     title: "Death certificate, {city}",
-    cost: [70_000, 140_000],
+    cost: [35_000, 70_000],
     days: [2, 4],
     agents: 1,
     gain: [1.5, 2.5],
@@ -197,7 +197,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "witness",
     title: "Witness, {city}",
-    cost: [20_000, 60_000],
+    cost: [10_000, 30_000],
     days: [1, 3],
     agents: 1,
     gain: [1, 2],
@@ -239,7 +239,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "records",
     title: "Hospital records, {city}",
-    cost: [90_000, 180_000],
+    cost: [45_000, 90_000],
     days: [3, 5],
     agents: 2,
     gain: [1.5, 3],
@@ -274,7 +274,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "phone",
     title: "Forty seconds, {city}",
-    cost: [30_000, 80_000],
+    cost: [15_000, 40_000],
     days: [1, 3],
     agents: 1,
     gain: [1.5, 3],
@@ -314,7 +314,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "door",
     title: "The door, {city}",
-    cost: [30_000, 70_000],
+    cost: [15_000, 35_000],
     days: [2, 4],
     agents: 1,
     gain: [1, 2],
@@ -358,7 +358,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "half-taken",
     title: "Surviving victim, {city}",
-    cost: [20_000, 60_000],
+    cost: [10_000, 30_000],
     days: [2, 4],
     agents: 1,
     gain: [1, 2.5],
@@ -401,7 +401,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "chapel",
     title: "Desecrated chapel, {city}",
-    cost: [40_000, 90_000],
+    cost: [20_000, 45_000],
     days: [1, 3],
     agents: 2,
     gain: [1.5, 2.5],
@@ -438,7 +438,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "furnace",
     title: "Morgue transfer, {city}",
-    cost: [60_000, 120_000],
+    cost: [30_000, 60_000],
     days: [1, 3],
     agents: 1,
     gain: [1.5, 3],
@@ -481,7 +481,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "lock-up",
     title: "The lock-up, {city}",
-    cost: [50_000, 110_000],
+    cost: [25_000, 55_000],
     days: [1, 3],
     agents: 2,
     gain: [1.5, 3],
@@ -523,7 +523,7 @@ export const TEMPLATES: Template[] = [
   {
     id: "hunters",
     title: "Vigilantes, {city}",
-    cost: [30_000, 80_000],
+    cost: [15_000, 40_000],
     days: [1, 3],
     agents: 1,
     gain: [1.5, 3],
@@ -567,7 +567,7 @@ export const TEMPLATES: Template[] = [
     id: "commissioner",
     title: "The bishop's request, {region}",
     text: "A diocesan bishop in {region} is a close associate of the police commissioner. In return for a donation to his restoration fund, he can ask that investigations touching on us be consolidated and shelved.",
-    cost: [150_000, 260_000],
+    cost: [75_000, 130_000],
     days: [4, 6],
     agents: 0,
     gain: [1.5, 3],

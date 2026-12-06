@@ -172,7 +172,7 @@ function offer(s: GameState) {
     pos: { ...where.pos },
     offeredAt: s.time,
     expiresAt: s.time + r.real(3, 6) * DAY,
-    cost: round(r.real(t.cost[0], t.cost[1]), 10_000),
+    cost: round(r.real(t.cost[0], t.cost[1]), 5_000),
     days: r.int(t.days[0], t.days[1]),
     agents: t.agents,
     kind: "coverup",

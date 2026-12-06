@@ -62,7 +62,8 @@ export class Playback {
             "#ffa040",
           );
         await this.wait(450);
-      } else if (e.kind === "throw") await this.animateThrow(e.unit, e.at, e.tiles, e.lean, e.item);
+      } else if (e.kind === "throw")
+        await this.animateThrow(e.unit, e.at, e.tiles, e.lean, e.item, e.hits);
       else if (e.kind === "door") {
         this.view.geometry.showEdges([e.at, ...(e.more ?? [])], E.DOOR);
         if (e.seen) await this.wait(250);
@@ -558,7 +559,8 @@ export class Playback {
     at: Pt3,
     tiles: Pt3[],
     lean?: Pt3,
-    item?: "uv-flare" | "flashbang" | "strobe" | "sparkle",
+    item?: "uv-flare" | "flashbang" | "strobe" | "sparkle" | "frag",
+    hits: { unit: string; damage: number }[] = [],
   ) {
     const v = this.view.units.get(id);
     const back = v ? await this.leanOut(v, lean) : () => Promise.resolve();
@@ -602,6 +604,17 @@ export class Playback {
         "#f4f0d8",
       );
       await Promise.all([this.wait(400), back()]);
+      return;
+    }
+    if (item === "frag") {
+      // An M67: a sharp bang and a puff of smoke, nothing left burning; the harm over each it reached.
+      this.soundAt("explosion-grenade", to, { gain: 1.4, rate: 1 + (Math.random() - 0.5) * 0.06 });
+      this.view.fx.explosion(to, Math.max(1.2, Math.sqrt(tiles.length / Math.PI)), true);
+      for (const h of hits) {
+        const u = this.view.units.get(h.unit);
+        if (u) this.popup(u.group.position, `−${h.damage}`, "#ff6a5a");
+      }
+      await Promise.all([this.wait(450), back()]);
       return;
     }
     // It goes off: the bang heard wherever the camera is, a little further than gunfire carries.

@@ -287,6 +287,7 @@ describe("research", () => {
     expect(releaseBlocker(s, vamp!.id)).toMatch(/never released/);
     expect(executeCaptive(s, vamp!.id)).toBeNull();
     expect(b.remains).toBe(1); // what's left goes to cold storage
+    expect(stockAt(b, "sample-vampire-carcassonne")).toBe(1); // sampled first
     expect(releaseCaptive(s, thrall!.id)).toBeNull();
     expect(b.captives).toEqual([]);
     expect(monthlyPersonnelCost(s).rooms).toBe(2 * CONTAINMENT_UPKEEP); // still paid, empty

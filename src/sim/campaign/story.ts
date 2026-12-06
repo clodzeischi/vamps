@@ -51,7 +51,7 @@ export type Act = 1 | 2 | 3;
 export interface StoryState {
   act: Act;
   /** Act 1: from when the Serpenta Sigil strikes Padova (it waits for the team to be home).
-   *  A random day FALL_DAYS in, or at once when one of her dens is raided. */
+   *  A random day FALL_DAYS in, or at once when the Perfecti strain is STRAIN_FALL done. */
   fallAt: number;
   fellAt: number | null;
   /** Act 3 began: Europe reopened. */

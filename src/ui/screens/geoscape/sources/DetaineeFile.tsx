@@ -171,7 +171,9 @@ export function DetaineeFile({ c, base }: { c: Captive; base: Installation }) {
                 icon="destroy"
                 label="Destroy"
                 blocker={executeBlocker(g, c.id)}
-                tip={["Fire and sunlight. Its remains go to cold storage."]}
+                tip={[
+                  "Fire and sunlight. A tissue sample is taken first; its remains go to cold storage.",
+                ]}
                 onClick={() => command((s) => executeCaptive(s, c.id), "The vampire is destroyed.")}
               />
             ) : (

@@ -28,12 +28,10 @@ const make = (o: Partial<SkirmishOptions>) =>
 describe("objectives", () => {
   it("a helicopter drops the team and leaves: nothing of it on the map", () => {
     const b = make({ arrival: "helicopter" });
-    expect(b.airlift).toBe(true);
     expect(b.units.filter((u) => u.side === "agent").every((u) => u.kind === "agent")).toBe(true);
-    expect(make({ arrival: "jet" }).airlift).toBe(false);
   });
 
-  it("loot: picked up by walking over it; a helicopter lifts the lot, otherwise only what's carried out", () => {
+  it("loot: picked up by walking over it; a win brings the lot, a withdrawal only what's carried out", () => {
     const b = make({ arrival: "jet", loot: 2 });
     expect(b.loot).toHaveLength(2);
     const a = agents(b)[0]!;
@@ -47,12 +45,11 @@ describe("objectives", () => {
     expect(a.carrying).toBe(true);
     expect(crate.by).toBe(a.id);
     b.result = "won";
+    expect(lootShare(b)).toBe(1);
+    b.result = "aborted";
+    expect(lootShare(b)).toBe(0);
+    a.evacuated = true;
     expect(lootShare(b)).toBe(0.5);
-    const heli = make({ arrival: "helicopter", loot: 2 });
-    heli.result = "won";
-    expect(lootShare(heli)).toBe(1);
-    heli.result = "aborted";
-    expect(lootShare(heli)).toBe(0);
     // A carrier who dies drops it.
     a.alive = false;
     expect(lootShare(b)).toBe(0);

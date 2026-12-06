@@ -34,12 +34,13 @@ import {
 import { DAY } from "../core/time";
 import { type Result, type Play, type Ctx, tactical, BattleNeeded } from "./plays";
 import { battleBrief } from "./battles";
-import { missionAgents, regionName, SPOILS_CARRIED } from "./common";
+import { missionAgents, regionName } from "./common";
 import { startReturn, homeBase, haulSeats } from "./haul";
 import { nothingThere } from "./missions";
 import { missionCraft } from "./dispatch";
 import { FACILITATOR_FEE, facilitatorIn } from "../intel/humint";
 import { REMAINS_SPACE, storageFree } from "../base/storage";
+import { ITEMS, sampleOf, type ItemId } from "../../data/equipment";
 
 const RESULT_WORDS: Record<Result, string> = {
   success: "Success",
@@ -168,6 +169,10 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
   const effects = [...regionEffects(c), ...c.clues];
   const seized = takeSpoils(s, c);
   if (seized) effects.push(seized);
+  if (typeof mode === "object") {
+    const kit = armouryLine(mode.recovered ?? []);
+    if (kit) effects.push(kit);
+  }
   aboard.push(...takeRelics(s, c));
   if (result === "success") {
     let pledge = PLEDGE.success;
@@ -457,13 +462,21 @@ function regionEffects(c: Ctx): string[] {
   return out;
 }
 
-/** The money found on site: all of it on our own aircraft, what the team can carry otherwise. */
+/** What a won fight left on the ground and went to the armoury (samples go to the stores, said elsewhere). */
+function armouryLine(items: ItemId[]): string | null {
+  const n = new Map<string, number>();
+  for (const id of items)
+    if (!sampleOf(id)) n.set(ITEMS[id].name, (n.get(ITEMS[id].name) ?? 0) + 1);
+  if (!n.size) return null;
+  return `To the armoury: ${[...n].map(([name, k]) => (k > 1 ? `${name} ×${k}` : name)).join(", ")}`;
+}
+
+/** The money found on site: a won site gives it all (the survivors carry it out between them). */
 function takeSpoils(s: GameState, c: Ctx): string | null {
   if (c.spoils <= 0) return null;
-  // Fought by hand: what the team actually got out. Otherwise the rule of thumb.
-  let share = SPOILS_CARRIED;
+  // Fought by hand: what the team actually got out (all of it with a win).
+  let share = 1;
   if (typeof c.mode === "object" && c.mode.lootShare !== null) share = c.mode.lootShare;
-  else if (missionCraft(s, c.m).length) share = 1;
   const seized = Math.round((c.spoils * share) / 1_000) * 1_000;
   s.funds += seized;
   if (seized <= 0) return "The spoils were left behind";

@@ -6,6 +6,7 @@ import {
   INV_TU,
   UV_FLARE,
   SPARKLE,
+  FRAG,
   TRACKER,
   ISR,
   FLASHBANG,
@@ -97,9 +98,11 @@ function usableTip(x: Usable): string {
               ? `Click to sweep (${TRACKER.tu} TU): every enemy moving within ${TRACKER.range} tiles shows, through walls, until they move again. Not a clear shot.`
               : x.item === "isr-drone"
                 ? `Click to launch (${ISR.tu} TU): it shows anyone in the open within ${ISR.range} tiles of here for ${ISR.turns} turns. Recovered with a win.`
-                : x.item === "sparkle"
-                  ? `Click where to throw, up to ${INCENDIARY.range} tiles: a flash of ultraviolet that burns vampires within ${SPARKLE.radius} tiles (${SPARKLE.damage[0]}–${SPARKLE.damage[1]}, for good) and turns bodies in torpor to ash. People don't feel it.`
-                  : `Click the operative to patch, this one or one next to them: up to ${healOf(x.item)} health back${(ITEMS[x.item].uses ?? 1) > 1 ? `, ${ITEMS[x.item].uses} times a kit` : ""}.`;
+                : x.item === "frag"
+                  ? `Click where to throw, up to ${INCENDIARY.range} tiles: fragments out to ${FRAG.radius} tiles, ${FRAG.damage[0]}–${FRAG.damage[1]} where it lands and less further out; armour helps, vampires shrug off a quarter. Anyone in reach is hit, ours too. Loud.`
+                  : x.item === "sparkle"
+                    ? `Click where to throw, up to ${INCENDIARY.range} tiles: a flash of ultraviolet that burns vampires within ${SPARKLE.radius} tiles (${SPARKLE.damage[0]}–${SPARKLE.damage[1]}, for good) and turns bodies in torpor to ash. People don't feel it.`
+                    : `Click the operative to patch, this one or one next to them: up to ${healOf(x.item)} health back${(ITEMS[x.item].uses ?? 1) > 1 ? `, ${ITEMS[x.item].uses} times a kit` : ""}.`;
   return `${where}\n${how}`;
 }
 

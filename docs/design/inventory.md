@@ -13,7 +13,7 @@ base's armoury stays a plain list with counts. Code: `sim/people/inventory.ts`
   Anything fits a pocket or the backpack if there's room, worn things too.
 
 Item sizes are in `data/equipment.ts` (a pistol 1 × 2, a carbine 2 × 4,
-the machine guns and the rocket launcher 2 × 5, a vest 2 × 3).
+the M110 2 × 4 and 2 × 5 with its can, the machine guns and the rocket launcher 2 × 5, a vest 2 × 3).
 
 * **Named guns, calibres in the description** so ammunition is matched by
   eye: 9 mm Glock 19 and Sig Sauer MPX (each its own magazine), 5.56 mm
@@ -167,14 +167,16 @@ fire; not one round). Vampires regenerate each turn (a vampire 4, a feral
   on the map as small boxes. Downed operatives keep their kit.
 * **After the battle**: each survivor comes home with what they carried out;
   what their kit left at home goes back where it was (or into the backpack,
-  or the armoury). With a win, our kit left on the ground goes to the
-  armoury; enemy guns come home only if carried. Trauma kits still carried
+  or the armoury). With a win, everything on the ground (ours and the
+  enemy's guns and rounds) and what the enemy taken alive hold goes to the
+  armoury, to keep or sell (user, 2026-12-05: the survivors cross-load it);
+  the debrief lists it. Trauma kits still carried
   patch wounds after the fight.
 
 ## Open
 
 * Encumbrance: weight is measured against **Vitality** (user, 2026-11-29); not built.
-* Smoke and frag grenades (same "use item" path as the rest).
+* Smoke grenades (same "use item" path as the rest).
 * Worn armour and helmets on the figures: waiting for the characters (item art: [item-art.md](item-art.md)).
 
 **Descriptions** (user): item text reads like a field manual or encyclopedia

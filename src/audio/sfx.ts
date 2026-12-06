@@ -1,5 +1,5 @@
 // Interface sounds: the click on buttons and one cue per kind of dispatch;
-// and the helicopter that drops a team; loops for the battlescape (wildlife, rain, wind, traffic). Web Audio, so a
+// loops for the battlescape (wildlife, rain, wind, traffic). Web Audio, so a
 // click plays at once and sounds can overlap. Files are short, trimmed and
 // loudness-matched MP3s in public/assets/sfx/; a loop is a WAV, because an
 // MP3's encoder padding leaves a gap each time round (credits: README.md).
@@ -13,8 +13,6 @@ const SOUNDS = {
   coverup: "coverup.mp3",
   monthly: "monthly.mp3",
   lead: "lead.mp3",
-  // The helicopter flying off as a battle begins.
-  helicopter: "helicopter.mp3",
   birds: "birds.flac",
   crickets: "crickets.flac",
   rain: "rain.flac",
@@ -90,7 +88,6 @@ const EVENT_SOUNDS: Record<EventKind, SoundId | null> = {
  */
 const GAIN: Partial<Record<SoundId, number>> = {
   click: 0.6,
-  helicopter: 0.55,
   birds: 0.35,
   crickets: 0.35,
   traffic: 0.35,

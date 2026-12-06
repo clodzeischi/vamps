@@ -111,7 +111,6 @@ export function unpackBattle(raw: unknown): Battle {
     throw new Error("battle: bad turn");
   if (p.result !== null && !["won", "lost", "aborted"].includes(p.result))
     throw new Error("battle: bad result");
-  if (typeof p.airlift !== "boolean") throw new Error("battle: no way in");
   if (!isNum(p.moon)) throw new Error("battle: no moon");
   if (!p.fire || typeof p.fire !== "object") p.fire = {};
   if (!p.uv || typeof p.uv !== "object") p.uv = {};
