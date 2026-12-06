@@ -31,14 +31,23 @@ export type Need =
   | `sample:${string}`
   /** An elder's tissue sample of this house. */
   | `elder:${string}`;
-/** A research report's marking. `sensitive`: could be sold, one day, on the dark web. `cdf`: for the
- *  Congregation's eyes only. `opv`: of no use outside the Order (targeting). Unset: unclassified. */
-export type Classification = "sensitive" | "cdf" | "opv";
+/** A file's marking (research reports, the section's files). `restricted`: could be sold on the dark
+ *  web. `cdf`: general vampire matters and the Church's internal business, for the Congregation's eyes
+ *  only. `opv`: highly sensitive, the Order's alone (HUMINT sources, SIGINT traffic, targeting). Unset
+ *  on a research topic: restricted. */
+export type Classification = "restricted" | "cdf" | "opv";
 
 export const CLASSIFICATION_WORDS: Record<Classification, string> = {
-  sensitive: "CLASSIFIED: SENSITIVE",
-  cdf: "CLASSIFIED: CDF ONLY",
-  opv: "CLASSIFIED: OPV ONLY",
+  restricted: "RESTRICTED",
+  cdf: "CDF ONLY",
+  opv: "OPV ONLY",
+};
+
+/** Portion marks, one per paragraph: (R), (CDF), (OPV). */
+export const PORTION_MARKS: Record<Classification, string> = {
+  restricted: "R",
+  cdf: "CDF",
+  opv: "OPV",
 };
 
 export interface ProjectDef {
@@ -207,7 +216,7 @@ const WRITTEN: ProjectDef[] = [
     points: 180,
     cost: 0,
     requires: ["vampire-physiology"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "We know what they are. We do not yet know why fire and daylight destroy them when bullets do not, or what the sleep is that takes them when they are badly hurt. We propose a second, longer study: their skin under light, and their bodies in torpor.",
     findings:
@@ -225,7 +234,7 @@ const WRITTEN: ProjectDef[] = [
     points: 150,
     cost: 0,
     requires: ["vampire-physiology-2"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "The infection passed from the condemned to their guards in 1244. Before we culture it, we need to be able to hold it: the protocols, the suits and the airlocks of a maximum-containment laboratory.",
     findings:
@@ -452,7 +461,7 @@ const WRITTEN: ProjectDef[] = [
     points: 150,
     cost: 0,
     requires: ["vampire-physiology-2"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "They hunt at night, so their eyes and ears must be extraordinary. What is extraordinary is also easily overloaded. We propose to measure both.",
     findings:
@@ -470,7 +479,7 @@ const WRITTEN: ProjectDef[] = [
     points: 200,
     cost: 0,
     requires: ["haematology"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "The injection we use to finish them in torpor gels their blood. If it could be delivered from a distance, by a round or a bolt, we could finish them in the fight.",
     findings:
@@ -540,7 +549,7 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["pheromones"],
     needs: "vampire-captive",
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "When a vampire takes a mind, a signal passes between them: chemical, acoustic or visual. We do not know which. With one in containment we can watch it try, and measure what it does.",
     findings:
@@ -573,7 +582,7 @@ const WRITTEN: ProjectDef[] = [
     points: 220,
     cost: 0,
     requires: ["haematology", "vampire-physiology-2"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "Their repair rebuilds a shattered bone in a night. If we can isolate the factors that drive it, a dose of them might do for our operatives in minutes what a hospital does in weeks.",
     findings:
@@ -591,7 +600,7 @@ const WRITTEN: ProjectDef[] = [
     points: 120,
     cost: 0,
     requires: ["vampire-physiology-2"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal: "Fire is the one thing that reliably finishes them. A shotgun shell can carry fire.",
     findings:
       "Magnesium burns hotter than anything they can heal through, and a shell can carry enough of it to ignite a target for several seconds. Against their tissue, several seconds is lethal.",
@@ -607,7 +616,7 @@ const WRITTEN: ProjectDef[] = [
     points: 200,
     cost: 0,
     requires: ["uv-weaponry"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "A camera flash is a xenon lamp emptying a capacitor in a millisecond. Built big, with the glass that stops ultraviolet taken out, the same lamp would be a flash of the light that burns them.",
     findings:
@@ -625,7 +634,7 @@ const WRITTEN: ProjectDef[] = [
     points: 250,
     cost: 0,
     requires: ["uv-weaponry"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "Ultraviolet LEDs are made by the million for curing nail varnish and sterilising water. Packed tightly behind a lens and driven far past their rating, they could make a beam.",
     findings:
@@ -642,7 +651,7 @@ const WRITTEN: ProjectDef[] = [
     points: 450,
     cost: 0,
     requires: ["led-arrays"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "LEDs cannot reach the deepest ultraviolet. An excimer laser, of the kind that reshapes corneas, reaches 308 nanometres and carries it as far as the eye can see.",
     findings:
@@ -659,7 +668,7 @@ const WRITTEN: ProjectDef[] = [
     points: 400,
     cost: 0,
     requires: ["led-arrays", "stf"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "They claw at whoever is closest. Armour that lit up when struck would teach them not to.",
     findings:
@@ -762,7 +771,7 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["vampire-physiology-2"],
     needs: "feral-sample",
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "Some of them come at us like animals: no guns, no words, no will to bend anyone. The sample we took from one is unlike the others. We propose to find out what hunger does to them.",
     findings:
@@ -779,7 +788,7 @@ const WRITTEN: ProjectDef[] = [
     points: 250,
     cost: 0,
     requires: ["feral-neuropathology", "haematology"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "If hunger makes them feral, then taking the haem out of their blood should do the same, at once, to a vampire that has eaten well.",
     findings:
@@ -866,7 +875,7 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["signal-analysis"],
     trade: { buyer: "a private intelligence contractor that sells to hedge funds", secrecy: 0 },
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "Now that we know what a nest's rhythm looks like, the harder question is what it looks like when it is trying not to be seen. The older houses have been hiding for centuries and their thralls are trained to keep normal hours. We propose to model the traffic that is missing: who never calls whom, and what that silence says.",
     findings:
@@ -884,7 +893,7 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["signal-analysis", "vampire-physiology"],
     trade: { buyer: "a data broker working for three governments at once", secrecy: 0 },
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "Their bodies keep a clock that no human shift worker keeps: the same nocturnal rhythm for decades, through every season. If we know that clock exactly, we can look for it in phone traffic, card payments and camera footage.",
     findings:
@@ -901,7 +910,7 @@ const WRITTEN: ProjectDef[] = [
     points: 220,
     cost: 0,
     requires: ["advanced-signals"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "The older houses encrypt everything, with schemes their thralls set up decades ago and never changed. Old schemes have old weaknesses.",
     findings:
@@ -918,7 +927,7 @@ const WRITTEN: ProjectDef[] = [
     points: 200,
     cost: 0,
     requires: ["advanced-signals"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "A source who lies, or speaks under duress, shows it: in the voice, the skin, the eyes. A thrall's tells are different again. We propose to measure both, so our analysts can tell a true report from a planted one.",
     findings:
@@ -968,7 +977,7 @@ const WRITTEN: ProjectDef[] = [
     points: 250,
     cost: 0,
     requires: ["forensic-pathology", "provirus"],
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "The houses turn people they know: brothers, cousins, children. A sample's human DNA, run against the public genealogy databases, could name a relative still living outside.",
     findings:
@@ -1024,7 +1033,7 @@ const WRITTEN: ProjectDef[] = [
       buyer: 'a biotech start-up\'s "longevity" programme, through a shell company',
       secrecy: 0.5,
     },
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "The Order has fought them for eight hundred years and has never once put one under a microscope. What we know is folklore and field notes. With remains on the table we propose a full post-mortem, histology and blood chemistry, starting with the questions our operatives ask: why fire and sunlight work, why bullets do not, and what the sleep is.",
     findings:
@@ -1114,7 +1123,7 @@ const WRITTEN: ProjectDef[] = [
       buyer: "a defence contractor's directed-energy group, through a consultancy",
       secrecy: 0.3,
     },
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "Sunlight kills them, slowly. A hand torch does nothing at all. Somewhere between the two is a light we could carry. We propose to find which wavelengths their porphyrins absorb, at what intensity they burn, and whether anything that bright can be made small enough to load.",
     findings:
@@ -1136,7 +1145,7 @@ const WRITTEN: ProjectDef[] = [
       buyer: "a contract lab doing sedation research for a pharmaceutical company",
       secrecy: 0.4,
     },
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "Survivors describe the same thing: a smell, sweet and faintly metallic, and then they could not move. Our operatives report it too, in the moment before they are hit. We propose to isolate whatever they breathe out, find what it does to us, and find out whether it can be blocked.",
     findings:
@@ -1158,7 +1167,7 @@ const WRITTEN: ProjectDef[] = [
         "pharmaceutical companies, through cutouts: the anticoagulant data alone is worth a fortune",
       secrecy: 0.5,
     },
-    classification: "sensitive",
+    classification: "restricted",
     proposal:
       "Their blood does things to ours. Transfusions from the victims of a feeding behave strangely in the lab: they clot late and carry oxygen for longer than they should. We propose a study of what in their blood survives in a victim's, and whether any of it could be turned to our use.",
     findings:

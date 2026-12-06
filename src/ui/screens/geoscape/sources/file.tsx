@@ -1,6 +1,17 @@
 // The section's files (Intelligence, Sources; research reports): classification banners top and
 // bottom, numbered paragraphs with portion marks, the unknown left plainly unknown.
 import type { ReactNode } from "react";
+import { CLASSIFICATION_WORDS, type Classification } from "../../../../data/research";
+
+/** A classification banner: grey restricted, red CDF only, yellow OPV only. The one marking for
+ *  every file and screen that carries one. */
+export function ClassBanner({ level, bottom }: { level: Classification; bottom?: boolean }) {
+  return (
+    <div className={`class-banner class-${level}${bottom ? " bottom" : ""}`}>
+      {CLASSIFICATION_WORDS[level]}
+    </div>
+  );
+}
 
 /** One numbered paragraph, marked with its classification. */
 export function Para({
@@ -31,7 +42,7 @@ export function Para({
 /** A file: banners, the header (organisation, title, file number and status), its paragraphs, and
  *  the actions under it. */
 export function SectionFile({
-  banner,
+  level,
   org = "Ordo Potestatis Vera · Intelligence Section",
   title,
   meta,
@@ -39,7 +50,7 @@ export function SectionFile({
   children,
   actions,
 }: {
-  banner: string;
+  level: Classification;
   org?: string;
   title: ReactNode;
   meta?: ReactNode;
@@ -48,15 +59,15 @@ export function SectionFile({
   actions?: ReactNode;
 }) {
   return (
-    <article className={`dossier ${className}`}>
-      <div className="dossier-banner">{banner}</div>
+    <article className={`dossier mark-${level} ${className}`}>
+      <ClassBanner level={level} />
       <header className="dossier-header">
         <div className="dossier-org">{org}</div>
         <h3 className="dossier-title">{title}</h3>
         {meta && <div className="dossier-meta">{meta}</div>}
       </header>
       {children}
-      <div className="dossier-banner bottom">{banner}</div>
+      <ClassBanner level={level} bottom />
       {actions && <div className="build-actions dossier-actions">{actions}</div>}
     </article>
   );

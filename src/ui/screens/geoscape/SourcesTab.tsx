@@ -187,7 +187,7 @@ function Dossier({ a }: { a: Asset }) {
   let n = 0;
   return (
     <SectionFile
-      banner="OPV ONLY"
+      level="opv"
       className={caught ? "caught" : ""}
       title={`Source file: ${cryptonym(a)}`}
       meta={

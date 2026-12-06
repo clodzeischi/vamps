@@ -86,8 +86,13 @@ sits under it: drag to reprioritise, change how many, abandon.
 * **Proposals only hint** at what a topic gives, never what it opens. Once
   done, **Findings** (the hard-science world-building) and **Outcome**
   (the effect, plainly). Work orders say what they deliver up front.
-* **Classification**: `SENSITIVE` (could be sold on the dark web), `CDF
-  ONLY`, `OPV ONLY` (targeting: never sold).
+* **Classification** (every file, one banner look: ui.md, "Files"):
+  `RESTRICTED` grey (can be sold on the dark web; the default), `CDF ONLY`
+  red (general vampire matters, the Church's internal business), `OPV
+  ONLY` yellow (highly sensitive: HUMINT sources, SIGINT traffic,
+  targeting). CDF and OPV are never sold.
+* **Done**: a short notice only ("New item available in the workshop",
+  "New research available"); the findings are read in the research screen.
 
 ## Captives and remains
 

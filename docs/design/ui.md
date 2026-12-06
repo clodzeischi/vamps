@@ -111,7 +111,10 @@ the screens, M the next overlay. Battle keys: [tactical.md](tactical.md).
 ## Files
 
 Sources, detainees and research reports are **the section's files**
-(`ui/screens/geoscape/sources/file.tsx`): a red classification banner top
-and bottom (grey for restricted research), the header, numbered paragraphs
-with portion marks. On the console's own striped panel, not paper (user).
+(`ui/screens/geoscape/sources/file.tsx`): a classification banner top
+and bottom, the header, numbered paragraphs with portion marks. On the
+console's own striped panel, not paper (user). **One banner everywhere**
+(`ClassBanner`; the house detail carries it too): tinted and outlined,
+lettered in its colour. Grey Restricted, red CDF only, yellow OPV only
+(levels: base.md). Sources and detainees are OPV only.
 

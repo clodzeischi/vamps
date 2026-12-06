@@ -25,7 +25,7 @@ productive or turns up leads ([intelligence.md](intelligence.md)).
   the section's files (user): a proposal is one marked paragraph; done, a
   **final report** memo (for the Cardinal Prefect, from the Director of
   Research): Findings, Assessment, Applications, each portion-marked
-  ((S), (CDF), (OPV); (R) restricted), banners top and bottom.
+  ((R), (CDF), (OPV)), banners top and bottom.
 
 ## The spine
 

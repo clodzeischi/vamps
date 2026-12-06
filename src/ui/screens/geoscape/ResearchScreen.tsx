@@ -6,7 +6,7 @@
 // Projects whose prerequisites aren't met, or whose material (remains, a
 // captive, a hangar) no base holds, are hidden.
 import {
-  CLASSIFICATION_WORDS,
+  PORTION_MARKS,
   STUDY_ROOM_WORDS,
   projectById,
   PROJECTS,
@@ -453,9 +453,6 @@ function disciplines(p: ProjectDef) {
     ));
 }
 
-/** Portion marks by classification: (S), (CDF), (OPV); (R) for restricted, the rest. */
-const PORTION_MARKS = { sensitive: "S", cdf: "CDF", opv: "OPV", restricted: "R" } as const;
-
 /** The report: a research proposal (findings and outcome once done), or an engineering work order. */
 function Report({
   p,
@@ -469,7 +466,6 @@ function Report({
   const g = useGame();
   const scope = useContext(ScopeContext);
   const research = p.kind === "research";
-  const mark = research && p.classification ? `[${CLASSIFICATION_WORDS[p.classification]}]` : null;
   const serial = `${research ? "RP" : "WO"}-${String(PROJECTS.filter((x) => x.kind === p.kind).indexOf(p) + 1).padStart(3, "0")}`;
   const next = isDone ? opens(p) : [];
   const visibleIds = new Set(
@@ -483,12 +479,13 @@ function Report({
   );
   if (research) {
     // A research proposal, or once done its report: the section's file, marked for its classification.
-    const pm = PORTION_MARKS[p.classification ?? "restricted"];
+    const level = p.classification ?? "restricted";
+    const pm = PORTION_MARKS[level];
     let k = 0;
     return (
       <SectionFile
-        banner={p.classification ? CLASSIFICATION_WORDS[p.classification] : "RESTRICTED"}
-        className={`research-file mark-${p.classification ?? "restricted"}`}
+        level={level}
+        className="research-file"
         org="Ordo Potestatis Vera · Directorate of Research"
         title={p.name}
         meta={
@@ -577,8 +574,7 @@ function Report({
     );
   }
   return (
-    <article className={`report${p.classification ? ` mark-${p.classification}` : ""}`}>
-      {mark && <div className="report-mark">{mark}</div>}
+    <article className="report">
       <header className="report-head">
         <span className="rdetail-icon">
           <Icon name={iconOf(p)} size={56} />
@@ -674,7 +670,6 @@ function Report({
         </section>
       )}
       {children}
-      {mark && <div className="report-mark">{mark}</div>}
     </article>
   );
 }

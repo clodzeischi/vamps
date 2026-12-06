@@ -719,21 +719,22 @@ function unitDone(s: GameState, a: ActiveProject, p: ProjectDef, base: Installat
   return true;
 }
 
+/** A research topic is done: a short notice (what it opens), the findings left to its report. */
 function finish(s: GameState, a: ActiveProject, p: ProjectDef, base: Installation) {
-  const lines = complete(s, p, base);
-  if (!lines) return; // waiting (a jet with no hangar to go to)
+  if (!complete(s, p, base)) return; // waiting
   s.projects = s.projects.filter((x) => x !== a);
+  const opened = (kind: ProjectKind) =>
+    visibleProjects(s, kind).some((x) => x.requires.includes(p.id));
+  const lines = [
+    ...(opened("engineering") ? ["New item available in the workshop."] : []),
+    ...(opened("research") ? ["New research available."] : []),
+  ];
   post(s, {
     kind: "research",
-    title: `${p.kind === "research" ? "Research complete" : "Engineering complete"}: ${p.name}`,
-    body: [
-      a.captiveId ? `At ${base.name}. ${p.findings}` : p.findings,
-      ...(p.kind === "research" && !p.repeatable ? [p.outcome] : []),
-      ...lines,
-    ].join("\n\n"),
+    title: `Research complete: ${p.name}`,
+    body: lines.length ? lines.join("\n") : "The report is in the research files.",
     regionId: base.regionId,
     pos: base.pos,
-    ...(p.kind === "engineering" ? { refId: base.id } : {}), // "what's next" opens its workshops
   });
 }
 

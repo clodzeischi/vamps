@@ -29,7 +29,8 @@ import { LeadVia, leadById, siteById } from "../../../sim/core/state";
 import { setStaffLead, staffAtWork, staffLead } from "../../../sim/people/personnel";
 import { AGNES, BLOODLINES, bloodlineById } from "../../../data/bloodlines";
 import { LORE } from "../../../data/lore";
-import { CLASSIFICATION_WORDS, LINEAGES } from "../../../data/research";
+import { LINEAGES } from "../../../data/research";
+import { ClassBanner } from "./sources/file";
 import { ELDER_BIO_INTEL, ELDER_NAME_INTEL, ELDERS } from "../../../data/people";
 
 import { REGIONS, regionById } from "../../../data/regions";
@@ -441,6 +442,7 @@ function Line({ id }: { id: string }) {
   };
   return (
     <section className="rdetail line-detail">
+      <ClassBanner level="opv" />
       <header className="line-head">
         <Portrait person={elder} size="md" hidden={!k.told} />
         <div className="line-head-text">
@@ -482,12 +484,12 @@ function Line({ id }: { id: string }) {
       <h4 className="section-title">
         <Icon name="findings" size={14} /> What we know
       </h4>
-      <article className="report mark-opv">
-        <div className="report-mark">[{CLASSIFICATION_WORDS.opv}]</div>
+      <article className="report">
         <p className="prose">
           {known.length ? known.map((e) => e.text).join(" ") : "Nothing yet."}
         </p>
       </article>
+      <ClassBanner level="opv" bottom />
     </section>
   );
 }

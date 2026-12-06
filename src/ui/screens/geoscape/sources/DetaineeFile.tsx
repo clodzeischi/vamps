@@ -76,7 +76,7 @@ export function DetaineeFile({ c, base }: { c: Captive; base: Installation }) {
   let n = 0;
   return (
     <SectionFile
-      banner="OPV ONLY"
+      level="opv"
       title={`Detainee file: ${detaineeName(c)}`}
       meta={
         <>

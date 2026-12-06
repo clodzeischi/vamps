@@ -343,3 +343,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-05: The M67 fragmentation grenade is in: radius 2 with falloff, blast harm, no fire; on sale from the start, issued with tactical kit.
 - 2026-12-05: Fire is GPU particles (fire.ts), picked from three prototypes (noise billboards, raymarched volume, particles); props' modelled flames become live fire.
 - 2026-12-05: No door on a building's outside corner (the quoins covered them): 17 blocks fixed, the editor flags it (walls of two tiles or less excepted), and quoins and downpipes skip a corner beside a door or window.
+- 2026-12-05: Classifications are Restricted (grey, sellable) / CDF only (red) / OPV only (yellow), one tinted banner on every file and the house detail; research done posts a short notice only, findings read in the research screen (user).
