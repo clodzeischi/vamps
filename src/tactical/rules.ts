@@ -8,6 +8,7 @@ import {
   COVER_FULL,
   COVER_HALF,
   edgeInfo,
+  type EdgeInfo,
   tileAt,
   TILE_INFO,
   T,
@@ -95,9 +96,13 @@ export const distance = (a: Pt3, b: Pt3) =>
 /** Height of the eyes (and the target's chest) within a level, in level units. */
 const EYE = 0.6;
 
-/** Does a wall stand on the edge crossed going from cell (x0, y0) to the 4-neighbour (x1, y1)? */
-const opaqueEdge = (m: BattleMap, x0: number, y0: number, x1: number, y1: number, z: number) =>
-  edgeInfo(m, x0, y0, z, x1 - x0, y1 - y0).opaque;
+/** What stops a line on an edge: sight, an opaque edge; a throw, also what's over head height and would stop a rocket (chain-link). */
+type EdgeStops = (e: EdgeInfo) => boolean;
+const stopsSight: EdgeStops = (e) => e.opaque;
+/** A thrown grenade clears what stands lower than this (metres). */
+const THROW_CLEARS = 2;
+const stopsThrow: EdgeStops = (e) =>
+  e.opaque || (e.rocket === "stop" && (e.top ?? 0) >= THROW_CLEARS);
 
 /**
  * Whether there's a clear line between two tiles' occupants: nothing opaque
@@ -107,8 +112,11 @@ const opaqueEdge = (m: BattleMap, x0: number, y0: number, x1: number, y1: number
  * round it are.
  */
 export function lineOfSight(m: BattleMap, a: Pt3, b: Pt3): boolean {
-  return trace(m, a, b);
+  return trace(m, a, b, stopsSight);
 }
+
+/** A clear throw from a to b: a line of sight that tall chain-link doesn't block either. */
+export const throwLine = (m: BattleMap, a: Pt3, b: Pt3) => trace(m, a, b, stopsThrow);
 
 /** An edge a line crosses: from tile (x, y) on level z one step (dx, dy). */
 export interface Crossing {
@@ -119,8 +127,11 @@ export interface Crossing {
   dy: number;
 }
 
-/** lineOfSight's walk. */
-function trace(m: BattleMap, a: Pt3, b: Pt3): boolean {
+/** lineOfSight's walk; `stops` says which edges block it. */
+function trace(m: BattleMap, a: Pt3, b: Pt3, stops: EdgeStops): boolean {
+  /** Does what stands on the edge from cell (x0, y0) to the 4-neighbour (x1, y1) stop the line? */
+  const opaqueEdge = (x0: number, y0: number, x1: number, y1: number, z: number) =>
+    stops(edgeInfo(m, x0, y0, z, x1 - x0, y1 - y0));
   const ax = a.x + 0.5,
     ay = a.y + 0.5,
     az = a.z + EYE;
@@ -143,10 +154,10 @@ function trace(m: BattleMap, a: Pt3, b: Pt3): boolean {
     if (x !== cx || y !== cy) {
       const lz = Math.min(level, z);
       if (x !== cx && y !== cy) {
-        const viaX = opaqueEdge(m, cx, cy, x, cy, lz) || opaqueEdge(m, x, cy, x, y, lz);
-        const viaY = opaqueEdge(m, cx, cy, cx, y, lz) || opaqueEdge(m, cx, y, x, y, lz);
+        const viaX = opaqueEdge(cx, cy, x, cy, lz) || opaqueEdge(x, cy, x, y, lz);
+        const viaY = opaqueEdge(cx, cy, cx, y, lz) || opaqueEdge(cx, y, x, y, lz);
         if (viaX && viaY) return false;
-      } else if (opaqueEdge(m, cx, cy, x, y, lz)) return false;
+      } else if (opaqueEdge(cx, cy, x, y, lz)) return false;
       cx = x;
       cy = y;
     }
@@ -206,13 +217,18 @@ export function leans(m: BattleMap, p: Pt3): Lean[] {
  * the lean round cover facing `b` with a clear line (the one nearer `b` if
  * both sides have one), else null. Range is the caller's to check.
  */
-export function sightPoint(m: BattleMap, a: Pt3, b: Pt3): Pt3 | null {
-  if (lineOfSight(m, a, b)) return a;
+export function sightPoint(
+  m: BattleMap,
+  a: Pt3,
+  b: Pt3,
+  clear: (m: BattleMap, a: Pt3, b: Pt3) => boolean = lineOfSight,
+): Pt3 | null {
+  if (clear(m, a, b)) return a;
   let best: Pt3 | null = null,
     bestD = Infinity;
   for (const l of leans(m, a)) {
     if ((b.x - a.x) * l.cover[0] + (b.y - a.y) * l.cover[1] <= 0) continue; // only round the cover between
-    if (!lineOfSight(m, l.at, b)) continue;
+    if (!clear(m, l.at, b)) continue;
     const d = distance(l.at, b);
     if (d < bestD) ((best = l.at), (bestD = d));
   }

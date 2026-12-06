@@ -17,7 +17,9 @@ import {
   furnitureSkin,
   indoors,
   type BattleMap,
+  isFenceEdge,
 } from "../tactical/map/map";
+import { isFence } from "../tactical/map/fences";
 import { pieceLabel } from "../tactical/map/pieces";
 import { LAIR_NODES, type BlockMeta, type BlockNode, type Side } from "../tactical/map/blocks";
 
@@ -73,7 +75,8 @@ export function blockIssues(m: BattleMap, meta: BlockMeta, nodes: BlockNode[]): 
     // A piece with no cover is dressing: nothing to break, nothing to get to.
     const cover = furnitureCover(f.kind),
       name = pieceLabel(f.kind).toLowerCase();
-    if (cover === "none") continue;
+    // Fences stand on edges (fences.ts): their tiles stay open ground.
+    if (cover === "none" || isFence(f.kind)) continue;
     let whole = true;
     for (let y = f.y; y < f.y + f.h; y++)
       for (let x = f.x; x < f.x + f.w; x++)
@@ -227,7 +230,7 @@ export function doorsOnCorners(m: BattleMap): { x: number; y: number; z: number 
 /** A wall of some kind on this edge (a wall, a door, a window, glass). */
 const walled = (m: BattleMap, x: number, y: number, z: number, dx: number, dy: number) => {
   const e = edgeAt(m, x, y, z, dx, dy);
-  return e !== E.NONE && e !== E.RAIL;
+  return e !== E.NONE && e !== E.RAIL && !isFenceEdge(e);
 };
 
 /**

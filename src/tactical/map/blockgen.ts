@@ -25,7 +25,9 @@ import {
   type Pt,
   type Pt3,
   type Setting,
+  type Furniture,
 } from "./map";
+import { layFences } from "./fences";
 import {
   familyOf,
   stamp,
@@ -577,6 +579,7 @@ function fenceBoundaries(m: BattleMap, p: BlockMapPlan) {
   };
   const open = (x: number, y: number) =>
     tileAt(m, x, y, m.ground) === T.FLOOR && !indoor(m, x, y, m.ground);
+  const fence: Furniture[] = [];
   for (let cy = 0; cy < p.H; cy++)
     for (let cx = 0; cx < p.W; cx++) {
       const a = lotOf(cx, cy);
@@ -592,10 +595,13 @@ function fenceBoundaries(m: BattleMap, p: BlockMapPlan) {
           // The tile on this side of the boundary, and the one across it.
           const x = dx ? (cx + 1) * U - 1 : cx * U + i,
             y = dx ? cy * U + i : (cy + 1) * U - 1;
-          if (open(x, y) && open(x + dx, y + dy)) setTile(m, x, y, m.ground, T.LOW, "fence");
+          // On the boundary itself: a panel on this side's tile, facing across.
+          if (open(x, y) && open(x + dx, y + dy))
+            fence.push({ x, y, z: m.ground, w: 1, h: 1, kind: "chainlink_fence", dx, dy });
         }
       }
     }
+  m.furniture.push(...layFences(m, fence));
 }
 
 // ---------------------------------------------------------------------------

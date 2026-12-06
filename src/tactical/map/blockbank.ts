@@ -53,7 +53,6 @@ const OBJ: Record<string, string> = {
   ".": "",
   T: "high:tree",
   H: "high:hedge",
-  F: "low:fence",
   G: "low:crate",
   O: "high:crate",
   C: "low:car",
@@ -244,8 +243,14 @@ function carpark(): BlockData {
   d.box(0, 0, 7, 15, 7, ".").box(0, 6, 7, 9, 7, "#");
   d.windows = 0;
   for (const x of [1, 3, 6, 8, 11, 13]) d.vehicle(0, x, 0, false);
-  d.at(0, "O", [15, 6]).at(0, "F", [0, 6], [1, 6], [14, 6]);
-  return d.block("carpark", "open", ["light", "dense", "industrial"]);
+  d.at(0, "O", [15, 6]);
+  const b = d.block("carpark", "open", ["light", "dense", "industrial"]);
+  // Chain-link along the drive (on the tiles' south edges: fences stand on the borders).
+  b.furniture.push(
+    { x: 0, y: 6, z: 0, w: 2, h: 1, kind: "chainlink_fence", dx: 0, dy: 1 },
+    { x: 14, y: 6, z: 0, w: 1, h: 1, kind: "chainlink_fence", dx: 0, dy: 1 },
+  );
+  return b;
 }
 
 // ---------------------------------------------------------------------------

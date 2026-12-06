@@ -131,8 +131,8 @@ export const ELDERS: Record<string, Elder> = {
   },
 };
 
-/** Pictures for how a lead came in, shown in place of the cardinal's portrait
- *  (he still passes it on). A scene without a file falls back to him. */
+/** Pictures for how a lead came in, shown under its channel's heading. A scene
+ *  without a file shows no picture. */
 export const SCENES: Record<SceneId, { file?: string; caption: string }> = {
   sigint: { file: "sigint.jpg", caption: "SIGINT intercept" },
   osint: { file: "osint.jpg", caption: "Link analysis" },

@@ -26,6 +26,7 @@
 // what the UI talks to.
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { pixelRatioFor, settledResize, watchContext } from "../gpu";
 import { type BattleMap, type Pt3, type Vehicle } from "../../tactical/map/map";
 import type { BattleEvent, Tier } from "../../tactical/battle";
 import { type Volume } from "./lightVolume";
@@ -148,6 +149,8 @@ export class BattleView {
   readonly camera: THREE.PerspectiveCamera;
   readonly controls: OrbitControls;
   readonly resizeObserver: ResizeObserver;
+  private readonly sizing = settledResize(() => this.resize());
+  private readonly unwatch: () => void;
   readonly lz: THREE.Mesh;
   readonly boxGeo = new THREE.BoxGeometry(1, 1, 1);
   roadTex: THREE.DataTexture | null = null;
@@ -271,7 +274,6 @@ export class BattleView {
 
   constructor(readonly container: HTMLElement) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
     // PCF: three dropped PCFSoft and swaps it for PCF at the first shadow pass, so anything
     // compiled before that read the shadow map with the wrong sampler (a failed draw).
@@ -350,9 +352,10 @@ export class BattleView {
     el.addEventListener("wheel", this.input.onWheel, { passive: false });
     window.addEventListener("keydown", this.input.onKey);
     window.addEventListener("keyup", this.input.onKeyUp);
-    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver = new ResizeObserver(() => this.sizing.schedule());
     this.resizeObserver.observe(container);
     this.resize();
+    this.unwatch = watchContext(this.renderer, "battle", () => this.resize());
     this.loop();
     // Dev only: the view, for browser checks (lighting, camera).
     if (import.meta.env.DEV) (window as unknown as { battleView?: BattleView }).battleView = this;
@@ -449,11 +452,12 @@ export class BattleView {
     const span = m.w * TILE;
     // (A small map, a block in the editor: from as far as a battle's, so it all shows.)
     const view = Math.max(span, 45);
-    // 20% closer in than it first was.
+    // Twice 20% closer in than it first was (0.8 × 0.8).
+    const near = 0.8 * 0.8;
     this.camera.position
       .copy(target)
-      .add(back.multiplyScalar(view * 0.55 * 0.8))
-      .add(new THREE.Vector3(0, view * 0.75 * 0.8, 0));
+      .add(back.multiplyScalar(view * 0.55 * near))
+      .add(new THREE.Vector3(0, view * 0.75 * near, 0));
     this.moon.target.position.set(span / 2, 0, (m.h * TILE) / 2);
     this.atmosphere.shadowsMoved();
     this.moon.position.set(span / 2 - 45, 75, (m.h * TILE) / 2 + 30);
@@ -530,6 +534,8 @@ export class BattleView {
     this.ambient = false;
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
+    this.sizing.cancel();
+    this.unwatch(); // before the context is given back below: that loss isn't one to cover
     this.input.dispose();
     this.controls.dispose();
     this.geometry.dispose();
@@ -549,6 +555,8 @@ export class BattleView {
   resize() {
     const w = this.container.clientWidth || window.innerWidth;
     const h = this.container.clientHeight || window.innerHeight;
+    // Multisampled, with shadows and a mirror: about a 2880×1800 buffer at most.
+    this.renderer.setPixelRatio(pixelRatioFor(w, h, 2880 * 1800));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();

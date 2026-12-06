@@ -1,7 +1,14 @@
 // Playing battle events back: walking, shooting (tracers, muzzle flash, what each round struck, sound), blows, deaths, throws, blasts, glass and doors breaking, the numbers that pop up. The sparks, blood and smoke are the effects layer's (effects.ts).
 import * as THREE from "three";
 import { sfx, type SoundId } from "../../audio/sfx";
-import { doorStyleAt, E, type Pt3 } from "../../tactical/map/map";
+import {
+  doorStyleAt,
+  E,
+  EDGE_INFO,
+  isFenceEdge,
+  type EdgeKind,
+  type Pt3,
+} from "../../tactical/map/map";
 import { chaikin, type V3 } from "../../tactical/map/path";
 import { WEAPONS } from "../../tactical/rules";
 import { DOOR_LINTEL, LEVEL_H, SILL, SLAB, TILE, wc, WINDOW_LINTEL } from "./scale";
@@ -84,26 +91,35 @@ export class Playback {
         }
         this.blastHits = [];
         if (e.seen) await this.wait(450);
-      } else if (e.kind === "glass") {
-        // A window leaves its sill, a glass door an empty doorway, a glass wall nothing.
-        const was = e.panes.map((c) => this.view.geometry.shownEdge(c));
-        e.panes.forEach((c, i) => this.shards(c, e.from, was[i] === E.WINDOW));
-        // One crash for them all: a window's small pane, or a big sheet (a glass door, a glass wall).
-        const first = e.panes[0];
-        if (first)
-          this.soundAt(
-            was.every((k) => k === E.WINDOW) ? "glass-small" : "glass-large",
-            new THREE.Vector3(wc(first.x), first.z * LEVEL_H + SLAB + 1.2, wc(first.y)),
-            { rate: 1 + (Math.random() - 0.5) * 0.1 },
-          );
-        for (const [from, to] of [
-          [E.WINDOW, E.SILL],
-          [E.SHUT, E.DOOR],
-          [E.DOOR, E.DOOR],
-          [E.GLASS, E.NONE],
-        ] as const)
+      } else if (e.kind === "break") {
+        // Glass bursts (a window leaves its sill, a glass door an empty doorway); a fence splinters or tears.
+        const was = e.edges.map((c) => this.view.geometry.shownEdge(c));
+        const fence = (k: number) => isFenceEdge(k as EdgeKind);
+        e.edges.forEach((c, i) => {
+          const k = was[i]!;
+          if (fence(k)) this.fenceBreaks(c, e.from, k as EdgeKind);
+          else this.shards(c, e.from, k === E.WINDOW);
+        });
+        // One sound for them all: wood, wire, a window's small pane, or a big sheet (a glass door, a glass wall).
+        const first = e.edges[0];
+        if (first) {
+          const at = new THREE.Vector3(wc(first.x), first.z * LEVEL_H + SLAB + 1.2, wc(first.y));
+          const k0 = was[0]!;
+          const jitter = (by: number) => 1 + (Math.random() - 0.5) * by;
+          if (k0 === E.WIRE || k0 === E.BARBED)
+            this.soundAt("thud", at, { gain: 0.8, rate: 1.3 * jitter(0.1) });
+          else if (fence(k0)) this.soundAt("door-smash", at, { rate: jitter(0.1) });
+          else
+            this.soundAt(was.every((k) => k === E.WINDOW) ? "glass-small" : "glass-large", at, {
+              rate: jitter(0.1),
+            });
+        }
+        // Each edge as it now is: a glass door's doorway, otherwise what its rules say it breaks into.
+        const into = (k: number) =>
+          k === E.SHUT || k === E.DOOR ? E.DOOR : (EDGE_INFO[k as EdgeKind].breaks?.into ?? E.NONE);
+        for (const to of new Set(was.map(into)))
           this.view.geometry.showEdges(
-            e.panes.filter((_, i) => was[i] === from),
+            e.edges.filter((_, i) => into(was[i]!) === to),
             to,
           );
       } else if (e.kind === "smash") {
@@ -166,6 +182,13 @@ export class Playback {
     const steel = !!m && doorStyleAt(m, c.x, c.y, c.z, c.dx, c.dy) === "garage";
     at.y = c.z * LEVEL_H + SLAB;
     this.view.fx.splinter(at, along, dir, LEVEL_H - SLAB - DOOR_LINTEL, steel);
+  }
+
+  /** A fence broken from `from`: a wooden one splinters, wire tears (sparks and scraps), its height. */
+  fenceBreaks(c: Edge, from: Pt3, k: EdgeKind) {
+    const { at, dir, along } = this.through(c, from);
+    at.y = c.z * LEVEL_H + SLAB;
+    this.view.fx.splinter(at, along, dir, EDGE_INFO[k].top ?? 1, k === E.WIRE || k === E.BARBED);
   }
 
   /**

@@ -3,6 +3,7 @@ import { music } from "../audio/music";
 import { installClickSound, sfx } from "../audio/sfx";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { GlobeLayer } from "./components/GlobeLayer";
+import { GpuCover } from "./components/GpuCover";
 import { LoadingScreen } from "./components/LoadingScreen";
 import { Toast } from "./components/Toast";
 import { TooltipLayer } from "./components/Tooltip";
@@ -92,6 +93,7 @@ export function App() {
       </ErrorBoundary>
       <Toast />
       <TooltipLayer />
+      <GpuCover />
     </>
   );
 }

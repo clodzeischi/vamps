@@ -9,7 +9,7 @@ import { decide } from "../missions/arrival";
 import { dispatch } from "../missions/dispatch";
 import { monthlyIncome } from "../economy/economy";
 import { changeSecrecy } from "./secrecy";
-import { OPENERS, surfaceLead } from "../intel/operations";
+import { surfaceLead, WALK_IN_OPENERS } from "../intel/operations";
 import {
   CELL_AGENTS,
   DISPATCHES,
@@ -396,8 +396,13 @@ describe("the cardinal and the elders", () => {
     s.operations.push(op);
     s.events = [];
     surfaceLead(s, op, "sigint");
+    // Our own collection's leads are the product alone; only the Church's walk-ins come from him.
+    expect(s.events[0]!.speaker).toBeUndefined();
+    expect(s.events[0]!.heading).toBe("SIGINT");
+    s.events = [];
+    surfaceLead(s, op, "volunteer");
     expect(s.events[0]!.speaker).toBe("cardinal");
-    expect(OPENERS.open.sigint.some((o) => s.events[0]!.body.startsWith(o))).toBe(true);
+    expect(WALK_IN_OPENERS.open.some((o) => s.events[0]!.body.startsWith(o))).toBe(true);
     theFall(s);
     s.events = [];
     s.nextOperation = Object.fromEntries(Object.keys(s.nextOperation).map((b) => [b, 1e15]));

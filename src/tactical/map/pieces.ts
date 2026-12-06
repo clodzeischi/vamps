@@ -7,6 +7,10 @@
 //           far edge from its front);
 //   back    on the edge behind its footprint (a piece on a wall: graffiti,
 //           a fire escape, a porch): the front looks away from that wall.
+//   corner  a post (a hydrant, a mailbox, a hoop): on the grid corner at its
+//           tile's front right (map.ts cornerOf), where four tiles meet, so
+//           it stands in no tile's way; the piece is turned to pick the
+//           corner. A diagonal step through it is blocked (canStep).
 // A piece with no cover leaves its tiles as they are (walked over, seen
 // through); a "back" piece may hang over open air (a fire escape).
 //
@@ -19,7 +23,7 @@ interface PieceDef {
   cover: PieceCover;
   skin: Skin;
   group: string;
-  anchor: "centre" | "back";
+  anchor: "centre" | "back" | "corner";
   /**
    * The models drawn, if not the one named as the piece: [model, x, height,
    * z, turn], offsets in metres in the piece's frame (x along it, z toward
@@ -38,6 +42,7 @@ type Row = readonly [
   extra?: Partial<PieceDef>,
 ];
 const WALL = { anchor: "back" } as const;
+const POST = { anchor: "corner" } as const;
 
 const GROUPS: Record<string, readonly Row[]> = {
   Shop: [
@@ -217,14 +222,14 @@ const GROUPS: Record<string, readonly Row[]> = {
     ["chainlink_fence", 2, 1, "low", "fence", { label: "Chain-link fence" }],
     ["chainlink_barbed", 2, 1, "low", "fence", { label: "Chain-link fence, barbed" }],
     ["chainlink_torn", 2, 1, "low", "fence", { label: "Chain-link fence, torn" }],
-    ["basketball_hoop", 1, 1, "none", "crate"],
+    ["basketball_hoop", 1, 1, "none", "crate", POST],
     ["bleachers", 2, 1, "low", "bench"],
   ],
   "Street, run down": [
     ["bus_shelter", 2, 1, "low", "fence"],
-    ["fire_hydrant", 1, 1, "none", "crate"],
+    ["fire_hydrant", 1, 1, "none", "crate", POST],
     ["wheelie_bins", 1, 1, "low", "bin"],
-    ["street_lamp_broken", 1, 1, "none", "crate", { label: "Street lamp, broken" }],
+    ["street_lamp_broken", 1, 1, "none", "crate", { ...POST, label: "Street lamp, broken" }],
     ["dumpster_overflow", 1, 1, "low", "bin", { label: "Dumpster, overflowing" }],
   ],
   "Junk and grime": [
@@ -318,7 +323,7 @@ const GROUPS: Record<string, readonly Row[]> = {
     ["picket_fence", 2, 1, "low", "fence"],
     ["picket_gate", 1, 1, "low", "fence"],
     ["privacy_fence", 2, 1, "high", "fence", { label: "Board fence" }],
-    ["mailbox_post", 1, 1, "none", "crate", { label: "Mailbox" }],
+    ["mailbox_post", 1, 1, "none", "crate", { ...POST, label: "Mailbox" }],
     ["garden_shed", 1, 1, "high", "planks"],
     ["basement_boiler", 1, 1, "high", "fridge", { label: "Furnace and water heater" }],
   ],
@@ -331,7 +336,7 @@ const GROUPS: Record<string, readonly Row[]> = {
     ["lawnmower", 1, 1, "none", "crate"],
     ["veg_bed", 1, 1, "low", "bench", { label: "Vegetable bed" }],
     ["doghouse", 1, 1, "low", "crate"],
-    ["rotary_clothesline", 1, 1, "none", "crate", { label: "Washing line" }],
+    ["rotary_clothesline", 1, 1, "none", "crate", { ...POST, label: "Washing line" }],
     ["wheelbarrow", 1, 1, "none", "crate"],
     ["woodpile", 1, 1, "low", "crate"],
     ["bicycle", 1, 1, "none", "crate"],

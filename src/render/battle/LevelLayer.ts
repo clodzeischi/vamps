@@ -4,7 +4,10 @@ import {
   DECOR_AT,
   doorBroken,
   doorUnit,
+  cornerOf,
   isDoor,
+  isFenceEdge,
+  type EdgeKind,
   E,
   edgeAt,
   underAt,
@@ -44,6 +47,7 @@ import { cornerGeometry, roadTop, runBox } from "./kerbs";
 import { vehicleBoxes, vehicleModel, vehiclePaint } from "./vehicles";
 import { cornerTurn, facing, hasModel, place, PropBatch, propsReady } from "./props";
 import { pieceParts } from "../../tactical/map/pieces";
+import { fenceEdge, isFence } from "../../tactical/map/fences";
 import { PALETTE, SKIN_INDEX, KERB_STONE } from "./palette";
 import { highProp, flight } from "./fittings";
 import { FoliageBatch } from "./trees";
@@ -856,13 +860,34 @@ export class LevelLayer {
 
   /** A piece of furniture over its footprint: the model, or (before the kit is in) a box. */
   furniture(f: Furniture, floorY: number, kit: PropBatch | null, to: (k: MaterialKey) => Box[]) {
-    const cx = (f.x + f.w / 2) * TILE,
-      cz = (f.y + f.h / 2) * TILE;
+    // A fence broken (its edge open now): chain-link left torn, anything else gone.
+    if (
+      isFence(f.kind) &&
+      f.kind !== "chainlink_torn" &&
+      !isFenceEdge(this.shownEdge(f) as EdgeKind)
+    ) {
+      if (fenceEdge(f.kind) === E.WIRE)
+        this.furniture({ ...f, kind: "chainlink_torn" }, floorY, kit, to);
+      return;
+    }
+    // A post stands on its grid corner (map.ts cornerOf); anything else on its footprint.
+    const post = furnitureAnchor(f.kind) === "corner" ? cornerOf(f.x, f.y, f.dx, f.dy) : null;
+    const cx = post ? post.x * TILE : (f.x + f.w / 2) * TILE,
+      cz = post ? post.y * TILE : (f.y + f.h / 2) * TILE;
     const parts = f.kind === "tv" ? ([["tv_stand", 0, 0, 0, 0]] as const) : pieceParts(f.kind);
+    const fence = isFence(f.kind);
     if (kit && parts.every(([name]) => hasModel(name))) {
-      // A piece on a wall stands on the edge behind its footprint, its front away from the wall.
-      const back = furnitureAnchor(f.kind) === "back" ? (furnitureSize(f.kind)[1] * TILE) / 2 : 0;
+      // A piece on a wall stands on the edge behind its footprint, its front away from the wall;
+      // a fence on the edge in front (tactical/map/fences.ts), stretched to its run.
+      const back = fence
+        ? -TILE / 2
+        : furnitureAnchor(f.kind) === "back"
+          ? (furnitureSize(f.kind)[1] * TILE) / 2
+          : 0;
       const at = place(cx - f.dx * back, floorY, cz - f.dy * back, facing(f.dx, f.dy));
+      const run = f.dx ? f.h : f.w;
+      if (fence && run !== furnitureSize(f.kind)[0])
+        at.multiply(new THREE.Matrix4().makeScale(run / furnitureSize(f.kind)[0], 1, 1));
       for (const [name, x, y, z, turn] of parts)
         kit.add(name, x || y || z || turn ? at.clone().multiply(place(x, y, z, turn)) : at);
       return;
@@ -872,6 +897,21 @@ export class LevelLayer {
       skin = furnitureSkin(f.kind);
     if (cover === "none") return;
     const h = cover === "high" ? (HIGH_PROP[skin]?.h ?? HIGH.h) : lowProp(skin).h;
+    if (fence) {
+      // A thin panel on the edge in front.
+      const ex = cx + (f.dx * TILE) / 2,
+        ez = cz + (f.dy * TILE) / 2;
+      to(surfaceFor(skin, "prop")).push({
+        x: ex,
+        y: floorY + h / 2,
+        z: ez,
+        sx: f.dx ? 0.08 : f.w * TILE,
+        sy: h,
+        sz: f.dy ? 0.08 : f.h * TILE,
+        c: PALETTE[skin],
+      });
+      return;
+    }
     to(surfaceFor(skin, "prop")).push({
       x: cx,
       y: floorY + h / 2,
@@ -1204,7 +1244,7 @@ export class LevelLayer {
     ] as const) {
       const t = tileAt(m, x + dx, y + dy, z);
       const e = edgeAt(m, x, y, z, dx, dy);
-      if ((t === T.FLOOR || t === T.DOOR) && (e === E.NONE || e === E.RAIL))
+      if ((t === T.FLOOR || t === T.DOOR) && (e === E.NONE || e === E.RAIL || isFenceEdge(e)))
         return skinAt(m, x + dx, y + dy, z);
     }
     if (indoors(m, { x, y, z })) return "indoor"; // hemmed in by furniture

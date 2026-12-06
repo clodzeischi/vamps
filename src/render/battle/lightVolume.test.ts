@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { E, emptyMap, setEdge, setTile, T } from "../../tactical/map/map";
+import { E, emptyMap, setEdge, setTile, T, tileAt } from "../../tactical/map/map";
 import { generateMap } from "../../tactical/map/mapgen";
 import { addLight, clear, emptyVolume } from "./lightVolume";
 import { LEVEL_H, SLAB, TILE, wc } from "./scale";
@@ -64,8 +64,8 @@ describe("light volume occlusion", () => {
         range: 5 * TILE,
       });
     const ms = performance.now() - t0;
-    // The cell just above the floor under the first street lamp (every light is baked as one here).
-    const l = m.lights.find((q) => !q.ceiling)!;
+    // The cell just above the floor under the first street lamp over open ground (every light is baked as one here).
+    const l = m.lights.find((q) => !q.ceiling && tileAt(m, q.x, q.y, q.z) === T.FLOOR)!;
     const cell = (wx: number, wz: number, wy: number) =>
       ((Math.floor(wy / (LEVEL_H / 10)) * v.nz + Math.floor(wz / (TILE / 4))) * v.nx +
         Math.floor(wx / (TILE / 4))) *

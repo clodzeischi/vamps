@@ -38,7 +38,9 @@ research, through a **queue of tasks** (user; `sim/intel/section.ts`):
   two candidates and it is done.
 * **Investigating** a lead (from the lead's panel: "develop" is the same
   thing): each piece of evidence says "for" or "against", more reliably by
-  discipline and with the section's CI. A piece for the case may turn up a
+  discipline and with the section's CI. Its text fits what the lead is about
+  (a person to take, a source, a site, material, someone held, a hunt), never
+  another kind's story. A piece for the case may turn up a
   **follow-up lead** on the same case. Done when nothing more can be learned.
 
 **What each aptitude does** (user: "who should I put as lead?"). Each kind
@@ -58,6 +60,11 @@ SIGINT from a station in the region, HUMINT from agents there
 ([covert.md](covert.md)). Real share by discipline: OSINT 30%, HUMINT 55%,
 SIGINT 75%, volunteers 60%. Stations and agents don't pass leads on their
 own; only volunteers still come forward.
+A lead's story fits the channel it came by (only SIGINT says "intercepts";
+a priest passing it on is HUMINT or a walk-in). Who sends it (user): what
+our own collection finds comes under its channel (SIGINT, HUMINT, OSINT, On
+the news), with no sender; only the Church's leads, walk-ins a parish passes
+up, and the story come from Cardinal Valsecchi.
 
 ## Leads: true or false
 

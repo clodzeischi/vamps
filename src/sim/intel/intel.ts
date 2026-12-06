@@ -35,6 +35,7 @@ import {
   type GameState,
   type IntelCase,
   type Lead,
+  type LeadKind,
   type Operation,
   type SectionTaskKind,
   type TargetScope,
@@ -305,42 +306,202 @@ function houseLead(s: GameState, house: string, via: LeadVia): Lead | null {
 // Fix: evidence, follow-ups
 // ---------------------------------------------------------------------------
 
-const EVIDENCE: Record<Discipline, { for: string[]; against: string[] }> = {
-  osint: {
-    for: [
-      "OSINT: a missing-person appeal from the same streets, three weeks old, and another from last month.",
-      "OSINT: the company behind it was registered by a nominee director who fronts for forty others.",
-      "OSINT: someone on a local forum asks why the ambulances there never use their sirens.",
-    ],
-    against: [
-      "OSINT: nothing in the local press, the registries or the forums. The story doesn't hold together.",
-      "OSINT: the business is what it says it is: accounts filed, reviews, a christening party in its photos.",
-      "OSINT: the missing person turned up in another city, posting holiday pictures.",
-    ],
+/** What a discipline finds for or against a lead, by what the lead is about: a person to take, a
+ *  person who wants to talk, a site, material to recover, someone held, a hunt coming. Each line
+ *  fits every story of its kind (operations.ts TEMPLATES), so a gallery never turns up a missing person. */
+type Lines = { for: string[]; against: string[] };
+const EVIDENCE: Record<Exclude<LeadKind, "double">, Record<Discipline, Lines>> = {
+  capture: {
+    sigint: {
+      for: [
+        "the target's phone goes dark every night at the same hour, and wakes near the same address.",
+        "the target's handset calls a number we have tied to another of the house's operations.",
+      ],
+      against: [
+        "the target's phone keeps ordinary hours: work, home, a sister's on Sundays.",
+        "the number in the first report isn't the target's. It belongs to a taxi firm.",
+      ],
+    },
+    humint: {
+      for: [
+        "a colleague says the target stopped eating with the others months ago, and asks for nights.",
+        "our agent watched the target hand a cool-box to a car with no plates.",
+      ],
+      against: [
+        "the target's colleagues describe a tired man with two jobs and a sick wife.",
+        "the source who named the target has a grudge against him over money.",
+      ],
+    },
+    osint: {
+      for: [
+        "the target's social media stops last year; his old accounts were deleted in one night.",
+        "the target's employer shares a nominee director with two companies we already watch.",
+      ],
+      against: [
+        "the target's life is all online: a football club, a daughter's wedding, daytime photographs.",
+        "the target's employer is what it says it is: accounts filed, reviews, vans out in daylight.",
+      ],
+    },
   },
-  humint: {
-    for: [
-      "HUMINT: our agent's contact in the police says the file was closed from above.",
-      "HUMINT: a night porter remembers the same van, the same hours, and didn't want to say more.",
-      "HUMINT: the parish priest has had three families ask him about the same address.",
-    ],
-    against: [
-      "HUMINT: the police have no reports from there, and the neighbours sleep well.",
-      "HUMINT: our agent's cousin works nights there and reports nothing unusual.",
-      "HUMINT: the source who started this has told the same story about four other places.",
-    ],
+  source: {
+    sigint: {
+      for: [
+        "someone else is interested in the source: their number was looked up from a handset we tie to the house.",
+        "the source's phone was near an address we already watch on the night they describe.",
+      ],
+      against: [
+        "the source's phone was nowhere near the place they describe, that night or any other.",
+        "the source's calls show nothing out of the way: work, family, a takeaway.",
+      ],
+    },
+    humint: {
+      for: [
+        "people who know the source call them level-headed, and their account has details we never released.",
+        "a second witness, unprompted, tells the source's story with the same details.",
+      ],
+      against: [
+        "the source has told the same story about four other places, to anyone who will listen.",
+        "the source's family says it began after a bad divorce, and the details change with each telling.",
+      ],
+    },
+    osint: {
+      for: [
+        "what the source describes matches a police log entry from the same night.",
+        "the people the source names exist, and two of them have since dropped out of sight.",
+      ],
+      against: [
+        "the source posts a story like this on a conspiracy forum every few weeks.",
+        "the person the source says was taken is posting holiday pictures from another city.",
+      ],
+    },
   },
-  sigint: {
-    for: [
-      "SIGINT: a phone that only wakes after dark keeps calling a number we've seen before.",
-      "SIGINT: burner handsets switch on together at the address, every night after midnight.",
-      "SIGINT: a courier's phone we know stops there for an hour, twice a week.",
-    ],
-    against: [
-      "SIGINT: no anomalies around the address; the phones there keep ordinary hours.",
-      "SIGINT: the traffic that flagged it was a call-centre's night shift.",
-      "SIGINT: the number at the heart of it belongs to a taxi firm, and nothing else.",
-    ],
+  surveillance: {
+    sigint: {
+      for: [
+        "burner handsets switch on together at the site, every night after midnight.",
+        "a courier's phone we know stops at the site for an hour, twice a week.",
+      ],
+      against: [
+        "the phones at the site keep office hours, and nothing connects there at night.",
+        "the night traffic that flagged the site is a cleaning firm's shift.",
+      ],
+    },
+    humint: {
+      for: [
+        "a night porter across the road remembers the same van at the same hours, and didn't want to say more.",
+        "a neighbour says deliveries come only after dark, and nobody is ever seen leaving.",
+      ],
+      against: [
+        "our agent got inside on a pretext: staff, customers, daylight, nothing out of place.",
+        "the neighbours know the owner by sight, from the café at lunchtime.",
+      ],
+    },
+    osint: {
+      for: [
+        "the site's owner is a nominee director who fronts for forty other companies.",
+        "planning records show the site's basement extended twice, without a permit.",
+      ],
+      against: [
+        "the site's business is what it says it is: accounts filed, reviews, an opening party in its photos.",
+        "the money that flagged the site is a refinanced bank loan, all on the public record.",
+      ],
+    },
+  },
+  recovery: {
+    sigint: {
+      for: [
+        "someone keeps querying the case number from outside the police network.",
+        "a handset we tie to the house has called the building holding the material twice today.",
+      ],
+      against: [
+        "nobody outside the police has shown any interest in the case.",
+        "the chatter that flagged it was two journalists comparing notes on a hoax.",
+      ],
+    },
+    humint: {
+      for: [
+        "a clerk who has seen the material says nobody in the building wants to touch it.",
+        "our agent's contact in the police says the file is being closed from above.",
+      ],
+      against: [
+        "our agent's contact has seen the file: an ordinary death, an ordinary report.",
+        "the clerk says the material has been explained, and the explanation holds.",
+      ],
+    },
+    osint: {
+      for: [
+        "the coroner's public schedule shows the case moved twice, and the pathologist replaced.",
+        "posts about it on local forums keep vanishing within the hour.",
+      ],
+      against: [
+        "the local press reported it in full: a known cause, a named suspect, no mystery.",
+        "the story began on a hoax site, and its pictures are years old.",
+      ],
+    },
+  },
+  rescue: {
+    sigint: {
+      for: [
+        "the missing person's phone registers on the same block every night, and nowhere by day.",
+        "handsets we tie to the house were on that block the night the person went missing.",
+      ],
+      against: [
+        "the missing person's phone has been used in another city, to call home.",
+        "the signal that flagged it is a handset sold on second-hand, nothing to do with the case.",
+      ],
+    },
+    humint: {
+      for: [
+        "a neighbour saw someone matching the description taken into the building, and never saw them leave.",
+        "the parish priest has had three families ask him about the same address.",
+      ],
+      against: [
+        "the family has heard from the missing person: a quarrel, a new partner, a long way away.",
+        "the local police know the case: a runaway with a history, seen since.",
+      ],
+    },
+    osint: {
+      for: [
+        "two more missing-person appeals from the same streets, one three weeks old, one from last month.",
+        "the building the missing person was last tied to was sold last month, for cash, through a shell.",
+      ],
+      against: [
+        "the missing person turned up in another city, posting holiday pictures.",
+        "the appeal was withdrawn yesterday. The family thanks everyone who shared it.",
+      ],
+    },
+  },
+  feeding: {
+    sigint: {
+      for: [
+        "dozens of handsets that have never met are converging on the same few streets.",
+        "a number we tie to the house is booking cars to the same district for the same night.",
+      ],
+      against: [
+        "the traffic around the district is a festival's: tickets, taxis, nothing after dark.",
+        "the party in the chatter is a wedding. The caterers' phones say so.",
+      ],
+    },
+    humint: {
+      for: [
+        "the shelters say the homeless are leaving the district, saying it isn't safe at night.",
+        "a landlord says strangers paid cash for every vacant flat on two streets.",
+      ],
+      against: [
+        "the local police know the area well and see nothing building.",
+        "the rumour started with one frightened man, and has gone no further.",
+      ],
+    },
+    osint: {
+      for: [
+        "missing-person reports from the district have tripled in two weeks, with almost no press.",
+        "short lets on the same streets were all booked for one night, by new accounts.",
+      ],
+      against: [
+        "the missing-person figures are ordinary for the season, once duplicates are taken out.",
+        "the event everyone is talking about is a council-licensed street fair.",
+      ],
+    },
   },
 };
 
@@ -374,7 +535,7 @@ export function addEvidence(s: GameState, lead: Lead): Evidence | null {
     disc,
     supports,
     lr: supports ? d / (1 - d) : (1 - d) / d,
-    text: r.pick(EVIDENCE[disc][supports ? "for" : "against"]),
+    text: `${disc.toUpperCase()}: ${r.pick(EVIDENCE[lead.kind === "double" ? "source" : lead.kind][disc][supports ? "for" : "against"])}`,
   };
   c.evidence.push(e);
   growAptitudes(staffAtWork(s, "analyst"), { [disc]: 0.5, ci: 0.5 });

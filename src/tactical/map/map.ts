@@ -28,10 +28,12 @@ type TileKind = (typeof T)[keyof typeof T];
  * What stands on the edge between two tiles. DOOR is an open doorway (or a
  * door standing open); SHUT a closed door: it blocks sight, and walking
  * through opens it (for TU_COST.door), after which it stays open. GLASS is a
- * floor-to-ceiling pane (shopfronts, penthouses): seen through, no cover,
- * not walked through, shattered by a shot or a fire (then open). A window
- * shatters the same way and leaves SILL: the frame with its glass gone, the
- * same for the rules (half cover, seen through, climbed through).
+ * floor-to-ceiling pane (shopfronts, penthouses). A window's glass breaks to
+ * leave SILL: the frame, the same for the rules (half cover, seen through,
+ * climbed through). RAIL is a metal railing (a deck's, a dock's, a farm gate).
+ * Fences stand along a tile's border like walls (tactical/map/fences.ts):
+ * FENCE a low wooden one (pickets, rails), BOARDS a board fence over head
+ * height, WIRE chain-link and BARBED a barbed-wire farm fence.
  */
 export const E = {
   NONE: 0,
@@ -42,28 +44,120 @@ export const E = {
   GLASS: 5,
   SILL: 6,
   RAIL: 7,
+  FENCE: 8,
+  BOARDS: 9,
+  WIRE: 10,
+  BARBED: 11,
 } as const;
 export type EdgeKind = (typeof E)[keyof typeof E];
-/** Edges: can it be walked through, does it block sight, what cover it gives the tile behind it. */
-export const EDGE_INFO: Record<
-  EdgeKind,
-  { name: string; walk: boolean; opaque: boolean; cover: 0 | 1 | 2 }
-> = {
+
+/**
+ * An edge's rules (docs/design/tactical.md, "Edges"): can it be walked
+ * through, does it block sight, what cover it gives the tile behind it, and
+ * what it does to what flies at it.
+ *
+ * `top` (metres over the floor) is how high it stands in the way of what's
+ * shot; walls, windows and doors have their own shapes (sills, lintels; see
+ * tactical/ballistics.ts) and leave it out. Below its top a round and a rocket
+ * each `stop` or `pass`. `breaks` is what it becomes when broken, and what
+ * breaks it: "hit" — any round that meets it (stopped or passing through), a
+ * blast that reaches it, a fire beside it; "blast" — a blast only. A rocket
+ * stopped by an edge goes off there, so its blast breaks what it hit.
+ */
+export interface EdgeInfo {
+  name: string;
+  walk: boolean;
+  opaque: boolean;
+  cover: 0 | 1 | 2;
+  top?: number;
+  round?: "stop" | "pass";
+  rocket?: "stop" | "pass";
+  breaks?: { into: EdgeKind; by: "hit" | "blast" };
+}
+export const EDGE_INFO: Record<EdgeKind, EdgeInfo> = {
   [E.NONE]: { name: "", walk: true, opaque: false, cover: 0 },
   [E.WALL]: { name: "wall", walk: false, opaque: true, cover: 2 },
-  [E.WINDOW]: { name: "window", walk: false, opaque: false, cover: 1 },
+  [E.WINDOW]: {
+    name: "window",
+    walk: false,
+    opaque: false,
+    cover: 1,
+    breaks: { into: E.SILL, by: "hit" },
+  },
   [E.DOOR]: { name: "doorway", walk: true, opaque: false, cover: 0 },
   [E.SHUT]: { name: "closed door", walk: true, opaque: true, cover: 2 },
-  [E.GLASS]: { name: "glass", walk: false, opaque: false, cover: 0 },
+  [E.GLASS]: {
+    name: "glass",
+    walk: false,
+    opaque: false,
+    cover: 0,
+    top: 2.4,
+    round: "pass",
+    rocket: "pass",
+    breaks: { into: E.NONE, by: "hit" },
+  },
   [E.SILL]: { name: "broken window", walk: false, opaque: false, cover: 1 },
-  /** A railing along a raised edge (a deck, a dock, a landing): half cover, seen and shot over, not walked through. */
-  [E.RAIL]: { name: "railing", walk: false, opaque: false, cover: 1 },
+  [E.RAIL]: {
+    name: "railing",
+    walk: false,
+    opaque: false,
+    cover: 1,
+    top: 0.9,
+    round: "stop",
+    rocket: "stop",
+  },
+  [E.FENCE]: {
+    name: "fence",
+    walk: false,
+    opaque: false,
+    cover: 1,
+    top: 1.0,
+    round: "stop",
+    rocket: "stop",
+    breaks: { into: E.NONE, by: "hit" },
+  },
+  [E.BOARDS]: {
+    name: "board fence",
+    walk: false,
+    opaque: true,
+    cover: 2,
+    top: 1.9,
+    round: "stop",
+    rocket: "stop",
+    breaks: { into: E.NONE, by: "hit" },
+  },
+  [E.WIRE]: {
+    name: "chain-link fence",
+    walk: false,
+    opaque: false,
+    cover: 0,
+    top: 2.4,
+    round: "pass",
+    rocket: "stop",
+    breaks: { into: E.NONE, by: "blast" },
+  },
+  [E.BARBED]: {
+    name: "barbed wire",
+    walk: false,
+    opaque: false,
+    cover: 0,
+    top: 1.2,
+    round: "pass",
+    rocket: "stop",
+    breaks: { into: E.NONE, by: "blast" },
+  },
 };
+/** A fence on the edge: wooden, boards or wire. */
+export const isFenceEdge = (e: EdgeKind) =>
+  e === E.FENCE || e === E.BOARDS || e === E.WIRE || e === E.BARBED;
 
 /** A window, whole or broken. */
 export const isWindow = (e: EdgeKind) => e === E.WINDOW || e === E.SILL;
-/** What a shot or a fire shatters: a glass wall or a window's glass. */
-export const breakable = (e: EdgeKind) => e === E.GLASS || e === E.WINDOW;
+/** Does this cause break this edge: a round's hit or a fire ("hit"), or a blast? */
+export const breaks = (e: EdgeKind, by: "hit" | "blast") => {
+  const b = EDGE_INFO[e].breaks;
+  return !!b && (by === "blast" || b.by === "hit");
+};
 
 /** A door, open or shut (not a bare gap). */
 export const isDoor = (e: EdgeKind) => e === E.DOOR || e === E.SHUT;
@@ -289,8 +383,76 @@ export const furnitureSkin = (k: FurnitureKind): Skin =>
 /** The cover its tiles give: HIGH, LOW, or none (left as they are, walked over and seen through). */
 export const furnitureCover = (k: FurnitureKind): PieceCover => PIECES[k]?.cover ?? "low";
 /** Where its model stands: its footprint's middle, or the edge behind it (a piece on a wall). */
-export const furnitureAnchor = (k: FurnitureKind): "centre" | "back" =>
+export const furnitureAnchor = (k: FurnitureKind): "centre" | "back" | "corner" =>
   PIECES[k]?.anchor ?? "centre";
+
+/**
+ * The grid corner at a tile's front right, facing (dx, dy): where a post
+ * stands (a corner piece, a street lamp). Whole numbers, in tiles; each of
+ * the four facings picks a different corner.
+ */
+export const cornerOf = (x: number, y: number, dx: number, dy: number) => ({
+  x: x + (1 + dx - dy) / 2,
+  y: y + (1 + dy + dx) / 2,
+});
+
+/**
+ * Which way a street lamp's head reaches (a unit step): its `dir`, else over
+ * a road beside it, else over open ground.
+ */
+export function lampReach(m: BattleMap, l: Light): { x: number; y: number } {
+  if (l.dir) return { x: l.dir[0], y: l.dir[1] };
+  const open = (dx: number, dy: number) => tileAt(m, l.x + dx, l.y + dy, l.z) === T.FLOOR;
+  const road = ORTHO.find(
+    ([dx, dy]) => open(dx, dy) && ["road", "tarmac"].includes(skinAt(m, l.x + dx, l.y + dy, l.z)),
+  );
+  const [x, y] = road ?? ORTHO.find(([dx, dy]) => open(dx, dy)) ?? ORTHO[0];
+  return { x, y };
+}
+
+/** A street lamp's post (above ground; not a fitting, a wall lamp or firelight): on its tile's corner toward the road, the head reaching on over it. Null for any other light. */
+export function lampPost(m: BattleMap, l: Light): { x: number; y: number } | null {
+  if (l.ceiling || l.wall || l.fire || l.z < m.ground) return null;
+  const d = lampReach(m, l);
+  return cornerOf(l.x, l.y, d.x, d.y);
+}
+const ORTHO = [
+  [0, 1],
+  [1, 0],
+  [0, -1],
+  [-1, 0],
+] as const;
+
+/** The grid corners with a post on them (bollards, signs, corner pieces, street lamps), by level: each a corner index. */
+const postCache = new WeakMap<
+  BattleMap,
+  { lists: unknown[]; ns: number[]; corners: Set<number> }
+>();
+const cornerIndex = (m: BattleMap, x: number, y: number, z: number) =>
+  (z * (m.h + 1) + y) * (m.w + 1) + x;
+function postCorners(m: BattleMap): Set<number> {
+  const lists = [m.decor, m.furniture, m.lights];
+  const ns = lists.map((l) => l?.length ?? 0);
+  const c = postCache.get(m);
+  if (c && c.lists.every((l, i) => l === lists[i] && c.ns[i] === ns[i])) return c.corners;
+  const corners = new Set<number>();
+  const add = (x: number, y: number, z: number) => corners.add(cornerIndex(m, x, y, z));
+  for (const d of m.decor ?? []) if (DECOR_AT[d.kind] === "corner") add(d.x, d.y, d.z);
+  for (const f of m.furniture)
+    if (furnitureAnchor(f.kind) === "corner") {
+      const p = cornerOf(f.x, f.y, f.dx, f.dy);
+      add(p.x, p.y, f.z);
+    }
+  for (const l of m.lights) {
+    const p = lampPost(m, l);
+    if (p) add(p.x, p.y, l.z);
+  }
+  postCache.set(m, { lists, ns, corners });
+  return corners;
+}
+/** Is there a post on grid corner (x, y) of level z? */
+export const postAt = (m: BattleMap, x: number, y: number, z: number) =>
+  postCorners(m).has(cornerIndex(m, x, y, z));
 
 /**
  * Street dressing the rules don't see (no cover, walked past or over): a
@@ -592,7 +754,7 @@ export const edgeFree = (m: BattleMap, x: number, y: number, z: number, dx: numb
 /**
  * One step to any of the 8 neighbours: the tile is walkable, the edge is
  * open, and no corner is cut past a wall, a prop or a closed door (a closed
- * door is gone through straight).
+ * door is gone through straight), nor through a post standing on the corner.
  */
 export function canStep(
   m: BattleMap,
@@ -610,7 +772,8 @@ export function canStep(
     edgeFree(m, x, y, z, dx, 0) &&
     edgeFree(m, x + dx, y, z, 0, dy) &&
     edgeFree(m, x, y, z, 0, dy) &&
-    edgeFree(m, x, y + dy, z, dx, 0)
+    edgeFree(m, x, y + dy, z, dx, 0) &&
+    !postAt(m, x + Math.max(dx, 0), y + Math.max(dy, 0), z)
   );
 }
 

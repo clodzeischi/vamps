@@ -146,8 +146,15 @@ block's south row is the pavement.
 * **Frontage**: a hedge, fence or wall along the lane with gaps for gates:
   a path to the front door, a 2-wide gap for a drive. Two gaps give a choice
   of way in.
-* **Hedges are high cover, fences low**; a gate is a gap (a gate piece is a
-  fence); leave a broken rail somewhere on a long fence.
+* **Hedges are high cover, wooden fences low** (a board fence high; chain-link
+  and barbed wire none: seen and shot through, only in the way; tactical.md's
+  edge table); a gate is a gap
+  (a gate piece is a fence); leave a broken rail somewhere on a long fence.
+* **Fences stand on tile borders, like walls**: each tile of a fence piece
+  puts the fence on the edge the piece faces, and the tile stays open ground
+  (`tactical/map/fences.ts`). Face a fence out to put it on a plot's outline,
+  in to hug a court; corners close themselves (a corner piece is added, or a
+  tile sticking out past the corner left off).
 * **Everything walkable is reached from the front row** (each of its tiles
   is on the road): close the corners where a hedge meets a fence or a
   building, and don't let a vehicle or a stack cut a strip off.
@@ -185,7 +192,7 @@ block's south row is the pavement.
 
 ## Looking at a block: what tripped us up
 
-* One-tile boxes (`high:hay`, `low:planks`, `low:fence`, `high:pillar`) draw
+* One-tile boxes (`high:hay`, `low:planks`, `high:pillar`) draw
   as plain boxes: use the pieces' models (round bales, woodpiles; picket,
   chain-link and privacy fences, two tiles a piece; the sculpture for a
   memorial; the bench piece, which turns). Hedges and trees are fine as

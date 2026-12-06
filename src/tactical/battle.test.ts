@@ -351,8 +351,8 @@ describe("battle", () => {
     expect(coverAround(m, P(5, 5))[0]).toBe(0);
     expect(tuTo(b, reach(b, a), P(6, 5))).toBeUndefined(); // no way through
     const ev = commandShoot(b, a, e);
-    expect(Array.isArray(ev) && ev.find((x) => x.kind === "glass")).toMatchObject({
-      panes: [{ x: 5, y: 5, z: 0, dx: 1, dy: 0 }],
+    expect(Array.isArray(ev) && ev.find((x) => x.kind === "break")).toMatchObject({
+      edges: [{ x: 5, y: 5, z: 0, dx: 1, dy: 0 }],
     });
     expect(edgeAt(m, 5, 5, 0, 1, 0)).toBe(E.NONE);
     expect(edgeAt(m, 5, 4, 0, 1, 0)).toBe(E.GLASS);
@@ -369,8 +369,8 @@ describe("battle", () => {
     expect(coverAround(m, P(5, 5))[0]).toBe(0);
     expect(tuTo(b, reach(b, a), P(6, 5))).toBe(4 * TU_PER_TILE + TU_COST.door);
     const ev = commandShoot(b, a, e);
-    expect(Array.isArray(ev) && ev.find((x) => x.kind === "glass")).toMatchObject({
-      panes: expect.arrayContaining([
+    expect(Array.isArray(ev) && ev.find((x) => x.kind === "break")).toMatchObject({
+      edges: expect.arrayContaining([
         { x: 5, y: 4, z: 0, dx: 1, dy: 0 },
         { x: 5, y: 5, z: 0, dx: 1, dy: 0 },
       ]),
@@ -418,8 +418,8 @@ describe("battle", () => {
     const a = agents(b)[0]!;
     const e = enemies(b)[0]!;
     const ev = commandShoot(b, a, e);
-    expect(Array.isArray(ev) && ev.find((x) => x.kind === "glass")).toMatchObject({
-      panes: [{ x: 5, y: 5, z: 0, dx: 1, dy: 0 }],
+    expect(Array.isArray(ev) && ev.find((x) => x.kind === "break")).toMatchObject({
+      edges: [{ x: 5, y: 5, z: 0, dx: 1, dy: 0 }],
       from: P(2, 5),
     });
     expect(edgeAt(m, 5, 5, 0, 1, 0)).toBe(E.SILL);
@@ -428,7 +428,7 @@ describe("battle", () => {
     // A sill doesn't break again.
     a.tu = a.maxTu;
     const again = commandShoot(b, a, e);
-    expect(Array.isArray(again) && again.some((x) => x.kind === "glass")).toBe(false);
+    expect(Array.isArray(again) && again.some((x) => x.kind === "break")).toBe(false);
   });
 
   it("whole battles play out to an end, on generated maps", () => {

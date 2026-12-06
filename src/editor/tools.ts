@@ -27,6 +27,8 @@ import {
   type FurnitureKind,
   type Skin,
   type VehicleKind,
+  isFenceEdge,
+  type EdgeKind,
 } from "../tactical/map/map";
 import { PIECES, pieceLabel } from "../tactical/map/pieces";
 import {
@@ -172,12 +174,15 @@ export function footprint(
     : { x, y, z, w: depth, h: len, kind, dx, dy };
 }
 
+/** Anything on an edge but a fence (a fence's own run may cross another's line). */
+const walled = (e: EdgeKind) => e !== E.NONE && !isFenceEdge(e);
+
 /** Whether a footprint of several tiles would stand across a wall, a door or a window. */
 function acrossWall(ed: Editor, f: { x: number; y: number; w: number; h: number }) {
   for (let y = f.y; y < f.y + f.h; y++)
     for (let x = f.x; x < f.x + f.w; x++) {
-      if (x + 1 < f.x + f.w && edgeAt(ed.map, x, y, ed.z, 1, 0) !== E.NONE) return true;
-      if (y + 1 < f.y + f.h && edgeAt(ed.map, x, y, ed.z, 0, 1) !== E.NONE) return true;
+      if (x + 1 < f.x + f.w && walled(edgeAt(ed.map, x, y, ed.z, 1, 0))) return true;
+      if (y + 1 < f.y + f.h && walled(edgeAt(ed.map, x, y, ed.z, 0, 1))) return true;
     }
   return false;
 }
@@ -475,7 +480,7 @@ const props: Tool = {
   id: "props",
   name: "Props",
   how: "Click: place · T: turn (the one under the pointer, or the next) · Right-click: take away · Alt-click: pick up · /: find",
-  help: 'Props by the cover they give: high, low, or none (dressing). The prop kit\'s pieces are grouped by where they belong (shop, kitchen, farm, lair…); one marked "on a wall" goes on the tile in front of the wall, facing away from it (it may hang over open air: a fire escape). One-tile boxes paint as you drag; a piece (furniture, a barrier, a vehicle) goes down from the corner under the pointer, and T turns it. A car takes a colour of its own on each map. A stop sign or a bollard stands on the grid corner nearest the pointer, so it blocks no tile. Right: take it away. Alt-click: pick one up. / finds a prop by name, whatever its cover.',
+  help: "Props by the cover they give: high, low, or none (dressing). The prop kit's pieces are grouped by where they belong (shop, kitchen, farm, lair…); one marked \"on a wall\" goes on the tile in front of the wall, facing away from it (it may hang over open air: a fire escape). One-tile boxes paint as you drag; a piece (furniture, a barrier, a vehicle) goes down from the corner under the pointer, and T turns it. A car takes a colour of its own on each map. A stop sign or a bollard stands on the grid corner nearest the pointer, so it blocks no tile; a post piece (a hydrant, a mailbox, a hoop, a washing line) on its tile's front-right corner (T picks the corner). Right: take it away. Alt-click: pick one up. / finds a prop by name, whatever its cover.",
   target: () => "tile",
   options: (ed) => [
     { id: "cover", label: "Cover", choices: COVERS },
@@ -801,7 +806,7 @@ const lamps: Tool = {
   id: "lamps",
   name: "Lamps",
   how: "Click: place, or take away the lamp there · T: turn",
-  help: "Lamps: a ceiling fitting, a lamp on a wall (over a door, on the side of the tile nearest the pointer), or a street lamp (a brazier, a torch, a burning barrel or a fireplace gives its own firelight). A street lamp's head reaches the way chosen (Auto: over a road beside it, else open ground); a ceiling fitting runs the way chosen. T turns the lamp under the pointer, or the way for the next. Click a lamp again to take it away.",
+  help: "Lamps: a ceiling fitting, a lamp on a wall (over a door, on the side of the tile nearest the pointer), or a street lamp (a brazier, a torch, a burning barrel or a fireplace gives its own firelight). A street lamp's head reaches the way chosen (Auto: over a road beside it, else open ground), its post on the tile's corner that way; a ceiling fitting runs the way chosen. T turns the lamp under the pointer, or the way for the next. Click a lamp again to take it away.",
   target: (ed) => (opt(ed, "lamps", "kind", "ceiling") === "wall" ? "edge" : "tile"),
   options: (ed) => {
     const kind = opt(ed, "lamps", "kind", "ceiling");

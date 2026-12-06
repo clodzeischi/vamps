@@ -1,7 +1,16 @@
 // Commands, the player's and the AI's: each checks what blocks it, then returns the events it caused for the view to play back.
 import { startWaves } from "./waves";
 import { T, tileAt, type Pt3 } from "./map/map";
-import { adjacent, distance, fireOf, lineOfSight, sightPoint, weaponReach, WEAPONS } from "./rules";
+import {
+  adjacent,
+  distance,
+  fireOf,
+  lineOfSight,
+  sightPoint,
+  throwLine,
+  weaponReach,
+  WEAPONS,
+} from "./rules";
 import { aimPoint, pointAim, type ShotMode } from "./ballistics";
 import {
   ITEMS,
@@ -72,7 +81,7 @@ import {
 import { attack, blastArea, burst, fire, burn, dropItem, sedate, uvBurn, wound } from "./harm";
 import { checkEnd } from "./turns";
 import { wreckVehicles } from "./setup";
-import { shatter, glassAround, doorsAround, smash } from "./doors";
+import { breakEdges, brittleAround, doorsAround, smash } from "./doors";
 
 export type CommandError = string;
 
@@ -353,7 +362,7 @@ export function throwBlocker(
   if (t === T.VOID || t === T.WALL)
     return plan.grenade.item === "incendiary" ? "Nothing to burn there" : "Nowhere to land";
   if (distance(u, p) > INCENDIARY.range) return "Too far to throw";
-  if (!sightPoint(b.map, u, p)) return "No clear throw";
+  if (!sightPoint(b.map, u, p, throwLine)) return "No clear throw";
   return null;
 }
 
@@ -415,7 +424,7 @@ export function commandThrow(
   wreckVehicles(b.map, tiles);
   const events: BattleEvent[] = [
     { kind: "throw", unit: u.id, at: p, tiles, lean: leanFor(b, u, p) },
-    ...shatter(b, glassAround(b, tiles), p),
+    ...breakEdges(b, brittleAround(b, tiles, "hit"), p),
   ];
   for (const q of tiles) {
     const v = unitAt(b, q);
@@ -546,7 +555,7 @@ function frag(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
   }
   const events: BattleEvent[] = [
     { kind: "throw", unit: u.id, at: p, tiles, lean: leanFor(b, u, p), item: "frag", hits },
-    ...shatter(b, glassAround(b, tiles), p),
+    ...breakEdges(b, brittleAround(b, tiles, "blast"), p),
     ...smash(b, doorsAround(b, tiles), p),
     ...after,
     ...expose(b, u, p, loudness(b), struck),

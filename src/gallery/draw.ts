@@ -11,6 +11,7 @@ import {
   type BattleMap,
   type EdgeKind,
   type Skin,
+  isFenceEdge,
 } from "../tactical/map/map";
 import type { Issue } from "./checks";
 
@@ -72,6 +73,7 @@ const BG = "#121214";
 const WALL = "#120e0b";
 const WINDOW = "#8fd3ff";
 const RAIL = "#a8b4bf";
+const FENCE = "#c9a86a";
 const DOOR = "#f0b848";
 const SHUT = "#9a5a28";
 const GLASS = "#cfeeff";
@@ -160,9 +162,14 @@ function edgeLine(
   } else {
     c.moveTo(x0, y0);
     c.lineTo(x1, y1);
-    if (k === E.RAIL) c.setLineDash([Math.max(2, s * 0.2), Math.max(1.5, s * 0.12)]);
-    c.strokeStyle =
-      k === E.WALL
+    // Railings and low fences dashed, wire dotted, boards solid.
+    if (k === E.RAIL || k === E.FENCE)
+      c.setLineDash([Math.max(2, s * 0.2), Math.max(1.5, s * 0.12)]);
+    else if (k === E.WIRE || k === E.BARBED)
+      c.setLineDash([Math.max(1, s * 0.06), Math.max(1.5, s * 0.12)]);
+    c.strokeStyle = isFenceEdge(k)
+      ? FENCE
+      : k === E.WALL
         ? WALL
         : k === E.GLASS
           ? GLASS

@@ -240,6 +240,12 @@ One drawing per block serves every mission; the mission configures it:
 * Props, multi-tile furniture (`tactical/map/pieces.ts`), flights, lamps,
   signs, canopies, vehicles, parking bays and **nodes** (spawn and route
   points by role).
+* **Posts stand on grid corners**, where four tiles meet, so no one walks
+  through them: street lamps (on their tile's corner toward the road, the
+  head reaching over it), bollards and stop signs, and the corner pieces
+  (anchor `corner`: hydrant, mailbox, broken street lamp, basketball hoop,
+  washing line; on the tile's front-right corner, T picks which). A
+  diagonal step through a post's corner is blocked (`canStep`).
 * **The front is south** as drawn: the generator turns every block so its
   south side faces the road, and it is always an entrance; other sides
   ticked as entrances open onto whatever lot is next door.

@@ -38,7 +38,7 @@ import {
   type Pt3,
   type Skin,
 } from "./map/map";
-import { COVER_FULL, COVER_HALF } from "./map/map";
+import { COVER_FULL, COVER_HALF, EDGE_INFO } from "./map/map";
 import { coverAgainst, coverAround, fireOf, type Crossing, type WeaponId } from "./rules";
 import type { AmmoId } from "../data/ammo";
 
@@ -202,7 +202,6 @@ export function estimate(
 // ---------------------------------------------------------------------------
 // One round
 
-/** Where a round ended, what (if anyone) it hit, the panes it broke on the way, and the closed door that stopped it, if one did. */
 /**
  * Where a round ended, for the view's effects: a unit, or the skin of the
  * surface it struck (a wall's, a floor's, a prop's) and that surface's
@@ -213,10 +212,11 @@ export interface RayEnd {
   n: M3;
 }
 
+/** Where a round ended, what (if anyone) it hit, the edges it broke (glass on the way, a fence it struck), and the closed door that stopped it, if one did. */
 interface Impact extends RayEnd {
   at: M3;
   unit: string | null;
-  panes: Crossing[];
+  broke: Crossing[];
   door?: Crossing;
 }
 
@@ -258,17 +258,25 @@ const RANGE = 80;
 const STEP = 0.08;
 
 /**
- * Follows a round from `a` along `dir` until it hits something. Glass and
- * whole windows it passes through are listed (they break); `skip` is the
- * shooter.
+ * Follows a round (or a rocket) from `a` along `dir` until it hits
+ * something. The edges it breaks are listed: what it passes through
+ * (glass, a window's), and what it's stopped by, if that breaks (a fence);
+ * `skip` is the shooter.
  */
-export function trace(m: BattleMap, a: M3, dir: M3, figures: Figure[], skip: string): Impact {
+export function trace(
+  m: BattleMap,
+  a: M3,
+  dir: M3,
+  figures: Figure[],
+  skip: string,
+  rocket = false,
+): Impact {
   const panes: Crossing[] = [];
   const level = (y: number) => Math.floor(y / LEVEL_H);
   let px = Math.floor(a.x / TILE),
     py = Math.floor(a.z / TILE);
   const here = (t: number): M3 => ({ x: a.x + dir.x * t, y: a.y + dir.y * t, z: a.z + dir.z * t });
-  /** Can the round cross from (x, y) one step (dx, dy) at height h within level z? Notes the glass it breaks. */
+  /** Can the round cross from (x, y) one step (dx, dy) at height h within level z? Notes what it breaks. */
   const cross = (
     x: number,
     y: number,
@@ -290,13 +298,23 @@ export function trace(m: BattleMap, a: M3, dir: M3, figures: Figure[], skip: str
     if (k === E.WINDOW || k === E.SILL) {
       if (h < SILL || h > LEVEL_H - SLAB - WINDOW_LINTEL) return false;
       if (k === E.WINDOW) broke.push({ x, y, z, dx, dy });
-    } else if (k === E.GLASS) broke.push({ x, y, z, dx, dy });
-    else if (k === E.RAIL && h < SILL)
-      return false; // a railing stops what's low; over it is open
-    else if (k === E.DOOR && h > LEVEL_H - SLAB - DOOR_LINTEL) return false;
-    return true;
+      return true;
+    }
+    if (k === E.DOOR) return h <= LEVEL_H - SLAB - DOOR_LINTEL;
+    // Glass, railings and fences: their rules (map.ts EDGE_INFO), below their top.
+    const info = EDGE_INFO[k];
+    if (info.top === undefined || h >= info.top) return true;
+    const hits = info.breaks?.by === "hit";
+    if ((rocket ? info.rocket : info.round) === "pass") {
+      if (hits) broke.push({ x, y, z, dx, dy });
+      return true;
+    }
+    if (hits) struck = { x, y, z, dx, dy };
+    return false;
   };
   let door: Crossing | null = null;
+  /** The breakable edge that stopped it (a fence), if one did. */
+  let struck: Crossing | null = null;
   const UP = { x: 0, y: 1, z: 0 };
   /** Facing back along the round, on the axis it mostly went along (a wall's or a prop's side). */
   const facing = (): M3 =>
@@ -305,14 +323,14 @@ export function trace(m: BattleMap, a: M3, dir: M3, figures: Figure[], skip: str
       : { x: 0, y: 0, z: -Math.sign(dir.z) };
   const stop = (
     t: number,
-    struck: RayEnd["struck"] = null,
+    hit: RayEnd["struck"] = null,
     n: M3 = UP,
     unit: string | null = null,
   ): Impact => ({
     at: here(t),
     unit,
-    panes,
-    struck,
+    broke: struck ? [...panes, struck] : panes,
+    struck: hit,
     n,
     ...(door ? { door } : {}),
   });
@@ -340,6 +358,7 @@ export function trace(m: BattleMap, a: M3, dir: M3, figures: Figure[], skip: str
     // Walls, windows and doorways on the edges crossed since the last step.
     if (x !== px || y !== py) {
       door = null;
+      struck = null;
       if (x !== px && y !== py) {
         // Through a corner: whichever way round is open.
         const sx = x - px,
@@ -350,6 +369,7 @@ export function trace(m: BattleMap, a: M3, dir: M3, figures: Figure[], skip: str
         const okY = cross(px, py, z, 0, sy, h, viaY) && cross(px, y, z, sx, 0, h, viaY);
         if (!okX && !okY) return edgeStop(t, px, py, z, sx, 0);
         door = null;
+        struck = null; // went round the other way
         panes.push(...(okX ? viaX : viaY));
       } else if (!cross(px, py, z, x - px, y - py, h, panes))
         return edgeStop(t, px, py, z, x - px, y - py);

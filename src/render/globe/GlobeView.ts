@@ -3,6 +3,7 @@
 // animated markers. Pure Three.js; React only owns the container element.
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { pixelRatioFor, settledResize, watchContext } from "../gpu";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
@@ -430,6 +431,8 @@ export class GlobeView {
   private readonly ringRoot = new THREE.Group();
   private readonly routeRoot = new THREE.Group();
   private readonly resizeObserver: ResizeObserver;
+  private readonly sizing = settledResize(() => this.resize());
+  private readonly unwatch: () => void;
   private readonly timer = new THREE.Timer();
   private gameTime = Date.now();
   private frame = 0;
@@ -459,11 +462,10 @@ export class GlobeView {
   };
 
   constructor(private readonly container: HTMLElement) {
-    this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
-      powerPreference: "high-performance",
-    });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // No antialias: every frame goes through the composer's targets, so a multisampled canvas
+    // would only cost memory. No "high-performance": on a two-GPU Mac, Safari drops such a
+    // context when the system switches GPUs (going fullscreen, for one).
+    this.renderer = new THREE.WebGLRenderer();
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -592,9 +594,10 @@ export class GlobeView {
     const el = this.renderer.domElement;
     el.addEventListener("pointerdown", this.onPointerDown);
     el.addEventListener("pointerup", this.onPointerUp);
-    this.resizeObserver = new ResizeObserver(() => this.resize());
+    this.resizeObserver = new ResizeObserver(() => this.sizing.schedule());
     this.resizeObserver.observe(container);
     this.resize();
+    this.unwatch = watchContext(this.renderer, "globe", () => this.resize());
 
     el.addEventListener("pointermove", this.onPointerMove);
     el.addEventListener("pointerleave", this.onPointerLeave);
@@ -834,6 +837,8 @@ export class GlobeView {
   dispose() {
     cancelAnimationFrame(this.frame);
     this.resizeObserver.disconnect();
+    this.sizing.cancel();
+    this.unwatch(); // before the context is given back below: that loss isn't one to cover
     const el = this.renderer.domElement;
     el.removeEventListener("pointerdown", this.onPointerDown);
     el.removeEventListener("pointerup", this.onPointerUp);
@@ -893,7 +898,11 @@ export class GlobeView {
   private resize() {
     const w = Math.max(1, this.container.clientWidth);
     const h = Math.max(1, this.container.clientHeight);
+    // The globe is soft imagery behind the panels: about a 2560×1600 buffer is plenty.
+    const ratio = pixelRatioFor(w, h, 2560 * 1600);
+    this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(w, h, false);
+    this.composer.setPixelRatio(ratio);
     this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     this.applyViewShift();

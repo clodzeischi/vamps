@@ -111,6 +111,8 @@ export const LEAD_KIND_NAMES: Record<LeadKind, string> = {
 interface LeadTemplate {
   title: string;
   text: string;
+  /** The channels the story could have come by (it says intercepts, or a priest passed it on); all if unset. */
+  by?: LeadVia[];
   who?: { role: string; asset: AssetKind; female?: boolean };
 }
 
@@ -119,6 +121,7 @@ const TEMPLATES: Record<Exclude<LeadKind, "double">, LeadTemplate[]> = {
     {
       title: "Night orderly, {city}",
       text: "Phone intercepts link a night-shift orderly at a {city} hospital to blood bags that never reach the wards. He knows who collects them. He is assessed as likely to talk under interrogation.",
+      by: ["sigint"],
     },
     {
       title: "The courier, {city}",
@@ -133,20 +136,24 @@ const TEMPLATES: Record<Exclude<LeadKind, "double">, LeadTemplate[]> = {
     {
       title: "A brother changed, {city}",
       text: 'A parish priest in {city} relays a message: {a role} says their brother "came back wrong" from a private party, and wants to speak to someone who will take it seriously.',
+      by: ["humint"],
     },
     {
       title: "A detective, off the record, {city}",
       text: "A police detective in {city} has a stack of missing-persons files his superiors keep closing. He asked his confessor whether anyone in the Church takes such cases seriously.",
+      by: ["humint"],
       who: { role: "police detective", asset: "informant", female: false },
     },
     {
       title: "A nurse with questions, {city}",
       text: "A nurse in {city} has noticed transfusions billed to patients who did not need them, and has kept copies. She will meet once, in a public place.",
+      by: ["humint"],
       who: { role: "night-shift nurse", asset: "informant", female: true },
     },
     {
       title: "Late-night caller, {city}",
       text: "{A role} in {city} called a Catholic radio phone-in at 0200, asked whether the dead can walk, and hung up before going on air. The number has been traced.",
+      by: ["sigint", "osint"],
     },
   ],
   surveillance: [
@@ -185,20 +192,24 @@ const TEMPLATES: Record<Exclude<LeadKind, "double">, LeadTemplate[]> = {
     {
       title: "The guest of honour, {city}",
       text: 'A teenager in {city} disappeared after a casting call. Intercepts refer to "the guest of honour". Estimated time remaining: one day.',
+      by: ["sigint"],
     },
     {
       title: "The basement, {city}",
       text: "Neighbours in {city} report screaming from a basement that does not appear on the property deeds.",
+      by: ["humint", "osint"],
     },
     {
       title: "Dismissed by police, {city}",
       text: "A parishioner in {city} reported her mother missing and was sent home by police. The parish priest followed it up: the mother's last call came from a building sold last month, for cash.",
+      by: ["humint"],
     },
   ],
   feeding: [
     {
       title: "Parish request, {city}",
       text: "The parish priest in {city} reports preparations for something large: strangers renting every vacant flat on two streets, and the homeless gone from the park. He is asking for protection. If it is a feeding, it will be soon, and at night.",
+      by: ["humint"],
     },
     {
       title: "Missing-persons spike, {city}",
@@ -207,6 +218,7 @@ const TEMPLATES: Record<Exclude<LeadKind, "double">, LeadTemplate[]> = {
     {
       title: "Open invitation, {city}",
       text: "Intercepts from {city} refer to a party in the old quarter, open to all, no guest list. The last such event by a house emptied a street in one night.",
+      by: ["sigint"],
     },
   ],
 };
@@ -350,7 +362,9 @@ export function composeLead(
   } else if (via === "news" && k !== "source" && k !== "double") {
     template = r.pick(NEWS_TEMPLATES[k]);
   } else {
-    template = r.pick(TEMPLATES[k === "double" ? "source" : k]);
+    const all = TEMPLATES[k === "double" ? "source" : k];
+    const fits = all.filter((t) => !t.by || t.by.includes(via));
+    template = r.pick(fits.length ? fits : all);
     if (isSource) profile = template.who ?? sourceProfile(r);
   }
   const role = profile?.role ?? "local";
@@ -399,31 +413,21 @@ export function announceLead(s: GameState, lead: Lead) {
   s.leads.push(lead);
   noteActivity(s, lead.regionId);
   const via = lead.via;
-  const heading =
-    via === "volunteer"
-      ? "Walk-in"
-      : via === "humint"
-        ? "From an informant"
-        : via === "osint"
-          ? "Open sources"
-          : via === "news"
-            ? "On the news"
-            : undefined;
-  // Leads come across the cardinal's desk: a line of his, then the intelligence. Open sources are
-  // the section's own reading: just the product, under its picture (user).
-  const osint = via === "osint";
-  const lines = OPENERS[s.story.act === 2 ? "hostage" : "open"][via];
+  // Only the Church's own leads come across the cardinal's desk: a walk-in a parish passed up, with
+  // a line of his. What our own collection finds is the product alone, under its picture (user).
+  const church = via === "volunteer";
+  const lines = WALK_IN_OPENERS[s.story.act === 2 ? "hostage" : "open"];
   const opener = lines[s.nextId % lines.length]!;
   post(s, {
     kind: "lead",
-    ...(osint ? {} : { speaker: "cardinal" }),
-    // The HUMINT card is for what our sources give us; a parish's walk-in comes from the cardinal himself.
-    ...(via === "volunteer"
-      ? {}
-      : { scene: via === "news" ? "newscast" : via === "sigint" || osint ? via : "humint" }),
-    ...(osint ? { heading: "OSINT" } : heading ? { heading } : {}),
+    ...(church
+      ? { speaker: "cardinal", heading: "Walk-in" }
+      : {
+          scene: via === "news" ? "newscast" : via,
+          heading: via === "news" ? "On the news" : via.toUpperCase(),
+        }),
     title: `New lead: ${lead.title}`,
-    body: osint ? lead.text : `${opener}\n\n${lead.text}`,
+    body: church ? `${opener}\n\n${lead.text}` : lead.text,
     regionId: lead.regionId,
     pos: lead.pos,
     refId: lead.id,
@@ -491,62 +495,18 @@ export function hourlyOperations(s: GameState) {
   }
 }
 
-/** The cardinal's word before a lead: by channel, and whether he can still speak openly (Act II: the reserve channel). */
-export const OPENERS: Record<"open" | "hostage", Record<LeadVia, string[]>> = {
-  open: {
-    sigint: [
-      "From the overnight intercepts. Your call.",
-      "The analysts flagged this one for you this morning.",
-      "Intercept traffic. I don't like it.",
-      "Our listeners picked this up. Read it and decide.",
-    ],
-    humint: [
-      "From one of our sources, at some risk to themselves.",
-      "From our source. Handle it carefully; they won't get many chances.",
-      "Our informant's latest reporting.",
-    ],
-    osint: [
-      "The analysts found this in open sources: press, registries, forums.",
-      "Nothing secret here. Someone had to read it all.",
-      "Open sources. Possibly thin. Read it and decide.",
-    ],
-    news: [
-      "It's on every channel.",
-      "Everyone is watching this, including them.",
-      "Live coverage. Decide quickly.",
-    ],
-    volunteer: [
-      "A walk-in. They were afraid, and came forward anyway.",
-      "A parish priest passed this up the chain.",
-      "Someone has come forward on their own.",
-    ],
-  },
-  hostage: {
-    sigint: [
-      "Reserve channel. Our stations caught this. Act on it if you can.",
-      "Valsecchi, reserve channel. Intercept below.",
-      "I am told this is good. I am also told I should not be sending it.",
-      "From our listeners, routed through a room no one is supposed to know about.",
-    ],
-    humint: [
-      "Reserve channel. Our source is still reporting.",
-      "Valsecchi. From one of our people, at real risk.",
-      "From our informant, passed hand to hand to reach you.",
-    ],
-    osint: [
-      "Reserve channel. From the analysts' reading of open sources.",
-      "Valsecchi. Open sources. Worth a look, perhaps no more.",
-    ],
-    news: [
-      "Reserve channel. You will have seen this already.",
-      "Valsecchi. It's on the news. They are no longer hiding.",
-    ],
-    volunteer: [
-      "Reserve channel. A walk-in, still willing to trust the Church.",
-      "A walk-in, who found us even now. I don't know how.",
-      "Valsecchi. Someone came forward. I gave them your channel.",
-    ],
-  },
+/** The cardinal's word before a walk-in, and whether he can still speak openly (Act II: the reserve channel). */
+export const WALK_IN_OPENERS: Record<"open" | "hostage", string[]> = {
+  open: [
+    "A walk-in. They were afraid, and came forward anyway.",
+    "A parish priest passed this up the chain.",
+    "Someone has come forward on their own.",
+  ],
+  hostage: [
+    "Reserve channel. A walk-in, still willing to trust the Church.",
+    "A walk-in, who found us even now. I don't know how.",
+    "Valsecchi. Someone came forward. I gave them your channel.",
+  ],
 };
 
 /** Daily: someone who has seen an operation may come forward on their own, anywhere. Everything

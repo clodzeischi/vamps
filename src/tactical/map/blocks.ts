@@ -20,6 +20,7 @@
 //
 // To add a kind of anything (a terrain, a node role, a mission, an edge
 // exception), add it to the lists below: the editor builds its menus from them.
+import { isFence, layFences } from "./fences";
 import {
   E,
   emptyMap,
@@ -393,9 +394,10 @@ export function compile(b: BlockData, seed = 0, hideout = true): BattleMap {
       }
   });
   // Furniture: its tiles HIGH or LOW by the cover it gives (a piece with none leaves them as they are).
+  // Fences stand on the edges instead (fences.ts), laid below once the walls are in.
   for (const f of furniture) {
     const cover = furnitureCover(f.kind);
-    if (cover === "none") continue;
+    if (cover === "none" || isFence(f.kind)) continue;
     for (let y = f.y; y < f.y + f.h; y++)
       for (let x = f.x; x < f.x + f.w; x++)
         if (tileAt(m, x, y, f.z) !== T.VOID)
@@ -412,7 +414,10 @@ export function compile(b: BlockData, seed = 0, hideout = true): BattleMap {
         if (tileAt(m, x, y, v.z) !== T.VOID) setTile(m, x, y, v.z, t, skin);
     m.vehicles.push({ ...v, under, paint: v.paint >= 0 ? v.paint : paintFor(seed, v.x, v.y, v.z) });
   }
-  m.furniture = furniture.map((f) => ({ ...f }));
+  m.furniture = layFences(
+    m,
+    furniture.map((f) => ({ ...f })),
+  );
   // Flights: their tiles on their level, open air over them on the next.
   for (const f of b.flights)
     for (let y = f.y; y < f.y + f.h; y++)

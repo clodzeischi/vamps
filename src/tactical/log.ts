@@ -77,7 +77,7 @@ export function logLine(b: Battle, e: BattleEvent): Omit<BattleLogEntry, "turn" 
       return e.seen
         ? { text: `${who(unitById(b, e.unit), true)} opens a door`, tone: "neutral" }
         : null;
-    case "glass":
+    case "break":
     case "smash":
       return null;
     case "blast":

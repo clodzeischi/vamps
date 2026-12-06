@@ -1,6 +1,6 @@
-// Doors and glass: opening doors, shattering panes.
+// Doors and what breaks: opening doors, breaking glass and fences (map.ts EDGE_INFO).
 import {
-  breakable,
+  breaks,
   breakDoor,
   doorBroken,
   doorStyleAt,
@@ -11,11 +11,13 @@ import {
   edgeAt,
   edgeFree,
   edgeSkinAt,
+  EDGE_INFO,
   setEdge,
   walkable,
   type Pt3,
 } from "./map/map";
 import { type Crossing } from "./rules";
+import { fenceAround } from "./map/fences";
 import { type Battle, type Unit, type BattleEvent, seenByAgents, TU_COST } from "./battle";
 import { type CommandError, holding, short } from "./commands";
 import { face, wakeWhoSpots } from "./movement";
@@ -99,35 +101,32 @@ export function commandOpenDoor(b: Battle, u: Unit, c: Crossing): BattleEvent[] 
 }
 
 /**
- * Shatters panes (a shot through them, a fire against them), struck from
- * `from`: a glass wall leaves an open frame, a window its sill, a glass door
- * an empty doorway (the whole door, two tiles wide).
+ * Breaks edges (a round through or into them, a blast, a fire), struck from
+ * `from`: each becomes what its rules say (a window its sill, a glass wall
+ * or a fence open ground), a glass door an empty doorway (the whole door,
+ * two tiles wide), a fence the whole piece it's part of (both its tiles).
+ * Edges that don't break are passed over.
  */
-export function shatter(b: Battle, panes: Crossing[], from: Pt3): BattleEvent[] {
-  if (!panes.length) return [];
+export function breakEdges(b: Battle, struck: Crossing[], from: Pt3): BattleEvent[] {
+  if (!struck.length) return [];
   const out = new Map<string, Crossing>();
-  for (const c of panes) {
+  for (const c of struck) {
     if (glassDoor(b.map, c.x, c.y, c.z, c.dx, c.dy)) {
       for (const e of breakDoor(b.map, c.x, c.y, c.z, c.dx, c.dy)) out.set(key(e), e);
       continue;
     }
     const k = edgeAt(b.map, c.x, c.y, c.z, c.dx, c.dy);
-    if (!breakable(k)) continue;
-    setEdge(
-      b.map,
-      c.x,
-      c.y,
-      c.z,
-      c.dx,
-      c.dy,
-      k === E.WINDOW ? E.SILL : E.NONE,
-      edgeSkinAt(b.map, c.x, c.y, c.z, c.dx, c.dy),
-    );
-    const e = canonical(c);
-    out.set(key(e), e);
+    const into = EDGE_INFO[k].breaks?.into;
+    if (into === undefined) continue;
+    for (const p of fenceAround(b.map, c)) {
+      if (edgeAt(b.map, p.x, p.y, p.z, p.dx, p.dy) !== k) continue;
+      setEdge(b.map, p.x, p.y, p.z, p.dx, p.dy, into, edgeSkinAt(b.map, p.x, p.y, p.z, p.dx, p.dy));
+      const e = canonical(p);
+      out.set(key(e), e);
+    }
   }
   if (!out.size) return [];
-  return [{ kind: "glass", panes: [...out.values()], from: { x: from.x, y: from.y, z: from.z } }];
+  return [{ kind: "break", edges: [...out.values()], from: { x: from.x, y: from.y, z: from.z } }];
 }
 
 const key = (c: Crossing) => `${c.x},${c.y},${c.z},${c.dx},${c.dy}`;
@@ -138,13 +137,16 @@ const SIDES = [
   [0, -1],
 ] as const;
 
-/** The panes (glass walls, windows, shut glass doors) on the sides of these tiles. */
-export function glassAround(b: Battle, tiles: Pt3[]): Crossing[] {
+/**
+ * The edges on the sides of these tiles that a fire ("hit") or a blast
+ * breaks: glass, windows, shut glass doors, fences (a blast tears wire too).
+ */
+export function brittleAround(b: Battle, tiles: Pt3[], by: "hit" | "blast"): Crossing[] {
   const out = new Map<string, Crossing>();
   for (const q of tiles)
     for (const [dx, dy] of SIDES)
       if (
-        breakable(edgeAt(b.map, q.x, q.y, q.z, dx, dy)) ||
+        breaks(edgeAt(b.map, q.x, q.y, q.z, dx, dy), by) ||
         glassDoor(b.map, q.x, q.y, q.z, dx, dy)
       ) {
         const c = canonical({ ...q, dx, dy });
@@ -185,6 +187,6 @@ export function smash(b: Battle, doors: Crossing[], from: Pt3): BattleEvent[] {
   const at = { x: from.x, y: from.y, z: from.z };
   return [
     ...(out.size ? [{ kind: "smash" as const, doors: [...out.values()], from: at }] : []),
-    ...(glass.size ? [{ kind: "glass" as const, panes: [...glass.values()], from: at }] : []),
+    ...(glass.size ? [{ kind: "break" as const, edges: [...glass.values()], from: at }] : []),
   ];
 }

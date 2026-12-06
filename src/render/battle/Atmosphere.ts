@@ -1,7 +1,7 @@
 // Light and weather: day or night and the moon, street lamps and the baked light volume, rain with its reflections, snow, and the ambient sound.
 import * as THREE from "three";
 import { sfx, type Loop, type SoundId } from "../../audio/sfx";
-import { isTown, LIGHT_RADIUS, T, tileAt, type BattleMap, type Pt3 } from "../../tactical/map/map";
+import { isTown, lampPost, lampReach, LIGHT_RADIUS, type BattleMap } from "../../tactical/map/map";
 import { addLight, emptyVolume, volumeTexture, type PointLight } from "./lightVolume";
 import { setLampTime, setVolume } from "../shaders/lamps";
 import { setRainMap } from "../shaders/rain";
@@ -147,10 +147,11 @@ export class Atmosphere {
       // Underground, a brazier on a short stand; above ground, a lamp post.
       const under = l.z < m.ground;
       const model = under ? null : propMesh("street_lamp");
-      if (model) {
-        // The post on the tile, its head reaching out over the road.
-        const d = this.lampReach(m, l);
-        model.position.set(wc(l.x), base, wc(l.y));
+      // The post on its tile's corner toward the road (map.ts lampPost), the head reaching out over it.
+      const post = lampPost(m, l);
+      if (model && post) {
+        const d = lampReach(m, l);
+        model.position.set(post.x * TILE, base, post.y * TILE);
         model.rotation.y = facing(d.x, d.y);
         model.userData.z = l.z;
         this.lampGroup.add(model);
@@ -159,36 +160,16 @@ export class Atmosphere {
       const h = under ? LAMP_H.brazier : LAMP_H.street;
       const pole = new THREE.Mesh(this.view.boxGeo, this.poleMat);
       pole.scale.set(under ? 0.24 : 0.12, h, under ? 0.24 : 0.12);
-      pole.position.set(wc(l.x), base + h / 2, wc(l.y));
+      const px = post ? post.x * TILE : wc(l.x),
+        pz = post ? post.y * TILE : wc(l.y);
+      pole.position.set(px, base + h / 2, pz);
       const lamp = new THREE.Mesh(this.view.boxGeo, under ? this.view.fireMat : this.view.lampMat);
       lamp.scale.set(under ? 0.5 : 0.34, under ? 0.32 : 0.2, under ? 0.5 : 0.34);
-      lamp.position.set(wc(l.x), base + h + 0.12, wc(l.y));
+      lamp.position.set(px, base + h + 0.12, pz);
       for (const o of [pole, lamp]) o.userData.z = l.z;
       this.lampGroup.add(pole, lamp);
     }
     this.showLamps();
-  }
-
-  /**
-   * Which way a street lamp's head reaches (a unit step on the grid): over a
-   * road beside it if there is one, else over open ground.
-   */
-  lampReach(m: BattleMap, l: Pt3 & { dir?: readonly [number, number] }): { x: number; y: number } {
-    if (l.dir) return { x: l.dir[0], y: l.dir[1] };
-    const dirs = [
-      [0, 1],
-      [1, 0],
-      [0, -1],
-      [-1, 0],
-    ] as const;
-    const open = (dx: number, dy: number) => tileAt(m, l.x + dx, l.y + dy, l.z) === T.FLOOR;
-    const road = dirs.find(
-      ([dx, dy]) =>
-        open(dx, dy) &&
-        ["road", "tarmac"].includes(this.view.geometry.floorSkin(m, l.x + dx, l.y + dy, l.z)),
-    );
-    const [x, y] = road ?? dirs.find(([dx, dy]) => open(dx, dy)) ?? dirs[0];
-    return { x, y };
   }
 
   /** Where a wall lamp hangs: on the wall face toward its tile, above the doorway. */
@@ -252,11 +233,12 @@ export class Atmosphere {
           };
         }
         // A street lamp's head is a metre out from its post (render/battle/props.ts, street_lamp).
-        const d = under ? { x: 0, y: 0 } : this.lampReach(m, l);
+        const post = lampPost(m, l);
+        const d = post ? lampReach(m, l) : { x: 0, y: 0 };
         return {
-          x: wc(l.x) + d.x * STREET_LAMP_REACH,
+          x: (post ? post.x * TILE : wc(l.x)) + d.x * STREET_LAMP_REACH,
           y: l.z * LEVEL_H + SLAB + (under ? LAMP_H.brazier + 0.16 : LAMP_H.street),
-          z: wc(l.y) + d.y * STREET_LAMP_REACH,
+          z: (post ? post.y * TILE : wc(l.y)) + d.y * STREET_LAMP_REACH,
           colour: under ? LAMP_LIGHT.brazier : LAMP_LIGHT.street,
           power: under ? 9 : 16,
           range,

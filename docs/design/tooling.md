@@ -7,6 +7,16 @@ to a file; a long function is a sequence of named steps. Prettier formats
 everything (`npm run format`): 100 columns, double quotes; hand-laid tables,
 JSON, CSS and docs are left alone (`.prettierignore`).
 
+## GPU budget (Safari)
+
+Both 3D views go through [gpu.ts](../../src/render/gpu.ts): a cap on
+drawing-buffer pixels (globe about 2560×1600, battle about 2880×1800, below
+the screen's ratio on a fullscreen Retina or 5K window), render targets
+resized only once a resize has settled (the canvas stretches meanwhile), and
+a lost context covered with "Restoring the display…" until three has rebuilt
+it. The globe has no canvas antialias (it draws through the composer) and no
+`high-performance` preference (Safari drops such a context on a GPU switch).
+
 ## Batch simulator
 
 `npm run batch` plays hundreds of headless campaigns in parallel and prints

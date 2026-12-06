@@ -25,8 +25,7 @@ import { recallWings } from "./missions";
 import { resolve } from "./resolution";
 
 const SITUATIONS: Record<Exclude<LeadKind, "double">, string> = {
-  capture:
-    "The target is where the intercepts said he would be. He finishes at two and walks home alone.",
+  capture: "The target is where we were told he would be. He finishes at two and walks home alone.",
   source: "The source has agreed to meet at a café near the cathedral at nine.",
   surveillance:
     "The building is quiet. Lights on the top floor, blinds down, and a man smoking by the side door who never seems to leave.",
@@ -34,7 +33,7 @@ const SITUATIONS: Record<Exclude<LeadKind, "double">, string> = {
   feeding:
     "The streets are quiet for now. Too quiet: no one walking a dog, every curtain drawn. Whatever is coming, it comes after dark.",
   rescue:
-    "The signal still pings from the same block every night. If she is alive, she is in there.",
+    "Nothing on the block has changed since the report. If anyone taken is still alive, they are in there.",
 };
 
 /** Tells that a meeting is a trap, or look like one. */

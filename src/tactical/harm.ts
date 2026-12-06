@@ -73,7 +73,7 @@ import {
   witness,
 } from "./movement";
 import { wreckVehicles } from "./setup";
-import { shatter, glassAround, canonical, doorsAround, smash } from "./doors";
+import { breakEdges, brittleAround, canonical, doorsAround, smash } from "./doors";
 import { checkEnd } from "./turns";
 
 /** Turns an agent bleeds before dying, unless stabilized. */
@@ -423,7 +423,8 @@ export function fire(
   const [ea, eu] = normals(() => r.next());
   const rays: M3[] = [];
   const ends: RayEnd[] = [];
-  const panes: Crossing[] = [];
+  /** Edges the rounds broke, through them or into them (glass, fences). */
+  const broke: Crossing[] = [];
   /** Closed doors a shotgun's pellets struck: blown in. */
   const breached: Crossing[] = [];
   const raw = new Map<string, number>();
@@ -433,10 +434,10 @@ export function fire(
   for (let k = 0; k < pellets; k++) {
     const [pa, pu] = pellets > 1 ? normals(() => r.next()) : [0, 0];
     const dir = deviate(from, aim, sigma * ea + pelletSigma * pa, sigma * eu + pelletSigma * pu);
-    const impact = trace(b.map, from, dir, figs, s.id);
+    const impact = trace(b.map, from, dir, figs, s.id, !!w.blast);
     rays.push(impact.at);
     ends.push({ struck: impact.struck, n: impact.n });
-    panes.push(...impact.panes);
+    broke.push(...impact.broke);
     if (impact.door && pellets > 1) breached.push(impact.door);
     // A rocket goes off where it stops (on whoever it struck); its hurt is the blast's.
     if (w.blast)
@@ -493,7 +494,7 @@ export function fire(
         tiles,
         seen: seen || tiles.some((q) => seenByAgents(b, q)),
       },
-      ...shatter(b, glassAround(b, tiles), landed),
+      ...breakEdges(b, brittleAround(b, tiles, "blast"), landed),
       ...smash(b, doorsAround(b, tiles), landed),
       ...noise(b, landed),
     );
@@ -515,7 +516,7 @@ export function fire(
       lean,
       ...(mode === "burst" ? { burst: true } : {}),
     },
-    ...shatter(b, dedupe(panes), origin),
+    ...breakEdges(b, dedupe(broke), origin),
     ...smash(b, dedupe(breached), origin),
     ...blasted,
     ...after,

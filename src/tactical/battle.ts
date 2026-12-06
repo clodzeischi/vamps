@@ -217,8 +217,8 @@ export type BattleEvent =
   | { kind: "door"; unit: string; at: Crossing; more?: Crossing[]; seen: boolean }
   /** A rocket going off at `at`: the tiles the blast reached (its hurt is in the shot's hits). */
   | { kind: "blast"; unit: string; at: Pt3; tiles: Pt3[]; seen: boolean }
-  /** Panes shattered (by a shot or a fire, from `from`, tiles): a glass wall now open, a window now a bare sill. */
-  | { kind: "glass"; panes: Crossing[]; from: Pt3 }
+  /** Edges broken (by a shot, a blast or a fire, from `from`, tiles): glass, windows, glass doors, fences; each now what map.ts EDGE_INFO says it breaks into. */
+  | { kind: "break"; edges: Crossing[]; from: Pt3 }
   /** Doors broken (a blast, a shotgun): open doorways, the doors gone. */
   | { kind: "smash"; doors: Crossing[]; from: Pt3 }
   | { kind: "burn"; unit: string; damage: number; why: "fire" | "sun" | "uv"; seen: boolean }

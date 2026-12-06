@@ -113,11 +113,11 @@ describe("ballistics", () => {
     setEdge(m, 6, 5, 0, 1, 0, E.GLASS);
     const through = straight(m, P(2, 5), P(12, 5), [fig("t", P(12, 5))]);
     expect(through.unit).toBe("t");
-    expect(through.panes).toEqual([{ x: 6, y: 5, z: 0, dx: 1, dy: 0 }]);
+    expect(through.broke).toEqual([{ x: 6, y: 5, z: 0, dx: 1, dy: 0 }]);
     setEdge(m, 6, 5, 0, 1, 0, E.WINDOW);
-    expect(straight(m, P(2, 5), P(12, 5), [fig("t", P(12, 5))]).panes).toHaveLength(1);
+    expect(straight(m, P(2, 5), P(12, 5), [fig("t", P(12, 5))]).broke).toHaveLength(1);
     const a = muzzle(P(2, 5), "agent");
-    expect(trace(m, a, deviate(a, toWorld(P(12, 5), 0.2), 0, 0), [], "me").panes).toHaveLength(0); // into the wall below the sill
+    expect(trace(m, a, deviate(a, toWorld(P(12, 5), 0.2), 0, 0), [], "me").broke).toHaveLength(0); // into the wall below the sill
   });
 });
 
@@ -165,7 +165,7 @@ describe("shots in battle", () => {
     const ev = commandShootAt(b, a, P(12, 5), "aimed");
     if (!Array.isArray(ev)) throw new Error(ev);
     expect(ev[0]).toMatchObject({ kind: "shot", target: undefined });
-    expect(ev.some((e) => e.kind === "glass")).toBe(true);
+    expect(ev.some((e) => e.kind === "break")).toBe(true);
     expect(edgeAt(m, 8, 5, 0, 1, 0)).toBe(E.NONE);
   });
 

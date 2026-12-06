@@ -10,7 +10,7 @@
 // with one each (they fade). Marks are instanced planes, one mesh a kind,
 // hidden on levels cut away.
 import * as THREE from "three";
-import { E, edgeAt, T, tileAt, type Skin } from "../../tactical/map/map";
+import { E, EDGE_INFO, edgeAt, T, tileAt, type Skin } from "../../tactical/map/map";
 import { litByLamps } from "../shaders/lamps";
 import { LEVEL_H, SILL, SLAB, TILE, wc } from "./scale";
 import type { BattleView } from "./BattleView";
@@ -1140,7 +1140,8 @@ export class Effects {
         k === E.WALL ||
         k === E.SHUT ||
         k === E.WINDOW ||
-        ((k === E.SILL || k === E.RAIL) && h < SILL)
+        (k === E.SILL && h < SILL) ||
+        h < (EDGE_INFO[k].top ?? 0) // glass, railings, fences
       );
     };
     if (x1 !== x0 && blocks(x1 - x0, 0)) {

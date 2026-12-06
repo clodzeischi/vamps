@@ -10,7 +10,16 @@
 // its own light when it starts. Firelight flickers: each cell keeps how much
 // of its light is fire, and the shader wobbles that share (shaders/lamps.ts).
 import * as THREE from "three";
-import { E, edgeAt, glassDoor, skinAt, T, tileAt, type BattleMap } from "../../tactical/map/map";
+import {
+  E,
+  EDGE_INFO,
+  edgeAt,
+  glassDoor,
+  skinAt,
+  T,
+  tileAt,
+  type BattleMap,
+} from "../../tactical/map/map";
 import {
   DOOR_LINTEL,
   HIGH,
@@ -154,6 +163,8 @@ function edgeBlocks(
   if (k === E.SHUT) return h > LEVEL_H - DOOR_LINTEL;
   if (k === E.WINDOW || k === E.SILL) return h < SLAB + SILL || h > LEVEL_H - WINDOW_LINTEL;
   if (k === E.DOOR) return h > LEVEL_H - DOOR_LINTEL;
+  // What hides (a board fence) shades up to its top.
+  if (EDGE_INFO[k].opaque) return h >= SLAB && h < SLAB + (EDGE_INFO[k].top ?? 0);
   return false;
 }
 

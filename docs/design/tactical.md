@@ -45,7 +45,8 @@ and `tactical/battle.ts` (units, TU).
   16–18, rifles 18–20, M110 26–30. Each round flies
   from the shoulder until it meets a wall, a closed door, a sill or lintel,
   a prop to its height, a floor, earth, or a **figure, friend or foe**
-  (bodies lying down aren't hit). It breaks the glass it passes.
+  (bodies lying down aren't hit). It breaks the glass it passes and the
+  wooden fence it's stopped by.
   * A shot aims at the middle of what shows of the target over its cover.
   * **Range** is as far as the shooter sees (16 tiles by day or to what's
     lit; less in the dark). A **scope** sees and shoots further where
@@ -59,7 +60,8 @@ and `tactical/battle.ts` (units, TU).
     ballistic: a blow lands on the attacker's aim.
   * **Rockets** go off where they stop: 30–50 in full within a tile,
     ×0.65 and ×0.35 further out (radius 2, not through walls), the
-    shooter's side too; the ground burns a turn, glass breaks, doors break.
+    shooter's side too; the ground burns a turn, glass, fences and doors
+    break. A rocket goes off on chain-link (rounds fly through it).
   * **Force fire** (Ctrl-click): at a tile, chest height, 16 tiles. At a
     spot the shooter can't see (beyond its sight in the dark, round a
     corner) it is a **blind shot**: aimed at the spot, not at whoever is
@@ -70,9 +72,26 @@ and `tactical/battle.ts` (units, TU).
   * The player sees no number: hovering shows the **CEP** ring, and the
     enemy's card the CEP per fire mode and who's in the line of fire. The
     AI weighs shots by a rough estimate it never shows.
-* **Edges between tiles**: wall (full cover, blocks sight), window (half
-  cover, seen through), doorway, closed door, glass, railing. Props fill
-  tiles.
+* **Edges between tiles** (`map.ts` `EDGE_INFO`, one row each, no special
+  cases): walked through or not, blocks sight or not, cover, and below its
+  top what a round and a rocket do (stop or pass) and what breaks it into
+  what. A broken fence breaks a piece at a time (both its tiles).
+
+  | Edge | Sight | Cover | Round | Rocket | Broken by → into |
+  |---|---|---|---|---|---|
+  | Wall | blocks | full | stops | stops | — |
+  | Window | seen through | half | through the glass | through | any hit → sill |
+  | Glass | seen through | none | through | through | any hit → open |
+  | Board fence (1.9 m) | blocks | full | stops | stops | any hit → open |
+  | Low wooden fence (1 m) | seen over | half | stops low | stops low | any hit → open |
+  | Metal railing, gate (0.9 m) | seen over | half | stops low | stops low | — |
+  | Chain-link (2.4 m) | seen through | none | through | stops | a blast → open (torn) |
+  | Barbed wire (1.2 m) | seen through | none | through | stops low | a blast → open |
+
+  "Any hit": a round (9 mm or 84 mm), a blast reaching it, a fire beside
+  it. None is walked through until broken. A grenade is thrown where the
+  thrower sees, but not through chain-link (over head height); lower
+  fences it's lobbed over (until throws get an arc). Props fill tiles.
 * **Doors**: a closed door blocks sight and is full cover. Opening costs 4
   TU, walking through or from beside it (either side, or posted up on the
   next tile along the wall); it stays open. Exterior doors and doors in
@@ -321,8 +340,10 @@ its face), and the view answers by the surface:
   A body lying down (dead, in torpor, one of ours down) bleeds a pool that
   spreads over some seconds; a vampire's stays as a stain if it rises.
 * **Glass** bursts the way the blow went, glitters, skitters and leaves
-  glass strewn, most of it on the far side. **Doors** blown in throw
-  splinters and planks (a garage's steel: sparks and scraps).
+  glass strewn, most of it on the far side. **Doors** blown in and wooden
+  fences broken throw splinters and planks (a garage's steel, torn wire:
+  sparks and scraps); torn chain-link is left standing torn, a wooden
+  fence is gone.
 * **Blasts**: a flash, a fireball rolling up into smoke, debris and sparks,
   a ring along the ground, soot, and the camera shaken (less when unseen).
   A flashbang flashes white, a strobe flickers, UV glows violet.
@@ -405,7 +426,8 @@ after human playtesting.
 * Smoke grenade; more stealth (daytime raids, stacking on a door);
   encumbrance (against Vitality); finishing a body from
   range.
-* Later: destructible terrain beyond doors and glass;
+* Later: destructible terrain beyond doors, glass and fences; grenades
+  thrown in an arc, shown;
   infiltration missions for cover-ups.
 
 **Rejected**: morale, panic and berserk; spreading fire; Molotovs and
