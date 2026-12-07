@@ -7,7 +7,7 @@ import { aliveBloodlines, boldness, destroyBloodline, isDestroyed, ownerOf } fro
 import { newCampaign } from "./campaign";
 import { advance, dismissEvent } from "../core/clock";
 import { decide } from "../missions/arrival";
-import { dispatch, type DispatchPlan } from "../missions/dispatch";
+import { sendTeam, type TeamPlan } from "../testing";
 import type { GameState } from "../core/state";
 import { DAY } from "../core/time";
 
@@ -85,14 +85,13 @@ describe("bloodlines", () => {
           : []),
       );
       const jet = s.aircraft.find((a) => a.kind === "jet")!;
-      const p: DispatchPlan = {
+      const p: TeamPlan = {
         target: { kind: "site", id: lair.id },
-        baseId: "ob-padova",
         aircraftId: jet.id,
         agentIds: s.agents.slice(0, strong ? 12 : 2).map((a) => a.id),
       };
       dressFor(s, p.agentIds, strong ? "tactical" : "civilian");
-      expect(dispatch(s, p), label).toBeNull();
+      expect(sendTeam(s, p), label).toBeNull();
       until(s, "arrival");
       decide(s, s.missions[0]!.id, "night");
       const debrief = until(s, "debrief", 3)!;
@@ -104,8 +103,8 @@ describe("bloodlines", () => {
         expect(s.sites.some((x) => x.kind === "lair")).toBe(false);
         expect(aliveBloodlines(s).map((b) => b.id)).not.toContain("jade");
         expect(boldness(s)).toBeGreaterThan(1);
-        // Its elder's blood comes home, biopsy kit or none: the Root Strain needs it.
-        expect(s.installations.some((i) => (i.armoury?.["sample-elder-jade"] ?? 0) > 0)).toBe(true);
+        // Its elder's blood is aboard, biopsy kit or none: the Root Strain needs it.
+        expect(s.aircraft.some((a) => (a.cargo?.items?.["sample-elder-jade"] ?? 0) > 0)).toBe(true);
       } else {
         expect(debrief.title).toMatch(/Failure/);
         expect(isDestroyed(s, "jade")).toBe(false);

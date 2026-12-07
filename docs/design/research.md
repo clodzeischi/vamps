@@ -33,7 +33,7 @@ productive or turns up leads ([intelligence.md](intelligence.md)).
 |---|---|---|
 | Vatican Digital Archives I | — | Montségur 1244 and the Perfecti; the **Biopsy kit** |
 | Vatican Digital Archives II | Archives I | The houses spread worldwide: **fuel tanks** (a job on an aircraft: more reach) |
-| Vampire Physiology I | Archives I, a vampire sample (or remains, or a captive) | **Silver rounds**; tissue sells higher |
+| Vampire Physiology I | Archives I, a vampire sample (or a captive) | **Silver rounds**; tissue sells higher |
 | The Perfecti strain | Physiology I, any Perfecti sample | Her strain, nearly whole; at 70% it brings the fall (story.md); done, the hunt for other elders |
 | Vampire Physiology II | Physiology I | Why light and fire burn them; what the sleep is |
 | Biocontainment | Physiology II | The **BSL-4 suite** |
@@ -65,8 +65,8 @@ A won auto-resolved strike samples up to four bodies per kit carried.
 
 Samples are material like a captive: at a base with a laboratory and a
 scientist; [BSL-4] topics need them in a BSL-4 suite. Silencer bolts, the
-Montségur silencer and haem serum use samples up. Also material: **remains**
-(won strikes, executed captives; sold as tissue), **captives** (thrall or
+Montségur silencer and haem serum use samples up; vampires' and ferals'
+samples also sell as tissue. Also material: **captives** (thrall or
 vampire), **artifacts** (support or sale). Interrogation is paused until it
 is designed as a mechanic.
 

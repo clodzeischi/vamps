@@ -68,7 +68,7 @@ assessment (value, betrayal risk) uses only what we know.
 
 | Job | Does | Fee/month |
 |---|---|---|
-| Facilitator (user: access and ratline in one) | Gets us in and out: opens hostile regions, and a European region in Act II; hears operations there (0.1); has an airline team's kit waiting (they fly clean); runs the ratline to our nearest base (dashed green on the globe; a handler out of a double's trap 60%; halves overland escape after the fall); ships bodies and captives home when no jet of ours came. $25k each time they act | $25k |
+| Facilitator (user: access and ratline in one) | Gets us in and out: opens hostile regions, and a European region in Act II; hears operations there (0.1); runs the ratline to our nearest base (dashed green on the globe; a handler out of a double's trap 60%). $25k each time they act | $25k |
 | Influence | +0.004 support a day; halves bloodline media damage there | $30k |
 | Informant | Low tier: its one nest, at the first meeting, then nothing. High tier: HUMINT collection in its region (0.2), its den tree at debriefs (and the next when it falls), and operations reported unasked | $25k |
 

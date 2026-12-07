@@ -6,7 +6,8 @@ import { destroyBloodline } from "./bloodlines";
 import { newCampaign } from "./campaign";
 import { advance, dismissEvent } from "../core/clock";
 import { decide } from "../missions/arrival";
-import { dispatch } from "../missions/dispatch";
+import { flyHome, flyTo, refuelLocally } from "../missions/flight";
+import { sendTeam } from "../testing";
 import { monthlyIncome } from "../economy/economy";
 import { changeSecrecy } from "./secrecy";
 import { surfaceLead, WALK_IN_OPENERS } from "../intel/operations";
@@ -14,21 +15,24 @@ import {
   CELL_AGENTS,
   DISPATCHES,
   FALL_DAYS,
-  FALL_DEADLINE_DAYS,
   fallDay,
   HOSTAGE_STIPEND,
   isEurope,
   RETURN_STIPEND,
   stipendShare,
-  STRAIN_FALL,
   hourlyStory,
   theFall,
+  padovaReady,
+  tissueHome,
+  TISSUE_FALL_DAYS,
+  FALL_SEATS,
 } from "./story";
+import { PERFECTI_SAMPLE } from "../../data/equipment";
 import { addStock } from "../people/equipment";
 import { projectById } from "../../data/research";
 import { DAY } from "../core/time";
 import { occupantsAt, quartersOf } from "../people/personnel";
-import type { GameState } from "../core/state";
+import { isCraftDeployed, type GameState } from "../core/state";
 
 const quiet = (seed = 1) => {
   const s = newCampaign("inquisitor", seed);
@@ -54,7 +58,7 @@ function playTo(s: GameState, day: number, kind?: string) {
 }
 
 describe("the story", () => {
-  it("the work on her strain, 70% done, brings the fall, struck while the team is home; a bare church cell takes everyone, the sample and the work", () => {
+  it("her tissue home brings the fall in 3 to 7 days, struck while the team is home; the Douala cell takes the jet's twelve, the Perfecti Sample and the work", () => {
     const s = quiet();
     s.story.beats = [
       "briefing",
@@ -71,14 +75,14 @@ describe("the story", () => {
     s.events = []; // the opening briefing
     playTo(s, 10);
     expect(s.story.act).toBe(1);
-    const pos = { lat: 45.46, lon: 9.19 };
+    const pos = { lat: 60.18, lon: 24.93 };
     s.operations.push({
       id: "op-t",
       bloodline: "carcassonne",
       kind: "feeding",
-      regionId: "italy",
+      regionId: "nordic",
       pos,
-      city: "Milan",
+      city: "Helsinki",
       startedAt: s.time,
       endsAt: s.time + 9 * DAY,
       leadId: "lead-t",
@@ -87,13 +91,13 @@ describe("the story", () => {
       id: "lead-t",
       opId: "op-t",
       kind: "surveillance",
-      regionId: "italy",
+      regionId: "nordic",
       pos,
-      city: "Milan",
+      city: "Helsinki",
       appearedAt: s.time,
       expiresAt: s.time + 4 * DAY,
       intel: 0.7,
-      title: "Test, Milan",
+      title: "Test, Helsinki",
       text: "",
       missionId: null,
       caseId: openCase(s, true, 0.75).id,
@@ -102,9 +106,8 @@ describe("the story", () => {
     const heli = s.aircraft.find((a) => a.kind === "jet")!;
     const team = s.agents.slice(0, 2).map((a) => a.id);
     expect(
-      dispatch(s, {
+      sendTeam(s, {
         target: { kind: "lead", id: "lead-t" },
-        baseId: "ob-padova",
         aircraftId: heli.id,
         agentIds: team,
       }),
@@ -119,33 +122,39 @@ describe("the story", () => {
       progress: projectById("perfecti-strain")!.points * 0.5,
       startedAt: s.time,
     });
-    s.story.beats.push("strain-warning", "where-would-we-go"); // the warnings, already heard
+    s.story.beats.push("where-would-we-go"); // the warning, already heard
     hourlyStory(s);
-    expect(s.story.fallAt).toBeGreaterThan(s.startTime + 30 * DAY); // half done: not yet
-    s.projects.find((p) => p.id === "proj-t")!.progress =
-      projectById("perfecti-strain")!.points * STRAIN_FALL;
-    hourlyStory(s);
-    expect(s.story.fallAt).toBe(s.time);
-    const fall = playTo(s, 12, "story")!;
-    expect(fall.body).toMatch(/Perfecti tissue sample/);
+    expect(s.story.fallAt).toBeGreaterThanOrEqual(s.startTime + FALL_DAYS[0] * DAY); // the work alone: not yet
+    tissueHome(s, "sahel"); // another house's: nothing
+    expect(s.story.tissueAt).toBeNull();
+    tissueHome(s, "carcassonne");
+    expect(s.story.tissueAt).toBe(s.time);
+    expect(s.story.fallAt).toBeGreaterThanOrEqual(s.time + TISSUE_FALL_DAYS[0] * DAY);
+    expect(s.story.fallAt).toBeLessThanOrEqual(s.time + TISSUE_FALL_DAYS[1] * DAY);
+    expect(s.events.at(-1)!.title).toBe("She will not let this go");
+    s.events = [];
+    s.story.fallAt = s.time; // struck now, with the team still in Helsinki
+    const fall = playTo(s, 20, "story")!;
+    expect(fall.body).toMatch(/Perfecti Sample got out/);
     expect(fall.title).toMatch(/fallen/);
-    expect(fall.body).toMatch(/Milan/);
+    expect(fall.body).toMatch(/Helsinki/);
     expect(fall.body).toMatch(/by the roof/);
     expect(s.story.act).toBe(2);
     expect(s.installations.filter((i) => isEurope(i.regionId))).toHaveLength(0);
     const cell = s.installations.find((i) => i.kind === "base")!;
-    expect(cell.name).toMatch(/^Cell /);
-    expect(cell.armoury?.["sample-vampire-carcassonne"]).toBe(1);
+    expect(cell.name).toBe("Cell Douala");
+    expect(cell.regionId).toBe("central_africa");
+    expect(cell.armoury?.[PERFECTI_SAMPLE]).toBe(1); // her samples are the one Perfecti Sample
+    expect(cell.armoury?.["sample-vampire-carcassonne"]).toBeUndefined();
     expect(s.projects.find((p) => p.id === "proj-t")!.baseId).toBe(cell.id);
     expect(s.installations.some((i) => i.kind === "sigint")).toBe(false); // no SIGINT
-    expect(s.aircraft.map((a) => a.id)).toEqual([heli.id]); // only the one in the air
+    expect(s.aircraft).toHaveLength(2); // the one in the air, and the one off the roof
+    expect(s.aircraft.every((a) => a.baseId === cell.id)).toBe(true);
     // Those at Padova held the stairs (the horde, auto-resolved): the fallen are remembered, the rest got out.
     expect(s.fallen.length).toBeGreaterThan(0);
     expect(s.fallen.every((f) => f.where === "Base Padova")).toBe(true);
     expect(fall.casualties!.dead).toHaveLength(s.fallen.length);
-    expect(s.agents.filter((a) => !team.includes(a.id))).toHaveLength(
-      agents - 2 - s.fallen.length + CELL_AGENTS,
-    );
+    expect(s.agents).toHaveLength(Math.max(CELL_AGENTS, agents - s.fallen.length));
     expect(s.agents.every((a) => a.baseId === cell.id)).toBe(true);
     expect(s.gameOver).toBeNull();
     // Hostage rules: a trickle of a stipend, Europe closed.
@@ -157,24 +166,30 @@ describe("the story", () => {
     expect(s.events[0]!.title).toBe("The reserve channel");
     expect(s.events[0]!.speaker).toBe("cardinal");
     expect(s.events[0]!.body).toMatch(/the war continues/);
-    // The team in Milan must get out of Europe: the helicopter can't reach the cell, so overland.
+    // The jet in Helsinki must get out of Europe on its own: it waits there for orders, its hangar Douala's.
     dismissEvent(s);
-    const m = s.missions[0]!;
-    expect(m.stranded).toBe(true);
-    let out;
-    for (let i = 0; i < 40 && !out; i++) {
+    const jet = s.aircraft.find((a) => isCraftDeployed(s, a))!;
+    expect(jet.baseId).toBe(cell.id);
+    for (let i = 0; i < 40 && (jet.flight || !jet.at || jet.at.kind === "lead"); i++) {
       const e = s.events[0];
-      if (e?.kind === "arrival") decide(s, m.id, m.decision!.options[0]!.id);
-      else if (e?.kind === "story" && e.title.startsWith("Out of Europe")) out = e;
+      if (e?.kind === "arrival") decide(s, e.refId!, s.missions[0]!.decision!.options[0]!.id);
       else if (e) dismissEvent(s);
       else advance(s, 6 * 3_600_000);
     }
-    expect(out!.title).toMatch(/Out of Europe/);
-    expect(m.overland).toBe(true);
     s.events = [];
-    playTo(s, 60);
-    expect(s.missions).toHaveLength(0);
-    expect(s.aircraft).toHaveLength(0); // left behind
+    // Douala is beyond a tank from Helsinki, with no stations: down to an airfield in North Africa,
+    // fuel bought there, and on.
+    expect(refuelLocally(s, jet.id)).toBeNull();
+    expect(flyHome(s, jet.id)).toMatch(/out of reach/);
+    const tripoli = { kind: "point" as const, pos: { lat: 32.9, lon: 13.2 }, regionId: "maghreb" };
+    const later = (days: number) => playTo(s, (s.time - s.startTime) / DAY + days);
+    expect(flyTo(s, jet.id, tripoli)).toBeNull();
+    later(1);
+    expect(jet.at).toMatchObject({ kind: "field", regionId: "maghreb" });
+    expect(refuelLocally(s, jet.id)).toBeNull();
+    expect(flyHome(s, jet.id)).toBeNull();
+    later(1);
+    expect(isCraftDeployed(s, jet)).toBe(false);
     expect(s.agents.filter((a) => team.includes(a.id)).every((a) => a.baseId === cell.id)).toBe(
       true,
     );
@@ -191,10 +206,10 @@ describe("the story", () => {
     playTo(s, FALL_DAYS[1] + 1);
     expect(s.story.act).toBe(2);
     expect(s.story.fellAt! - s.story.fallAt).toBeLessThanOrEqual(3_600_000); // the team was home
-    expect(s.agents).toHaveLength(4 - s.fallen.length + CELL_AGENTS); // the living out by the roof, and the cell's rookies
+    expect(s.agents).toHaveLength(Math.max(CELL_AGENTS, 4 - s.fallen.length)); // the living out by the roof, rookies to make up four
   });
 
-  it("the defence of Padova is a horde: each wave held gets a share of the staff out, as the refuge has beds", () => {
+  it("the defence of Padova is a horde: each wave held gets a share of the staff out, in the jet's seats", () => {
     let heldAny = 0;
     for (let seed = 1; seed <= 30; seed++) {
       const s = quiet(seed);
@@ -206,6 +221,7 @@ describe("the story", () => {
       const cell = s.installations.find((i) => i.kind === "base")!;
       expect(out).toBeLessThanOrEqual(staff);
       expect(occupantsAt(s, cell.id)).toBeLessThanOrEqual(quartersOf(cell));
+      expect(out).toBeLessThanOrEqual(FALL_SEATS);
       if (/held the stairs against/.test(fall.body)) heldAny++;
       else expect(out).toBe(0);
       expect(fall.body).not.toMatch(/every wave/);
@@ -214,24 +230,32 @@ describe("the story", () => {
     expect(heldAny).toBeGreaterThan(10);
   });
 
-  it("waits while fewer than three operators are home, and strikes the hour they are", () => {
+  it("waits for a jet on the roof and an operator at Padova, and strikes the hour both are", () => {
+    // Every operator away: however long, no attack.
     const s = quiet();
     s.installations = s.installations.filter((i) => i.kind !== "sigint");
-    s.agents[0]!.arriveAt = s.agents[1]!.arriveAt = 9e15; // two of the four out
-    playTo(s, FALL_DAYS[1] + 3);
+    for (const a of s.agents) a.arriveAt = 9e15;
+    playTo(s, FALL_DAYS[1] + 30);
     expect(s.story.act).toBe(1);
-    delete s.agents[0]!.arriveAt;
+    delete s.agents[0]!.arriveAt; // one home
     playTo(s, (s.time + 3_600_000 - s.startTime) / DAY); // an hour, events dismissed
     expect(s.story.act).toBe(2);
-    // And after the deadline it strikes whoever is there.
+    // No jet at Padova: no attack, until one lands.
     const t = quiet(2);
     t.installations = t.installations.filter((i) => i.kind !== "sigint");
-    for (const a of t.agents) a.arriveAt = 9e15;
-    playTo(t, FALL_DAYS[1] + FALL_DEADLINE_DAYS + 1);
+    const jets = t.aircraft.filter((a) => a.kind === "jet");
+    const homeId = jets[0]!.baseId;
+    for (const a of jets) a.baseId = "elsewhere";
+    expect(padovaReady(t)).toBe(false);
+    playTo(t, FALL_DAYS[1] + 5);
+    expect(t.story.act).toBe(1);
+    jets[0]!.baseId = homeId;
+    expect(padovaReady(t)).toBe(true);
+    playTo(t, (t.time + 3_600_000 - t.startTime) / DAY);
     expect(t.story.act).toBe(2);
   });
 
-  it("keeps a base outside Europe and the team in the field", () => {
+  it("keeps a base outside Europe and the team in the field; the survivors go to Douala", () => {
     const s = quiet(2);
     s.installations.push({
       id: "ob-x",
@@ -245,8 +269,9 @@ describe("the story", () => {
     const out = s.agents[0]!;
     out.arriveAt = 9e15; // away
     theFall(s);
-    expect(s.installations.filter((i) => i.kind === "base").map((i) => i.id)).toEqual(["ob-x"]);
-    expect(s.agents.find((a) => a.id === out.id)?.baseId).toBe("ob-x");
+    const bases = s.installations.filter((i) => i.kind === "base");
+    expect(bases.map((i) => i.name)).toEqual(["Base Cairo", "Cell Douala"]);
+    expect(s.agents.find((a) => a.id === out.id)?.baseId).toBe(bases[1]!.id);
   });
 
   it("secrecy 0 while hostage: Agnes exposes the Order and the stipend stops", () => {

@@ -81,7 +81,7 @@ export function Overview({ base }: { base: Installation }) {
     <>
       <p className="prose dim">
         {base.cell
-          ? "A church cell: a few rooms under a parish, holding what's left of the Order's strike teams."
+          ? "A church cell: the Church's mission house, a few rooms holding what's left of the Order after Padova."
           : "An Operational Base: strike teams and their aircraft, laboratories, workshops and cells. Teams deploy from here, within their aircraft's reach."}
       </p>
       <div className="overview-grid">
@@ -148,10 +148,6 @@ export function Overview({ base }: { base: Installation }) {
             <span>
               {cells ? `${base.captives?.length ?? 0} of ${cells} cells` : "no containment"}
             </span>
-          </div>
-          <div className="kv">
-            <span>Vampire remains</span>
-            <span>{base.remains ?? 0}</span>
           </div>
         </div>
       </div>

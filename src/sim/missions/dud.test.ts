@@ -5,7 +5,7 @@ import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
 import { autoResolveBattle, finishBattle } from "./battles";
 import { decide } from "./arrival";
-import { dispatch } from "./dispatch";
+import { sendTeam } from "../testing";
 import { tactical } from "./plays";
 import type { GameState } from "../core/state";
 import { DAY } from "../core/time";
@@ -47,9 +47,8 @@ function strikeOnMovedNest(seed = 2) {
   const site = revealSite(s, ns, "carcassonne");
   const heli = s.aircraft.find((a) => a.kind === "jet")!;
   expect(
-    dispatch(s, {
+    sendTeam(s, {
       target: { kind: "site", id: site.id },
-      baseId: "ob-padova",
       aircraftId: heli.id,
       agentIds: s.agents.slice(0, 4).map((a) => a.id),
     }),
@@ -76,12 +75,12 @@ describe("a dud", () => {
     expect(m.decision!.options.map((o) => o.id)).toEqual(["search", "leave"]);
   });
 
-  it("leaving takes the stale site off the map and sends the team home", () => {
+  it("leaving takes the stale site off the map; the team is back aboard", () => {
     const { s, site } = strikeOnMovedNest();
     until(s, "arrival");
     decide(s, s.missions[0]!.id, "leave");
     expect(s.sites.some((x) => x.id === site.id)).toBe(false);
-    expect(s.missions[0]?.phase ?? "returning").toBe("returning");
+    expect(s.missions).toHaveLength(0); // done: the aircraft waits for orders
   });
 
   it("a search on the battlescape: nobody hostile, the evidence in the hideout, done when the team leaves", () => {

@@ -4,7 +4,7 @@ import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
 import { autoResolveBattle, finishBattle } from "./battles";
 import { decide } from "./arrival";
-import { dispatch, type DispatchPlan } from "./dispatch";
+import { sendTeam, type TeamPlan } from "../testing";
 import { hourlyMissions } from "./missions";
 import { SITE_KINDS } from "./common";
 import { tactical } from "./plays";
@@ -62,14 +62,13 @@ function strikeOnDen(seed = 2) {
   };
   s.sites.push(site);
   const heli = s.aircraft.find((a) => a.kind === "jet")!;
-  const plan: DispatchPlan = {
+  const plan: TeamPlan = {
     target: { kind: "site", id: site.id },
-    baseId: "ob-padova",
     aircraftId: heli.id,
     agentIds: s.agents.slice(0, 4).map((a) => a.id),
   };
   dressFor(s, plan.agentIds, "tactical");
-  expect(dispatch(s, plan)).toBeNull();
+  expect(sendTeam(s, plan)).toBeNull();
   until(s, "arrival");
   return s;
 }
@@ -91,7 +90,6 @@ describe("tactical battles in the campaign", () => {
     expect(e.title).toMatch(/Contact/);
     const m = s.missions[0]!;
     expect(m.battle).toBeDefined();
-    expect(m.phase).toBe("on-site");
     expect(autoResolveBattle(s, m.id)).toBeNull();
     const b = until(s, "debrief", 1)!;
     expect(b.title).toBe(a.title);

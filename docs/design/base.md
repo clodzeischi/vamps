@@ -32,7 +32,7 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
   the top topic; drag to reorder, progress kept. Points a day per
   scientist `1.5 × skill / 50` (skill: the topic's weights over the
   aptitudes), times their lab's synergy.
-* **Material** (remains, a captive, a sample) must be at a base with a lab
+* **Material** (a sample or a captive) must be at a base with a lab
   and a scientist; a topic waiting for it steps aside.
 * Research costs no money and no materials. What's learned is known
   everywhere. The tree: [research.md](research.md).
@@ -96,16 +96,17 @@ after the queue) and **Queue the order**, which queues it all or none
 * **Done**: a short notice only ("New item available in the workshop",
   "New research available"); the findings are read in the research screen.
 
-## Captives and remains
+## Captives
 
 * **Containment** (3 cells, $40k a month full or empty). Capture leads
   and won strikes bring thralls or vampires (taken from torpor).
 * Each captive is a **detainee** with a file in Intelligence, Sources
   ([covert.md](covert.md), Detainees): interrogated there, a thrall turned
   and sent back, released; a vampire destroyed (a tissue sample to the
-  stores first, so taking one alive never costs the sample; remains to
-  cold storage).
-* Remains travel on our own jets; a team that came by airline burns the bodies.
+  stores first, so taking one alive never costs the sample; the body is
+  burned).
+* There are no bodies to keep (user): the dead are sampled (a biopsy kit)
+  or burned where they lie. Tissue is only ever a sample.
 
 ## The building
 
@@ -121,14 +122,13 @@ sight.
   labs, workshops, fusion centres, containment and quarters.
 * **Rooms**: quarters (8 beds; everyone at a base keeps one, hiring needs
   one free), lab, workshop, fusion centre, containment, SIGINT centre
-  (listens like a station; level 2 after research), storage (the armoury
-  and cold storage, and where shipments go; see Storage), the training
+  (listens like a station; level 2 after research), storage (the armoury,
+  and where shipments go; see Storage), the training
   rooms and the researched rooms ([research.md](research.md)).
 * **Storage** (`sim/base/storage.ts`): each room holds 300 cells. Kit takes
-  its inventory cells (rounds by the full stack), remains 12 each; what an
+  its inventory cells (rounds by the full stack); what an
   operative carries doesn't count. Nothing is bought, couriered or ferried
-  into a full store, a finished workshop job waits on the bench, and
-  remains that find no room are burned. What teams carry home and kit
+  into a full store, and a finished workshop job waits on the bench. What teams carry home and kit
   taken off an operative always go in. The Stores tile shows the fill.
 * **Training rooms**, one of each a base: each whole week (168 hours in a
   row) an operative spends at home gives +1 in its aptitude, up to 70; any
@@ -146,13 +146,18 @@ sight.
 
 `sim/base/transfers.ts`, Phoenix Point style.
 
-* **Capacity** is one number (a jet 12): a person 1, remains or a
-  captive 2, an armoury crate 0.25; a segmented load bar.
-* **Ferry flights** move an aircraft and its load (space reserved at
-  departure; they can turn in the air). **Airline transfers** move people
-  ($3,000 a head). **Courier**: trauma kits only.
-* After a fight with several aircraft, the **Haul** window shares captives
-  and bodies between them; what doesn't fit is burned.
+* **Capacity** is one number (a jet 12): a person 1, a captive 2, an
+  armoury crate 0.25; a segmented load bar.
+* An aircraft is **loaded** at its base (people, captives, crates) and flies
+  them anywhere ([geoscape.md](geoscape.md), Aircraft); at another base of
+  ours, captives, crates and staff get off and operatives stay aboard as crew.
+  The receiving base needs a hangar, beds, cells and storage for them.
+  **Airline transfers** move people ($3,000 a head). **Courier**: trauma
+  kits only.
+* Loot goes aboard the aircraft on site: samples weigh nothing; crates fill
+  the room left, dearest first, and the rest stays behind. With several
+  aircraft, the **Haul** window shares captives between them; one that
+  doesn't fit is let go (a vampire destroyed).
 * Goods and artifacts are an Order-wide stock. No pilots; losing an
   aircraft loses everything aboard.
 

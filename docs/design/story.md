@@ -48,9 +48,9 @@ right one to cover first. Scripted beats (`BEATS`, each plays once):
 |---|---|
 | Day 0 | "OPV's Standing Orders", the cardinal's overview: the war, why only her, and the breakthrough that gives us a chance at her. With guidance: speak to Dr. Lehmann and begin the archives |
 | A day after the guidance's word on intelligence (day 5 without guidance) | **The cardinal's contact**: a low-tier source of his own, placed near one of her nests (a random one, anywhere in Europe), a walk-in to meet with one operative. The first good meeting tells the nest |
-| Day 24 | "The name Agnes" |
-| The Perfecti strain's work begins | "If she learns of it": the work will bring her to Padova |
-| Day 34, or the strain's work begun | "Where would we go?" (only with no base outside Europe) |
+| Day 10 | "The name Agnes" |
+| Her tissue first home | "She will not let this go": she comes within days; the jet takes 12; the sample must leave with us |
+| Day 14, or her tissue home | "Where would we go?" (only with no base outside Europe): the Church's mission house in Douala, and why a base abroad is better |
 
 **The advisors** (user). Padova's founding staff include its head of
 research, **Dr. Anna Lehmann** (German), and its chief engineer, **Matteo
@@ -92,15 +92,31 @@ default); the story beats above play either way. Code:
 | The first month's accounts | the cardinal | The first month-end: stipend, support, three months in debt | |
 | Keeping it quiet | the cardinal | The first cover-up offered: secrecy, and what zero means | |
 
-**The fall** is set by the science (user): a tissue sample from any of
-the Perfecti (a nest's, a den's) lets the laboratory study **the Perfecti
-strain**, and when that work is **70% done** she knows how close we are
-and brings the Sigil down on Padova (`STRAIN_FALL`). A player who gets
-there fast gets hit fast. If the work never gets that far, she attacks
-anyway on a random day between 60 and 75. The assault is timed for when
-the team is home (at least 3 operators). The staff carry out the sample
-and the research under way ("We got out with the Perfecti tissue
-sample"); research is the Order's, not Padova's.
+**The fall** is set by her tissue (user): the first time a team comes home
+with her tissue, her clock starts (`Mission.tissue`, `tissueHome`). Two
+ways (user): build a biopsy kit and fly a sample home, or build
+containment (14 days) and bring one of hers home alive. She brings the
+Sigil down on Padova **3 to 7 days** later (`TISSUE_FALL_DAYS`), aiming
+at about two weeks in, whatever the laboratory does with it: we never
+finish Vampire Physiology at Padova. If her tissue never comes home, she
+attacks anyway on a random day between **20 and 30** (`FALL_DAYS`). She
+strikes only while Padova has a jet on the roof and an operator at home
+(`padovaReady`), and waits for as long as it takes. Until Padova falls no
+tissue can be sold: it is hers (`TISSUE_HELD`).
+
+**The escape** is the battle (user). Her tissue at Padova becomes **the
+Perfecti Sample** (one item, `PERFECTI_SAMPLE`), lying in the laboratory:
+an operator must pick it up and carry it onto the helipad (left to the
+defenders, it gets out if anyone reaches the roof). **One jet** takes them
+off the roof, **12 seats** (`FALL_SEATS`), operators first, then the staff
+who made it up, so the longer the stairs hold, the more scientists and
+engineers are kept; the jet flies on to Douala, and any other at home
+burns. The Perfecti Sample is the Order's for the rest of the war: it
+studies as a Perfecti sample (the Perfecti strain), no workshop uses it
+up, and it sells on the dark web once, for $3M at twice a body's secrecy.
+Lost or sold, the game goes on, but the Perfecti strain then needs her
+blood again, from Europe, in Act III. Research is the Order's, not
+Padova's, and goes with the survivors.
 
 **The other elders.** When the Perfecti strain is finished (after the
 fall), the cardinal: "We have learned a great deal about the Perfecti, the
@@ -119,21 +135,22 @@ team escapes. Research progress is the Order's, not Padova's, so it
 survives the fall; Padova's workshop orders and stores do not. Until the
 battle is built it is auto-resolved (`holdPadova`, `sim/campaign/story.ts`):
 the operators at home fight three growing waves in the auto-combat, a share
-of the staff (as the refuge has beds) gets out for each wave held, the dead
+of the staff (in the jet's seats left by the operators) gets out for each wave held, the dead
 are mourned and the living leave by the roof. Tuned to be a slaughter: one
 wave held at most, now and then none. The random day comes from the seed
 (`fallDay`); the strain's work at 70% sets `fallAt` to now.
 
 Every installation in Europe is lost; operatives in the field and aircraft in
-the air survive. Stranded teams fly to the nearest base abroad if in
-range, else go overland (4 days + 1 per 600 nm; half with a facilitator's ratline) and
-the aircraft is abandoned.
+the air survive. **The survivors always go to Douala** (user): the Church's
+mission house there becomes a cell (a few rooms, 16 beds, one hangar,
+nothing else: no laboratory, workshop or SIGINT; $60k a month), with
+rookies to make the Order up to four operators. Bases already built abroad
+carry on. Stranded teams fly to Douala if in range, else go overland (4
+days + 1 per 600 nm; half with a facilitator's ratline) and the aircraft is
+abandoned.
 
-**Act II: the hostage years.** The Vatican is held hostage. The second cell
-is whatever the player built abroad. With nothing abroad, a **church cell**
-activates (4 rookies, 6 beds, room for one aircraft, nothing else, $60k a
-month) in the region of the best HUMINT agent, else the best-supported
-region outside Serpenta territory. Rules: stipend at 20/35% by lesser
+**Act II: the hostage years.** The Vatican is held hostage. The Order works
+from the Douala cell and whatever the player built abroad. Rules: stipend at 20/35% by lesser
 sigils broken; Europe pays nothing and is closed except through access
 agents; Agnes runs no operations. **Secrecy 0 = Agnes exposes the Order**:
 open war, stipend gone for good.

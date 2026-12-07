@@ -1,9 +1,13 @@
 import { installationById, missionById } from "../../../sim/core/state";
 import { acceptPatron, PATRON, patronBlocker } from "../../../sim/economy/patrons";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { KIT } from "../../../data/kit";
+import { aboardAt, teamPosture } from "../../../sim/missions/dispatch";
+import { decisionOptions, holdMission } from "../../../sim/missions/arrival";
+import { TeamPicker } from "./TeamParts";
 import type { GameState } from "../../../sim/core/state";
 import { AIRCRAFT } from "../../../data/aircraft";
-import { capacityOf, carriesRemains, LOAD } from "../../../sim/base/transfers";
+import { capacityOf, LOAD } from "../../../sim/base/transfers";
 import { LoadBar, type LoadItem } from "../../components/LoadBar";
 import type { Aircraft } from "../../../sim/core/state";
 import { sfx } from "../../../audio/sfx";
@@ -44,12 +48,22 @@ const HEADINGS: Partial<Record<string, string>> = {
 
 const ODDS_WORDS = { good: "Good odds", fair: "Fair odds", poor: "Poor odds" } as const;
 
-/** A team on the ground waits for one decision. */
+/** The strike package: who goes in from those aboard (everyone, to start), and how; or hold, and let
+ *  the clock run. The odds follow who's chosen. */
 function ArrivalOrders({ missionId }: { missionId: string }) {
   const g = useGame();
   const decide = useStore((s) => s.decide);
+  const command = useStore((s) => s.command);
   const m = missionById(g, missionId);
+  const aboard = m ? aboardAt(g, m) : [];
+  const [picked, setPicked] = useState(() => aboard.filter((a) => a.hp > 0).map((a) => a.id));
   if (!m?.decision) return null;
+  const ids = picked.filter((id) => aboard.some((a) => a.id === id));
+  const team = aboard.filter((a) => ids.includes(a.id));
+  const options = decisionOptions(g, m, m.decision.warning, team);
+  const kit = teamPosture(g, ids);
+  const toggle = (id: string) =>
+    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   return (
     <>
       {m.decision.warning && (
@@ -57,12 +71,20 @@ function ArrivalOrders({ missionId }: { missionId: string }) {
           <span className="warning-mark">Something is off.</span> {m.decision.warning}
         </p>
       )}
+      <h4 className="section-title">
+        Going in{" "}
+        <span className="tab-count">
+          {ids.length} of {aboard.length} · {KIT[kit].name}
+        </span>
+      </h4>
+      <TeamPicker agents={aboard} picked={ids} toggle={toggle} free={(a) => a.hp > 0} />
       <div className="orders">
-        {m.decision.options.map((o, i) => (
+        {options.map((o, i) => (
           <button
             key={o.id}
-            className={`action order${o.id === "abort" || o.id === "wait" ? "" : " primary"}`}
-            onClick={() => decide(m.id, o.id)}
+            className={`action order${o.id === "abort" ? "" : " primary"}`}
+            disabled={!ids.length}
+            onClick={() => decide(m.id, o.id, ids)}
             autoFocus={i === 0}
             data-tip={o.detail}
           >
@@ -72,6 +94,15 @@ function ArrivalOrders({ missionId }: { missionId: string }) {
             </span>
           </button>
         ))}
+        <button
+          className="action order"
+          onClick={() => command((s) => holdMission(s, m.id))}
+          data-tip="The team holds on the ground and the clock runs: begin when you choose, from the team or its aircraft. The target may go cold meanwhile."
+        >
+          <span className="order-head">
+            <span className="action-title">Not yet</span>
+          </span>
+        </button>
       </div>
     </>
   );
@@ -151,7 +182,7 @@ function DefenceOrders() {
   );
 }
 
-/** Sensitive site exploitation: one load bar per aircraft on the ground; move bodies and captives between them, then take off. */
+/** Sensitive site exploitation: one load bar per aircraft on the ground; move captives between them, then take off. */
 function HaulOrders({ missionId }: { missionId: string }) {
   const g = useGame();
   const command = useStore((s) => s.command);
@@ -159,16 +190,16 @@ function HaulOrders({ missionId }: { missionId: string }) {
   if (!m?.haul) return null;
   const seats = haulSeats(g, m);
   const baseName = (a: Aircraft) => installationById(g, a.baseId)?.name ?? "?";
-  const move = (from: string, to: string, captiveId?: string) =>
+  const move = (from: string, to: string, captiveId: string) =>
     command((s) => moveHaul(s, m.id, from, to, captiveId));
   return (
     <>
       <div className="haul">
-        {seats.map(({ a, people }) => {
+        {seats.map(({ a }) => {
           const others = seats.filter((x) => x.a !== a);
           const items: LoadItem[] = [
-            ...Array.from({ length: people }, (_, k): LoadItem => ({
-              id: `p${k}`,
+            ...a.aboard.map((id): LoadItem => ({
+              id,
               load: LOAD.person,
               label: "One of ours",
               kind: "operative",
@@ -179,18 +210,12 @@ function HaulOrders({ missionId }: { missionId: string }) {
               label: `Captive ${x.kind}`,
               kind: "bio",
             })),
-            ...Array.from({ length: a.cargo?.remains ?? 0 }, (_, k): LoadItem => ({
-              id: `r${k}`,
-              load: LOAD.remains,
-              label: "Vampire remains",
-              kind: "bio",
-            })),
           ];
           return (
             <div key={a.id} className="haul-craft">
               <div className="kv">
                 <span>
-                  <b>{a.name}</b> for {baseName(a)}
+                  <b>{a.name}</b> of {baseName(a)}
                 </span>
                 <span className="td-dim">{AIRCRAFT[a.kind].name}</span>
               </div>
@@ -217,26 +242,6 @@ function HaulOrders({ missionId }: { missionId: string }) {
                   </span>
                 </div>
               ))}
-              {(a.cargo?.remains ?? 0) > 0 && (
-                <div className="kv small">
-                  <span>Vampire remains ×{a.cargo!.remains}</span>
-                  <span>
-                    {others
-                      .filter((o) => carriesRemains(o.a.kind))
-                      .map((o) => (
-                        <button key={o.a.id} className="mini" onClick={() => move(a.id, o.a.id)}>
-                          one → {o.a.name}
-                        </button>
-                      ))}
-                    <button
-                      className="mini"
-                      onClick={() => command((s) => dropHaul(s, m.id, a.id))}
-                    >
-                      Burn one
-                    </button>
-                  </span>
-                </div>
-              )}
             </div>
           );
         })}
@@ -247,7 +252,7 @@ function HaulOrders({ missionId }: { missionId: string }) {
           autoFocus
           onClick={() => command((s) => finishHaul(s, m.id))}
         >
-          <span className="action-title">Take off</span>
+          <span className="action-title">Done</span>
         </button>
       </div>
     </>

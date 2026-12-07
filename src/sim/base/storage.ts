@@ -1,15 +1,11 @@
-// Storage space at a base (docs/design/base.md, "Storage"): the armoury's stock and the remains in cold
-// storage take room; storage rooms give it. Nothing new is bought, made or couriered into a full store,
-// and remains that find no drawer are burned. What teams carry home, and kit taken off an operative,
+// Storage space at a base (docs/design/base.md, "Storage"): the armoury's stock takes room; storage
+// rooms give it. Nothing new is bought, made or couriered into a full store. What teams carry home, and kit taken off an operative,
 // always goes in (a store can be over full, and then takes nothing new).
 import { AMMO, CALIBRES, isAmmo } from "../../data/ammo";
 import { FACILITIES } from "../../data/installations";
 import { ITEMS, type ItemId } from "../../data/equipment";
 import type { GameState, Installation } from "../core/state";
 import { countRooms } from "./building";
-
-/** Space one set of remains takes: a body in a cold drawer. */
-export const REMAINS_SPACE = 12;
 
 /** Space so many of an item take: its inventory cells; rounds by the full stack. */
 export function itemSpace(item: ItemId, n: number): number {
@@ -28,9 +24,8 @@ export const itemsSpace = (items: Partial<Record<ItemId, number>> | undefined): 
 export const storageCapacity = (b: Installation): number =>
   countRooms(b, "storage") * FACILITIES.storage.holds!;
 
-/** Space taken now: the armoury's stock and the remains. */
-export const storageUsed = (b: Installation): number =>
-  Math.ceil(itemsSpace(b.armoury) + (b.remains ?? 0) * REMAINS_SPACE);
+/** Space taken now: the armoury's stock. */
+export const storageUsed = (b: Installation): number => Math.ceil(itemsSpace(b.armoury));
 
 /** Space promised to parcels and couriers still on their way here. */
 export const storageIncoming = (s: GameState, baseId: string): number =>
@@ -53,7 +48,3 @@ export function storageBlocker(s: GameState, b: Installation, space: number): st
     ? `Storage at ${b.name} is nearly full: ${Math.ceil(space)} needed, ${free} free.`
     : `Storage at ${b.name} is full.`;
 }
-
-/** How many sets of remains still fit. */
-export const remainsRoom = (s: GameState, b: Installation): number =>
-  Math.max(0, Math.floor(storageFree(s, b) / REMAINS_SPACE));

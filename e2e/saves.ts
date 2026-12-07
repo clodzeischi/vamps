@@ -11,7 +11,9 @@ import { newCampaign } from "../src/sim/campaign/campaign";
 import { destroyBloodline } from "../src/sim/campaign/bloodlines";
 import { countRooms, setRooms } from "../src/sim/base/building";
 import { advance, dismissEvent } from "../src/sim/core/clock";
+import { arrive } from "../src/sim/missions/arrival";
 import { autoResolveBattle } from "../src/sim/missions/battles";
+import { acquireAircraft } from "../src/sim/people/personnel";
 import { tactical } from "../src/sim/missions/plays";
 import { GOOD_IDS } from "../src/sim/economy/market";
 import type { GameState } from "../src/sim/core/state";
@@ -56,7 +58,13 @@ for (const seed of [1, 2, 3, 4]) {
           keep(`day-${d}-${got.length}`, s);
         }
       }
-    if (!s.events.length && s.missions.some((m) => m.phase === "outbound")) keep("mission-out", s);
+    if (
+      !s.events.length &&
+      s.aircraft.some(
+        (a) => a.flight && (a.flight.to.kind === "lead" || a.flight.to.kind === "site"),
+      )
+    )
+      keep("mission-out", s);
     if (!s.events.length && s.leads.length && s.agents.length > 4) keep("with-lead", s);
     if (!s.events.length && s.installations.some((i) => (i.captives?.length ?? 0) > 0))
       keep("with-captive", s);
@@ -87,21 +95,25 @@ if (!saves.has("event-sigil")) {
   destroyBloodline(s, BLOODLINES.find((b) => !s.bloodlines[b.id]?.destroyedAt)!.id);
   saves.set("event-sigil", serialize(s));
 }
-// Bots fly one aircraft at a time, so the haul is made by hand: a team on the ground with two aircraft and a captive.
+// Bots fly one aircraft at a time, so the haul is made by hand: two aircraft on the ground at a target, one with a captive.
 {
   const s = deserialize(saves.get("mission-out")!);
-  const m = s.missions[0]!;
-  const base = s.aircraft.filter((a) => a.baseId === m.baseId);
-  Object.assign(m, {
-    phase: "on-site",
-    aircraftId: base[0]!.id,
-    escorts: base.slice(1, 2).map((a) => a.id),
-    haul: true,
-  });
-  base[0]!.cargo = {
+  const a = s.aircraft.find((x) => x.flight && x.flight.to.kind !== "base")!;
+  const to = a.flight!.to as { kind: "lead" | "site"; id: string };
+  if (acquireAircraft(s, a.baseId, "jet", true)) throw new Error("no hangar for the haul jet");
+  const b = s.aircraft.at(-1)!;
+  const dest = a.flight!.dest;
+  for (const x of [a, b]) {
+    x.pos = { ...dest };
+    x.at = { ...to };
+    delete x.flight;
+    arrive(s, x, to);
+  }
+  const m = s.missions.find((x) => x.craftIds.includes(a.id))!;
+  Object.assign(m, { decision: null, haul: true });
+  a.cargo = {
     captives: [{ id: "cap-e2e", kind: "thrall", bloodline: "ashgrove", takenAt: s.time } as never],
-    remains: 1,
-  } as never;
+  };
   s.events = [
     {
       id: "ev-e2e",
@@ -124,8 +136,8 @@ if (!saves.has("event-sigil")) {
     (p) => p.id,
   );
   const base = s.installations.find((b) => b.kind === "base")!;
-  base.remains = 3;
   base.armoury = Object.fromEntries(ITEM_IDS.map((x) => [x, 2]));
+  base.armoury["sample-vampire-carcassonne"] = 3;
   for (const id of GOOD_IDS) if (id !== "tissue") s.market.stock[id] = 3;
   s.market.sold = {
     haematology: { soldAt: s.time, publicAt: s.time, out: true },

@@ -1,26 +1,20 @@
-// Moving people between bases (docs/design/base.md): aboard one of our
-// aircraft (a ferry flight, limited by its capacity), or by airline (a fee a
-// head, no aircraft needed). Everyone keeps a bed: the new base's, reserved
-// at departure. Cargo: vampire remains and captives, by our own aircraft only
-// (remains on our own aircraft); a mission's haul rides home the same way.
-import { itemsSpace, REMAINS_SPACE, remainsRoom, storageBlocker } from "./storage";
+// Moving people and things between bases (docs/design/base.md): aboard one of
+// our aircraft (loaded at a base, then flown wherever: sim/missions/flight.ts),
+// by airline (a fee a head, no aircraft needed), or crates by courier. On
+// landing at a base an aircraft unloads its hold: crates to the armoury,
+// captives to the cells, seized devices for DOMEX; her tissue home starts her clock.
+import { itemsSpace, storageBlocker } from "./storage";
 import { AMMO, CALIBRES, isAmmo } from "../../data/ammo";
 import { countRooms } from "./building";
 import { AIRCRAFT, type AircraftKind } from "../../data/aircraft";
-import { ITEM_LOAD, ITEMS, type ItemId } from "../../data/equipment";
+import { ITEM_LOAD, ITEMS, sampleOf, type ItemId } from "../../data/equipment";
 import { addStock, stockAt } from "../people/equipment";
 import { distanceNm } from "../core/geo";
-import {
-  acquireAircraft,
-  aircraftAt,
-  freeCells,
-  hangarsOf,
-  occupantsAt,
-  quartersOf,
-} from "../people/personnel";
+import { acquireAircraft, freeCells, occupantsAt, quartersOf } from "../people/personnel";
 import { questioning } from "./research";
-import { planRoute } from "../missions/routes";
 import { AIRLINE_KN } from "../missions/airline";
+import { AGNES } from "../../data/bloodlines";
+import { tissueHome } from "../campaign/story";
 import {
   addLog,
   type Agent,
@@ -36,12 +30,10 @@ import {
   readyBase,
 } from "../core/state";
 import type { LatLon } from "../core/time";
-import { DAY, HOUR } from "../core/time";
+import { DAY } from "../core/time";
 
 /** Load each thing takes against an aircraft's capacity (docs/design/base.md). */
-export const LOAD = { person: 1, remains: 2, captive: 2 };
-/** Our own aircraft carry bodies (a private jet, not an airline). */
-export const carriesRemains = (kind: keyof typeof AIRCRAFT) => kind in AIRCRAFT;
+export const LOAD = { person: 1, captive: 2 };
 /** Items in a load: rounds count by the box (a batch), the rest one each. */
 export const itemCount = (items: Partial<Record<ItemId, number>> | undefined) =>
   (Object.entries(items ?? {}) as [ItemId, number][]).reduce(
@@ -49,9 +41,14 @@ export const itemCount = (items: Partial<Record<ItemId, number>> | undefined) =>
       t + (isAmmo(x) ? Math.ceil((n ?? 0) / CALIBRES[AMMO[x].calibre].batch) : (n ?? 0)),
     0,
   );
+/** Load one item takes aboard: a tissue sample nothing, a box of rounds by the batch, the rest a quarter seat. */
+export const itemLoad = (x: ItemId) =>
+  sampleOf(x) ? 0 : isAmmo(x) ? ITEM_LOAD / CALIBRES[AMMO[x].calibre].batch : ITEM_LOAD;
 export const cargoLoad = (c: Cargo | undefined) =>
   c
-    ? c.remains * LOAD.remains + c.captives.length * LOAD.captive + itemCount(c.items) * ITEM_LOAD
+    ? c.captives.length * LOAD.captive +
+      itemCount(Object.fromEntries(Object.entries(c.items ?? {}).filter(([x]) => !sampleOf(x)))) *
+        ITEM_LOAD
     : 0;
 export const capacityOf = (kind: keyof typeof AIRCRAFT) => AIRCRAFT[kind].seats;
 /** Airline: a fee a head, and a day's travel plus the flight. */
@@ -94,164 +91,78 @@ function move(s: GameState, ids: string[], toId: string, arriveAt: number, airli
     }
 }
 
-// ----- Ferry flights -----
+// ----- Loading an aircraft at its base -----
 
-/** Remains, captives (by id) and armoury items to load from a base. */
-interface CargoPick {
-  remains: number;
+/** Captives (by id) and armoury items to load from a base. */
+export interface CargoPick {
   captives: string[];
   items?: Partial<Record<ItemId, number>>;
 }
-const NO_CARGO: CargoPick = { remains: 0, captives: [] };
 
-function cargoBlocker(
-  s: GameState,
-  c: Aircraft,
-  from: Installation,
-  to: Installation,
-  pick: CargoPick,
-): string | null {
-  if (pick.remains < 0 || !Number.isInteger(pick.remains)) return "Choose how many remains.";
-  if (pick.remains > (from.remains ?? 0)) return "Not that many remains here.";
-  if (pick.remains && !carriesRemains(c.kind)) return "Only our own aircraft carry bodies.";
-  const here = new Set((from.captives ?? []).map((x) => x.id));
-  if (pick.captives.some((id) => !here.has(id))) return "That captive isn't here.";
-  if (pick.captives.some((id) => questioning(s, id)))
-    return "A captive chosen is being questioned.";
-  if (pick.captives.length > freeCells(to, s)) return `${to.name} hasn't the cells.`;
-  for (const [x, n] of Object.entries(pick.items ?? {}) as [ItemId, number][])
-    if (!Number.isInteger(n) || n < 0 || n > stockAt(from, x))
-      return `Not that many ${ITEMS[x].name.toLowerCase()}s in the armoury.`;
-  const space = itemsSpace(pick.items) + pick.remains * REMAINS_SPACE;
-  if (space > 0) return storageBlocker(s, to, space);
-  return null;
-}
-
-export function ferryBlocker(
+/** Who and what an aircraft at home would carry: people at the base (its crew and anyone riding
+ *  along), and crates and captives from the base, against its capacity. */
+export function loadBlocker(
   s: GameState,
   aircraftId: string,
-  toBaseId: string,
   ids: string[],
-  pick: CargoPick = NO_CARGO,
+  pick: CargoPick,
 ): string | null {
   const c = craftById(s, aircraftId);
   if (!c || isCraftDeployed(s, c)) return "The aircraft is away.";
-  const from = readyBase(s, c.baseId),
-    to = readyBase(s, toBaseId);
-  if (!from || !to) return "Choose a base.";
-  if (from === to) return "It is already there.";
-  if (!planRoute(s, from.pos, to.pos, c))
-    return `${to.name} is out of reach, even with refuelling.`;
-  if (aircraftAt(s, to.id).length >= hangarsOf(to)) return `${to.name} has no free hangar.`;
+  const base = readyBase(s, c.baseId);
+  if (!base) return "Its base isn't ready.";
+  const here = new Set([...movablePeople(s, base.id).map((x) => x.p.id), ...c.aboard]);
+  if (ids.some((id) => !here.has(id))) return "Someone chosen is busy or not here.";
+  // What's aboard already counts as at the base for this.
+  const captives = new Set([
+    ...(base.captives ?? []).map((x) => x.id),
+    ...(c.cargo?.captives ?? []).map((x) => x.id),
+  ]);
+  if (pick.captives.some((id) => !captives.has(id))) return "That captive isn't here.";
+  if (pick.captives.some((id) => questioning(s, id)))
+    return "A captive chosen is being questioned.";
+  for (const [x, n] of Object.entries(pick.items ?? {}) as [ItemId, number][])
+    if (!Number.isInteger(n) || n < 0 || n > stockAt(base, x) + (c.cargo?.items?.[x] ?? 0))
+      return `Not that many ${ITEMS[x].name.toLowerCase()}s in the armoury.`;
   const load =
     ids.length * LOAD.person +
-    pick.remains * LOAD.remains +
     pick.captives.length * LOAD.captive +
-    itemCount(pick.items) * ITEM_LOAD;
+    cargoLoad({ captives: [], items: pick.items ?? {} });
   if (load > capacityOf(c.kind)) return "Over capacity.";
-  return (
-    cargoBlocker(s, c, from, to, pick) ?? (ids.length ? peopleBlocker(s, from, to, ids) : null)
-  );
+  return null;
 }
 
-/** Flight time to a base, or null when out of reach. */
-export function ferryHours(s: GameState, aircraftId: string, toBaseId: string): number | null {
-  const c = craftById(s, aircraftId);
-  const from = c && readyBase(s, c.baseId),
-    to = readyBase(s, toBaseId);
-  return c && from && to ? (planRoute(s, from.pos, to.pos, c)?.hours ?? null) : null;
-}
-
-/** Flies an aircraft to another base with people aboard; it lives there from now on. */
-export function ferry(
+/** Sets who and what an aircraft at home carries: what was aboard goes back to the base first. */
+export function loadAircraft(
   s: GameState,
   aircraftId: string,
-  toBaseId: string,
   ids: string[],
-  pick: CargoPick = NO_CARGO,
+  pick: CargoPick,
 ): string | null {
-  const why = ferryBlocker(s, aircraftId, toBaseId, ids, pick);
+  const why = loadBlocker(s, aircraftId, ids, pick);
   if (why) return why;
   const c = craftById(s, aircraftId)!;
-  const from = readyBase(s, c.baseId)!,
-    to = readyBase(s, toBaseId)!;
-  const arriveAt = s.time + Math.ceil(ferryHours(s, aircraftId, toBaseId)!) * HOUR;
-  c.ferry = { fromBaseId: from.id, departAt: s.time, arriveAt, people: ids };
-  if (pick.remains || pick.captives.length || itemCount(pick.items)) {
-    from.remains = (from.remains ?? 0) - pick.remains;
-    const going = (from.captives ?? []).filter((x) => pick.captives.includes(x.id));
-    from.captives = (from.captives ?? []).filter((x) => !pick.captives.includes(x.id));
-    const items: Partial<Record<ItemId, number>> = {};
-    for (const [x, n] of Object.entries(pick.items ?? {}) as [ItemId, number][])
-      if (n > 0) {
-        items[x] = n;
-        addStock(from, x, -n);
-      }
-    c.cargo = { remains: pick.remains, captives: going, ...(itemCount(items) ? { items } : {}) };
+  const base = readyBase(s, c.baseId)!;
+  // Back to the base, then aboard again.
+  if (c.cargo) {
+    for (const [x, n] of Object.entries(c.cargo.items ?? {}) as [ItemId, number][])
+      addStock(base, x, n ?? 0);
+    (base.captives ??= []).push(...c.cargo.captives);
+    delete c.cargo;
   }
-  c.baseId = to.id;
-  move(s, ids, to.id, arriveAt);
-  addLog(
-    s,
-    `${c.name} leaves ${from.name} for ${to.name}${ids.length ? ` with ${ids.length} aboard` : ""}.`,
-  );
-  return null;
-}
-
-/** Where a ferry flight is now (a straight line between its start and its base). */
-function ferryPos(s: GameState, c: Aircraft): LatLon | null {
-  if (!c.ferry) return null;
-  const from = c.ferry.from ?? installationById(s, c.ferry!.fromBaseId)?.pos;
-  const to = installationById(s, c.baseId)?.pos;
-  if (!from || !to) return null;
-  const k = Math.min(
-    1,
-    Math.max(0, (s.time - c.ferry.departAt) / Math.max(1, c.ferry.arriveAt - c.ferry.departAt)),
-  );
-  return { lat: from.lat + (to.lat - from.lat) * k, lon: from.lon + (to.lon - from.lon) * k };
-}
-
-export function redirectBlocker(s: GameState, aircraftId: string, toBaseId: string): string | null {
-  const c = craftById(s, aircraftId);
-  if (!c?.ferry) return "It isn't on a transfer flight.";
-  const to = readyBase(s, toBaseId);
-  if (!to) return "Choose a base.";
-  if (to.id === c.baseId) return "It is already bound there.";
-  const pos = ferryPos(s, c);
-  if (!pos || !planRoute(s, pos, to.pos, c)) return `${to.name} is out of reach from where it is.`;
-  if (aircraftAt(s, to.id).length >= hangarsOf(to)) return `${to.name} has no free hangar.`;
-  if (occupantsAt(s, to.id) + c.ferry.people.length > quartersOf(to))
-    return `${to.name} hasn't the beds.`;
-  if ((c.cargo?.captives.length ?? 0) > freeCells(to, s)) return `${to.name} hasn't the cells.`;
-  return null;
-}
-
-/** Changes a transfer flight's destination in the air: it flies on from where it is; beds and cells move with it. */
-export function redirectFerry(s: GameState, aircraftId: string, toBaseId: string): string | null {
-  const why = redirectBlocker(s, aircraftId, toBaseId);
-  if (why) return why;
-  const c = craftById(s, aircraftId)!;
-  const to = readyBase(s, toBaseId)!;
-  const pos = ferryPos(s, c)!;
-  const hours = planRoute(s, pos, to.pos, c)!.hours;
-  c.ferry = {
-    ...c.ferry!,
-    from: pos,
-    departAt: s.time,
-    arriveAt: s.time + Math.max(1, Math.ceil(hours)) * HOUR,
-  };
-  c.baseId = to.id;
-  for (const a of s.agents)
-    if (c.ferry.people.includes(a.id)) {
-      a.baseId = to.id;
-      a.arriveAt = c.ferry.arriveAt;
+  for (const other of s.aircraft)
+    if (other !== c) other.aboard = other.aboard.filter((id) => !ids.includes(id));
+  c.aboard = [...ids];
+  const items: Partial<Record<ItemId, number>> = {};
+  for (const [x, n] of Object.entries(pick.items ?? {}) as [ItemId, number][])
+    if (n > 0) {
+      items[x] = n;
+      addStock(base, x, -n);
     }
-  for (const p of s.staff)
-    if (c.ferry.people.includes(p.id)) {
-      p.baseId = to.id;
-      p.arriveAt = c.ferry.arriveAt;
-    }
-  addLog(s, `${c.name} changes course for ${to.name}.`);
+  const going = (base.captives ?? []).filter((x) => pick.captives.includes(x.id));
+  base.captives = (base.captives ?? []).filter((x) => !pick.captives.includes(x.id));
+  if (going.length || Object.keys(items).length)
+    c.cargo = { captives: going, ...(Object.keys(items).length ? { items } : {}) };
   return null;
 }
 
@@ -365,18 +276,6 @@ export function sendByCourier(
 // ----- Arrivals -----
 
 export function hourlyTransfers(s: GameState) {
-  for (const c of s.aircraft) {
-    if (!c.ferry || c.ferry.arriveAt > s.time) continue;
-    const n = c.ferry.people.length;
-    delete c.ferry;
-    const to = installationById(s, c.baseId);
-    if (to) unloadCargo(s, c, to);
-    addLog(
-      s,
-      `${c.name} has landed at ${to?.name ?? "its new base"}${n ? ` with ${n} aboard` : ""}.`,
-      "good",
-    );
-  }
   for (const a of s.agents) if (a.arriveAt && a.arriveAt <= s.time) delete a.arriveAt;
   for (const p of s.staff) if (p.arriveAt && p.arriveAt <= s.time) delete p.arriveAt;
   for (const x of [...(s.shipments ?? [])]) {
@@ -405,7 +304,7 @@ export function hourlyTransfers(s: GameState) {
   }
 }
 
-/** On landing at a base: remains to cold storage, captives to the cells kept for them. Returns what was unloaded. */
+/** On landing at a base: crates to the armoury, captives to the cells kept for them. Returns what was unloaded. */
 export function unloadCargo(s: GameState, c: Aircraft, base: Installation): string[] {
   const cargo = c.cargo;
   delete c.cargo; // first, so the cells kept for these captives are free again
@@ -414,27 +313,21 @@ export function unloadCargo(s: GameState, c: Aircraft, base: Installation): stri
   for (const [x, n] of Object.entries(cargo.items ?? {}) as [ItemId, number][])
     addStock(base, x, n ?? 0);
   if (itemCount(cargo.items)) out.push(`${itemCount(cargo.items)} items to the armoury`);
-  if (cargo.remains) {
-    // What finds no drawer in cold storage is burned.
-    const fit = Math.min(cargo.remains, remainsRoom(s, base));
-    base.remains = (base.remains ?? 0) + fit;
-    if (fit)
-      out.push(
-        `${fit === 1 ? "vampire remains" : `${fit} sets of vampire remains`} to cold storage`,
-      );
-    if (cargo.remains > fit)
-      addLog(
-        s,
-        `Storage at ${base.name} is full: ${cargo.remains - fit === 1 ? "one set" : `${cargo.remains - fit} sets`} of remains burned.`,
-        "bad",
-      );
-  }
+  let hers = false;
   for (const x of cargo.captives) {
     if (freeCells(base, s) > 0) {
       (base.captives ??= []).push(x);
       out.push(`a captive ${x.kind} to the cells`);
+      if (x.kind === "vampire" && x.bloodline === AGNES) hers = true;
     } else addLog(s, `No cell for the ${x.kind} aboard ${c.name}: released.`, "bad");
   }
+  if (cargo.devices?.length) {
+    (base.devices ??= []).push(...cargo.devices);
+    out.push("seized devices for DOMEX");
+  }
+  if (Object.keys(cargo.items ?? {}).some((x) => sampleOf(x)?.house === AGNES)) hers = true;
   if (out.length) addLog(s, `${c.name} unloads at ${base.name}: ${out.join(", ")}.`);
+  // Her tissue, or one of hers alive, is home: she will come for it.
+  if (hers) tissueHome(s, AGNES);
   return out;
 }

@@ -67,9 +67,9 @@ export function researchBlocked(s: GameState, a: ActiveProject): string | null {
 export const holdsSample = (b: Installation) =>
   Object.entries(b.armoury ?? {}).some(([k, n]) => (n ?? 0) > 0 && !!sampleOf(k));
 
-/** Vampire material at a base: a tissue sample, remains, or a captive vampire. */
+/** Vampire material at a base: a tissue sample or a captive vampire. */
 export const holdsVampireMaterial = (b: Installation) =>
-  holdsSample(b) || (b.remains ?? 0) > 0 || (b.captives ?? []).some((c) => c.kind === "vampire");
+  holdsSample(b) || (b.captives ?? []).some((c) => c.kind === "vampire");
 
 /** A feral vampire's sample, of any house, at a base (Feral neuropathology's material). */
 export const holdsFeralSample = (b: Installation) =>
@@ -108,7 +108,7 @@ export function materialWords(need: Need): string {
     return "Needs a feral vampire's tissue sample at a base with a laboratory and a scientist.";
   return house
     ? `Needs a tissue sample from ${need.startsWith("elder:") ? "an elder" : "a vampire"} of ${bloodlineById(house)?.name ?? house} at a base with a laboratory and a scientist.`
-    : "Needs a tissue sample, vampire remains or a captive vampire at a base with a laboratory and a scientist.";
+    : "Needs a tissue sample or a captive vampire at a base with a laboratory and a scientist.";
 }
 
 /** A base that holds the material (any vampire material by default) and can study it (in that room, if one is needed). */

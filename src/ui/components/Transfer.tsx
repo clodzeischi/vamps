@@ -1,11 +1,10 @@
-// Moving people and cargo between bases (docs/design/base.md): the
-// transfer panel (a ferry flight, or the airline) and what's aboard an
-// aircraft, for the segmented load bar.
+// Moving people and cargo (docs/design/base.md): loading one of our aircraft
+// at its base (who and what is aboard; flying it anywhere is its "Fly to"), the
+// airline between bases, and what's aboard an aircraft, for the segmented load bar.
 import { useState } from "react";
 import { STAFF } from "../../data/installations";
 import { ITEM_IDS, ITEM_LOAD, ITEMS, type ItemId } from "../../data/equipment";
 import { stockAt } from "../../sim/people/equipment";
-import { missionOf } from "../../sim/missions/dispatch";
 import { questioning } from "../../sim/base/research";
 import {
   isReady,
@@ -19,12 +18,11 @@ import {
   airlineBlocker,
   airlineDays,
   capacityOf,
-  carriesRemains,
-  ferry,
-  ferryBlocker,
-  ferryHours,
   itemCount,
+  itemLoad,
   LOAD,
+  loadAircraft,
+  loadBlocker,
   movablePeople,
   sendByAirline,
 } from "../../sim/base/transfers";
@@ -35,11 +33,9 @@ import { Stepper } from "./Stepper";
 import { ActionButton } from "./ActionButton";
 import { LoadBar, type LoadItem } from "./LoadBar";
 
-/** Everything aboard an aircraft away from its hangar, for the load bar. */
+/** Everything aboard an aircraft, for the load bar (tissue samples weigh nothing). */
 export function aboardItems(g: GameState, c: Aircraft): LoadItem[] {
-  const m = missionOf(g, c.id);
-  const ids = m?.agentIds ?? c.ferry?.people ?? [];
-  const people = ids
+  const people = c.aboard
     .map((id): LoadItem | null => {
       const a = agentById(g, id);
       if (a) return { id, load: LOAD.person, label: agentName(a), kind: "operative" };
@@ -53,63 +49,32 @@ export function aboardItems(g: GameState, c: Aircraft): LoadItem[] {
     label: `Captive ${x.kind}`,
     kind: "bio",
   }));
-  const bodies = Array.from({ length: c.cargo?.remains ?? 0 }, (_, k): LoadItem => ({
-    id: `r${k}`,
-    load: LOAD.remains,
-    label: "Vampire remains",
-    kind: "bio",
-  }));
-  const crates = Object.entries(c.cargo?.items ?? {}).flatMap(([x, n]) =>
-    Array.from({ length: n ?? 0 }, (_, k): LoadItem => ({
-      id: `${x}${k}`,
-      load: ITEM_LOAD,
-      label: ITEMS[x as ItemId].name,
-      kind: "kit",
-    })),
-  );
-  return [...people, ...cap, ...bodies, ...crates];
+  const crates = Object.entries(c.cargo?.items ?? {})
+    .filter(([x]) => itemLoad(x as ItemId) > 0)
+    .flatMap(([x, n]) =>
+      Array.from({ length: n ?? 0 }, (_, k): LoadItem => ({
+        id: `${x}${k}`,
+        load: itemLoad(x as ItemId),
+        label: ITEMS[x as ItemId].name,
+        kind: "kit",
+      })),
+    );
+  return [...people, ...cap, ...crates];
 }
 
-/** Who goes where: aboard this aircraft (a ferry flight) or, without one, by airline. */
-export function TransferPanel({ base, aircraft }: { base: Installation; aircraft?: Aircraft }) {
+/** People sent to another base by airline. */
+export function TransferPanel({ base }: { base: Installation }) {
   const g = useGame();
   const command = useStore((s) => s.command);
   const others = g.installations.filter(
     (i) => i.kind === "base" && i.id !== base.id && isReady(g, i),
   );
-  // A base picked on the globe (an aircraft's "Fly to") comes first.
-  const [to, setTo] = useState(() => {
-    const ferryTo = useStore.getState().ferryTo;
-    const fromGlobe =
-      ferryTo?.aircraftId === aircraft?.id && others.some((b) => b.id === ferryTo?.baseId);
-    return fromGlobe ? ferryTo!.baseId : (others[0]?.id ?? "");
-  });
+  const [to, setTo] = useState(others[0]?.id ?? "");
   const [picked, setPicked] = useState<string[]>([]);
-  const [remains, setRemains] = useState(0);
-  const [caps, setCaps] = useState<string[]>([]);
-  const [kitPick, setKitPick] = useState<Partial<Record<ItemId, number>>>({});
   if (!others.length) return <p className="small dim">No other base to send anyone to.</p>;
-
-  // What's chosen, as far as it's still there.
   const people = movablePeople(g, base.id);
   const ids = picked.filter((id) => people.some((x) => x.p.id === id));
-  const captives = (base.captives ?? []).filter((x) => !questioning(g, x.id));
-  const capIds = caps.filter((id) => captives.some((x) => x.id === id));
-  const bodies = Math.min(remains, base.remains ?? 0);
-  const stocked = ITEM_IDS.filter((x) => stockAt(base, x) > 0);
-  const kitN = (x: ItemId) => Math.min(kitPick[x] ?? 0, stockAt(base, x));
-  const crates = Object.fromEntries(
-    stocked.map((x) => [x, kitN(x)]).filter(([, n]) => (n as number) > 0),
-  ) as Partial<Record<ItemId, number>>;
-  const pick = { remains: bodies, captives: capIds, items: crates };
-
   const target = others.find((b) => b.id === to);
-  const reset = () => {
-    setPicked([]);
-    setRemains(0);
-    setCaps([]);
-    setKitPick({});
-  };
   return (
     <div className="transfer">
       <div className="kv">
@@ -122,12 +87,6 @@ export function TransferPanel({ base, aircraft }: { base: Installation; aircraft
           ))}
         </select>
       </div>
-      {aircraft && (
-        <LoadBar
-          items={loadItems(people, ids, captives, capIds, bodies, stocked, kitN)}
-          capacity={capacityOf(aircraft.kind)}
-        />
-      )}
       <div className="people-pick">
         {people.map((x) => (
           <label key={x.p.id} style={{ display: "contents" }}>
@@ -143,18 +102,85 @@ export function TransferPanel({ base, aircraft }: { base: Installation; aircraft
           </label>
         ))}
       </div>
-      {aircraft && (
-        <BioCargo
-          base={base}
-          aircraft={aircraft}
-          captives={captives}
-          capIds={capIds}
-          toggleCaptive={(id) => setCaps(toggled(capIds, id))}
-          bodies={bodies}
-          setBodies={setRemains}
-        />
-      )}
-      {aircraft && stocked.length > 0 && (
+      <ActionButton
+        icon="bases"
+        label={`Send by airline to ${target?.name ?? "…"}`}
+        blocker={airlineBlocker(g, base.id, to, ids)}
+        tip={[
+          `${money(AIRLINE_FEE)} a head · ${plural(airlineDays(g, base.id, to), "day")}`,
+          "Unarmed. Their beds move with them.",
+        ]}
+        onClick={() => {
+          command((s) => sendByAirline(s, base.id, to, ids), "On their way.");
+          setPicked([]);
+        }}
+      />
+    </div>
+  );
+}
+
+/** Who and what is aboard an aircraft at its base: its crew and anyone riding along, captives and
+ *  armoury crates. Operatives stay aboard as its crew; what it carries is unloaded where it lands. */
+export function LoadPanel({ base, aircraft }: { base: Installation; aircraft: Aircraft }) {
+  const g = useGame();
+  const command = useStore((s) => s.command);
+  const [picked, setPicked] = useState<string[]>(aircraft.aboard);
+  const [caps, setCaps] = useState<string[]>((aircraft.cargo?.captives ?? []).map((x) => x.id));
+  const [kitPick, setKitPick] = useState<Partial<Record<ItemId, number>>>(
+    aircraft.cargo?.items ?? {},
+  );
+  const held = aircraft.cargo?.items ?? {};
+  const aboardIds = new Set(aircraft.aboard);
+  const people: Movable[] = [
+    ...g.agents.filter((a) => aboardIds.has(a.id)).map((p): Movable => ({ kind: "agent", p })),
+    ...g.staff.filter((p) => aboardIds.has(p.id)).map((p): Movable => ({ kind: "staff", p })),
+    ...movablePeople(g, base.id).filter((x) => !aboardIds.has(x.p.id)),
+  ];
+  const ids = picked.filter((id) => people.some((x) => x.p.id === id));
+  const captives = [
+    ...(aircraft.cargo?.captives ?? []),
+    ...(base.captives ?? []).filter((x) => !questioning(g, x.id)),
+  ];
+  const capIds = caps.filter((id) => captives.some((x) => x.id === id));
+  const have = (x: ItemId) => stockAt(base, x) + (held[x] ?? 0);
+  const stocked = ITEM_IDS.filter((x) => have(x) > 0 && itemLoad(x) > 0);
+  const kitN = (x: ItemId) => Math.min(kitPick[x] ?? 0, have(x));
+  const crates = Object.fromEntries(
+    stocked.map((x) => [x, kitN(x)]).filter(([, n]) => (n as number) > 0),
+  ) as Partial<Record<ItemId, number>>;
+  const pick = { captives: capIds, items: crates };
+  const same =
+    ids.length === aircraft.aboard.length &&
+    ids.every((id) => aboardIds.has(id)) &&
+    capIds.length === (aircraft.cargo?.captives.length ?? 0) &&
+    stocked.every((x) => kitN(x) === (held[x] ?? 0));
+  return (
+    <div className="transfer">
+      <LoadBar
+        items={loadItems(people, ids, captives, capIds, stocked, kitN)}
+        capacity={capacityOf(aircraft.kind)}
+      />
+      <div className="people-pick">
+        {people.map((x) => (
+          <label key={x.p.id} style={{ display: "contents" }}>
+            <input
+              type="checkbox"
+              checked={ids.includes(x.p.id)}
+              onChange={() => setPicked(toggled(ids, x.p.id))}
+            />
+            <span>{x.kind === "agent" ? agentName(x.p) : x.p.name}</span>
+            <span className="td-dim">
+              {x.kind === "agent" ? "Operative" : STAFF[x.p.role].name}
+            </span>
+          </label>
+        ))}
+      </div>
+      <BioCargo
+        captives={captives}
+        capIds={capIds}
+        toggleCaptive={(id) => setCaps(toggled(capIds, id))}
+      />
+      {stocked.length > 0 && (
         <details className="kit-cargo">
           <summary className="small">
             Armoury crates ({ITEM_LOAD} of capacity each)
@@ -165,17 +191,17 @@ export function TransferPanel({ base, aircraft }: { base: Installation; aircraft
               <span key={x} style={{ display: "contents" }}>
                 <span />
                 <span>
-                  {ITEMS[x].name} ({stockAt(base, x)})
+                  {ITEMS[x].name} ({have(x)})
                 </span>
                 <Stepper
                   value={kitN(x)}
-                  max={stockAt(base, x)}
+                  max={have(x)}
                   onChange={(k) => setKitPick({ ...kitPick, [x]: k })}
                 >
                   <button
                     className="mini"
-                    disabled={kitN(x) >= stockAt(base, x)}
-                    onClick={() => setKitPick({ ...kitPick, [x]: stockAt(base, x) })}
+                    disabled={kitN(x) >= have(x)}
+                    onClick={() => setKitPick({ ...kitPick, [x]: have(x) })}
                   >
                     all
                   </button>
@@ -185,40 +211,16 @@ export function TransferPanel({ base, aircraft }: { base: Installation; aircraft
           </div>
         </details>
       )}
-      {aircraft ? (
-        <ActionButton
-          icon={aircraft.kind}
-          label={`Fly to ${target?.name ?? "…"}`}
-          blocker={ferryBlocker(g, aircraft.id, to, ids, pick)}
-          tip={[
-            ferryHours(g, aircraft.id, to)
-              ? `About ${Math.ceil(ferryHours(g, aircraft.id, to)!)} hours`
-              : null,
-            ids.length
-              ? `${ids.length} aboard; their beds move with them`
-              : "Empty: just the aircraft",
-            "It stays at the new base.",
-          ]}
-          onClick={() => {
-            command((s) => ferry(s, aircraft.id, to, ids, pick), `${aircraft.name} takes off.`);
-            reset();
-          }}
-        />
-      ) : (
-        <ActionButton
-          icon="bases"
-          label={`Send by airline to ${target?.name ?? "…"}`}
-          blocker={airlineBlocker(g, base.id, to, ids)}
-          tip={[
-            `${money(AIRLINE_FEE)} a head · ${plural(airlineDays(g, base.id, to), "day")}`,
-            "Unarmed. Their beds move with them.",
-          ]}
-          onClick={() => {
-            command((s) => sendByAirline(s, base.id, to, ids), "On their way.");
-            setPicked([]);
-          }}
-        />
-      )}
+      <ActionButton
+        icon={aircraft.kind}
+        label="Load"
+        blocker={same ? "Nothing changed." : loadBlocker(g, aircraft.id, ids, pick)}
+        tip={[
+          "Operatives aboard are its crew: they go wherever it flies.",
+          "Staff, captives and crates get off at the next base it lands at.",
+        ]}
+        onClick={() => command((s) => loadAircraft(s, aircraft.id, ids, pick), "Loaded.")}
+      />
     </div>
   );
 }
@@ -230,13 +232,12 @@ const toggled = (list: string[], id: string) =>
 type Movable = ReturnType<typeof movablePeople>[number];
 type Captive = NonNullable<Installation["captives"]>[number];
 
-/** Everything chosen, as the load bar shows it: people, captives, bodies, crates. */
+/** Everything chosen, as the load bar shows it: people, captives, crates. */
 function loadItems(
   people: Movable[],
   ids: string[],
   captives: Captive[],
   capIds: string[],
-  bodies: number,
   stocked: ItemId[],
   kitN: (x: ItemId) => number,
 ): LoadItem[] {
@@ -257,12 +258,6 @@ function loadItems(
         label: `Captive ${x.kind}`,
         kind: "bio",
       })),
-    ...Array.from({ length: bodies }, (_, k): LoadItem => ({
-      id: `remains-${k}`,
-      load: LOAD.remains,
-      label: "Vampire remains",
-      kind: "bio",
-    })),
     ...stocked.flatMap((x) =>
       Array.from({ length: kitN(x) }, (_, k): LoadItem => ({
         id: `${x}-${k}`,
@@ -274,39 +269,19 @@ function loadItems(
   ];
 }
 
-/** Vampire remains from cold storage and captives, for an aircraft to carry. */
+/** Captives, for an aircraft to carry. */
 function BioCargo({
-  base,
-  aircraft,
   captives,
   capIds,
   toggleCaptive,
-  bodies,
-  setBodies,
 }: {
-  base: Installation;
-  aircraft: Aircraft;
   captives: Captive[];
   capIds: string[];
   toggleCaptive: (id: string) => void;
-  bodies: number;
-  setBodies: (n: number) => void;
 }) {
-  const stored = base.remains ?? 0;
-  if (!stored && !captives.length) return null;
-  const lifts = carriesRemains(aircraft.kind);
+  if (!captives.length) return null;
   return (
     <div className="people-pick">
-      {stored > 0 && (
-        <>
-          <span />
-          <span>
-            Vampire remains ({stored} in cold storage)
-            {lifts ? "" : " — our own aircraft only"}
-          </span>
-          <Stepper value={bodies} max={stored} noMore={!lifts} onChange={setBodies} />
-        </>
-      )}
       {captives.map((x) => (
         <label key={x.id} style={{ display: "contents" }}>
           <input

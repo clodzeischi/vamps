@@ -294,7 +294,7 @@ export interface Battle {
    * last is beaten) while the staff get out by the roof; `doomed` (the fall
    * of Padova): they never stop coming, and the only way out is the roof.
    */
-  defence?: { doomed: boolean };
+  defence?: { doomed: boolean; sample?: boolean };
   /** A dud's things left behind, found by walking onto them. */
   evidence?: Evidence[];
   /** Civilians who have seen one of ours (a dud: each costs secrecy). */
@@ -385,6 +385,8 @@ export interface SkirmishOptions {
     staff: { id?: string; name: string; female?: boolean; role: StaffRole }[];
     captive?: boolean;
     waves?: number;
+    /** The fall: the Perfecti Sample on the laboratory floor, for an operator to carry onto the helipad. */
+    sample?: boolean;
   };
   /** A dud: nobody hostile; the map's evidence to search for (generateMap's `evidence`). */
   dud?: boolean;

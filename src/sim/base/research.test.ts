@@ -186,7 +186,6 @@ describe("research", () => {
       id: "ob-two",
       name: "Base Dallas",
       captives: [],
-      remains: 0,
       upgrades: [],
     };
     s.installations.push(other);
@@ -231,14 +230,14 @@ describe("research", () => {
       id: "ob-two",
       name: "Base Dallas",
       captives: [],
-      remains: 1,
+      armoury: { "sample-vampire-carcassonne": 1 },
       upgrades: [],
       labs: 1,
     };
     s.installations.push(other);
     s.research.done.push("archives-1");
     scientistsAt(s, b, 2);
-    expect(researchBlocker(s, "vampire-physiology")).toMatch(/laboratory and a scientist/); // Dallas has the remains, nobody to study them
+    expect(researchBlocker(s, "vampire-physiology")).toMatch(/laboratory and a scientist/); // Dallas has the sample, nobody to study them
     setStaff(s, other, "scientist", 1);
     expect(queueResearch(s, "vampire-physiology")).toBeNull();
     expect(queueResearch(s, "field-medicine")).toBeNull();
@@ -264,7 +263,6 @@ describe("research", () => {
     expect(executeBlocker(s, thrall!.id)).toMatch(/human/);
     expect(releaseBlocker(s, vamp!.id)).toMatch(/never released/);
     expect(executeCaptive(s, vamp!.id)).toBeNull();
-    expect(b.remains).toBe(1); // what's left goes to cold storage
     expect(stockAt(b, "sample-vampire-carcassonne")).toBe(1); // sampled first
     expect(releaseCaptive(s, thrall!.id)).toBeNull();
     expect(b.captives).toEqual([]);
@@ -571,7 +569,16 @@ describe("engineering", () => {
     b.hangars = 4;
     expect(startProject(s, "build-jet", b.id)).toBeNull(); // a second: the order is for two
     expect(s.projects.map((a) => a.count)).toEqual([2]);
-    s.aircraft.push({ id: "air-x", kind: "jet", name: "SERAPH-9", baseId: b.id }); // a hangar filled meanwhile
+    s.aircraft.push({
+      id: "air-x",
+      kind: "jet",
+      name: "SERAPH-9",
+      baseId: b.id,
+      pos: b.pos,
+      at: { kind: "base", id: b.id },
+      fuelNm: 2600,
+      aboard: [],
+    }); // a hangar filled meanwhile
     days(s, 102);
     expect(s.aircraft).toHaveLength(4); // two at the start, the stray, one built; one waiting
     expect(stalled(s.projects[0]!)).toBe(true);

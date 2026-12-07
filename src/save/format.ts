@@ -19,7 +19,6 @@ import { isGear } from "../sim/people/inventory";
 import { TIER_DIFFICULTY } from "../sim/intel/judged";
 import { isGoodId } from "../sim/economy/market";
 import { isMediaLevel } from "../sim/campaign/media";
-import { isHired } from "../sim/missions/dispatch";
 import { basesOf, STATE_VERSION, type Captive, type GameState } from "../sim/core/state";
 import { unpackBattle } from "../tactical/save";
 
@@ -211,7 +210,7 @@ function checkBases(s: GameState) {
     num(i.pos?.lat, "installation position");
     num(i.pos?.lon, "installation position");
     num(i.readyAt, "installation readyAt");
-    for (const k of ["hangars", "sigintCentre", "remains"] as const)
+    for (const k of ["hangars", "sigintCentre"] as const)
       if (i[k] !== undefined) num(i[k], `${i.name} ${k}`);
     need(i.armoury === undefined || areItems(i.armoury), `armoury at ${i.name}`);
     need(
@@ -270,15 +269,26 @@ function checkPeopleAndAircraft(s: GameState) {
     need(c.tanks === undefined || typeof c.tanks === "boolean", `fuel tanks of ${c.name}`);
     need(
       !c.cargo ||
-        (isCount(c.cargo.remains) &&
-          Array.isArray(c.cargo.captives) &&
+        (Array.isArray(c.cargo.captives) &&
           c.cargo.captives.every(isCaptive) &&
           (c.cargo.items === undefined || areItems(c.cargo.items))),
       `cargo of ${c.name}`,
     );
     need(
-      !c.ferry || (Number.isFinite(c.ferry.arriveAt) && Array.isArray(c.ferry.people)),
-      `transfer of ${c.name}`,
+      isObject(c.pos) &&
+        Number.isFinite(c.pos.lat) &&
+        Number.isFinite(c.pos.lon) &&
+        Number.isFinite(c.fuelNm) &&
+        Array.isArray(c.aboard) &&
+        (c.at === null || (isObject(c.at) && typeof c.at.kind === "string")),
+      `position of ${c.name}`,
+    );
+    need(
+      !c.flight ||
+        (Number.isFinite(c.flight.arriveAt) &&
+          Array.isArray(c.flight.legs) &&
+          c.flight.legs.length > 0),
+      `flight of ${c.name}`,
     );
   }
   need(
@@ -376,21 +386,7 @@ function checkHouses(s: GameState) {
 /** Teams in the field, cover-ups and HUMINT assets. */
 function checkFieldWork(s: GameState) {
   for (const m of s.missions) {
-    need(
-      isKitId(m.kit) &&
-        ["outbound", "on-site", "returning"].includes(m.phase) &&
-        Array.isArray(m.agentIds),
-      "missions",
-    );
-    need(m.escorts === undefined || Array.isArray(m.escorts), "mission escorts");
-    need(
-      m.wings === undefined ||
-        (Array.isArray(m.wings) &&
-          m.wings.every(
-            (w) => isObject(w) && Array.isArray(w.agentIds) && Number.isFinite(w.arriveAt),
-          )),
-      "mission wings",
-    );
+    need(isKitId(m.kit) && Array.isArray(m.agentIds) && Array.isArray(m.craftIds), "missions");
   }
   for (const c of s.coverUps) {
     need(
@@ -482,7 +478,10 @@ function checkStory(s: GameState) {
   );
   num(st.fallAt, "story fallAt");
   num(st.dispatches, "story dispatches");
-  need(isTime(st.fellAt) && isTime(st.returnedAt) && isTime(st.nextDispatchAt), "story times");
+  need(
+    isTime(st.fellAt) && isTime(st.returnedAt) && isTime(st.nextDispatchAt) && isTime(st.tissueAt),
+    "story times",
+  );
   need(
     !!st.guided &&
       typeof st.guided === "object" &&
@@ -522,13 +521,12 @@ function settle(s: GameState) {
   // Teams: without the dead and the aircraft lost.
   const agents = ids(s.agents),
     craft = ids(s.aircraft);
-  s.missions = s.missions.filter((m) => craft.has(m.aircraftId) || isHired(m.aircraftId));
+  for (const m of s.missions) m.craftIds = m.craftIds.filter((id) => craft.has(id));
+  s.missions = s.missions.filter((m) => m.craftIds.length);
+  const people = new Set([...agents, ...ids(s.staff)]);
+  for (const a of s.aircraft) a.aboard = a.aboard.filter((id) => people.has(id));
   for (const m of s.missions) {
     m.agentIds = m.agentIds.filter((id) => agents.has(id));
-    if (m.escorts) m.escorts = m.escorts.filter((id) => craft.has(id));
-    if (m.wings) m.wings = m.wings.filter((w) => craft.has(w.aircraftId) && bases.has(w.baseId));
-    for (const w of m.wings ?? [])
-      if (w.escorts) w.escorts = w.escorts.filter((id) => craft.has(id));
     // A battle under way that doesn't unpack starts over from its Contact event.
     if (m.battle?.live) {
       try {

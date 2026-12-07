@@ -79,7 +79,8 @@ export class Game {
       if (kind === "arrival") await this.page.locator(".order").last().click();
       else if (kind === "battle")
         await this.page.getByRole("button", { name: /Leave it to the team/ }).click();
-      else if (kind === "haul") await this.page.getByRole("button", { name: "Take off" }).click();
+      else if (kind === "haul")
+        await this.page.getByRole("button", { name: "Done", exact: true }).click();
       else if (kind === "defence")
         await this.page.getByRole("button", { name: /Leave it to the defenders/ }).click();
       else

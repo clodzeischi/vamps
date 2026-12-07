@@ -86,11 +86,14 @@ list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
 
 ### Sell
 
-* **Vampire tissue** (remains in cold storage): $500k, $750k after Vampire
+* **Vampire tissue** (a vampire's or a feral's sample from the stores, from the biggest pile; never an elder's): $500k, $750k after Vampire
   Physiology I, $1M after Haematology (user: research at an X-COM pace
-  needs a revenue stream). Each sale costs heavy secrecy, a body being
+  needs a revenue stream). Each sale costs heavy secrecy, a sample being
   proof: −4 Novice, −5 Inquisitor, −7 Grand Inquisitor (about 40, 50
-  and 70 quiet days to win back; −10 to −20 was too harsh, user).
+  and 70 quiet days to win back; −10 to −20 was too harsh, user). Not for
+  sale in Act I: the tissue is the Perfecti's ([story.md](story.md)).
+* **The Perfecti Sample**, once carried out of Padova: once, $3M, at twice
+  a sample's secrecy ([story.md](story.md), the fall).
 * **Products** made to order in the workshops (into stores; the workshop
   never mentions selling them), no secrecy cost: synthetic plasma
   (Haematology), pheromone blockers (Pheromone resistance), UV sterilisers
@@ -131,7 +134,7 @@ say who they are.
   full demand, about half what a trade good earns.
 * **Feeder items** (`FEEDERS`): the better thing is made from the plainer,
   taken from the base's armoury when ordered, given back if the order is
-  cut. A suppressed pistol or H&K 416 from the plain one; STF vest from a
+  cut. A suppressed pistol, MPX or H&K 416 from the plain one; STF vest from a
   soft vest; heavy plate and the Lantern suit from a tactical vest; the
   advanced trauma kit from an IFAK; the thermal sight from a helmet; the
   vampire sedative from the thralls'; every special bolt from a standard

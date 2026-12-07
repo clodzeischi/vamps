@@ -54,21 +54,19 @@ export function LeadsPanel() {
           row(
             m.id,
             "mission",
-            m.phase === "returning" ? m.from : m.pos,
+            m.pos,
             "dot-team",
             m.city,
-            m.phase === "outbound"
-              ? timeLeft(m.arriveAt - g.time)
-              : m.phase === "on-site"
-                ? m.option
-                  ? "at work"
-                  : m.haul
-                    ? "loading"
-                    : m.waiting
-                      ? "holding"
-                      : "orders?"
-                : "home " + timeLeft(m.returnAt - g.time),
-            m.phase === "on-site" && !m.option && !m.waiting && !m.haul,
+            m.option
+              ? "at work"
+              : m.battle
+                ? "contact"
+                : m.haul
+                  ? "loading"
+                  : m.waiting
+                    ? "holding"
+                    : "orders?",
+            !m.option && !m.waiting && !m.haul && !m.battle,
           ),
         )}
         {g.sites.map((x) =>

@@ -3,7 +3,7 @@
 // its days at today's staff and what it leans on; on the right the queue, then the chosen
 // project: what it takes and how to start it, over its report (a research proposal, findings
 // once done).
-// Projects whose prerequisites aren't met, or whose material (remains, a captive) no base holds,
+// Projects whose prerequisites aren't met, or whose material (a sample, a captive) no base holds,
 // are hidden.
 import {
   PORTION_MARKS,
@@ -21,7 +21,6 @@ import {
   queueResearch,
   researchBlocker,
   researched,
-  totalRemains,
   visibleProjects,
 } from "../../../sim/base/research";
 import { newTopicDays, researchQueue, researchTeam } from "../../../sim/base/science";
@@ -141,7 +140,7 @@ function Catalogue({ selected, show }: { selected: string | null; show: (id: str
       {hidden > 0 && (
         <p className="small dim">
           {hidden === 1 ? "One more project needs" : `${hidden} more projects need`} something no
-          base holds yet: remains or a captive.
+          base holds yet: a tissue sample or a captive.
         </p>
       )}
       {done.length > 0 && (
@@ -445,7 +444,7 @@ export function ResearchScreen() {
         <div className="panel rlist-panel">
           <p className="small dim held" data-tip="Material for research, held at the bases">
             Held: {vampires} vampire{vampires === 1 ? "" : "s"}, {thralls} thrall
-            {thralls === 1 ? "" : "s"}, {totalRemains(g)} remains
+            {thralls === 1 ? "" : "s"}
           </p>
           <Catalogue selected={chosen?.id ?? null} show={go} />
         </div>

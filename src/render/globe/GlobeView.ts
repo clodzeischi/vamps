@@ -727,6 +727,8 @@ export class GlobeView {
       id: string;
       center: LatLon;
       radiusNm: number;
+      /** A shape instead of a circle: its outline, closed. */
+      points?: LatLon[];
       color: number;
       dashed: boolean;
       strong: boolean;
@@ -749,17 +751,21 @@ export class GlobeView {
       const v = new THREE.Vector3().crossVectors(n, u);
       const theta = r.radiusNm / 3440.065;
       const pts: THREE.Vector3[] = [];
-      for (let i = 0; i <= 160; i++) {
-        const phi = (i / 160) * Math.PI * 2;
-        pts.push(
-          n
-            .clone()
-            .multiplyScalar(Math.cos(theta))
-            .addScaledVector(u, Math.sin(theta) * Math.cos(phi))
-            .addScaledVector(v, Math.sin(theta) * Math.sin(phi))
-            .multiplyScalar(1.0025),
-        );
-      }
+      if (r.points?.length)
+        for (const p of [...r.points, r.points[0]!])
+          pts.push(latLonToVector3(p, 1).normalize().multiplyScalar(1.0025));
+      else
+        for (let i = 0; i <= 160; i++) {
+          const phi = (i / 160) * Math.PI * 2;
+          pts.push(
+            n
+              .clone()
+              .multiplyScalar(Math.cos(theta))
+              .addScaledVector(u, Math.sin(theta) * Math.cos(phi))
+              .addScaledVector(v, Math.sin(theta) * Math.sin(phi))
+              .multiplyScalar(1.0025),
+          );
+        }
       const geo = new THREE.BufferGeometry().setFromPoints(pts);
       const color = new THREE.Color(r.color).multiplyScalar(r.strong ? 1.6 : 0.9);
       const mat = r.dashed

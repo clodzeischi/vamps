@@ -10,6 +10,8 @@ import { idx, type Pt3 } from "./map/map";
 import { coverAround } from "./rules";
 import { battleRng, onMap, type Battle, type BattleEvent, type Unit } from "./battle";
 import { canStand, fromIdx, pathTo, reach, walk } from "./movement";
+import type { ItemId } from "../data/equipment";
+import { allItems } from "../sim/people/inventory";
 
 /** Turns the destruction fires burn (the battle, near enough). */
 export const PURGE_TURNS = 40;
@@ -46,6 +48,19 @@ export function staffSpot(b: Battle, role: StaffRole): Pt3 | null {
   }
   return null;
 }
+
+/** A tile for the Perfecti Sample: in the laboratory, else wherever a scientist would be. */
+export const sampleSpot = (b: Battle): Pt3 | null => staffSpot(b, "scientist");
+
+/** Whether an operator who got out (or stood at a win) carries this item. */
+export const carriedOut = (b: Battle, item: ItemId) =>
+  b.units.some(
+    (u) =>
+      u.kind === "agent" &&
+      u.alive &&
+      (u.evacuated || b.result === "won") &&
+      allItems(u.gear).includes(item),
+  );
 
 /** A tile in containment for a captive (inside a cell if it can). */
 export const captiveSpot = (b: Battle): Pt3 | null => {

@@ -5,16 +5,11 @@ import { it } from "vitest";
 import { REGIONS } from "../../data/regions";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
-import {
-  availableAgents,
-  availableAircraft,
-  dispatch,
-  dispatchCost,
-  type DispatchPlan,
-} from "../missions/dispatch";
+import { availableAgents } from "../missions/dispatch";
+import { flightPlan, send } from "../missions/flight";
+import { isCraftDeployed } from "../core/state";
 import { decide } from "../missions/arrival";
 import { basesInReach } from "../people/personnel";
-import { AIRCRAFT } from "../../data/aircraft";
 import { coverUpAgents, coverUpBlocker, startCoverUp } from "../campaign/coverups";
 import type { GameState } from "../core/state";
 import { DAY } from "../core/time";
@@ -37,20 +32,16 @@ function bot(s: GameState, stats: Record<string, number>) {
     const agents = availableAgents(s, b.base.id).sort(
       (a, c) => c.aptitudes.combat - a.aptitudes.combat,
     );
-    const air = availableAircraft(s, b.base.id).find((a) => AIRCRAFT[a.kind].reachNm >= b.distance);
+    const air = s.aircraft.find((a) => a.baseId === b.base.id && !isCraftDeployed(s, a));
     if (!air || !agents.length) continue;
     const strike = t.kind === "site" || t.lk === "rescue";
     const n = Math.min(strike ? 5 : 2, agents.length);
-    const p: DispatchPlan = {
-      target: { kind: t.kind, id: t.id },
-      baseId: b.base.id,
-      aircraftId: air.id,
-      agentIds: agents.slice(0, n).map((a) => a.id),
-    };
-    dressFor(s, p.agentIds, strike ? "tactical" : "plainclothes");
-    const c = dispatchCost(s, p);
+    const to = { kind: t.kind, id: t.id };
+    const crew = agents.slice(0, n).map((a) => a.id);
+    dressFor(s, crew, strike ? "tactical" : "plainclothes");
+    const c = flightPlan(s, air.id, to);
     if (!c || c.lateBy > 0) continue;
-    if (!dispatch(s, p)) {
+    if (!send(s, air.id, to, crew)) {
       stats.dispatched = (stats.dispatched ?? 0) + 1;
     }
   }

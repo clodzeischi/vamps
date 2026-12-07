@@ -13,7 +13,7 @@ interface DifficultyDef {
   vampirePressure: number;
   /** Multiplies dark web prices. */
   marketPrices: number;
-  /** Secrecy lost per set of vampire remains sold: proof of vampires in someone else's freezer. */
+  /** Secrecy lost per tissue sample sold: proof of vampires in someone else's freezer. */
   tissueSecrecy: number;
 }
 

@@ -1,11 +1,9 @@
-import type { KitId } from "./kit";
-
 // The Order's aircraft, bought on the dark web (or built), kept up by the month, sold back there.
-// Reach is the radius a team can be sent from its base.
+// Each is a unit on the map (sim/missions/flight.ts): reach is how far it flies on full tanks.
 //
 // One kind: a long-range business jet (the globe's business-jet model): low-key,
-// not a military airlifter. It flies a team in any posture, waits at an airfield, and brings home what the
-// team took: bodies, captives and every crate (docs/design/geoscape.md, Aircraft).
+// not a military airlifter. It carries a team in any posture, waits at an airfield, and carries what the
+// team took: captives and every crate (docs/design/geoscape.md, Aircraft).
 export type AircraftKind = "jet";
 
 interface AircraftDef {
@@ -28,7 +26,7 @@ interface AircraftDef {
   description: string;
 }
 
-/** How far an aircraft can take a team without refuelling: its kind's reach, more with fuel tanks fitted. */
+/** How far an aircraft flies on full tanks: its kind's reach, more with fuel tanks fitted. */
 export const reachOf = (a: AircraftKind | { kind: AircraftKind; tanks?: boolean }) =>
   typeof a === "string"
     ? AIRCRAFT[a].reachNm
@@ -48,46 +46,8 @@ export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
     price: 1_500_000,
     monthly: 80_000,
     tankPrice: 400_000,
-    costPerNm: 90,
+    costPerNm: 20,
     description:
-      "Long-range business jet on a private register. Carries a team in any kit, and returns with recovered bodies, captives and materiel.",
+      "Long-range business jet on a private register. Carries a team in any kit, and what it takes: captives and materiel.",
   },
 };
-
-/** A flight hired for one trip: reaches anywhere, from any base, with no hangar
- *  or lease. Our own aircraft stay home. */
-export interface HiredFlight {
-  id: "commercial";
-  name: string;
-  seats: number;
-  speedKn: number;
-  /** Booking, clearing the passengers (and for an airline, connections): longer than our own crews. */
-  prepHours: number;
-  /** Booking fee, plus per nautical mile there and back. */
-  fee: number;
-  costPerNm: number;
-  /** What gets through the terminal. */
-  kits: readonly KitId[];
-  /** Short, for the dispatch screen's aircraft list. */
-  sub: string;
-  description: string;
-}
-
-/** An airline ticket: up to two agents, anywhere, through airport security (unarmed, civilian clothes). */
-export const COMMERCIAL: HiredFlight = {
-  id: "commercial",
-  name: "Commercial flight",
-  seats: 2,
-  speedKn: 380,
-  prepHours: 6,
-  fee: 2_500,
-  costPerNm: 3.5,
-  kits: ["civilian"],
-  sub: "airline, 2 seats, unarmed, any range",
-  description:
-    "Unlimited range, two operatives. Airport security restricts them to civilian clothes, unarmed.",
-};
-
-export const HIRED_FLIGHTS = [COMMERCIAL] as const;
-export const hiredFlight = (id: string): HiredFlight | undefined =>
-  HIRED_FLIGHTS.find((f) => f.id === id);

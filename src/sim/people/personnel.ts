@@ -363,9 +363,12 @@ export const freeCells = (b: Installation, s?: GameState): number =>
   facilityCount(b, "containment") * FACILITIES.containment.holds! -
   (b.captives?.length ?? 0) -
   (s ? inboundCaptives(s, b.id) : 0);
-/** Captives aboard aircraft bound for a base: their cells are kept for them. */
+/** Captives aboard our aircraft: cells are kept for them at the base each flies to (else its own). */
 const inboundCaptives = (s: GameState, baseId: string): number =>
-  s.aircraft.reduce((t, a) => t + (a.baseId === baseId ? (a.cargo?.captives.length ?? 0) : 0), 0);
+  s.aircraft.reduce((t, a) => {
+    const bound = a.flight?.to.kind === "base" ? a.flight.to.id : a.baseId;
+    return t + (bound === baseId ? (a.cargo?.captives.length ?? 0) : 0);
+  }, 0);
 
 /** The furthest any aircraft at this base can take a team, in nautical miles. */
 export function baseReachNm(s: GameState, baseId: string): number {
@@ -432,7 +435,17 @@ export function acquireAircraft(
   const why = free ? null : acquireBlocker(s, baseId, kind);
   if (why) return why;
   if (!free) s.funds -= AIRCRAFT[kind].price;
-  const a: Aircraft = { id: `air-${s.nextId++}`, kind, name: nextCallsign(s, kind), baseId };
+  const base = installationById(s, baseId);
+  const a: Aircraft = {
+    id: `air-${s.nextId++}`,
+    kind,
+    name: nextCallsign(s, kind),
+    baseId,
+    pos: base ? { ...base.pos } : { lat: 0, lon: 0 },
+    at: { kind: "base", id: baseId },
+    fuelNm: reachOf(kind),
+    aboard: [],
+  };
   s.aircraft.push(a);
   if (!free) addLog(s, `${a.name} (${AIRCRAFT[kind].name}) bought.`);
   return null;
@@ -661,10 +674,6 @@ export function loseBase(s: GameState, base: Installation): Installation | null 
   if (refuge) {
     for (const a of s.agents) if (a.baseId === base.id) a.baseId = refuge.id;
     for (const a of s.aircraft) if (a.baseId === base.id) a.baseId = refuge.id;
-    for (const m of s.missions) {
-      if (m.baseId === base.id) m.baseId = refuge.id;
-      for (const w of m.wings ?? []) if (w.baseId === base.id) w.baseId = refuge.id;
-    }
   }
   return refuge;
 }
@@ -686,7 +695,6 @@ export function foundOrder(s: GameState, baseId: string) {
       ),
     );
     base.sigintCentre = FACILITIES.sigint.start;
-    base.remains ??= 0;
     base.armoury ??= { ...FOUNDING_ARMOURY };
     base.captives ??= [];
     for (const role of ["scientist", "engineer", "analyst"] as const)

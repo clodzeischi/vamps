@@ -3,9 +3,8 @@ import { describe, expect, it } from "vitest";
 import { AIRCRAFT } from "../../data/aircraft";
 import { newCampaign } from "../campaign/campaign";
 import { distanceNm } from "../core/geo";
-import { dispatch, dispatchBlocker } from "./dispatch";
-import { missionLeg } from "./missions";
-import { startReturn } from "./haul";
+import { sendTeam, teamBlocker } from "../testing";
+import { craftPos, flyHome, fuelNow } from "./flight";
 import { basesInReach } from "../people/personnel";
 import { planRoute, REFUEL_HOURS } from "./routes";
 import { HOUR } from "../core/time";
@@ -76,70 +75,38 @@ describe("refuelling stations", () => {
     const craft = s.aircraft.find((a) => a.kind === "jet")!;
     const plan = {
       target: { kind: "lead" as const, id: "lead-t" },
-      baseId: "ob-padova",
       aircraftId: craft.id,
       agentIds: [s.agents[0]!.id],
-      kit: "plainclothes" as const,
     };
-    expect(dispatchBlocker(s, plan)).toBeNull();
-    expect(dispatch(s, plan)).toBeNull();
-    const m = s.missions.at(-1)!;
-    expect(m.legs).toHaveLength(2);
-    expect(m.legs![1]!.start - m.legs![0]!.end).toBe(REFUEL_HOURS * HOUR);
-    expect(m.legs![1]!.end).toBe(m.arriveAt);
-    // While refuelling, the globe shows the next leg, not yet begun.
-    expect(missionLeg(m, m.legs![0]!.end + HOUR)).toBe(m.legs![1]);
-    startReturn(s, m);
-    expect(m.legs).toHaveLength(2);
-    expect(m.legs![1]!.to).toEqual(s.installations.find((i) => i.id === "ob-padova")!.pos);
+    expect(teamBlocker(s, plan)).toBeNull();
+    expect(sendTeam(s, plan)).toBeNull();
+    const f = craft.flight!;
+    expect(f.legs).toHaveLength(2);
+    expect(f.legs[1]!.start - f.legs[0]!.end).toBe(REFUEL_HOURS * HOUR);
+    expect(f.legs[1]!.end).toBe(f.arriveAt);
+    // Full tanks again after the stop; at the stop, it is there.
+    expect(f.legs[1]!.fuel).toBe(AIRCRAFT.jet.reachNm);
+    const stop = f.legs[0]!.end + HOUR;
+    expect(craftPos(craft, stop)).toEqual(BARCELONA);
+    expect(fuelNow(craft, stop)).toBe(AIRCRAFT.jet.reachNm);
+    // Halfway along the first leg, half its distance is burned.
+    const mid = (f.legs[0]!.start + f.legs[0]!.end) / 2;
+    expect(fuelNow(craft, mid)).toBeCloseTo(
+      AIRCRAFT.jet.reachNm - distanceNm(PADOVA, BARCELONA) / 2,
+      -1,
+    );
   });
 
-  it("end a mission with nobody left on a hired flight; our own aircraft still comes home empty", () => {
+  it("refuel at our bases too, and fly home through the stop", () => {
     const s = withStation();
-    s.leads.push({
-      id: "lead-t",
-      opId: "op-t",
-      kind: "surveillance",
-      regionId: "nile",
-      pos: BARCELONA,
-      city: "Cairo",
-      appearedAt: s.time,
-      expiresAt: s.time + 400 * HOUR,
-      intel: 0.6,
-      title: "Test",
-      text: "",
-      missionId: null,
-      caseId: openCase(s, true, 0.75).id,
-      via: "sigint",
-    });
-    s.operations.push({
-      id: "op-t",
-      bloodline: "carcassonne",
-      kind: "feeding",
-      regionId: "nile",
-      pos: BARCELONA,
-      city: "Cairo",
-      startedAt: s.time,
-      endsAt: s.time + 400 * HOUR,
-      leadId: "lead-t",
-    });
     const craft = s.aircraft.find((a) => a.kind === "jet")!;
-    expect(
-      dispatch(s, {
-        target: { kind: "lead", id: "lead-t" },
-        baseId: "ob-padova",
-        aircraftId: craft.id,
-        agentIds: [s.agents[0]!.id],
-      }),
-    ).toBeNull();
-    const own = s.missions.at(-1)!;
-    own.agentIds = [];
-    startReturn(s, own);
-    expect(own.phase).toBe("returning");
-    expect(s.missions).toContain(own);
-    // The same, but they flew commercial: nobody flies home.
-    own.aircraftId = "commercial";
-    startReturn(s, own);
-    expect(s.missions).not.toContain(own);
+    craft.pos = LISBON;
+    craft.at = { kind: "field", city: "Nairobi", regionId: "east_africa" };
+    craft.fuelNm = 2000; // enough for Cairo (about 1,900 nm), not for Padova
+    expect(flyHome(s, craft.id)).toBeNull();
+    expect(craft.flight!.legs.map((l) => l.to)).toEqual([BARCELONA, PADOVA_BASE(s)]);
   });
 });
+
+const PADOVA_BASE = (s: ReturnType<typeof newCampaign>) =>
+  s.installations.find((i) => i.id === "ob-padova")!.pos;

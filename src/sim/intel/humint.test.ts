@@ -14,7 +14,7 @@ import {
   type AssetKind,
 } from "./humint";
 import { abortCoverUp, hourlyCoverUps, startCoverUp } from "../campaign/coverups";
-import { dispatchBlocker, type DispatchPlan } from "../missions/dispatch";
+import { addAircraft, teamBlocker, type TeamPlan } from "../testing";
 import { theFall } from "../campaign/story";
 import { surfaceLead } from "./operations";
 import type { GameState, LeadKind, Agent } from "../core/state";
@@ -112,17 +112,16 @@ describe("HUMINT", () => {
     s.events = [];
     expect(accessBlocker(s, "italy")).toMatch(/Europe is closed/);
     const cell = s.installations.find((i) => i.kind === "base")!;
-    s.aircraft.push({ id: "air-j", kind: "jet", name: "SERAPH-9", baseId: cell.id });
+    const jet = addAircraft(s, cell.id);
     s.agents.push(...[0, 1].map((i) => ({ ...s.agents[0]!, id: `agent-x${i}`, baseId: cell.id })));
-    const p: DispatchPlan = {
+    const p: TeamPlan = {
       target: { kind: "lead", id: "lead-t" },
-      baseId: cell.id,
-      aircraftId: "air-j",
+      aircraftId: jet.id,
       agentIds: ["agent-x0"],
     };
-    expect(dispatchBlocker(s, p)).toMatch(/Europe is closed/);
+    expect(teamBlocker(s, p)).toMatch(/Europe is closed/);
     recruitAsset(s, "facilitator", "customs officer", "italy", "Milan", MILAN);
-    expect(dispatchBlocker(s, p) ?? "").not.toMatch(/closed/);
+    expect(teamBlocker(s, p) ?? "").not.toMatch(/closed/);
   });
 });
 

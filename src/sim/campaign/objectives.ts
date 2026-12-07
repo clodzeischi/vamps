@@ -4,8 +4,8 @@ import { AGNES, BLOODLINES, bloodlineById } from "../../data/bloodlines";
 import { isDestroyed } from "./bloodlines";
 import { lairPinpointed, networkOf } from "../intel/networks";
 import { regionById } from "../../data/regions";
-import type { GameState } from "../core/state";
-import { isEurope, lesserBroken, sigilsToReturn } from "./story";
+import { isCraftDeployed, type GameState } from "../core/state";
+import { inEurope, isEurope, lesserBroken, sigilsToReturn } from "./story";
 import { researched } from "../base/research";
 import { holdsHouseSample } from "../base/science";
 import { guidanceObjectives } from "./guidance";
@@ -36,8 +36,8 @@ export function objectives(s: GameState): Objective[] {
             tip: "If secrecy reaches 0, Agnes exposes the Order: open war, and no more stipend.",
           },
     );
-    if (s.missions.some((m) => m.stranded || m.overland))
-      out.push({ text: "Bring the team stranded in Europe home", optional: true });
+    if (s.aircraft.some((a) => isCraftDeployed(s, a) && inEurope(s, a)))
+      out.push({ text: "Get our aircraft out of Europe", optional: true });
   } else {
     const won = isDestroyed(s, AGNES);
     // Act I starts with the order and nothing more: what it takes is learned on the way.

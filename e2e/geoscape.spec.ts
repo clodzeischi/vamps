@@ -202,18 +202,12 @@ test("a team is sent on a lead, flies, and gets its orders", async ({ game, page
     .first()
     .click();
   await expect(page.locator(".dispatch-screen")).toBeVisible();
-  for (const k of ["Civilian", "Plainclothes"]) {
-    const b = page.locator(".dispatch-screen .choice", { hasText: k }).last();
-    if ((await b.count()) && (await b.isEnabled())) await b.click();
-  }
-  const send = page
-    .locator(".dispatch-screen")
-    .getByRole("button", { name: "Dispatch", exact: true });
+  const send = page.locator(".dispatch-screen").getByRole("button", { name: /^Fly/ }).first();
   await expect(send).toBeVisible();
   if (await send.isEnabled()) {
     await send.click();
     await expect(page.locator(".dispatch-screen")).toHaveCount(0);
-    expect(await game.read((s) => s.game!.missions.length)).toBeGreaterThan(0);
+    expect(await game.read((s) => s.game!.aircraft.some((a) => !!a.flight))).toBe(true);
   } else await page.keyboard.press("Escape");
 });
 

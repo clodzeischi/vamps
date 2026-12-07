@@ -17,7 +17,7 @@ import { useGame, useStore } from "../../../store";
 import { LoadBar } from "../../../components/LoadBar";
 import { missionOf } from "../../../../sim/missions/dispatch";
 import { capacityOf } from "../../../../sim/base/transfers";
-import { aboardItems, TransferPanel } from "../../../components/Transfer";
+import { aboardItems, LoadPanel } from "../../../components/Transfer";
 import { StatusTag, useShowOnMap } from "./shared";
 
 export function Hangars({ base, item }: { base: Installation; item?: string }) {
@@ -113,9 +113,9 @@ function AircraftDetail({ base, c }: { base: Installation; c: Aircraft }) {
           Show on the map
         </button>
       )}
-      {m && (
+      {m && m.agentIds.length > 0 && (
         <p className="small">
-          Team:{" "}
+          Going in:{" "}
           {m.agentIds
             .map((id) => agentById(g, id))
             .filter((a): a is Agent => !!a)
@@ -161,8 +161,8 @@ function AircraftDetail({ base, c }: { base: Installation; c: Aircraft }) {
       </button>
       {!isCraftDeployed(g, c) && (
         <>
-          <h4 className="section-title">Fly to another base</h4>
-          <TransferPanel base={base} aircraft={c} />
+          <h4 className="section-title">Aboard</h4>
+          <LoadPanel key={c.id} base={base} aircraft={c} />
         </>
       )}
     </aside>

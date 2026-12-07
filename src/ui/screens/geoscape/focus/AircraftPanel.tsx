@@ -1,26 +1,43 @@
-// One of our aircraft in focus.
+// One of our aircraft in focus: a unit on the map (Phoenix Point style).
 import { AIRCRAFT, reachOf } from "../../../../data/aircraft";
 import { missionOf } from "../../../../sim/missions/dispatch";
-import { capacityOf, carriesRemains } from "../../../../sim/base/transfers";
+import { capacityOf } from "../../../../sim/base/transfers";
+import {
+  craftPos,
+  flyBlocker,
+  flyHome,
+  fuelNm,
+  fuelNow,
+  LOCAL_REFUEL,
+  placeName,
+  refuelBlocker,
+  refuelLocally,
+} from "../../../../sim/missions/flight";
 import { LoadBar } from "../../../components/LoadBar";
-import { aboardItems, TransferPanel } from "../../../components/Transfer";
+import { aboardItems, LoadPanel } from "../../../components/Transfer";
 import { aircraftStatus } from "../../../status";
 import { type Aircraft, isCraftDeployed, installationById } from "../../../../sim/core/state";
 import { Panel } from "../../../components/Panel";
+import { money } from "../../../format";
 import { useGame, useStore } from "../../../store";
 import { ActionButton } from "../../../components/ActionButton";
 
-/** One of our aircraft: where it is, what it carries, and its orders (Phoenix Point style). */
 export function AircraftPanel({ c }: { c: Aircraft }) {
   const g = useGame();
   const openBase = useStore((s) => s.openBase);
   const focusOn = useStore((s) => s.focusOn);
+  const startOrder = useStore((s) => s.startOrder);
+  const command = useStore((s) => s.command);
   const d = AIRCRAFT[c.kind];
   const st = aircraftStatus(g, c);
   const base = installationById(g, c.baseId);
   const m = missionOf(g, c.id);
-  const startOrder = useStore((s) => s.startOrder);
-  const ferryTo = useStore((s) => s.ferryTo);
+  const fuel = fuelNow(c, g.time);
+  const reach = reachOf(c);
+  const home = !isCraftDeployed(g, c);
+  // Where it stands, could it still reach fuel on what it has?
+  const stuck = !c.flight && !home && fuelNm(g, craftPos(c, g.time)) > fuel;
+  const homeBlocker = home ? "It is home." : flyBlocker(g, c.id, { kind: "base", id: c.baseId });
   return (
     <Panel title={d.name}>
       <h3 className="detail-title">{c.name}</h3>
@@ -29,27 +46,24 @@ export function AircraftPanel({ c }: { c: Aircraft }) {
         <span className="td-dim">{st.note}</span>
       </div>
       <div className="kv">
-        <span>{c.ferry ? "Bound for" : "Home"}</span>
+        <span>Hangar</span>
         <span>{base?.name ?? "—"}</span>
       </div>
-      {isCraftDeployed(g, c) ? (
-        <LoadBar items={aboardItems(g, c)} capacity={capacityOf(c.kind)} />
-      ) : (
-        <div className="kv small">
-          <span>Capacity</span>
-          <span>{capacityOf(c.kind)}</span>
-        </div>
-      )}
-      <div className="kv small">
-        <span>Speed</span>
-        <span>{d.speedKn} kn</span>
-      </div>
-      <div className="kv small">
-        <span>Reach</span>
+      <div
+        className={`kv${stuck ? " bad" : ""}`}
+        data-tip="The outer ring on the globe. Full again at our bases and refuelling stations."
+      >
+        <span>Fuel</span>
         <span>
-          {reachOf(c).toLocaleString("en-US")} nm{carriesRemains(c.kind) ? ", lifts bodies" : ""}
+          {Math.round(fuel).toLocaleString("en-US")} / {reach.toLocaleString("en-US")} nm
         </span>
       </div>
+      <LoadBar items={aboardItems(g, c)} capacity={capacityOf(c.kind)} />
+      {stuck && (
+        <p className="small bad">
+          Not enough fuel to reach any of our bases or stations from {placeName(g, c)}.
+        </p>
+      )}
       {m && (
         <ActionButton
           icon="status-field"
@@ -58,38 +72,44 @@ export function AircraftPanel({ c }: { c: Aircraft }) {
           onClick={() => focusOn({ kind: "mission", id: m.id })}
         />
       )}
-      {c.ferry && (
+      <h4 className="section-title">Orders</h4>
+      <ActionButton
+        primary
+        icon={c.kind}
+        label="Fly to…"
+        tip={[
+          "Then click a destination on the globe:",
+          "a lead or a site, for the team aboard to go in",
+          "a base: it lands, refuels, unloads and stays there",
+          "a refuelling station, to wait forward",
+        ]}
+        onClick={() => startOrder(c.id)}
+      />
+      {!home && (
         <ActionButton
-          primary
-          icon={c.kind}
-          label="Change course…"
-          tip={[
-            "Then click a base on the globe.",
-            "It flies on from where it is; beds and cells move with it.",
-          ]}
-          onClick={() => startOrder(c.id)}
+          icon="bases"
+          label="Home"
+          blocker={homeBlocker}
+          tip={[`Back to ${base?.name ?? "its base"}.`]}
+          onClick={() => command((s) => flyHome(s, c.id), `${c.name} heads home.`)}
         />
       )}
-      {!isCraftDeployed(g, c) && base && (
+      {!c.flight && !home && c.at?.kind !== "fuel" && (
+        <ActionButton
+          icon="fuel"
+          label="Refuel locally"
+          blocker={refuelBlocker(g, c.id)}
+          tip={[
+            `Cash at a civil airfield, no questions asked: ${money(LOCAL_REFUEL.money)}.`,
+            `Someone remembers the plane: secrecy −${LOCAL_REFUEL.secrecy}.`,
+          ]}
+          onClick={() => command((s) => refuelLocally(s, c.id), `${c.name} refuelled.`)}
+        />
+      )}
+      {home && base && (
         <>
-          <h4 className="section-title">Orders</h4>
-          <ActionButton
-            primary
-            icon={c.kind}
-            label="Fly to…"
-            tip={[
-              "Then click a destination on the globe:",
-              "a base, to transfer there with people and cargo",
-              "a lead or a site, to plan a mission with this aircraft",
-            ]}
-            onClick={() => startOrder(c.id)}
-          />
-          <h4 className="section-title">Fly to another base</h4>
-          <TransferPanel
-            key={ferryTo?.aircraftId === c.id ? ferryTo.baseId : "none"}
-            base={base}
-            aircraft={c}
-          />
+          <h4 className="section-title">Aboard</h4>
+          <LoadPanel key={c.id} base={base} aircraft={c} />
           <ActionButton
             icon="bases"
             label="Open in the hangar"

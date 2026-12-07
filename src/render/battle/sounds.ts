@@ -14,6 +14,7 @@ export const GUN_SOUND: Partial<
   pistol: { shot: "shot-pistol", every: 0.1 },
   "pistol-sd": { shot: "shot-pistol-sd", every: 0.1 },
   smg: { shot: "shot-pistol", every: 0.075 },
+  "smg-sd": { shot: "shot-pistol-sd", every: 0.075 },
   rifle: { shot: "shot-rifle", every: 0.11 },
   "rifle-sd": { shot: "shot-rifle-sd", every: 0.11 },
   shotgun: { shot: "shot-shotgun-pump", every: 1 },

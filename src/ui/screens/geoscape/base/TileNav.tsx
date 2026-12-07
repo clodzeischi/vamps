@@ -139,10 +139,9 @@ export function tiles(g: GameState, base: Installation): Tile[] {
       fill: storageCapacity(base) ? storageUsed(base) / storageCapacity(base) : null,
       note:
         parts([
-          `${base.remains ?? 0} remains`,
           goods > 0 && `${goods} goods`,
           g.market.artifacts.length > 0 && `${g.market.artifacts.length} artifacts`,
-        ]) || "cold storage, goods",
+        ]) || "kit, goods",
       built: storageCapacity(base) > 0,
     },
     {

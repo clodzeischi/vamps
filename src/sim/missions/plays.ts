@@ -12,7 +12,7 @@ import { countOf } from "../people/inventory";
 import { AGNES } from "../../data/bloodlines";
 import { feedingOf, feralShare } from "../campaign/feeding";
 import { genealogyLead } from "../intel/intel";
-import { addStock, gearOf } from "../people/equipment";
+import { gearOf } from "../people/equipment";
 import type { OperatorAptitude } from "../../data/aptitudes";
 import { type KitId } from "../../data/kit";
 import { fight, winChance, type FightResult, type Threat } from "./combat";
@@ -25,7 +25,6 @@ import {
   RATLINE_ESCAPE,
   RATLINE_FIGHT_BONUS,
   FACILITATOR_FEE,
-  facilitatorIn,
 } from "../intel/humint";
 import { combatMods } from "../base/research";
 import {
@@ -50,7 +49,7 @@ import {
   SEDATED_CAPTURE,
   SITE_KINDS,
 } from "./common";
-import { missionCraft } from "./dispatch";
+import { stowHaul } from "./haul";
 
 export type Result = "success" | "partial" | "fail" | "abort";
 type Weights = Partial<Record<OperatorAptitude, number>>;
@@ -77,8 +76,6 @@ export interface Ctx {
   captive: "thrall" | "vampire" | null;
   /** A den's phones and laptops seized (for DOMEX: sim/intel/exploit.ts). */
   devices: boolean;
-  /** Vampire remains recovered (only our own aircraft carry bodies). */
-  remains: number;
   /** Agents taken by the other side (a double's trap): lost, like the dead. */
   lost: Set<string>;
   /** The bloodline's money seized on a won strike (before what the aircraft can carry). */
@@ -228,7 +225,7 @@ const fightOdds =
       agents,
       scaled(s, threat),
       advantage,
-      m.agentIds.length + Math.round(m.arriveAt / HOUR),
+      m.agentIds.length + Math.round(m.arrivedAt / HOUR),
       combatMods(s, m.kit, m.bloodline),
     );
 
@@ -857,7 +854,7 @@ const siteOdds = (s: GameState, m: Mission, agents: Agent[], threat: Threat, adv
     agents,
     threat,
     advantage + (siteById(s, m.target.id)?.trapped ? TRAP_BONUS : 0),
-    m.agentIds.length + Math.round(m.arriveAt / HOUR),
+    m.agentIds.length + Math.round(m.arrivedAt / HOUR),
     combatMods(s, m.kit, m.bloodline),
   );
 
@@ -881,22 +878,23 @@ function captureOdds(c: Ctx, base: { vampire: number; thrall: number }) {
 }
 
 /** Auto-combat: a won fight's vampire bodies are sampled with the team's biopsy kits (four samples a
- *  kit) before they burn, the samples to the home base. A lair's eldest always comes home as a
- *  sample, kit or none: the house's destruction is never wasted on the Root Strain. */
+ *  kit) before they burn, the samples aboard. A lair's eldest is always sampled, kit or none: the
+ *  house's destruction is never wasted on the Root Strain. */
 function autoSamples(c: Ctx, killed: number) {
   const house = c.m.bloodline;
   if (!killed || !(house in SAMPLE_HOUSES)) return;
   const kits = c.agents.reduce((n, a) => n + countOf(gearOf(a), "biopsy-kit"), 0);
   const elder = c.site?.kind === "lair" ? 1 : 0;
   const n = Math.max(elder, Math.min(killed, kits * (ITEMS["biopsy-kit"].uses ?? 0)));
-  const home = c.s.installations.find((i) => i.id === c.agents[0]?.baseId);
-  if (!n || !home) return;
-  if (elder) addStock(home, sampleId("elder", house as SampleHouse), elder);
+  if (!n) return;
   // A starving house's dead are partly feral (all but the elder, below the lower mark).
   const ferals = Math.round((n - elder) * feralShare(feedingOf(c.s, house)));
-  if (ferals) addStock(home, sampleId("feral", house as SampleHouse), ferals);
-  if (n - elder - ferals > 0)
-    addStock(home, sampleId("vampire", house as SampleHouse), n - elder - ferals);
+  const h = house as SampleHouse;
+  stowHaul(c.s, c.m, [
+    ...Array<ItemId>(elder).fill(sampleId("elder", h)),
+    ...Array<ItemId>(ferals).fill(sampleId("feral", h)),
+    ...Array<ItemId>(Math.max(0, n - elder - ferals)).fill(sampleId("vampire", h)),
+  ]);
   for (let i = 0; i < n; i++) genealogyLead(c.s, house);
   c.text.push(
     `${n === 1 ? "A tissue sample was" : `${n} tissue samples were`} taken from the bodies before they burned.`,
@@ -943,10 +941,8 @@ function strike(c: Ctx, threat: Threat, advantage: number): Result {
     if (k !== "lair") c.spoils = c.r.real(SPOILS[k][0], SPOILS[k][1]);
     c.burned = k;
     c.s.nextOperation[c.m.bloodline] = (c.s.nextOperation[c.m.bloodline] ?? c.s.time) + 3 * DAY;
-    // What comes out with the team depends on what carries it.
-    // Our own jet takes it all home; otherwise our facilitator there gets it out.
-    const ours = missionCraft(c.s, c.m).length > 0 || !!facilitatorIn(c.s, c.m.regionId);
-    const odds = captureOdds(c, ours ? CAPTURE_CHANCE.aircraft : CAPTURE_CHANCE.carried);
+    // Our jet on the ground there carries out what the team takes.
+    const odds = captureOdds(c, CAPTURE_CHANCE.aircraft);
     const fought = typeof c.mode === "object" ? c.mode : null;
     if (fought ? fought.captured > 0 : threat.vampires > 0 && c.r.chance(odds.vampire))
       c.captive = "vampire";
@@ -954,11 +950,6 @@ function strike(c: Ctx, threat: Threat, advantage: number): Result {
       c.captive = "thrall";
     if (c.site?.kind === "den")
       c.devices = fought ? (fought.devices ?? 0) > 0 : c.r.chance(DEVICES_CHANCE);
-    if (ours) c.remains = res.vampiresKilled;
-    else if (res.vampiresKilled)
-      c.text.push(
-        "With no aircraft of ours to carry the bodies, the team burned them where they lay.",
-      );
     c.text.push(
       `The ${SITE_KINDS[c.site!.kind].name.toLowerCase()} is burned out: ${res.thrallsKilled} thralls dead, ${res.vampiresKilled} of them destroyed. What they kept there is ours now: phones, ledgers, a map with pins in it.`,
     );

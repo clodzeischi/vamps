@@ -1,18 +1,11 @@
 import { expect, it } from "vitest";
 import { profileOf } from "../../data/equipment";
 import { newCampaign } from "../campaign/campaign";
-import { COMMERCIAL } from "../../data/aircraft";
-import {
-  dispatchBlocker,
-  dispatchCost,
-  planPosture,
-  type DispatchPlan,
-} from "../missions/dispatch";
+import { teamPosture } from "../missions/dispatch";
 import { openCase } from "../intel/intel";
 import { dressFor } from "../testing";
 import { profileSight } from "../../tactical/battle";
 import { DAY } from "../core/time";
-import { FACILITATOR_FEE, recruitAsset } from "../intel/humint";
 
 /** A quiet campaign with a surveillance lead near Padova. */
 function withLead() {
@@ -36,12 +29,6 @@ function withLead() {
   });
   return s;
 }
-const plan = (s: ReturnType<typeof withLead>, n: number, aircraftId: string): DispatchPlan => ({
-  target: { kind: "lead", id: "lead-t" },
-  baseId: "ob-padova",
-  aircraftId,
-  agentIds: s.agents.slice(0, n).map((a) => a.id),
-});
 
 it("items carry a profile: what passes in street clothes nothing, a rifle and plate a lot", () => {
   expect(profileOf("knife")).toBe(0);
@@ -55,34 +42,13 @@ it("items carry a profile: what passes in street clothes nothing, a rifle and pl
   expect(profileSight(12)).toBe(1.4);
 });
 
-it("what the team carries sets its posture and what a flight lets aboard", () => {
+it("what the team carries sets its posture", () => {
   const s = withLead();
-  const heli = s.aircraft.find((a) => a.kind === "jet")!.id;
   const team = s.agents.slice(0, 2).map((a) => a.id);
   dressFor(s, team, "civilian");
-  expect(planPosture(s, plan(s, 2, heli))).toBe("civilian");
+  expect(teamPosture(s, team)).toBe("civilian");
   dressFor(s, team, "plainclothes");
-  expect(planPosture(s, plan(s, 2, heli))).toBe("plainclothes");
+  expect(teamPosture(s, team)).toBe("plainclothes");
   dressFor(s, team, "tactical");
-  expect(planPosture(s, plan(s, 2, heli))).toBe("tactical");
-  // Airport security takes nothing that shows.
-  dressFor(s, team.slice(0, 1), "plainclothes");
-  expect(dispatchBlocker(s, plan(s, 1, COMMERCIAL.id))).toMatch(/Airport security/);
-  dressFor(s, team.slice(0, 1), "civilian");
-  expect(dispatchBlocker(s, plan(s, 1, COMMERCIAL.id))).toBeNull();
-});
-
-it("a facilitator at the other end has an airline team's kit waiting, for a fee", () => {
-  const s = withLead();
-  const team = s.agents.slice(0, 2).map((a) => a.id);
-  dressFor(s, team, "plainclothes");
-  expect(dispatchBlocker(s, plan(s, 2, COMMERCIAL.id))).toMatch(/Airport security/);
-  const clean = dispatchCost(s, plan(s, 2, COMMERCIAL.id))!;
-  expect(clean.armedThere).toBe(true);
-  recruitAsset(s, "facilitator", "arms broker", "italy", "Milan", { lat: 45.46, lon: 9.19 });
-  expect(dispatchBlocker(s, plan(s, 2, COMMERCIAL.id))).toBeNull();
-  dressFor(s, team, "civilian");
-  const unarmed = dispatchCost(s, plan(s, 2, COMMERCIAL.id))!;
-  expect(unarmed.armedThere).toBe(false);
-  expect(clean.money - unarmed.money).toBe(FACILITATOR_FEE);
+  expect(teamPosture(s, team)).toBe("tactical");
 });

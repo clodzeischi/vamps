@@ -21,7 +21,7 @@ import {
 } from "./intel";
 import { addInvestigation, addTarget, dailySection } from "./section";
 import { decide } from "../missions/arrival";
-import { dispatch } from "../missions/dispatch";
+import { sendTeam } from "../testing";
 import { FALSE_RAID } from "../missions/missions";
 import { moveChance, revealSite } from "./networks";
 import { surfaceLead } from "./operations";
@@ -182,9 +182,8 @@ describe("the intelligence section", () => {
       const team = s.agents.slice(0, 2).map((a) => a.id);
       dressFor(s, team, kit);
       expect(
-        dispatch(s, {
+        sendTeam(s, {
           target: { kind: "lead", id: lead.id },
-          baseId: "ob-padova",
           aircraftId: heli.id,
           agentIds: team,
         }),

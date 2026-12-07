@@ -1,7 +1,7 @@
-// Flight routes. An aircraft flies direct when the target is within its reach;
-// otherwise it hops through our refuelling stations, each leg within reach,
-// stopping a couple of hours at each to refuel. The quickest route wins.
-// Hired flights (an airline) reach anywhere and don't use this.
+// Flight routes. An aircraft flies direct when the target is within the fuel it
+// has; otherwise it hops through our bases and refuelling stations, each leg
+// within reach (the first within what's left in its tanks), stopping a couple
+// of hours at each to refuel. The quickest route wins.
 import { AIRCRAFT, reachOf, type AircraftKind } from "../../data/aircraft";
 import { distanceNm } from "../core/geo";
 import { isReady, type GameState, type Installation } from "../core/state";
@@ -25,25 +25,31 @@ export interface Leg {
   to: LatLon;
   start: number;
   end: number;
+  /** Fuel in its tanks at the start of the leg, nm. */
+  fuel: number;
 }
 
-const refuelStations = (s: GameState) =>
-  s.installations.filter((i) => i.kind === "fuel" && isReady(s, i));
+/** Where our aircraft refuel: our bases and refuelling stations, ready. */
+export const refuelStations = (s: GameState) =>
+  s.installations.filter((i) => (i.kind === "fuel" || i.kind === "base") && isReady(s, i));
 
-/** The quickest route for an aircraft (or any of its kind), or null if nothing gets it there. */
+/** The quickest route for an aircraft (or any of its kind), or null if nothing gets it there.
+ *  `fuel`: what's in its tanks now (full by default); it refuels to its reach at each stop. */
 export function planRoute(
   s: GameState,
   from: LatLon,
   to: LatLon,
   craft: AircraftKind | { kind: AircraftKind; tanks?: boolean },
+  fuel?: number,
 ): Route | null {
   const kind = typeof craft === "string" ? craft : craft.kind;
   const reachNm = reachOf(craft);
+  const first = Math.min(reachNm, fuel ?? reachNm);
   const { speedKn } = AIRCRAFT[kind];
   const direct = distanceNm(from, to);
-  if (direct <= reachNm) return { stops: [], distance: direct, hours: direct / speedKn };
+  if (direct <= first) return { stops: [], distance: direct, hours: direct / speedKn };
   // Dijkstra on time over: start, the stations, the target.
-  const stations = refuelStations(s);
+  const stations = refuelStations(s).filter((x) => distanceNm(x.pos, from) > 1);
   const nodes: LatLon[] = [from, ...stations.map((x) => x.pos), to];
   const end = nodes.length - 1;
   const time = nodes.map(() => Infinity);
@@ -59,7 +65,7 @@ export function planRoute(
     for (let v = 1; v < nodes.length; v++) {
       if (done[v] || v === u) continue;
       const d = distanceNm(nodes[u]!, nodes[v]!);
-      if (d > reachNm) continue;
+      if (d > (u === 0 ? first : reachNm)) continue;
       // Landing somewhere other than the target means a refuelling stop there.
       const t = time[u]! + d / speedKn + (v === end ? 0 : REFUEL_HOURS);
       if (t < time[v]!) {
@@ -77,7 +83,8 @@ export function planRoute(
   return { stops: path.slice(1, -1).map((i) => stations[i - 1]!), distance, hours: time[end]! };
 }
 
-/** The legs of a route on the clock, leaving at `depart` and arriving at `arrive` (the last leg absorbs any rounding). */
+/** The legs of a route on the clock, leaving at `depart` and arriving at `arrive` (the last leg absorbs
+ *  any rounding), with `fuel` in its tanks at the start and full tanks (`reach`) after each stop. */
 export function routeLegs(
   route: Route,
   from: LatLon,
@@ -85,6 +92,8 @@ export function routeLegs(
   kind: AircraftKind,
   depart: number,
   arrive: number,
+  fuel: number,
+  reach: number,
 ): Leg[] {
   const points = [from, ...route.stops.map((x) => x.pos), to];
   const legs: Leg[] = [];
@@ -97,6 +106,7 @@ export function routeLegs(
       to: points[i]!,
       start: t,
       end: last ? arrive : t + hours * HOUR,
+      fuel: i === 1 ? fuel : reach,
     });
     t += (hours + REFUEL_HOURS) * HOUR;
   }

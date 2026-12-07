@@ -9,12 +9,7 @@ import { LoadBar, type LoadItem } from "../../../components/LoadBar";
 import { byGroup } from "../../../../data/itemGroups";
 import { type ItemId } from "../../../../data/equipment";
 import { FACILITIES } from "../../../../data/installations";
-import {
-  itemSpace,
-  REMAINS_SPACE,
-  storageCapacity,
-  storageIncoming,
-} from "../../../../sim/base/storage";
+import { itemSpace, storageCapacity, storageIncoming } from "../../../../sim/base/storage";
 
 const STORAGE_ROOM = FACILITIES.storage.holds!;
 
@@ -24,7 +19,7 @@ export function Stores({ base }: { base: Installation }) {
   const goods = GOOD_IDS.filter((id) => id !== "tissue" && goodKnown(g, id));
   const cap = storageCapacity(base);
   const incoming = storageIncoming(g, base.id);
-  // The space by what fills it: the armoury by shelf, the remains, what's on its way.
+  // The space by what fills it: the armoury by shelf, what's on its way.
   const shelves = byGroup(Object.keys(base.armoury ?? {}) as ItemId[], (x) => x).map((grp) => ({
     id: grp.id,
     label: grp.name,
@@ -37,16 +32,6 @@ export function Stores({ base }: { base: Installation }) {
   }));
   const parts: LoadItem[] = [
     ...shelves,
-    ...(base.remains
-      ? [
-          {
-            id: "remains",
-            label: `Remains (${base.remains})`,
-            load: base.remains * REMAINS_SPACE,
-            kind: "bio" as const,
-          },
-        ]
-      : []),
     ...(incoming
       ? [{ id: "incoming", label: "On its way", load: incoming, kind: "goods" as const }]
       : []),
@@ -56,21 +41,13 @@ export function Stores({ base }: { base: Installation }) {
       <h4 className="section-title">Storage space, {base.name}</h4>
       {cap ? (
         <div
-          data-tip={`Each storage room holds ${STORAGE_ROOM} cells. Kit takes its inventory cells, remains ${REMAINS_SPACE} each. Nothing is bought, made or sent here once it's full; remains that don't fit are burned.`}
+          data-tip={`Each storage room holds ${STORAGE_ROOM} cells. Kit takes its inventory cells. Nothing is bought, made or sent here once it's full.`}
         >
           <LoadBar items={parts} capacity={cap} ticks={false} />
         </div>
       ) : (
         <p className="small dim">No storage room here: build one in Construction.</p>
       )}
-      <h4 className="section-title">Cold storage, {base.name}</h4>
-      <div className="kv">
-        <span>Vampire remains</span>
-        <span>{base.remains ?? 0}</span>
-      </div>
-      <p className="small dim">
-        Remains here feed the laboratories, or sell as tissue on the dark web.
-      </p>
       <h4 className="section-title">The Order's goods</h4>
       {goods.length === 0 ? (
         <p className="small dim">

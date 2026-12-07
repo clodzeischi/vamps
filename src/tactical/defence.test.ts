@@ -5,7 +5,8 @@ import { agents, DEFAULT_OPTIONS, enemies, type Battle } from "./battle";
 import { newSkirmish } from "./setup";
 import { generateMap } from "./map/mapgen";
 import { checkEnd, endTurn } from "./turns";
-import { staffOut } from "./defence";
+import { carriedOut, staffOut } from "./defence";
+import { PERFECTI_SAMPLE } from "../data/equipment";
 import { idx } from "./map/map";
 
 const ROOMS = [
@@ -18,7 +19,7 @@ const ROOMS = [
   { kind: "workshop", floor: 1, slot: 5 },
 ];
 
-function base(waves?: number): Battle {
+function base(waves?: number, sample = false): Battle {
   const map = generateMap({
     setting: "urban",
     size: "den",
@@ -39,11 +40,30 @@ function base(waves?: number): Battle {
       ],
       captive: true,
       ...(waves ? { waves } : {}),
+      ...(sample ? { sample: true } : {}),
     },
   });
 }
 
 describe("a defence", () => {
+  it("the fall: the Perfecti Sample lies in the laboratory, and is out only in the hands of an operator who got out", () => {
+    const b = base(undefined, true);
+    const lab = b.map.baseRooms!.find((r) => r.kind === "lab")!;
+    const f = b.floor.find((x) => x.item === PERFECTI_SAMPLE)!;
+    expect(f.z).toBe(lab.z);
+    expect(f.x >= lab.x0 && f.x <= lab.x1 && f.y >= lab.y0 && f.y <= lab.y1).toBe(true);
+    expect(carriedOut(b, PERFECTI_SAMPLE)).toBe(false);
+    const a = agents(b)[0]!;
+    b.floor = b.floor.filter((x) => x !== f);
+    a.gear.stowed.push({ item: PERFECTI_SAMPLE, in: "pack", x: 0, y: 0 });
+    expect(carriedOut(b, PERFECTI_SAMPLE)).toBe(false); // still inside
+    a.evacuated = true;
+    expect(carriedOut(b, PERFECTI_SAMPLE)).toBe(true);
+    a.alive = false;
+    expect(carriedOut(b, PERFECTI_SAMPLE)).toBe(false);
+    expect(base(3).floor.some((x) => x.item === PERFECTI_SAMPLE)).toBe(false); // an assault: none
+  });
+
   it("the team in the core and lobby; the staff in their rooms; a captive in containment; the purge alight", () => {
     const b = base(3);
     const lab = b.map.baseRooms!.find((r) => r.kind === "lab")!;

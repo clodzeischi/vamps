@@ -2,7 +2,8 @@
 // and the result card once the battle is over.
 import { levelName, type BattleMap } from "../../../tactical/map/map";
 import { hostageFate, hostagesOut, lootShare } from "../../../tactical/campaign";
-import { staffOut } from "../../../tactical/defence";
+import { carriedOut, staffOut } from "../../../tactical/defence";
+import { PERFECTI_SAMPLE } from "../../../data/equipment";
 import type { Battle, BattleResult } from "../../../tactical/battle";
 
 export function LevelPicker({
@@ -106,6 +107,10 @@ export function ResultCard({
         <p className="small">
           Staff out: {staffOut(b).out} of {staffOut(b).of}
           {staffOut(b).dead ? ` · ${staffOut(b).dead} dead` : ""}
+          {b.defence.sample &&
+            (carriedOut(b, PERFECTI_SAMPLE)
+              ? " · The Perfecti Sample got out."
+              : " · The Perfecti Sample was lost.")}
         </p>
       )}
       {b.escape && (

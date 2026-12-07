@@ -144,6 +144,7 @@ describe("support", () => {
       evictionWarned: false,
     };
     s.installations.push(sigint);
+    s.story.fallAt = 8.64e15; // Europe stands
     s.regions[sigint.regionId]!.support = -4.4;
     play(s, 31); // first month end: warning
     expect(s.installations.some((i) => i.id === sigint.id)).toBe(true);

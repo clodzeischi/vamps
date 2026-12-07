@@ -1,6 +1,7 @@
 // Battles: a mission's fight played on the battlescape (tactical layer) or auto-resolved.
-import { addStock, bringHome } from "../people/equipment";
-import { sampleOf } from "../../data/equipment";
+import { bringHome } from "../people/equipment";
+import { PERFECTI_SAMPLE, sampleOf, type ItemId } from "../../data/equipment";
+import { stowHaul } from "./haul";
 import { winChance } from "./combat";
 import { combatMods } from "../base/research";
 import { type GameState, type Mission, missionById } from "../core/state";
@@ -53,27 +54,36 @@ export function finishBattle(
   const m = missionById(s, missionId);
   const play = m && battlePlay(m);
   if (!m || !play) return "No battle waiting there.";
-  const home = s.installations.find((i) => i.id === missionAgents(s, m)[0]?.baseId);
+  const taken: ItemId[] = [];
   for (const a of missionAgents(s, m)) {
     if (outcome.dead.includes(a.id)) a.hp = 0;
     else a.hp = Math.max(1, Math.round(a.vitality * (outcome.health[a.id] ?? 1)));
     // What they carried out comes home with them; what the kit left behind is still there.
     const fought = outcome.gear?.[a.id];
     if (fought && !outcome.dead.includes(a.id)) {
-      // Tissue samples go to the base's stores, for the laboratories; the rest comes home with them.
+      // Tissue samples go into the hold, for the laboratories; the rest stays in their kit.
       const samples = fought.stowed.filter((x) => sampleOf(x.item));
-      if (home)
-        for (const x of samples) {
-          addStock(home, x.item, 1);
-          genealogyLead(s, sampleOf(x.item)!.house);
-        }
+      for (const x of samples) {
+        taken.push(x.item);
+        if (x.item !== PERFECTI_SAMPLE) genealogyLead(s, sampleOf(x.item)!.house);
+      }
       bringHome(a, {
         ...fought,
         stowed: fought.stowed.filter((x) => !samples.includes(x)),
       });
     }
   }
-  if (home) for (const x of outcome.recovered ?? []) addStock(home, x, 1);
+  // What was left on the map goes aboard, as room allows.
+  const left = stowHaul(s, m, [...taken, ...(outcome.recovered ?? [])]);
+  if (left.length) {
+    // The debrief lists what went aboard: not what there was no room for.
+    const recovered = [...(outcome.recovered ?? [])];
+    for (const x of left) {
+      const i = recovered.lastIndexOf(x);
+      if (i >= 0) recovered.splice(i, 1);
+    }
+    outcome = { ...outcome, recovered };
+  }
   for (const w of outcome.noticed ?? []) suspect(s, m.bloodline, w);
   s.rng = m.battle!.rng;
   m.battle = undefined;
@@ -92,7 +102,7 @@ export function battleOdds(s: GameState, m: Mission): number {
     missionAgents(s, m),
     { thralls: b.thralls, vampires: b.vampires },
     b.advantage,
-    m.agentIds.length + Math.round(m.arriveAt / HOUR),
+    m.agentIds.length + Math.round(m.arrivedAt / HOUR),
     combatMods(s, m.kit, m.bloodline),
   );
 }

@@ -248,7 +248,7 @@ for (const difficulty of difficulties)
     const dens = rs.map((r) => r.strainDay).filter((d) => d !== null);
     if (falls.length)
       console.log(
-        `  ${pad("the fall", 18)}day ${q(falls, 0.1)} · ${q(falls, 0.5)} · ${q(falls, 0.9)} · brought on by her strain's research ${fmt.pct(rs.filter((r) => r.strainDay !== null && r.fallDay !== null && r.strainDay <= r.fallDay).length / rs.length)}${dens.length ? ` (the mark reached day ${q(dens, 0.5)})` : ""}`,
+        `  ${pad("the fall", 18)}day ${q(falls, 0.1)} · ${q(falls, 0.5)} · ${q(falls, 0.9)} · brought on by her tissue ${fmt.pct(rs.filter((r) => r.strainDay !== null && r.fallDay !== null && r.strainDay <= r.fallDay).length / rs.length)}${dens.length ? ` (tissue home day ${q(dens, 0.5)})` : ""}`,
       );
     const reached = (pred) =>
       rs.map((r) => r.snapshots.find(pred)?.month).filter((m) => m !== undefined);

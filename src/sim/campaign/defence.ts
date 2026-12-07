@@ -32,6 +32,8 @@ export interface DefenceOutcome {
   /** Staff who got out by the roof; staff killed. */
   staffOut: string[];
   staffDead: string[];
+  /** The fall: the Perfecti Sample carried onto the helipad by an operator who got out. */
+  sampleOut?: boolean;
   thrallsKilled: number;
   vampiresKilled: number;
 }

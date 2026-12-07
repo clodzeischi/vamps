@@ -5,7 +5,6 @@ import { MAX_QUANTITY, type WorkLine } from "../sim/base/research";
 import type { ControlTab } from "./control";
 import type { MapOverlay } from "./overlays";
 import { craftById, installationById, leadById, missionById, siteById } from "../sim/core/state";
-import { redirectFerry } from "../sim/base/transfers";
 import { create } from "zustand";
 import type { Battle } from "../tactical/battle";
 import {
@@ -24,11 +23,7 @@ import { newCampaign } from "../sim/campaign/campaign";
 import { advance as advanceSim, dismissEvent as dismissSim } from "../sim/core/clock";
 import { build as buildSim, buildBlocker, suggestName } from "../sim/core/commands";
 import { autoResolveBattle, finishBattle } from "../sim/missions/battles";
-import {
-  missionCraftName,
-  dispatch as dispatchSim,
-  type DispatchPlan,
-} from "../sim/missions/dispatch";
+import { craftPos, send, type Dest } from "../sim/missions/flight";
 import { decide as decideSim } from "../sim/missions/arrival";
 import { tactical } from "../sim/missions/plays";
 
@@ -101,10 +96,8 @@ function focusPos(g: GameState, f: Focus): { pos: LatLon; regionId: string } | n
     }
     case "aircraft": {
       const a = craftById(g, f.id);
-      const m = a && g.missions.find((x) => x.aircraftId === a.id || x.escorts?.includes(a.id));
-      if (m) return { pos: m.pos, regionId: m.regionId };
       const b = a && installationById(g, a.baseId);
-      return b ? { pos: b.pos, regionId: b.regionId } : null;
+      return a ? { pos: craftPos(a, g.time), regionId: b?.regionId ?? "" } : null;
     }
   }
 }
@@ -168,8 +161,8 @@ interface Store {
   workOrders: Record<string, WorkLine[]>;
   /** The Order's books (Details, from Funds and Secrecy): which tab opens first. */
   detailsTab: "funds" | "support" | "secrecy";
-  /** The team builder, open for a lead or site. */
-  dispatch: DispatchPlan["target"] | null;
+  /** The flight screen, open for a destination (a lead, a site, a base, a refuelling station). */
+  dispatch: Dest | null;
   hoverRegion: string | null;
   /** Choosing where to build: the next globe click places it. */
   placing: InstallationKind | null;
@@ -227,23 +220,21 @@ interface Store {
   setWorkLine(baseId: string, projectId: string, n: number): void;
   clearWorkOrder(baseId: string): void;
   openDetails(tab?: "funds" | "support" | "secrecy"): void;
-  /** Plans a mission; `aircraftId` (from an aircraft's "Fly to") is chosen first. */
-  openDispatch(target: DispatchPlan["target"], aircraftId?: string): void;
+  /** Plans a flight there; `aircraftId` (from an aircraft's "Fly to") is chosen first. */
+  openDispatch(to: Dest, aircraftId?: string): void;
   closeDispatch(): void;
   /** Phoenix Point style orders: an aircraft waiting for the player to click its destination on the globe. */
   ordering: string | null;
-  /** The aircraft the dispatch screen should start with. */
+  /** The aircraft the flight screen should start with. */
   dispatchCraft: string | null;
-  /** A base picked as an aircraft's destination, for its transfer panel. */
-  ferryTo: { aircraftId: string; baseId: string } | null;
   startOrder(aircraftId: string): void;
   cancelOrder(): void;
-  /** A marker clicked while ordering: a base (ferry), a lead or site (mission). Returns whether it was taken. */
+  /** A marker clicked while ordering: a base, a station, a lead or a site. Returns whether it was taken. */
   orderTo(markerId: string): boolean;
-  /** Sends a team; returns whether it went. */
-  sendTeam(plan: DispatchPlan): boolean;
-  /** Orders for a team waiting on the ground. */
-  decide(missionId: string, optionId: string): void;
+  /** Flies an aircraft there (at its base, `crew` boards first); returns whether it went. */
+  sendAircraft(aircraftId: string, to: Dest, crew?: string[]): boolean;
+  /** Orders for a team waiting on the ground: how, and who goes in. */
+  decide(missionId: string, optionId: string, agentIds?: string[]): void;
   /** Runs a sim command; shows its error, or `ok` on success. */
   command(fn: (g: GameState) => string | null, ok?: string): boolean;
   startPlacing(kind: InstallationKind): void;
@@ -310,7 +301,6 @@ export const useStore = create<Store>((set, get) => {
     placing: null,
     ordering: null,
     dispatchCraft: null,
-    ferryTo: null,
     buildDraft: null,
     mapOverlay: "none",
     settings: loadSettings(),
@@ -337,7 +327,6 @@ export const useStore = create<Store>((set, get) => {
         placing: null,
         buildDraft: null,
         ordering: null,
-        ferryTo: null,
         dispatchCraft: null,
         rev: get().rev + 1,
       });
@@ -453,7 +442,6 @@ export const useStore = create<Store>((set, get) => {
         placing: null,
         buildDraft: null,
         ordering: null,
-        ferryTo: null,
         dispatchCraft: null,
       });
     },
@@ -472,7 +460,6 @@ export const useStore = create<Store>((set, get) => {
         placing: null,
         buildDraft: null,
         ordering: null,
-        ferryTo: null,
         dispatchCraft: null,
       });
     },
@@ -658,51 +645,41 @@ export const useStore = create<Store>((set, get) => {
       const { game, ordering } = get();
       if (!game || !ordering) return false;
       const f = focusFor(game, markerId);
-      const craft = craftById(game, ordering);
-      if (craft?.ferry) {
-        // In the air on a transfer: only a change of course to another base.
-        if (!game.installations.some((i) => i.id === markerId && i.kind === "base")) {
-          get().notify("In the air: choose a base to divert to.", "bad");
-          return false;
-        }
-        set({ ordering: null });
-        get().command((s) => redirectFerry(s, ordering, markerId), "Course changed.");
-        return true;
-      }
       if (f?.kind === "lead" || f?.kind === "site") {
         get().openDispatch({ kind: f.kind, id: f.id }, ordering);
         return true;
       }
-      const base = game.installations.find((i) => i.id === markerId && i.kind === "base");
-      if (base) {
-        set({ ordering: null, ferryTo: { aircraftId: ordering, baseId: base.id } });
-        get().focusOn({ kind: "aircraft", id: ordering });
+      const i = game.installations.find(
+        (x) => x.id === markerId && (x.kind === "base" || x.kind === "fuel"),
+      );
+      if (i) {
+        get().openDispatch({ kind: i.kind as "base" | "fuel", id: i.id }, ordering);
         return true;
       }
-      get().notify("Choose a base, a lead or a site.", "bad");
+      get().notify("Choose a base, a refuelling station, a lead or a site.", "bad");
       return false;
     },
     closeDispatch() {
       set({ dispatch: null });
     },
-    sendTeam(plan) {
+    sendAircraft(aircraftId, to, crew) {
       const g = get().game;
       if (!g) return false;
-      const err = dispatchSim(g, plan);
+      const err = send(g, aircraftId, to, crew);
       if (err) {
         get().notify(err, "bad");
         return false;
       }
-      const m = g.missions.at(-1)!;
-      get().notify(`${missionCraftName(g, m)} is on its way to ${m.city}.`, "good");
-      set({ dispatch: null, focus: { kind: "mission", id: m.id }, focusOpen: false });
+      const a = craftById(g, aircraftId)!;
+      get().notify(`${a.name} is on its way to ${a.flight?.city ?? "it"}.`, "good");
+      set({ dispatch: null, focus: { kind: "aircraft", id: a.id }, focusOpen: false });
       touch();
       return true;
     },
-    decide(missionId, optionId) {
+    decide(missionId, optionId, agentIds) {
       const g = get().game;
       if (!g) return;
-      const err = decideSim(g, missionId, optionId);
+      const err = decideSim(g, missionId, optionId, agentIds);
       if (err) get().notify(err, "bad");
       touch();
     },
@@ -786,7 +763,7 @@ if (import.meta.env.DEV)
   (window as unknown as { __vamps?: unknown }).__vamps = {
     useStore,
     advanceSim,
-    dispatchSim,
+    sendSim: send,
     decideSim,
     globe,
   };

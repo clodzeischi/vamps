@@ -1,17 +1,18 @@
 import type { KitId } from "../../data/kit";
-import { dressFor } from "../testing";
+import { dressFor, sendTeam, type TeamPlan } from "../testing";
 import { describe, expect, it } from "vitest";
 import { furnish, setRooms } from "../base/building";
 import { isCraftDeployed, isDeployed } from "../core/state";
 import { deserialize, serialize } from "../../save/format";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
-import { decide, startMission } from "./arrival";
-import { dispatch, joinable, type DispatchPlan } from "./dispatch";
-import { dropHaul, finishHaul, recallTeam, haulSeats, moveHaul } from "./haul";
+import { decide, holdMission, startMission } from "./arrival";
+import { aboardAt } from "./dispatch";
+import { flyHome } from "./flight";
+import { dropHaul, finishHaul, haulSeats, moveHaul } from "./haul";
 import { acquireAircraft, enlist } from "../people/personnel";
 import type { GameState, Installation } from "../core/state";
-import { DAY } from "../core/time";
+import { DAY, HOUR } from "../core/time";
 
 const MILAN = { lat: 45.46, lon: 9.19 };
 
@@ -33,7 +34,6 @@ function setup(seed = 1, lifeDays = 12) {
     readyAt: s.time,
     evictionWarned: false,
     hangars: 2,
-    remains: 0,
     captives: [],
     upgrades: [],
   };
@@ -59,12 +59,11 @@ function setup(seed = 1, lifeDays = 12) {
   });
   const heliAt = (b: Installation) =>
     s.aircraft.find((a) => a.baseId === b.id && a.kind === "jet")!.id;
-  const plan = (b: Installation, kit: KitId = "tactical"): DispatchPlan => {
+  const plan = (b: Installation, kit: KitId = "tactical"): TeamPlan => {
     const agentIds = s.agents.filter((a) => a.baseId === b.id).map((a) => a.id);
     dressFor(s, agentIds, kit);
     return {
       target: { kind: "site", id: "site-t" },
-      baseId: b.id,
       aircraftId: heliAt(b),
       agentIds,
     };
@@ -84,29 +83,41 @@ function until(s: GameState, kind: string, days = 3) {
   }
   return s.events[0]?.kind === kind ? s.events[0] : undefined;
 }
+/** Runs the clock an hour at a time until `ok` holds (events left alone), or the days run out. */
+function hoursUntil(s: GameState, ok: () => boolean, days = 3) {
+  for (let h = 0; h < days * 24 && !ok(); h++) advance(s, HOUR);
+  return ok();
+}
+/** Every idle aircraft away from home flies back, and the clock runs until they're down. */
+function homeAll(s: GameState) {
+  while (s.events.length) dismissEvent(s);
+  for (const a of s.aircraft)
+    if (!a.flight && isCraftDeployed(s, a) && !s.missions.some((m) => m.craftIds.includes(a.id)))
+      expect(flyHome(s, a.id)).toBeNull();
+  until(s, "never", 2);
+}
 
-describe("teams joining a mission (Phoenix Point style)", () => {
-  it("lands, waits for the second team, then starts with everyone; each flies home to its own base", () => {
+describe("several aircraft at one target (Phoenix Point style)", () => {
+  it("one lands and holds, the other joins, everyone goes in; each flies home to its own base", () => {
     const { s, padova, belgrade, plan } = setup();
-    expect(dispatch(s, plan(padova))).toBeNull();
-    expect(dispatch(s, plan(belgrade))).toBeNull();
+    expect(sendTeam(s, plan(padova))).toBeNull();
+    expect(sendTeam(s, plan(belgrade))).toBeNull();
+    // Padova is closer: its jet lands first, and the team holds.
+    expect(until(s, "arrival")).toBeDefined();
     const m = s.missions[0]!;
-    expect(m.wings).toHaveLength(1);
-    // Padova is closer: its team lands first and may wait.
-    until(s, "arrival");
-    expect(m.baseId).toBe(padova.id);
-    expect(m.decision!.options.map((o) => o.id)).toContain("wait");
-    expect(decide(s, m.id, "wait")).toBeNull();
+    expect(m.craftIds).toHaveLength(1);
+    expect(holdMission(s, m.id)).toBeNull();
     expect(m.waiting).toBe(true);
     // A save while holding keeps everything.
-    expect(deserialize(serialize(s)).missions[0]!.wings).toHaveLength(1);
-    // The Belgrade team lands: the orders come again, with six on the ground and no "wait".
-    until(s, "arrival");
-    expect(m.agentIds).toHaveLength(6);
-    expect(m.decision!.options.map((o) => o.id)).not.toContain("wait");
+    expect(deserialize(serialize(s)).missions[0]!.waiting).toBe(true);
+    // The Belgrade jet lands: six on the ground, and the orders again on "begin".
+    expect(hoursUntil(s, () => m.craftIds.length === 2)).toBe(true);
+    expect(aboardAt(s, m)).toHaveLength(6);
+    expect(startMission(s, m.id)).toBeNull();
     expect(decide(s, m.id, "midday")).toBeNull();
+    expect(m.agentIds).toHaveLength(6);
     until(s, "debrief");
-    until(s, "never", 2);
+    homeAll(s);
     expect(s.missions).toHaveLength(0);
     for (const a of s.aircraft) expect(isCraftDeployed(s, a)).toBe(false);
     expect(s.agents.length + s.fallen.length).toBe(6); // everyone accounted for
@@ -116,119 +127,101 @@ describe("teams joining a mission (Phoenix Point style)", () => {
     ).toBeGreaterThanOrEqual(3);
   });
 
-  it("starts with whoever is on the ground; a team still flying turns back", () => {
-    const { s, padova, belgrade, plan } = setup(2);
-    dispatch(s, plan(padova));
-    dispatch(s, plan(belgrade));
-    const m = s.missions[0]!;
+  it("goes in with only some of those aboard; the others wait with the jet", () => {
+    const { s, padova, plan } = setup(2);
+    sendTeam(s, plan(padova));
     until(s, "arrival");
+    const m = s.missions[0]!;
+    const [first, ...rest] = aboardAt(s, m);
+    expect(decide(s, m.id, "midday", ["agent-nobody"])).toMatch(/aboard/);
+    expect(
+      decide(
+        s,
+        m.id,
+        "midday",
+        rest.map((a) => a.id),
+      ),
+    ).toBeNull();
+    expect(m.agentIds).not.toContain(first!.id);
+    expect(isDeployed(s, first!)).toBe(true); // still aboard, away from home
+  });
+
+  it("a jet still on its way can turn back while the first team works", () => {
+    const { s, padova, belgrade, plan } = setup(3);
+    sendTeam(s, plan(padova));
+    sendTeam(s, plan(belgrade));
+    until(s, "arrival");
+    const m = s.missions[0]!;
+    const late = s.aircraft.find((a) => a.baseId === belgrade.id)!;
+    expect(late.flight).toBeDefined();
     expect(decide(s, m.id, "midday")).toBeNull();
-    // The Belgrade team went home on its own flight, without fighting.
-    const back = s.missions.find((x) => x !== m && x.baseId === belgrade.id);
-    expect(back?.phase).toBe("returning");
     expect(m.agentIds).toHaveLength(3);
-    until(s, "never", 2);
+    expect(flyHome(s, late.id)).toBeNull(); // changes course, refunded the rest
+    homeAll(s);
     expect(s.agents.filter((a) => a.baseId === belgrade.id && !isDeployed(s, a))).toHaveLength(3);
   });
 
-  it("a team that lands first takes the lead", () => {
-    const { s, padova, belgrade, plan } = setup(3);
-    dispatch(s, plan(belgrade)); // farther: it leads on paper, but lands second
-    dispatch(s, plan(padova));
-    const m = s.missions[0]!;
-    expect(m.baseId).toBe(belgrade.id);
-    until(s, "arrival");
-    expect(m.baseId).toBe(padova.id); // Padova landed first and became the team
-    expect(m.wings![0]!.baseId).toBe(belgrade.id);
-    expect(m.wings![0]!.landed).toBe(false);
-  });
-
   it("holding on the ground doesn't keep the target: it can still go cold", () => {
-    const { s, padova, belgrade, plan } = setup(4, 0.2); // the den moves on in under five hours
-    dispatch(s, plan(padova));
-    const m = s.missions[0]!;
-    m.wings = []; // nobody else is coming, but hold anyway:
+    const { s, padova, plan } = setup(4, 0.2); // the den moves on in under five hours
+    sendTeam(s, plan(padova));
     until(s, "arrival");
-    m.decision!.options.push({ id: "wait", label: "Wait", detail: "", odds: null });
-    expect(decide(s, m.id, "wait")).toBeNull();
+    const m = s.missions[0]!;
+    expect(holdMission(s, m.id)).toBeNull();
     expect(startMission(s, "nope")).toMatch(/not waiting/);
     expect(until(s, "info", 1)?.title).toMatch(/Gone cold/);
-    expect(m.phase).toBe("returning");
-    void belgrade;
+    expect(s.missions).toHaveLength(0);
+    const jet = s.aircraft.find((a) => a.baseId === padova.id)!;
+    expect(jet.at?.kind).toBe("field"); // waits at the airfield for orders
   });
 
   it("after the fight, the haul can be moved between aircraft before take-off", () => {
     let checked = 0;
     for (let seed = 1; seed <= 12 && !checked; seed++) {
       const { s, padova, belgrade, plan } = setup(seed);
-      dispatch(s, plan(padova));
-      dispatch(s, plan(belgrade));
+      sendTeam(s, plan(padova));
+      sendTeam(s, plan(belgrade));
+      until(s, "arrival");
       const m = s.missions[0]!;
-      until(s, "arrival");
-      decide(s, m.id, "wait");
-      until(s, "arrival");
+      holdMission(s, m.id);
+      hoursUntil(s, () => m.craftIds.length === 2);
+      startMission(s, m.id);
       decide(s, m.id, "midday");
       if (!until(s, "haul", 1)) continue; // nothing to carry this time
       expect(m.haul).toBe(true);
-      expect(joinable(m)).toBe(false);
       const seats = haulSeats(s, m);
-      const withBody = seats.find((x) => (x.a.cargo?.remains ?? 0) > 0);
-      const other = seats.find((x) => x !== withBody);
-      if (withBody && other && other.room >= 2) {
-        const before = other.a.cargo?.remains ?? 0;
-        expect(moveHaul(s, m.id, withBody.a.id, other.a.id)).toBeNull();
-        expect(other.a.cargo!.remains).toBe(before + 1);
+      const withCaptive = seats.find((x) => (x.a.cargo?.captives.length ?? 0) > 0);
+      const other = seats.find((x) => x !== withCaptive);
+      if (withCaptive && other && other.room >= 2) {
+        const x = withCaptive.a.cargo!.captives[0]!;
+        expect(moveHaul(s, m.id, withCaptive.a.id, other.a.id, x.id)).toBeNull();
+        expect(other.a.cargo!.captives).toContain(x);
       }
-      expect(moveHaul(s, m.id, padova.id, belgrade.id)).toMatch(/two aircraft/);
+      expect(moveHaul(s, m.id, padova.id, belgrade.id, "none")).toMatch(/two aircraft/);
       expect(finishHaul(s, m.id)).toBeNull();
-      expect(s.missions.every((x) => x.phase === "returning")).toBe(true);
-      until(s, "never", 2);
+      expect(s.missions).toHaveLength(0);
+      homeAll(s);
       expect(s.aircraft.every((a) => !isCraftDeployed(s, a) && !a.cargo)).toBe(true);
       checked++;
     }
     expect(checked).toBe(1);
   });
 
-  it("turns a team back on its way: alone, or handing the lead to the team behind", () => {
-    const { s, padova, belgrade, plan } = setup(5);
-    dispatch(s, plan(padova));
-    const m = s.missions[0]!;
-    expect(recallTeam(s, m.id)).toBeNull();
-    expect(m.phase).toBe("returning");
-    expect(s.sites[0]!.missionId).toBeNull(); // open for another try
-    until(s, "never", 1);
-    expect(s.agents.filter((a) => a.baseId === padova.id && !isDeployed(s, a))).toHaveLength(3);
-    // Now two teams; recalling the lead hands the mission to Belgrade's.
-    dispatch(s, plan(padova));
-    dispatch(s, plan(belgrade));
-    const m2 = s.missions.find((x) => x.phase === "outbound")!;
-    expect(recallTeam(s, m2.id)).toBeNull();
-    expect(m2.baseId).toBe(belgrade.id);
-    expect(m2.phase).toBe("outbound");
-    expect(m2.wings ?? []).toHaveLength(0);
-    expect(
-      s.missions.some((x) => x !== m2 && x.baseId === padova.id && x.phase === "returning"),
-    ).toBe(true);
-  });
-
-  it("burns a body or lets a captive go to make room", () => {
-    const { s, padova, belgrade, plan } = setup(1);
-    dispatch(s, plan(padova));
-    dispatch(s, plan(belgrade));
+  it("lets a captive go, or destroys a vampire, to make room", () => {
+    const { s, padova, plan } = setup(1);
+    sendTeam(s, plan(padova));
+    until(s, "arrival");
     const m = s.missions[0]!;
     m.haul = true;
-    const heli = s.aircraft.find((a) => a.id === m.aircraftId)!;
-    heli.cargo = {
-      remains: 2,
+    const jet = s.aircraft.find((a) => a.id === m.craftIds[0])!;
+    jet.cargo = {
       captives: [
         { id: "c1", kind: "thrall", bloodline: "carcassonne", takenAt: s.time, city: "Milan" },
+        { id: "c2", kind: "vampire", bloodline: "carcassonne", takenAt: s.time, city: "Milan" },
       ],
     };
-    expect(dropHaul(s, m.id, heli.id)).toBeNull();
-    expect(heli.cargo.remains).toBe(1);
-    expect(dropHaul(s, m.id, heli.id, "c1")).toBeNull();
-    expect(heli.cargo.captives).toHaveLength(0);
-    expect(dropHaul(s, m.id, heli.id)).toBeNull();
-    expect(heli.cargo).toBeUndefined();
+    expect(dropHaul(s, m.id, jet.id, "c1")).toBeNull();
+    expect(jet.cargo.captives).toHaveLength(1);
+    expect(dropHaul(s, m.id, jet.id, "c2")).toBeNull();
+    expect(jet.cargo).toBeUndefined();
   });
 });

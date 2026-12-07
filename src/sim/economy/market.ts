@@ -14,7 +14,7 @@ import { regionById } from "../../data/regions";
 import { changeSupport, creditRegion, PLEDGE } from "./economy";
 import { rng } from "../core/rng";
 import { changeSecrecy } from "../campaign/secrecy";
-import { ITEM_IDS, ITEMS, type ItemId } from "../../data/equipment";
+import { ITEM_IDS, ITEMS, PERFECTI_SAMPLE, sampleOf, type ItemId } from "../../data/equipment";
 import { AMMO, CALIBRES, isAmmo } from "../../data/ammo";
 import { AIRCRAFT, type AircraftKind } from "../../data/aircraft";
 import { freeBays } from "../people/personnel";
@@ -50,7 +50,7 @@ interface GoodDef {
   secrecy: number;
   /** Research needed before anyone will buy it (products: before we can make it). */
   requires?: string;
-  /** It moves the hunt forward (remains, blood, captives): it can be sold, never bought. Whatever advances the story has to be taken. */
+  /** It moves the hunt forward (tissue, blood, captives): it can be sold, never bought. Whatever advances the story has to be taken. */
   story?: boolean;
 }
 
@@ -63,7 +63,7 @@ export const GOODS: Record<GoodId, GoodDef> = {
   tissue: {
     id: "tissue",
     name: "Vampire tissue",
-    unit: "set of remains",
+    unit: "sample",
     buyer: "a pharmaceutical lab that asks no questions",
     price: 500_000,
     drop: 0.15,
@@ -201,7 +201,7 @@ function basePrice(s: GameState, id: GoodId): number {
   return TISSUE_PRICES.find(([r]) => r === null || s.research.done.includes(r))![1];
 }
 
-/** Secrecy a sale costs: tissue's by difficulty (a body is proof), the rest their own. */
+/** Secrecy a sale costs: tissue's by difficulty (a sample is proof), the rest their own. */
 export const goodSecrecy = (s: GameState, id: GoodId) =>
   id === "tissue" ? difficulty(s.difficulty).tissueSecrecy : GOODS[id].secrecy;
 
@@ -218,10 +218,23 @@ export const offerFor = (s: GameState, id: GoodId) =>
 export const artifactOffer = (s: GameState, a: Artifact) =>
   round(a.value * demandOf(s, "artifacts") * priceScale(s));
 
-/** Units on hand. Tissue is the remains in cold storage at our bases. */
+/** Tissue for sale: the vampires' and ferals' samples in our stores. An elder's blood, and the
+ *  Perfecti Sample, are the hunt's and never go with them. */
+const saleSamples = (s: GameState) =>
+  s.installations
+    .filter((b) => isReady(s, b))
+    .flatMap((b) =>
+      (Object.entries(b.armoury ?? {}) as [ItemId, number][])
+        .filter(
+          ([x, n]) =>
+            n > 0 && x !== PERFECTI_SAMPLE && sampleOf(x)?.kind !== "elder" && !!sampleOf(x),
+        )
+        .map(([x, n]) => ({ b, x, n })),
+    );
+
+/** Units on hand. Tissue is the samples in our stores. */
 export function stockOf(s: GameState, id: GoodId): number {
-  if (id === "tissue")
-    return s.installations.reduce((t, b) => t + (isReady(s, b) ? (b.remains ?? 0) : 0), 0);
+  if (id === "tissue") return saleSamples(s).reduce((t, x) => t + x.n, 0);
   return s.market.stock[id] ?? 0;
 }
 
@@ -231,10 +244,48 @@ export const goodKnown = (s: GameState, id: GoodId) =>
   s.research.done.includes(GOODS[id].requires!) ||
   s.engineering.done.includes(GOODS[id].requires!);
 
+/** Act I: the samples are hers, and selling one would lead her to Padova. */
+export const TISSUE_HELD =
+  "Not while she hunts us: the tissue is the Perfecti's, and a sale would lead her to our door.";
+
 export function sellBlocker(s: GameState, id: GoodId): string | null {
   if (stockOf(s, id) <= 0)
-    return id === "tissue" ? "No vampire remains in cold storage." : "Nothing in stock.";
+    return id === "tissue" ? "No tissue samples in our stores." : "Nothing in stock.";
   if (s.story.exposed) return "Nobody will deal with the Order now.";
+  if (id === "tissue" && s.story.act === 1) return TISSUE_HELD;
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// The Perfecti Sample (docs/design/story.md, the fall): one of a kind, and the
+// one sample a buyer pays for. Selling it is a fortune now, and her blood to
+// find again in Act III, with Europe closed until then.
+// ---------------------------------------------------------------------------
+
+export const PERFECTI_SAMPLE_PRICE = 3_000_000;
+/** Secrecy it costs: twice a sample's. */
+export const perfectiSampleSecrecy = (s: GameState) => 2 * goodSecrecy(s, "tissue");
+/** The base holding it, if any. */
+export const perfectiSampleBase = (s: GameState) =>
+  s.installations.find((b) => isReady(s, b) && stockAt(b, PERFECTI_SAMPLE) > 0);
+export const perfectiSampleOffer = (s: GameState) => round(PERFECTI_SAMPLE_PRICE * priceScale(s));
+
+export function sellPerfectiBlocker(s: GameState): string | null {
+  if (!perfectiSampleBase(s)) return "We don't hold it.";
+  if (s.story.exposed) return "Nobody will deal with the Order now.";
+  if (s.story.act === 1) return TISSUE_HELD;
+  return null;
+}
+
+export function sellPerfectiSample(s: GameState): string | null {
+  const why = sellPerfectiBlocker(s);
+  if (why) return why;
+  addStock(perfectiSampleBase(s)!, PERFECTI_SAMPLE, -1);
+  const paid = perfectiSampleOffer(s);
+  s.funds += paid;
+  s.market.earned += paid;
+  addLog(s, `Sold the Perfecti Sample for $${paid.toLocaleString("en-US")}.`, "good");
+  changeSecrecy(s, -perfectiSampleSecrecy(s), "the Perfecti Sample on the market");
   return null;
 }
 
@@ -245,10 +296,9 @@ export function sellGood(s: GameState, id: GoodId): string | null {
   const g = GOODS[id];
   const paid = offerFor(s, id);
   if (id === "tissue") {
-    const b = s.installations
-      .filter((x) => isReady(s, x) && (x.remains ?? 0) > 0)
-      .sort((a, c) => (c.remains ?? 0) - (a.remains ?? 0))[0]!;
-    b.remains = (b.remains ?? 0) - 1;
+    // From the biggest pile, so the laboratories keep one of each.
+    const { b, x } = saleSamples(s).sort((a, c) => c.n - a.n)[0]!;
+    addStock(b, x, -1);
   } else s.market.stock[id] = (s.market.stock[id] ?? 0) - 1;
   s.market.demand[id] = Math.max(DEMAND_FLOOR, demandOf(s, id) - g.drop);
   s.funds += paid;

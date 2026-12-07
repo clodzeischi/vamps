@@ -57,13 +57,9 @@ import {
   PITCH_AFTER,
   type Purpose,
 } from "../intel/sources";
-import {
-  availableAgents,
-  availableAircraft,
-  dispatch,
-  dispatchCost,
-  type DispatchPlan,
-} from "../missions/dispatch";
+import { availableAgents } from "../missions/dispatch";
+import { flightPlan, flyHome, flyTo, refuelLocally } from "../missions/flight";
+import { loadAircraft } from "../base/transfers";
 import { decide } from "../missions/arrival";
 import {
   acquireAircraft,
@@ -163,6 +159,15 @@ export function decideArrivals(s: GameState, st: BotStats, thrifty = false) {
   }
   decide(s, m.id, best.id);
   bump(st, `opt_${best.id}`);
+}
+
+/** Aircraft idle away from home fly back (buying fuel where they stand, if they must). */
+function homeward(s: GameState) {
+  for (const a of s.aircraft) {
+    if (a.flight || !isCraftDeployed(s, a) || s.missions.some((m) => m.craftIds.includes(a.id)))
+      continue;
+    if (flyHome(s, a.id) && !refuelLocally(s, a.id)) flyHome(s, a.id);
+  }
 }
 
 /** Keeps a base (the first, by default) at `target` agents while money allows, best candidates first. */
@@ -323,8 +328,14 @@ function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
       (a, c) => c.aptitudes.combat - a.aptitudes.combat,
     );
     const all = o.everyone?.(b.base.id) ?? false;
-    const air = availableAircraft(s, b.base.id)
-      .filter((a) => canReach(s, b.base.pos, t.pos, a))
+    const air = s.aircraft
+      .filter(
+        (a) =>
+          a.baseId === b.base.id &&
+          !isCraftDeployed(s, a) &&
+          !a.cargo &&
+          canReach(s, b.base.pos, t.pos, a),
+      )
       .sort((a, c) => (all ? AIRCRAFT[c.kind].seats - AIRCRAFT[a.kind].seats : 0))[0];
     if (!air || !agents.length) continue;
     const strike = t.kind === "site" || t.lk === "rescue" || t.lk === "feeding";
@@ -332,18 +343,20 @@ function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
     // A lair takes everyone: wait until there are at least 8 fit agents.
     if (lair && agents.length < 8) continue;
     const n = Math.min(lair || all ? AIRCRAFT[air.kind].seats : strike ? 5 : 2, agents.length);
-    const p: DispatchPlan = {
-      target: { kind: t.kind, id: t.id },
-      baseId: b.base.id,
-      aircraftId: air.id,
-      agentIds: agents.slice(0, n).map((a) => a.id),
-    };
-    const c = dispatchCost(s, p);
-    if (!c || c.lateBy > 0) continue;
+    const crew = agents.slice(0, n).map((a) => a.id);
+    const to = { kind: t.kind, id: t.id };
+    if (loadAircraft(s, air.id, crew, { captives: [] })) continue;
+    const plan = flightPlan(s, air.id, to);
+    if (!plan || plan.lateBy > 0) {
+      air.aboard = [];
+      continue;
+    }
     // Kit up from the armoury for the posture wanted (what it wouldn't carry stays home).
-    for (const id of p.agentIds) issueBest(s, id, strike || all ? "tactical" : "plainclothes");
-    if (!dispatch(s, p)) bump(st, "dispatched");
+    for (const id of crew) issueBest(s, id, strike || all ? "tactical" : "plainclothes");
+    if (!flyTo(s, air.id, to)) bump(st, "dispatched");
+    else air.aboard = [];
   }
+  homeward(s);
   workSources(s, st);
   for (const c of s.coverUps) {
     // Cover-ups only when secrecy needs it; asset calls and disinformation whenever money allows.

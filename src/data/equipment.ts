@@ -14,6 +14,7 @@ export type ItemId =
   | "pistol"
   | "pistol-sd"
   | "smg"
+  | "smg-sd"
   | "shotgun"
   | "shotgun-semi"
   | "rifle"
@@ -52,7 +53,8 @@ export type ItemId =
   | "motion-tracker"
   | "isr-drone"
   | AmmoId
-  | SampleId;
+  | SampleId
+  | typeof PERFECTI_SAMPLE;
 
 /** Special rounds (docs/design/research.md, "Weapons and ammunition"): what a magazine or bolt loads. */
 /** A silencer bolt, one for each house (Antisense silencing). */
@@ -73,8 +75,15 @@ export type SampleKind = "vampire" | "feral" | "elder";
 export type SampleId = `sample-${SampleKind}-${SampleHouse}`;
 export const sampleId = (kind: SampleKind, house: SampleHouse): SampleId =>
   `sample-${kind}-${house}`;
+/**
+ * The Perfecti Sample (docs/design/story.md, the fall): the first of her house's tissue, carried
+ * out of Padova. One of a kind: a vampire sample of the Perfecti to the laboratories, never used up
+ * by a workshop, and the one sample a buyer will pay for.
+ */
+export const PERFECTI_SAMPLE = "sample-perfecti";
 /** A sample's kind and house, or null if the item isn't one. */
 export function sampleOf(item: string): { kind: SampleKind; house: SampleHouse } | null {
+  if (item === PERFECTI_SAMPLE) return { kind: "vampire", house: "carcassonne" };
   const m = /^sample-(vampire|feral|elder)-(\w+)$/.exec(item);
   return m && m[2]! in SAMPLE_HOUSES
     ? { kind: m[1] as SampleKind, house: m[2] as SampleHouse }
@@ -231,6 +240,18 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     weapon: "smg",
     description:
       "9 mm submachine gun with a high rate of fire, for close-quarters work. Concealable.",
+  },
+  "smg-sd": {
+    id: "smg-sd",
+    name: "Sig Sauer MPX, suppressed",
+    slot: "weapon",
+    size: [1, 4],
+    kit: "plainclothes",
+    cost: 6_000,
+    firepower: 1.05,
+    weapon: "smg-sd",
+    description:
+      "MPX fitted with a suppressor. Short bursts in close quarters without the report carrying, at some cost in damage and accuracy. Under a long coat, still concealable.",
   },
   shotgun: {
     id: "shotgun",
@@ -709,6 +730,19 @@ export const ITEMS: Record<ItemId, ItemDef> = {
       "Quadcopter with a thermal camera. Once launched, it hovers overhead and shows anyone in the open within 15 tiles for 3 turns. Recovered after a victory. 15 TU to launch.",
   },
   ...SAMPLE_ITEMS,
+  [PERFECTI_SAMPLE]: {
+    id: PERFECTI_SAMPLE,
+    model: "tissue-sample",
+    icon: "tissue-sample",
+    name: "The Perfecti Sample",
+    slot: "carried",
+    size: [1, 1],
+    kit: "civilian",
+    cost: 0,
+    courier: true,
+    description:
+      "The first tissue the Order has taken from the Perfecti, the house of Agnes: the oldest strain we know of, in a refrigerated canister. What the Serpenta Sigil burned Padova to recover.",
+  },
   ...AMMO_ITEMS,
 };
 export const ITEM_IDS = Object.keys(ITEMS) as ItemId[];
@@ -729,6 +763,7 @@ export const allowedWith = (item: ItemId, kit: KitId) =>
 const PROFILE: Partial<Record<ItemId, number>> = {
   "coated-knife": 0,
   smg: 2,
+  "smg-sd": 2,
   crossbow: 2,
   "night-optics": 1,
   m249: 4,
@@ -777,6 +812,7 @@ export type WeaponId =
   | "pistol"
   | "pistol-sd"
   | "smg"
+  | "smg-sd"
   | "rifle"
   | "rifle-sd"
   | "m110-sd"
@@ -905,6 +941,22 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     burst: 3,
     tu: { snap: 18, aimed: 30, burst: 24 },
     effectiveRange: 10,
+  },
+  "smg-sd": {
+    id: "smg-sd",
+    calibre: "9mm",
+    dmgMul: 1.16,
+    spreadMul: 1.36,
+    name: "Sig Sauer MPX, suppressed",
+    damage: [10, 22],
+    spread: 3.0,
+    crit: 5,
+    clip: 30,
+    melee: false,
+    burst: 3,
+    suppressed: true,
+    tu: { snap: 18, aimed: 30, burst: 24 },
+    effectiveRange: 9,
   },
   rifle: {
     id: "rifle",

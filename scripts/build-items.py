@@ -443,7 +443,17 @@ def pistol_sd(k):
 
 @item()
 def smg(k):
-    """Sig Sauer MPX, 8-inch barrel, stock collapsed: 540 mm, 20-round magazine."""
+    return mpx(k, False)
+
+
+@item()
+def smg_sd(k):
+    return mpx(k, True)
+
+
+def mpx(k, sd):
+    """Sig Sauer MPX, 8-inch barrel, stock collapsed: 540 mm, 20-round magazine; with the can (a
+    SilencerCo Omega 9K-style, 35 mm across) 700 mm."""
     bz = 137
     # Telescoping stock: butt plate on two rods.
     k.side("rubber", 40, [(0, 55), (14, 50), (20, 52), (20, 152), (14, 154), (0, 150)])
@@ -463,8 +473,16 @@ def smg(k):
     k.side("black_paint", 16, [(140, 169), (160, 169), (158, 178), (145, 178)])  # folded sights
     k.side("black_paint", 16, [(448, 169), (466, 169), (463, 178), (452, 178)])
     k.tube("iron", 470, 500, bz, 9, segs=10)
-    k.tube("black_paint", 500, 540, bz, 11, segs=10)
-    k.bore(540, bz, 4.5)
+    if sd:
+        k.tube("black_paint", 500, 512, bz, 15.5, segs=16)
+        k.tube("black_paint", 512, 692, bz, 17.5, segs=16)
+        k.tube("black_paint", 692, 700, bz, 17.5, 15, segs=16)
+        k.bore(700, bz, 4.5)
+        muzzle = 700
+    else:
+        k.tube("black_paint", 500, 540, bz, 11, segs=10)
+        k.bore(540, bz, 4.5)
+        muzzle = 540
     # Grip, guard, magazine well and magazine.
     cu, cz = k.grip("plastic_black", 168, 212, 86, 0, w=30, rake=24)
     k.guard("black_paint", 205, 252, 58, 86, w=11, t=6, trig=226)
@@ -472,7 +490,7 @@ def smg(k):
     mag(k, "mpx", (276, 100))
     with k.detail():
         k.bar("black_paint", 168, 180, 98, 104, 2, x=15)  # selector
-    return dict(grip=(0, cu, cz), muzzle=(0, 540, bz), support=(0, 410, 110))
+    return dict(grip=(0, cu, cz), muzzle=(0, muzzle, bz), support=(0, 410, 110))
 
 
 def hk416(k, sd):
@@ -1062,13 +1080,13 @@ def glock_game(k, sd):
         k.tube("black_paint", 177, 381, 112, 19, segs=6)
 
 
-@game("smg")
-def mpx_game(k):
+@game("smg", "smg-sd", sd=lambda n: n.endswith("-sd"))
+def mpx_game(k, sd):
     k.side("rubber", 40, [(0, 52), (20, 52), (20, 154), (0, 152)])
     k.tube("black_paint", 20, 132, 112, 10, segs=5)
     k.bar("black_paint", 130, 330, 85, 168, 30)
     k.bar("black_paint", 330, 470, 108, 168, 40)
-    k.tube("black_paint", 470, 540, 137, 10, segs=5)
+    k.tube("black_paint", 470, 700 if sd else 540, 137, 17.5 if sd else 10, segs=6 if sd else 5)
     k.grip("plastic_black", 168, 212, 86, 0, w=30, rake=24)
     low_mag(k, (276, 112), 46, 28, 150, 7, 2)
 

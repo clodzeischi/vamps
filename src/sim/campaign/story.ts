@@ -7,28 +7,18 @@
 //          Order. A cell outside Europe fights the five lesser bloodlines.
 //   Act 3  Two sigils broken: Europe reopens, and the road ends at her castle.
 import { foughtResult, holdDefence, settlers, type DefenceOutcome } from "./defence";
-import { AGNES, BLOODLINES, bloodlineById } from "../../data/bloodlines";
+import { AGNES, BLOODLINES } from "../../data/bloodlines";
 import { REGIONS, regionById } from "../../data/regions";
 import { isDestroyed } from "./bloodlines";
 import { changeSupport } from "../economy/economy";
-import { distanceNm } from "../core/geo";
-import { reachOf } from "../../data/aircraft";
-import { enlist, occupantsAt, quartersOf } from "../people/personnel";
+import { AIRCRAFT, reachOf } from "../../data/aircraft";
+import { enlist } from "../people/personnel";
 import { furnish } from "../base/building";
-import {
-  ASSET_KINDS,
-  FACILITATOR_FEE,
-  facilitatorIn,
-  LOW_INFORMANTS,
-  RATLINE_SPEEDUP,
-  withArticle,
-} from "../intel/humint";
+import { ASSET_KINDS, LOW_INFORMANTS, withArticle } from "../intel/humint";
 import { openCase } from "../intel/intel";
-import { isHired } from "../missions/dispatch";
-import { startReturn } from "../missions/haul";
 import { rng } from "../core/rng";
 import { projectById } from "../../data/research";
-import { sampleOf, type ItemId } from "../../data/equipment";
+import { PERFECTI_SAMPLE, sampleOf, type ItemId } from "../../data/equipment";
 import { issueBest, addStock } from "../people/equipment";
 
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
@@ -42,24 +32,26 @@ import {
   isCraftDeployed,
   isDeployed,
   agentName,
-  craftById,
+  installationById,
 } from "../core/state";
 import { afterDefence, HOME_ADVANTAGE, networkOf } from "../intel/networks";
 import { fight, type FightResult, type Threat } from "../missions/combat";
 import { scaled } from "../missions/common";
+import { placeName } from "../missions/flight";
 import { combatMods } from "../base/research";
 import { announceLead, composeLead } from "../intel/operations";
 import { DAY, formatDate } from "../core/time";
 import { hourlyGuidance, startGuidance } from "./guidance";
-import { researched } from "../base/research";
 
 export type Act = 1 | 2 | 3;
 
 export interface StoryState {
   act: Act;
   /** Act 1: from when the Serpenta Sigil strikes Padova (it waits for the team to be home).
-   *  A random day FALL_DAYS in, or at once when the Perfecti strain is STRAIN_FALL done. */
+   *  A random day FALL_DAYS in, or TISSUE_FALL_DAYS after the Perfecti's tissue first comes home. */
   fallAt: number;
+  /** When the Perfecti's tissue first came home (her clock started), or null. */
+  tissueAt: number | null;
   fellAt: number | null;
   /** Act 3 began: Europe reopened. */
   returnedAt: number | null;
@@ -84,20 +76,21 @@ export const ACT_NAMES: Record<Act, string> = {
   3: "Act III · The return",
 };
 
-/** The fall is set by the science (docs/design/story.md): once the work on the Perfecti
- *  strain is STRAIN_FALL done, she knows how close we are and brings the Serpenta Sigil
- *  down on Padova; if we never get that far, she comes on a random day in FALL_DAYS. Either
- *  way she strikes the first hour the team is home (FALL_TEAM operators at Padova, or all
- *  it has), and after FALL_DEADLINE_DAYS more whoever is there. */
-export const FALL_DAYS: [number, number] = [60, 75];
-/** The share of the Perfecti strain's work that brings her down on Padova. */
-export const STRAIN_FALL = 0.7;
-const FALL_TEAM = 3;
-export const FALL_DEADLINE_DAYS = 21;
+/** The fall is set by her tissue (docs/design/story.md): TISSUE_FALL_DAYS after the first of
+ *  the Perfecti's tissue comes home (a biopsy sample, or a vampire of hers taken alive), she
+ *  brings the Serpenta Sigil down on Padova to take it back; if it never comes, she comes on a
+ *  random day in FALL_DAYS. Either way she strikes only while Padova has a jet on the roof and
+ *  an operator at home. */
+export const FALL_DAYS: [number, number] = [20, 30];
+export const TISSUE_FALL_DAYS: [number, number] = [3, 7];
+/** Seats out of Padova: one jet off the roof, operators first, then the staff. */
+export const FALL_SEATS = AIRCRAFT.jet.seats;
 /** The fall day has a random stream of its own, so rolling it doesn't move the campaign's. */
 const FALL_SALT = 0x6c8e9cf5;
-/** Rookies a dormant church cell can muster, and nothing else. */
+/** The operators the Order keeps at least, after the fall: the Douala cell's rookies make up the rest. */
 export const CELL_AGENTS = 4;
+/** Where the Order falls back to: the Church's mission house in Douala. */
+export const REFUGE_CITY = { name: "Douala", regionId: "central_africa", lat: 4.06, lon: 9.71 };
 /** A parish basement costs little to keep (a built base is $500k a month). */
 export const CELL_MONTHLY_COST = 60_000;
 /**
@@ -181,6 +174,7 @@ export function newStory(startTime: number, seed = 0, guidance = false): StorySt
   return {
     act: 1,
     fallAt: startTime + fallDay(seed) * DAY,
+    tissueAt: null,
     fellAt: null,
     returnedAt: null,
     exposed: false,
@@ -193,12 +187,30 @@ export function newStory(startTime: number, seed = 0, guidance = false): StorySt
   };
 }
 
-/** The work on the Perfecti strain, under way, as a share done (0 if none). */
-function strainWork(s: GameState): number {
-  const a = s.projects.find((x) => x.projectId === "perfecti-strain");
-  const p = projectById("perfecti-strain");
-  return a && p ? a.progress / p.points : 0;
+/**
+ * A team is home with tissue. The Perfecti's, the first time: her clock starts, and she comes for
+ * Padova within days to take it back, whatever the laboratory does with it.
+ */
+export function tissueHome(s: GameState, bloodline: string) {
+  const st = s.story;
+  if (st.act !== 1 || bloodline !== AGNES || st.tissueAt !== null) return;
+  st.tissueAt = s.time;
+  st.fallAt = Math.min(st.fallAt, s.time + rng(s).real(...TISSUE_FALL_DAYS) * DAY);
+  post(s, {
+    kind: "story",
+    speaker: "cardinal",
+    title: "She will not let this go",
+    body:
+      `The team is home with her blood. For eight hundred years nobody has taken anything from the Perfecti and kept it. She will know by now, and she will come for it: not in weeks, in days.\n\n` +
+      `Padova cannot be held against the Sigil at full strength. Keep the team at home and the jet ready on the roof. It takes ${FALL_SEATS}: the operators first, then as many of the staff as there are seats. Whatever else is lost, the sample must leave with us.`,
+  });
 }
+
+/** The tissue that's at stake at Padova: hers came home, or a sample of hers is there. */
+const sampleAtStake = (s: GameState, padova: Installation | undefined) =>
+  s.story.tissueAt !== null ||
+  (!!padova &&
+    Object.entries(padova.armoury ?? {}).some(([id, n]) => n && sampleOf(id)?.house === AGNES));
 
 export const isEurope = (regionId: string) => regionById(regionId)?.group === "Europe";
 /** Act 2: no building or operations in Europe. */
@@ -222,58 +234,42 @@ function razeInstallation(s: GameState, inst: Installation) {
   s.projects = s.projects.filter((p) => p.baseId !== inst.id);
 }
 
-/** Where the survivors go: the nearest base outside Europe, or a church cell raised for them. */
-function haven(s: GameState, from: Installation | undefined): Installation {
-  const abroad = s.installations
-    .filter((i) => i.kind === "base" && !isEurope(i.regionId))
-    .sort((a, b) => (from ? distanceNm(a.pos, from.pos) - distanceNm(b.pos, from.pos) : 0));
-  return abroad.find((b) => b.readyAt <= s.time) ?? abroad[0] ?? churchCell(s);
-}
-
 /**
- * The safety net, and meant to hurt: a player with no base outside Europe gets
- * a dormant church cell where the Church is best liked outside Europe. Four
- * rookies, a few beds, room for one aircraft, and nothing else: no aircraft,
- * no SIGINT, no labs. (HUMINT assets abroad, when they exist, will carry over.)
+ * Where the survivors go: the Church's mission house in Douala (user), meant to hurt. A
+ * cell: a few rooms, beds for those the jet brings, room for one aircraft, and nothing else
+ * (no laboratory, no workshop, no SIGINT). Bases already built abroad carry on as they were.
  */
-function churchCell(s: GameState): Installation {
-  const r = rng(s);
-  // A lifeline: where our assets are (most first), else anywhere friendly, never under the Serpenta Sigil
-  // (Europe, and Agnes's homelands beyond it).
-  const serpenta = new Set(bloodlineById(AGNES)!.homeRegions);
-  const held = (id: string) => s.assets.filter((a) => a.regionId === id).length;
-  const region = REGIONS.filter(
-    (x) => !isEurope(x.id) && !serpenta.has(x.id) && x.cities.length,
-  ).sort(
-    (a, b) =>
-      held(b.id) - held(a.id) ||
-      (s.regions[b.id]?.support ?? 0) - (s.regions[a.id]?.support ?? 0) ||
-      b.funding - a.funding,
-  )[0]!;
-  const city = r.pick(region.cities.slice(0, 2));
+function doualaCell(s: GameState): Installation {
   const cell: Installation = {
     id: `ob-cell-${s.nextId++}`,
     kind: "base",
-    name: `Cell ${city.name}`,
-    regionId: region.id,
-    pos: { lat: city.lat, lon: city.lon },
+    name: `Cell ${REFUGE_CITY.name}`,
+    regionId: REFUGE_CITY.regionId,
+    pos: { lat: REFUGE_CITY.lat, lon: REFUGE_CITY.lon },
     readyAt: s.startTime,
     evictionWarned: false,
     cell: true, // dormant, but always there
     hangars: 1,
-    remains: 0,
     captives: [],
     upgrades: [],
   };
-  furnish(cell, { quarters: 8 });
+  furnish(cell, { quarters: 16 });
   s.installations.push(cell);
-  for (let i = 0; i < CELL_AGENTS; i++) enlist(s, cell.id, "operator");
   return cell;
 }
 
-/** Operators at Padova (not in the field). */
-const home = (s: GameState, baseIds: Set<string>) =>
-  s.agents.filter((a) => baseIds.has(a.baseId) && !isDeployed(s, a)).length;
+const padovaOf = (s: GameState) =>
+  s.installations.find((i) => i.id === "ob-padova") ??
+  s.installations.find((i) => i.kind === "base" && isEurope(i.regionId));
+/** She strikes only while Padova has a jet on the roof and an operator at home. */
+export const padovaReady = (s: GameState) => {
+  const p = padovaOf(s);
+  return (
+    !!p &&
+    s.aircraft.some((a) => a.baseId === p.id && a.kind === "jet" && !isCraftDeployed(s, a)) &&
+    s.agents.some((a) => a.baseId === p.id && !isDeployed(s, a))
+  );
+};
 
 /** Act 1 ends: the Serpenta Sigil destroys Base Padova and everything the Order has in Europe.
  *  Only those in the field live, and those in Europe must get out. */
@@ -284,9 +280,7 @@ export function theFall(
 ) {
   const st = s.story;
   if (st.act !== 1) return;
-  const padova =
-    s.installations.find((i) => i.id === "ob-padova") ??
-    s.installations.find((i) => i.kind === "base" && isEurope(i.regionId));
+  const padova = padovaOf(s);
   // With the battlescape on, the night at Padova waits for the player (sim/campaign/defence.ts).
   if (fought === undefined && s.defence) return;
   if (
@@ -294,14 +288,21 @@ export function theFall(
     padova &&
     holdDefence(s, "fall", AGNES, padova, {
       title: `${padova.name}: the Serpenta Sigil`,
-      body: `${padova.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while staff evacuate by the roof, then withdraw. The fusion centre and the SIGINT room are being destroyed per the drill.`,
+      body:
+        `${padova.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while staff evacuate by the roof, then withdraw. The jet on the roof takes ${FALL_SEATS}, operators first. The fusion centre and the SIGINT room are being destroyed per the drill.` +
+        (sampleAtStake(s, padova)
+          ? `\n\nThe Perfecti Sample is in the laboratory. An operator must carry it onto the helipad: it is what she has come for.`
+          : ""),
     })
-  )
+  ) {
+    if (sampleAtStake(s, padova)) s.defence!.sample = true;
     return;
+  }
   const fallenBases = s.installations.filter((i) => i.kind === "base" && isEurope(i.regionId));
   const fallenIds = new Set(fallenBases.map((b) => b.id));
   const lost = s.installations.filter((i) => isEurope(i.regionId));
-  const refuge = haven(s, padova);
+  const refuge = doualaCell(s);
+  const atStake = sampleAtStake(s, padova);
 
   // Those in the field live, and find their way to the refuge. The operators at the
   // base hold the stairs (the horde, auto-resolved: holdPadova); each wave held gets a
@@ -321,31 +322,49 @@ export function theFall(
   );
   const roof = defenders.filter((a) => !res.dead.includes(a.id)).map((a) => agentName(a));
   for (const a of s.agents) if (fallenIds.has(a.baseId)) a.baseId = refuge.id;
-  // The staff got out ahead of the fighting, a share for every wave held, as the refuge has beds.
+  // The staff got out ahead of the fighting, a share for every wave held, in the seats the
+  // operators on the roof leave on the jet.
   const staff = s.staff.filter((p) => fallenIds.has(p.baseId));
-  const beds = Math.max(0, quartersOf(refuge) - occupantsAt(s, refuge.id));
-  // Fought: those who made it to the roof (as the refuge has beds).
+  const seats = Math.max(0, FALL_SEATS - roof.length);
+  // Fought: those who made it to the roof.
   const saved = fought
-    ? staff.filter((p) => fought.staffOut.includes(p.id)).slice(0, beds)
+    ? staff.filter((p) => fought.staffOut.includes(p.id)).slice(0, seats)
     : rng(s)
         .shuffle(staff)
-        .slice(0, Math.min(beds, Math.round((staff.length * held) / FALL_WAVES.length)));
+        .slice(0, Math.min(seats, Math.round((staff.length * held) / FALL_WAVES.length)));
+  const leftOnRoof = fought
+    ? staff.filter((p) => fought.staffOut.includes(p.id)).length - saved.length
+    : 0;
   for (const p of saved) {
     p.baseId = refuge.id;
     delete p.arriveAt;
   }
+  // One jet at home takes them off the roof; the others burn with the base.
   const burned: string[] = [];
-  for (const a of [...s.aircraft]) {
+  let flown: string | null = null;
+  const jetsFirst = [...s.aircraft].sort(
+    (a, b) => Number(b.kind === "jet") - Number(a.kind === "jet"),
+  );
+  for (const a of jetsFirst) {
     if (!fallenIds.has(a.baseId)) continue;
     if (isCraftDeployed(s, a)) a.baseId = refuge.id;
-    else {
+    else if (!flown && (roof.length || saved.length)) {
+      a.baseId = refuge.id;
+      a.pos = { ...refuge.pos };
+      a.at = { kind: "base", id: refuge.id };
+      a.fuelNm = reachOf(a);
+      a.aboard = [];
+      delete a.cargo;
+      flown = a.name;
+    } else {
       s.aircraft = s.aircraft.filter((x) => x !== a);
       burned.push(a.name);
     }
   }
   // What we know is the Order's, not Padova's: the work in its laboratories, and its tissue samples,
   // go out with the staff.
-  let carried = false;
+  // Her tissue is what she came for: it becomes the Perfecti Sample, and gets out only in an
+  // operator's hands (fought: carried onto the helipad; left to the defenders: anyone reached the roof).
   for (const p of s.projects)
     if (fallenIds.has(p.baseId) && projectById(p.projectId)?.kind === "research") {
       p.baseId = refuge.id;
@@ -353,26 +372,20 @@ export function theFall(
     }
   for (const b of fallenBases)
     for (const [id, n] of Object.entries(b.armoury ?? {}))
-      if (n && sampleOf(id)) {
-        addStock(refuge, id as ItemId, n);
-        if (sampleOf(id)!.house === AGNES) carried = true;
-      }
+      if (n && sampleOf(id) && sampleOf(id)!.house !== AGNES) addStock(refuge, id as ItemId, n);
+  const carried = atStake && (fought ? !!fought.sampleOut : roof.length > 0);
+  if (carried) addStock(refuge, PERFECTI_SAMPLE, 1);
+  // Rookies make up what the Order has left, to a cell's worth.
+  for (let i = s.agents.length; i < CELL_AGENTS; i++) enlist(s, refuge.id, "operator");
   for (const i of lost) razeInstallation(s, i);
-  // Teams out of Padova: those in Europe, or flying back into it, are stranded and must get out.
-  const stranded: string[] = [];
-  for (const m of s.missions) {
-    if (!fallenIds.has(m.baseId)) continue;
-    m.baseId = refuge.id;
-    if (!isEurope(m.regionId) && m.phase !== "returning") continue;
-    m.stranded = true;
-    stranded.push(m.city);
-  }
+  // Aircraft out of Padova: those in Europe must get out on their own.
+  const stranded = s.aircraft
+    .filter((a) => a.baseId === refuge.id && isCraftDeployed(s, a) && inEurope(s, a))
+    .map((a) => `${a.name} in ${placeName(s, a)}`);
   for (const reg of REGIONS) if (isEurope(reg.id)) changeSupport(s, reg.id, -FALL_SUPPORT_HIT);
 
   st.act = 2;
   st.fellAt = s.time;
-  // Teams already flying home re-route now; the rest when their work is done.
-  for (const m of s.missions) if (m.stranded && m.phase === "returning") startReturn(s, m);
   const stations = lost.filter((i) => i.kind === "sigint").length;
   post(s, {
     kind: "story",
@@ -381,17 +394,24 @@ export function theFall(
     body:
       `The Serpenta Sigil attacked ${padova?.name ?? "the base"} at dusk, in greater strength than any of our estimates. The base burned until morning.` +
       ` ${fallStand(defenders.length, held, saved.length, staff.length)}` +
-      (roof.length ? ` ${roof.join(", ")} evacuated by the roof.` : "") +
+      (roof.length
+        ? ` ${roof.join(", ")} evacuated by the roof${flown ? ` aboard ${flown}` : ""}.`
+        : "") +
+      (leftOnRoof > 0
+        ? ` There were not seats for everyone: ${leftOnRoof === 1 ? "one of the staff was" : `${leftOnRoof} of the staff were`} left on the helipad.`
+        : "") +
       (dead.length ? ` ${dead.join(", ")} killed on the stairs.` : "") +
       (stations
         ? ` Our ${stations === 1 ? "station" : `${stations} stations`} in Europe went off the air the same night.`
         : "") +
       `\n\nAgnes has since written to the Holy Father. She holds documentation of the Order's operations and will publish it if the Vatican moves against her. The Holy See has complied: the stipend is cut to a fraction and Europe is closed to us.` +
       (stranded.length
-        ? `\n\nOur team in ${stranded.join(" and ")} was in the field and is unharmed. With Europe closed, they must make their own way to ${refuge.name}.`
+        ? `\n\n${stranded.join(" and ")} ${stranded.length === 1 ? "was" : "were"} in the field and unharmed. With Europe closed, ${stranded.length === 1 ? "it" : "they"} must make ${stranded.length === 1 ? "its" : "their"} own way to ${refuge.name}.`
         : "") +
-      (carried
-        ? `\n\nThe Perfecti tissue sample and all of our laboratory's work on it were evacuated. We assess the sample was the objective of the attack.`
+      (atStake
+        ? carried
+          ? `\n\nThe Perfecti Sample got out with them, and our laboratory's work goes on with it. We assess the sample was the objective of the attack.`
+          : `\n\nThe Perfecti Sample did not get out. We assess it was the objective of the attack, and that she has it back. Our laboratory's work survives on paper; it will need her blood again.`
         : "") +
       `\n\nThe Order regroups at ${refuge.name}. Destroying ${NUMBER_WORDS[sigilsToReturn(s)]} of the lesser bloodlines will weaken her hold on the Holy See. Until then, secrecy is critical: if the Order is exposed, Agnes will ensure the exposure falls on the Church.`,
     regionId: refuge.regionId,
@@ -490,50 +510,16 @@ function playDispatch(s: GameState) {
   post(s, { kind: "story", speaker: "cardinal", title: d.title, body: d.body });
 }
 
-/** Overland, a stranded team covers this much a day on the Church's old escape routes. */
-const OVERLAND_NM_PER_DAY = 600;
-const OVERLAND_EXTRA_DAYS = 4;
-
-/**
- * A team stranded in Europe by the fall starts for the refuge. An aircraft
- * that can reach it flies them out; otherwise they leave it behind and go
- * overland, which takes days. Returns the hours it takes, or null for an
- * ordinary flight.
- */
-export function exfiltrate(
-  s: GameState,
-  m: GameState["missions"][number],
-  base: Installation | undefined,
-): number | null {
-  m.stranded = false;
-  if (!base || isHired(m.aircraftId)) return null;
-  const air = craftById(s, m.aircraftId);
-  const distance = distanceNm(m.pos, base.pos);
-  if (air && reachOf(air) >= distance) {
-    addLog(
-      s,
-      `${air.name} has left European airspace with the team from ${m.city}, bound for ${base.name}.`,
-    );
-    return null;
-  }
-  m.overland = true;
-  // Our facilitator in the region takes them out along the ratline, by their own roads, much faster.
-  const ratline = facilitatorIn(s, m.regionId);
-  const plain = OVERLAND_EXTRA_DAYS + Math.round(distance / OVERLAND_NM_PER_DAY);
-  const days = ratline ? Math.max(2, Math.round(plain * RATLINE_SPEEDUP)) : plain;
-  if (ratline) s.funds -= FACILITATOR_FEE;
-  post(s, {
-    kind: "story",
-    title: `Out of Europe: the team from ${m.city}`,
-    body:
-      `${air ? `${air.name} lacks the range for ${base.name}, and airfields are under observation; the team abandons the aircraft. ` : ""}` +
-      (ratline
-        ? `${ratline.name}, our ${ratline.role} in ${ratline.city}, is moving them out on the ratline. Estimated ${days} days to ${base.name}.`
-        : `They are moving overland on the Church's old escape routes: presbyteries, convents, fishing boats at night. Estimated ${days} days to ${base.name}, barring compromise.`),
-    regionId: m.regionId,
-    pos: m.pos,
-  });
-  return days * 24;
+/** Whether an aircraft is in Europe: on the ground there, or flying to somewhere there. */
+export function inEurope(s: GameState, a: GameState["aircraft"][number]): boolean {
+  const regionOf = (id: string) => installationById(s, id)?.regionId;
+  if (a.flight) return isEurope(a.flight.regionId);
+  const at = a.at;
+  if (!at) return false;
+  if (at.kind === "field") return isEurope(at.regionId);
+  if (at.kind === "base" || at.kind === "fuel") return isEurope(regionOf(at.id) ?? "");
+  const m = s.missions.find((x) => x.craftIds.includes(a.id));
+  return !!m && isEurope(m.regionId);
 }
 
 /** Two sigils broken: Act 3. */
@@ -592,7 +578,7 @@ export function exposeOrder(s: GameState) {
 // ---------------------------------------------------------------------------
 
 /** The day "Where would we go?" is asked, if the strain's work hasn't asked it first. */
-const WHERE_WOULD_WE_GO_DAY = 34;
+const WHERE_WOULD_WE_GO_DAY = 14;
 /** The cardinal's contact comes this many days after the guidance's word on intelligence, or on
  *  this day with the guidance off; and the case stays open this long. */
 const CONTACT_AFTER_DAYS = 1;
@@ -676,9 +662,6 @@ function cardinalsContact(s: GameState) {
 }
 
 /** The Perfecti strain under way at the laboratory. */
-const strainBegun = (s: GameState) =>
-  s.projects.some((p) => p.projectId === "perfecti-strain") || researched(s, "perfecti-strain");
-
 const hasBaseAbroad = (s: GameState) =>
   s.installations.some((i) => i.kind === "base" && !isEurope(i.regionId));
 
@@ -714,7 +697,7 @@ const BEATS: Beat[] = [
   },
   {
     id: "agnes",
-    day: 24,
+    day: 10,
     play(s) {
       post(s, {
         kind: "story",
@@ -727,35 +710,20 @@ const BEATS: Beat[] = [
     },
   },
   {
-    // The fall is set by the science; the player is told so before it lands, not after.
-    id: "strain-warning",
-    day: 0,
-    when: strainBegun,
-    play(s) {
-      post(s, {
-        kind: "story",
-        speaker: "cardinal",
-        title: "If she learns of it",
-        body:
-          `The laboratory has begun work on her blood. Understand what that means. The further the work goes, the more people handle it, and she has had eight hundred years to place people wherever ours talk. When she learns how close we are, she will come for Padova.\n\n` +
-          `I will not tell you to slow the work. I will tell you to be ready for what follows from it.`,
-      });
-    },
-  },
-  {
-    // Asked at day 34, or as soon as the strain's work begins (it brings her).
+    // Asked at day 14, or as soon as her tissue is home (it brings her).
     id: "where-would-we-go",
     day: 0,
     when: (s) =>
-      !hasBaseAbroad(s) && (strainBegun(s) || s.time - s.startTime >= WHERE_WOULD_WE_GO_DAY * DAY),
+      !hasBaseAbroad(s) &&
+      (s.story.tissueAt !== null || s.time - s.startTime >= WHERE_WOULD_WE_GO_DAY * DAY),
     play(s) {
       post(s, {
         kind: "story",
         speaker: "cardinal",
         title: "Where would we go?",
         body:
-          `A contingency question: if Padova were lost, where would the Order go? All our assets are in Europe, and Europe is her ground.\n\n` +
-          `A base outside Europe would preserve the Order in that event. So would agents abroad, or at minimum a listening station.`,
+          `A contingency question: if Padova were lost, where would the Order go? All our assets are in Europe, and Europe is her ground. The Church keeps a mission house in ${REFUGE_CITY.name} for the purpose: a few rooms, beds, a hangar. Nothing to fight a war from.\n\n` +
+          `A base outside Europe would preserve far more of the Order in that event. So would agents abroad, or at minimum a listening station.`,
       });
     },
   },
@@ -785,21 +753,8 @@ export function hourlyStory(s: GameState) {
   const st = s.story;
   if (st.act === 1) {
     if (s.time % DAY === 0 || !st.beats.length) playBeats(s);
-    // The work on her strain nearly done: she knows, and comes.
-    if (strainWork(s) >= STRAIN_FALL || s.research.done.includes("perfecti-strain"))
-      st.fallAt = Math.min(st.fallAt, s.time);
-    if (s.time >= st.fallAt) {
-      // They wait for the team to be home, and strike while it is.
-      const bases = new Set(
-        s.installations.filter((i) => i.kind === "base" && isEurope(i.regionId)).map((i) => i.id),
-      );
-      const all = s.agents.filter((a) => bases.has(a.baseId)).length;
-      if (
-        home(s, bases) >= Math.min(FALL_TEAM, all) ||
-        s.time >= st.fallAt + FALL_DEADLINE_DAYS * DAY
-      )
-        theFall(s);
-    }
+    // They wait for a jet and an operator at Padova, and strike while they are there.
+    if (s.time >= st.fallAt && padovaReady(s)) theFall(s);
   } else if (st.act === 2 && lesserBroken(s) >= sigilsToReturn(s)) theReturn(s);
   else if (st.act === 2 && !st.exposed && st.nextDispatchAt !== null && s.time >= st.nextDispatchAt)
     playDispatch(s);

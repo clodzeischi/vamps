@@ -37,6 +37,12 @@ import {
   returnArtifact,
   sellArtifact,
   sellGood,
+  sellBlocker,
+  TISSUE_HELD,
+  sellPerfectiSample,
+  sellPerfectiBlocker,
+  perfectiSampleOffer,
+  perfectiSampleSecrecy,
   sellItem,
   sellResearch,
   sellResearchBlocker,
@@ -54,7 +60,7 @@ import {
   aircraftMarket,
 } from "./market";
 import { addStock } from "../people/equipment";
-import { ITEMS } from "../../data/equipment";
+import { ITEMS, PERFECTI_SAMPLE } from "../../data/equipment";
 import { stockAt } from "../people/equipment";
 import { hourlyTransfers } from "../base/transfers";
 import { dailyResearch, queueJob, startProject } from "../base/research";
@@ -129,11 +135,36 @@ describe("pledges", () => {
 });
 
 describe("the dark web: goods and artifacts", () => {
-  it("sells vampire tissue from cold storage: worth more the more we know, at a cost in secrecy and demand", () => {
+  it("the Perfecti Sample: held back in Act I, then sold once for a fortune at twice a body's secrecy", () => {
     const s = quiet();
     const b = padova(s);
-    b.remains = 3;
+    expect(sellPerfectiBlocker(s)).toMatch(/don't hold/);
+    addStock(b, PERFECTI_SAMPLE, 1);
+    expect(sellPerfectiBlocker(s)).toBe(TISSUE_HELD);
+    s.story.act = 2;
+    const [funds, secrecy, offer] = [s.funds, s.secrecy, perfectiSampleOffer(s)];
+    expect(offer).toBe(3_000_000);
+    expect(sellPerfectiSample(s)).toBeNull();
+    expect(s.funds - funds).toBe(offer);
+    expect(secrecy - s.secrecy).toBeCloseTo(perfectiSampleSecrecy(s));
+    expect(perfectiSampleSecrecy(s)).toBe(10); // Inquisitor
+    expect(stockAt(b, PERFECTI_SAMPLE)).toBe(0);
+    expect(sellPerfectiSample(s)).toMatch(/don't hold/);
+  });
+
+  it("sells tissue samples from the stores: worth more the more we know, at a cost in secrecy and demand", () => {
+    const s = quiet();
+    const b = padova(s);
+    b.armoury = {
+      ...b.armoury,
+      "sample-vampire-carcassonne": 2,
+      "sample-feral-sahel": 1,
+      "sample-elder-sahel": 1, // the hunt's: never sold
+      [PERFECTI_SAMPLE]: 1, // sold on its own
+    };
     expect(stockOf(s, "tissue")).toBe(3);
+    expect(sellBlocker(s, "tissue")).toBe(TISSUE_HELD); // Act I: hers, not for sale
+    s.story.act = 2;
     const raw = offerFor(s, "tissue");
     s.research.done.push("vampire-physiology");
     const known = offerFor(s, "tissue");
@@ -143,7 +174,8 @@ describe("the dark web: goods and artifacts", () => {
     expect(s.funds - funds).toBe(known);
     expect(s.secrecy).toBeCloseTo(secrecy - goodSecrecy(s, "tissue"));
     expect(goodSecrecy(s, "tissue")).toBe(5); // Inquisitor
-    expect(b.remains).toBe(2);
+    expect(stockAt(b, "sample-vampire-carcassonne")).toBe(1); // from the biggest pile
+    expect(stockAt(b, "sample-elder-sahel")).toBe(1);
     expect(offerFor(s, "tissue")).toBeLessThan(known); // demand fell
     dailyMarket(s);
     expect(s.market.demand.tissue).toBeCloseTo(1 - GOODS.tissue.drop + DEMAND_RECOVERY);

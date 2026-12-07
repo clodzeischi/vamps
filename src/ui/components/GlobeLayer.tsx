@@ -1,14 +1,13 @@
 import { useEffect, useRef } from "react";
 import { regionTints } from "../overlays";
-import { AIRCRAFT, hiredFlight, reachOf } from "../../data/aircraft";
-import { REGIONS, regionById } from "../../data/regions";
+import { REGIONS, regionById, regionByIndex } from "../../data/regions";
 import { GlobeView } from "../../render/globe/GlobeView";
 import { hasGeoModel } from "../../render/globe/geoModels";
 import { coveredRegions, sigintRates } from "../../sim/core/commands";
-import { missionLeg } from "../../sim/missions/missions";
+import { craftRings } from "../../sim/missions/flight";
 import { airlineTransfers, covertLeg } from "../../sim/missions/airline";
 import { ratlineEnd } from "../../sim/intel/humint";
-import { isReady, craftById, installationById } from "../../sim/core/state";
+import { isReady, craftById, isCraftDeployed, type Aircraft } from "../../sim/core/state";
 import { setGlobe } from "../globe";
 import { focusFor, useStore } from "../store";
 
@@ -21,7 +20,12 @@ export function GlobeLayer() {
     setGlobe(view);
     view.onPick = (p, index) => {
       const st = useStore.getState();
-      if (st.ordering) return st.notify("Choose a base, a lead or a site.", "bad");
+      // Ordering an aircraft: anywhere on land is an airfield to fly to.
+      if (st.ordering) {
+        const region = regionByIndex(index);
+        if (!region) return st.notify("Choose somewhere on land.", "bad");
+        return st.openDispatch({ kind: "point", pos: p, regionId: region.id }, st.ordering);
+      }
       st.select(p, index);
     };
     view.onHover = (index) => useStore.getState().hover(index);
@@ -55,7 +59,7 @@ export function GlobeLayer() {
       const g = s.game!;
       view.setTime(g.time);
       const draft = s.buildDraft;
-      const focusKey = `${s.focus ? s.focus.id : ""}|${draft ? `${draft.pos.lat},${draft.pos.lon}` : ""}`;
+      const focusKey = `${s.focus ? s.focus.id : ""}|${s.ordering ?? ""}|${draft ? `${draft.pos.lat},${draft.pos.lon}` : ""}`;
       if (s.rev === lastRev && focusKey === lastFocus && s.mapOverlay === lastOverlay) return;
       lastRev = s.rev;
       lastFocus = focusKey;
@@ -87,98 +91,72 @@ export function GlobeLayer() {
         // Where the player is about to build.
         ...(draft ? [{ id: "draft", pos: draft.pos, kind: draft.kind }] : []),
       ]);
-      // A hired flight's model by its id, one of ours by its kind.
-      const modelOf = (aircraftId: string) => {
-        const kind = hiredFlight(aircraftId)?.id ?? craftById(g, aircraftId)?.kind;
-        return kind && hasGeoModel(kind) ? kind : undefined;
-      };
+      const modelOf = (a: Aircraft) => (hasGeoModel(a.kind) ? a.kind : undefined);
       view.setFlights([
-        ...g.missions.map((m) => {
-          const leg = missionLeg(m, g.time);
-          return {
-            id: m.id,
-            from: leg.from,
-            to: leg.to,
-            start: leg.start,
-            end: leg.end,
-            returning: m.phase === "returning",
-            model: modelOf(m.aircraftId),
-          };
-        }),
-        // Teams flying to join a mission: picking one shows the aircraft.
-        ...g.missions.flatMap((m) =>
-          (m.wings ?? [])
-            .filter((w) => !w.landed)
-            .map((w) => {
-              const leg = w.legs?.find((l) => l.end > g.time) ?? {
-                from: w.from,
-                to: m.pos,
-                start: w.departAt,
-                end: w.arriveAt,
-              };
-              return {
-                id: w.aircraftId,
+        // Our aircraft: in the air along their current leg (at a refuelling stop, there), and on the
+        // ground away from home as a dot. Picking one shows the aircraft.
+        ...g.aircraft.flatMap((a) => {
+          if (a.flight) {
+            const leg = a.flight.legs.find((l) => l.end > g.time) ?? a.flight.legs.at(-1)!;
+            return [
+              {
+                id: a.id,
                 from: leg.from,
                 to: leg.to,
                 start: leg.start,
                 end: leg.end,
-                returning: false,
-                model: modelOf(w.aircraftId),
-              };
-            }),
-        ),
+                returning: a.flight.to.kind === "base" && a.flight.to.id === a.baseId,
+                model: modelOf(a),
+              },
+            ];
+          }
+          if (!isCraftDeployed(g, a)) return [];
+          return [
+            {
+              id: a.id,
+              from: a.pos,
+              to: a.pos,
+              start: 0,
+              end: 0,
+              returning: false,
+              model: modelOf(a),
+            },
+          ];
+        }),
         // Operatives by airline: to a covert job and home (picking one shows the job), and between bases.
         ...g.coverUps.flatMap((c) => {
           const leg = covertLeg(g, c);
           return leg ? [{ ...leg, model: "commercial" as const }] : [];
         }),
         ...airlineTransfers(g).map((leg) => ({ ...leg, model: "commercial" as const })),
-        // Ferry flights between bases: picking one shows the aircraft.
-        ...g.aircraft.flatMap((a) => {
-          const from = a.ferry && installationById(g, a.ferry!.fromBaseId);
-          const to = installationById(g, a.baseId);
-          return a.ferry && from && to
-            ? [
-                {
-                  id: a.id,
-                  from: a.ferry.from ?? from.pos,
-                  to: to.pos,
-                  start: a.ferry.departAt,
-                  end: a.ferry.arriveAt,
-                  returning: false,
-                  model: modelOf(a.id),
-                },
-              ]
-            : [];
-        }),
       ]);
-      // Reach rings: how far the jets of each ready base go (with tanks, if any has them).
+      // An aircraft's two rings, while it's chosen or being given orders: as far as it can fly on what's in
+      // its tanks, and as far as it can fly and still reach fuel.
+      const shown = s.ordering ?? (s.focus?.kind === "aircraft" ? s.focus.id : null);
+      const craft = shown ? craftById(g, shown) : undefined;
       const rings = [];
-      for (const b of g.installations) {
-        if (b.kind !== "base" || !isReady(g, b)) continue;
-        const air = g.aircraft.filter((a) => a.baseId === b.id);
-        if (air.length)
-          rings.push({
-            id: `${b.id}-reach`,
-            center: b.pos,
-            radiusNm: Math.max(...air.map(reachOf)),
+      if (craft) {
+        const r = craftRings(g, craft, g.time);
+        rings.push(
+          {
+            id: `${craft.id}-reach`,
+            center: r.pos,
+            radiusNm: r.fuel,
+            color: 0xf0a050,
+            dashed: true,
+            strong: true,
+          },
+          {
+            id: `${craft.id}-back`,
+            center: r.pos,
+            radiusNm: 0,
+            points: r.back,
             color: 0xe8c987,
             dashed: false,
-            strong: s.focus?.id === b.id,
-          });
+            strong: true,
+          },
+        );
       }
-      // Refuelling stations: how far a jet can go on from there.
-      if (g.aircraft.length)
-        for (const f of g.installations)
-          if (f.kind === "fuel" && isReady(g, f))
-            rings.push({
-              id: `${f.id}-reach`,
-              center: f.pos,
-              radiusNm: AIRCRAFT.jet.reachNm,
-              color: 0xf0a050,
-              dashed: true,
-              strong: s.focus?.id === f.id,
-            });
       view.setRings(rings);
       // Ratlines run from each facilitator to our nearest base.
       view.setRoutes(

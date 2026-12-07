@@ -114,6 +114,7 @@ const ICONS = {
   incendiary: "fire-bomb",
   medkit: "first-aid-kit",
   "pistol-sd": "silenced",
+  "smg-sd": "uzi",
   "rifle-sd": "ak47",
   helmet: "brodie-helmet",
   "mag-pistol": "bullets",

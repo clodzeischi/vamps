@@ -66,7 +66,7 @@ export interface Artifact {
 export type MarketKey = GoodId | "artifacts" | `item:${string}` | `aircraft:${string}`;
 
 interface MarketState {
-  /** Products on hand (tissue is counted from the remains at our bases). */
+  /** Products on hand (tissue is counted from the samples in our stores). */
   stock: Partial<Record<GoodId, number>>;
   /** 0.1..1 per market (absent = 1): each good, the collectors, each item (`item:<id>`), each kind of aircraft (`aircraft:<kind>`). */
   demand: Partial<Record<MarketKey, number>>;
@@ -99,8 +99,6 @@ export interface Installation {
   armoury?: Partial<Record<ItemId, number>>;
   /** What is left of a sample opened by jobs that take part of one (silencer bolts), by need. */
   sampleUse?: Record<string, number>;
-  /** Vampire remains in cold storage. */
-  remains?: number;
   captives?: Captive[];
   /** Phones and laptops seized at dens, for DOMEX. */
   devices?: Devices[];
@@ -171,32 +169,60 @@ export interface Agent extends Member {
 /** An agent's loadout: worn items and a grid of pockets and a backpack (sim/people/inventory.ts). */
 export type { Gear } from "../people/inventory";
 
+/** Where an aircraft is on the ground: one of our bases or refuelling stations, a target (a lead or a
+ *  site), or an airfield where a target was. */
+export type Berth =
+  | { kind: "base" | "fuel" | "lead" | "site"; id: string }
+  | { kind: "field"; city: string; regionId: string };
+
+/** Where an aircraft can be sent: one of our bases or stations, a target, or any point on the map
+ *  (it lands at an airfield there). */
+export type FlyTarget =
+  Exclude<Berth, { kind: "field" }> | { kind: "point"; pos: LatLon; regionId: string };
+
+/** An aircraft in the air (sim/missions/flight.ts): its legs, refuelling between them. */
+export interface Flight {
+  to: FlyTarget;
+  /** Where it lands, and what's there (kept for when the target is gone). */
+  dest: LatLon;
+  city: string;
+  regionId: string;
+  legs: Leg[];
+  departAt: number;
+  arriveAt: number;
+  /** Charged at take-off; the part not flown comes back on a change of course. */
+  cost: number;
+}
+
+/** One of our aircraft: a unit on the map (after Phoenix Point; docs/design/geoscape.md, Aircraft). */
 export interface Aircraft {
   id: string;
   kind: AircraftKind;
   name: string;
+  /** Its hangar. Landing at another of our bases moves it there. */
   baseId: string;
-  /** Flying to another base (sim/base/transfers.ts): baseId is already the new base. */
-  ferry?: {
-    fromBaseId: string;
-    departAt: number;
-    arriveAt: number;
-    people: string[];
-    /** Where it set out from, after a change of course. */ from?: LatLon;
-  };
-  /** Aboard and bound for baseId: unloaded on landing (sim/base/transfers.ts). */
+  /** Where it is: on the ground, or where its current flight took off. */
+  pos: LatLon;
+  /** On the ground (null in the air). */
+  at: Berth | null;
+  /** Fuel left, as nautical miles of flying: the outer ring. Full again at our bases and stations. */
+  fuelNm: number;
+  /** People aboard: operatives (its crew, who stay aboard) and staff riding along. */
+  aboard: string[];
+  flight?: Flight;
+  /** The hold: captives and crates, unloaded at the next base it lands at. */
   cargo?: Cargo;
   /** Auxiliary fuel tanks fitted: more reach (data/aircraft.ts, reachOf). */
   tanks?: boolean;
 }
 
-/** What an aircraft carries besides people. */
+/** What an aircraft carries besides people. Tissue samples weigh nothing. */
 export interface Cargo {
-  /** Sets of vampire remains (a corpse each). */
-  remains: number;
   captives: Captive[];
   /** Armoury items in crates. */
   items?: Partial<Record<ItemId, number>>;
+  /** Phones and laptops seized at a den, for DOMEX. */
+  devices?: Devices[];
 }
 
 /** Items on their way by courier (only what may travel that way: data/equipment.ts), or a dark-web order. */
@@ -410,19 +436,16 @@ export interface Decision {
   options: DecisionOption[];
 }
 
-type MissionPhase = "outbound" | "on-site" | "returning";
-
-/** A team in the field: out to a lead or site, working there, or flying home. */
+/** A target our aircraft have landed at: the team aboard picks who goes in, and when. */
 export interface Mission {
   id: string;
   target: { kind: "lead" | "site"; id: string };
-  baseId: string;
-  aircraftId: string;
-  /** More of our aircraft flying with the first (docs/design/base.md): seats and room for the haul. */
-  escorts?: string[];
+  /** Our aircraft on the ground there. */
+  craftIds: string[];
+  /** The strike package: who goes in, chosen from those aboard when it begins (empty until then). */
   agentIds: string[];
   kit: KitId;
-  /** Snapshot of the target, for when it is gone by the time the team arrives. */
+  /** Snapshot of the target, for when it is gone. */
   title: string;
   city: string;
   regionId: string;
@@ -433,53 +456,24 @@ export interface Mission {
   /** Sent to turn a caught double's trap on them (no recruiting on offer). */
   trap?: true;
   intel: number;
-  from: LatLon;
-  departAt: number;
-  arriveAt: number;
-  phase: MissionPhase;
+  /** When the first aircraft landed. */
+  arrivedAt: number;
   decision: Decision | null;
   /** Chosen option, while on-site work (a stakeout, waiting for daylight) runs. */
   option: string | null;
   workUntil: number;
-  returnStart: number;
-  returnAt: number;
   /** A source lead: who the source is, and the asset they could become. */
   who?: string;
   asset?: AssetKind;
   whoFemale?: boolean;
-  /** The current flight (outbound or home) as legs on the clock, when it stops to refuel (sim/missions/routes.ts). */
-  legs?: Leg[];
-  /** Cut off in Europe by the fall: must get out before coming home (sim/campaign/story.ts). */
-  stranded?: boolean;
-  /** Getting out overland; the aircraft was left behind. */
-  overland?: boolean;
   /** A fight the team is about to have, waiting for the player: command it, or let it resolve (sim/missions/missions.ts). */
   battle?: PendingBattle;
-  /** More teams sent to the same objective, each from its own base (Phoenix Point style). */
-  wings?: Wing[];
-  /** On the ground and holding until the player starts the mission. */
+  /** On the ground and not yet begun: the player chose to hold. */
   waiting?: boolean;
-  /** After the fight: the haul is aboard and the player may move it between aircraft before take-off. */
+  /** After the fight: the haul is aboard and the player may move it between aircraft. */
   haul?: boolean;
   /** The site had moved on when the team landed: its plays are the dud's (search it, or go). */
   dud?: boolean;
-  /** Phones and laptops seized at a den, coming home with the team. */
-  devices?: Devices;
-}
-
-/** A team flying to join a mission. On landing its agents join the team on the
- *  ground; after the fight its aircraft take them home to their own base. */
-export interface Wing {
-  id: string;
-  aircraftId: string;
-  escorts?: string[];
-  baseId: string;
-  agentIds: string[];
-  from: LatLon;
-  departAt: number;
-  arriveAt: number;
-  legs?: Leg[];
-  landed: boolean;
 }
 
 /** A mission's fight, held until the player takes command or auto-resolves it. */
@@ -516,6 +510,8 @@ export interface PendingDefence {
   bloodline: string;
   /** The random state when it began, so settling it takes the same path. */
   rng: number;
+  /** The fall: the Perfecti Sample is in the laboratory, to be carried out. */
+  sample?: true;
   /** The battle under way, when the player took command (as a mission's). */
   live?: { title: string; battle: PackedBattle };
 }
@@ -917,24 +913,21 @@ export const agentName = (a: { female: boolean; name: string }) =>
   `${a.female ? "Sr." : "Br."} ${a.name}`;
 export const isWounded = (s: GameState, a: Agent) => a.woundedUntil > s.time;
 
-/** Away from base: on a team in the field (or flying to join one), on a covert job under way, or in transit. */
+/** Away from base: aboard an aircraft away from its hangar, on a covert job under way, or in transit. */
 export function isDeployed(s: GameState, a: Agent): boolean {
   return (
     a.arriveAt !== undefined ||
-    s.missions.some(
-      (m) => m.agentIds.includes(a.id) || !!m.wings?.some((w) => w.agentIds.includes(a.id)),
-    ) ||
+    s.aircraft.some((c) => c.aboard.includes(a.id) && isCraftDeployed(s, c)) ||
+    s.missions.some((m) => m.agentIds.includes(a.id)) ||
     s.coverUps.some((c) => c.agentIds.includes(a.id)) ||
     s.exploits.some((x) => x.agentId === a.id) ||
     s.interrogations.some((x) => x.agentIds.includes(a.id))
   );
 }
 
-/** Away from base: with a team (or a wing flying to join one), or ferrying to another base. */
-export function isCraftDeployed(s: GameState, c: Aircraft): boolean {
-  const flies = (x: { aircraftId: string; escorts?: string[] }) =>
-    x.aircraftId === c.id || !!x.escorts?.includes(c.id);
-  return !!c.ferry || s.missions.some((m) => flies(m) || !!m.wings?.some(flies));
+/** Away from its hangar: in the air, or on the ground anywhere but its own base. */
+export function isCraftDeployed(_s: GameState, c: Aircraft): boolean {
+  return !!c.flight || c.at?.kind !== "base" || c.at.id !== c.baseId;
 }
 
 /** Raises an operator's aptitude by up to `gain` (to the cap); returns what it actually rose. */

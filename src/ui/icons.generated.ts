@@ -214,6 +214,7 @@ export const ICONS = {
   "incendiary": B["fire-bomb"],
   "medkit": B["first-aid-kit"],
   "pistol-sd": B["silenced"],
+  "smg-sd": B["uzi"],
   "rifle-sd": B["ak47"],
   "helmet": B["brodie-helmet"],
   "mag-pistol": B["bullets"],

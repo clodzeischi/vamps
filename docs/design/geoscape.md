@@ -59,17 +59,28 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   kept up by the month, sold for half in the base's Hangars. Padova starts
   with **two jets** (user: the helicopter's reach made it of little use).
 * **Business jet** (the business-jet model; the C-17 went, user: an airlifter for 100 is not subtle): $1.5M, $80k a month, 12
-  seats, reach 2,600 nm (3,600 with tanks), noise 0.5 (the old helicopter's, user). Flies a team in any
-  posture, waits at an airfield, never at risk, and brings home what the
-  team took: bodies, captives, and (on the battlescape, after a win) every
-  crate left on the map.
-* **Commercial** (the one hired flight; the charter went, user): anywhere
-  from any base, 2 operatives, civilian and unarmed (profile 0), 380 kn, 6 h
-  prep, a ticket each ($2,500 + $3.5/nm each way), noise 0.2. No bodies, no
-  captives; on the battlescape only what the team carries out counts. A team
-  lost on an airline is a sunk cost.
-* A base fields as many teams as its aircraft and seats allow (about 6 when
-  fully built out).
+  seats, reach 2,600 nm (3,600 with tanks), noise 0.5 (the old helicopter's, user).
+* **Aircraft are units** (after Phoenix Point; `sim/missions/flight.ts`). Each
+  has a home base, a place (a base, a fuel station, a target, or a civil
+  airfield), fuel in nm, and people and cargo **aboard**. Its order is
+  **Fly to…**: a lead or a site (a strike), a base of ours (a transfer:
+  it lands, refuels, and that base becomes its home), a fuel station, or any
+  land clicked on the globe (an airfield). Flights are routed through our
+  bases and stations when one hop is too far. Orders can change in the air;
+  the unflown part of a flight is refunded. After a mission the jet waits on
+  site with its team, so missions chain.
+* **Cost**: $20/nm, charged when the flight is ordered. **Fuel**: tanks fill
+  at our bases and stations. Two **rings** follow the selected aircraft and
+  shrink as it flies: how far it can go, and how far it can go and still
+  reach a refuel point. A jet past the inner ring can **refuel locally**
+  ($50,000, −1 secrecy).
+* **Crew and hold** are set at the aircraft's base (Hangars, or its panel):
+  people 1 seat, captives 2, crates 0.25 ([base.md](base.md)). Staff ride
+  only to bases. A sedated **vampire captive dies 24 h after being taken**
+  if not yet in a cell; a human keeps.
+* **Airline** travel is admin only: staff and transfers between bases, and
+  operators going to source meetings. No mission is flown by airline.
+* No fatigue: a team is limited by its health and ammunition.
 * **Every operative who travels is seen travelling** (user): an airliner
   carries those on a covert job (a source meeting, a cover-up) out at its
   start and home at its end, and people moving between bases by airline in
@@ -89,19 +100,22 @@ ignored real ones complete and cost support.
   ambush posing as a source), surveillance, recovery, rescue (often a
   parish's tip: someone missing the police won't look for), feeding (a
   feeding party gathering: intel, or a parish asking for security).
-* **Dispatch** (`sim/missions/missions.ts`): the player picks operatives and aircraft;
-  what the team carries sets its profile and posture (civilian, plainclothes,
-  tactical; [inventory.md](inventory.md), Profile). Travel costs no secrecy:
-  only being seen at the site does.
-  Several aircraft can fly together; teams from several bases can join one
-  objective (wait for each other, start any time, no reinforcements).
+* **Sending a team** (`sim/missions/flight.ts`, `dispatch.ts`): an aircraft
+  flies there with whoever is aboard; what they carry sets profile and
+  posture (civilian, plainclothes, tactical; [inventory.md](inventory.md),
+  Profile). Travel costs no secrecy: only being seen at the site does. The
+  clock keeps running: a team can land after the target has gone ("Too
+  late"). Several aircraft can land at one target and go in together.
 * **Lead notices** show where a lead came from: SIGINT and OSINT their own
   pictures (an OSINT lead is the section's product alone, no cardinal), the
   newscast for the news, the **HUMINT card only for what our sources give
   us** (an informant's lead, a meeting or debrief, an agent's call); a
   parish's walk-in comes from the cardinal, with his portrait (user).
-* **On arrival** the player makes one short decision (2–4 plays per kind,
-  some taking hours, such as a stakeout or waiting for daylight). Odds shown
+* **On arrival** the player sets the strike package (who of those aboard
+  goes in) and makes one short decision (2–4 plays per kind, some taking
+  hours, such as a stakeout or waiting for daylight), or answers **Not yet**:
+  the team holds on the ground while the clock runs, and the target can go
+  cold. Odds shown
   use only what the player can see, so a double never shows through them;
   its tells also appear as false alarms. The dispatch ("Begin mission?",
   "<operatives> arrived in <city>") shows how the team got in: a tactical
@@ -114,8 +128,7 @@ ignored real ones complete and cost support.
   dens find the **lair**; dens and lairs never move, and a found lair
   strikes our bases.
 * Strikes and ambushes open the battlescape (or auto-resolve). Won strikes
-  seize the bloodline's money (nest ~$100k, den ~$200k, lair ~$1.75M; half
-  for a team that came by airline), and can take captives and remains. (A haven is a
+  seize the bloodline's money (nest ~$100k, den ~$200k, lair ~$1.75M), and can take captives. (A haven is a
   skirmish size only.)
 
 ## Operatives

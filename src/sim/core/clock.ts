@@ -19,6 +19,7 @@ import { autoResolveDefence } from "../campaign/defence";
 import { decide } from "../missions/arrival";
 import { finishHaul } from "../missions/haul";
 import { hourlyMissions } from "../missions/missions";
+import { hourlyFlights } from "../missions/flight";
 import { dailyOperations, hourlyOperations } from "../intel/operations";
 import { dailyPersonnel, hourlyPersonnel } from "../people/personnel";
 import { dailyResearch, hourlyWorkshops } from "../base/research";
@@ -39,6 +40,7 @@ import { changeSecrecy } from "../campaign/secrecy";
 import { monthlyPatrons } from "../economy/patrons";
 
 function hourly(s: GameState, prev: number) {
+  hourlyFlights(s);
   hourlyMissions(s);
   hourlyCoverUps(s);
   hourlyOperations(s);

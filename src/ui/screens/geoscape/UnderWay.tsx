@@ -3,7 +3,6 @@ import { FACILITIES, INSTALLATIONS } from "../../../data/installations";
 import { projectById } from "../../../data/research";
 import { regionById } from "../../../data/regions";
 import { mediaCost, mediaLevel } from "../../../sim/campaign/media";
-import { missionCraftName } from "../../../sim/missions/dispatch";
 import { covertLabel } from "../../../sim/campaign/coverups";
 import { runDays, stalled } from "../../../sim/base/research";
 import {
@@ -53,7 +52,7 @@ export function underWay(
   return [
     ...construction(g, nav),
     ...missions(g, nav),
-    ...joiningTeams(g, nav),
+    ...flights(g, nav),
     ...travel(g, nav),
     ...projects(g),
     ...coverUps(g, nav),
@@ -108,89 +107,50 @@ function construction(g: GameState, nav: Nav): Item[] {
   return items;
 }
 
-/** Teams in the field: flying out, on site, coming home. */
+/** Teams on the ground at a target. */
 function missions(g: GameState, nav: Nav): Item[] {
-  const items: Item[] = [];
-  for (const m of g.missions) {
-    const air = missionCraftName(g, m);
-    const f: Focus = { kind: "mission", id: m.id };
-    if (m.phase === "outbound")
-      items.push({
-        key: m.id,
-        dot: "dot-team",
-        title: `${air} to ${m.city}`,
-        note: `lands in ${timeLeft(m.arriveAt - g.time)}`,
-        progress: frac(g.time, m.departAt, m.arriveAt),
-        end: m.arriveAt,
-        onClick: nav.fly(m.pos, f),
-      });
-    else if (m.phase === "on-site")
-      items.push({
-        key: m.id,
-        dot: "dot-team",
-        title: `Team in ${m.city}`,
-        note: m.option
-          ? `at work, ${timeLeft(m.workUntil - g.time)}`
-          : m.haul
-            ? "loading the haul"
-            : m.waiting
-              ? "holding for the others"
-              : "waiting for orders",
-        progress: m.option ? frac(g.time, m.arriveAt, m.workUntil) : null,
-        end: m.option ? m.workUntil : g.time,
-        onClick: nav.fly(m.pos, f),
-      });
-    else
-      items.push({
-        key: m.id,
-        dot: "dot-team",
-        title: `${air} home from ${m.city}`,
-        note: timeLeft(m.returnAt - g.time),
-        progress: frac(g.time, m.returnStart, m.returnAt),
-        end: m.returnAt,
-        onClick: nav.fly(m.from, f),
-      });
-  }
-
-  return items;
+  return g.missions.map((m) => ({
+    key: m.id,
+    dot: "dot-team",
+    title: `Team in ${m.city}`,
+    note: m.option
+      ? `at work, ${timeLeft(m.workUntil - g.time)}`
+      : m.battle
+        ? "in contact"
+        : m.haul
+          ? "loading the haul"
+          : m.waiting
+            ? "holding"
+            : "waiting for orders",
+    progress: m.option ? frac(g.time, m.arrivedAt, m.workUntil) : null,
+    end: m.option ? m.workUntil : g.time,
+    onClick: nav.fly(m.pos, { kind: "mission", id: m.id }),
+  }));
 }
 
-/** Teams flying to join a mission. */
-function joiningTeams(g: GameState, nav: Nav): Item[] {
-  const items: Item[] = [];
-  for (const m of g.missions)
-    for (const w of m.wings ?? []) {
-      if (w.landed) continue;
-      items.push({
-        key: w.id,
-        dot: "dot-team",
-        title: `${missionCraftName(g, w)} to join in ${m.city}`,
-        note: `lands in ${timeLeft(w.arriveAt - g.time)}`,
-        progress: frac(g.time, w.departAt, w.arriveAt),
-        end: w.arriveAt,
-        onClick: nav.fly(m.pos, { kind: "mission", id: m.id }),
-      });
-    }
-  return items;
+/** Our aircraft in the air. */
+function flights(g: GameState, nav: Nav): Item[] {
+  return g.aircraft.flatMap((c) =>
+    c.flight
+      ? [
+          {
+            key: `flight-${c.id}`,
+            dot: "dot-team",
+            title: `${c.name} to ${c.flight.city}`,
+            note: `lands in ${timeLeft(c.flight.arriveAt - g.time)}`,
+            progress: frac(g.time, c.flight.departAt, c.flight.arriveAt),
+            end: c.flight.arriveAt,
+            onClick: nav.fly(c.flight.dest, { kind: "aircraft", id: c.id }),
+          },
+        ]
+      : [],
+  );
 }
 
-/** Transfer flights between bases, people travelling by airline, parcels on their way. */
+/** People travelling by airline, parcels on their way (staff aboard our aircraft are in its flight). */
 function travel(g: GameState, nav: Nav): Item[] {
   const items: Item[] = [];
-  for (const c of g.aircraft) {
-    if (!c.ferry) continue;
-    const to = installationById(g, c.baseId);
-    items.push({
-      key: `ferry-${c.id}`,
-      dot: "dot-team",
-      title: `${c.name} to ${to?.name ?? "?"}`,
-      note: `lands in ${timeLeft(c.ferry.arriveAt - g.time)}`,
-      progress: frac(g.time, c.ferry.departAt, c.ferry.arriveAt),
-      end: c.ferry.arriveAt,
-      onClick: nav.fly(to?.pos ?? { lat: 0, lon: 0 }, { kind: "aircraft", id: c.id }),
-    });
-  }
-  const aboard = new Set(g.aircraft.flatMap((c) => c.ferry?.people ?? []));
+  const aboard = new Set(g.aircraft.flatMap((c) => (c.flight ? c.aboard : [])));
   const byAirline = new Map<string, { n: number; at: number }>();
   for (const x of [...g.agents, ...g.staff]) {
     if (!x.arriveAt || aboard.has(x.id)) continue;

@@ -966,7 +966,7 @@ const WRITTEN: ProjectDef[] = [
     findings:
       "With a mass spectrometer in the laboratory, a single tooth places a person's childhood within a few hundred kilometres. Our open-source searches can start from the right town.",
     assessment:
-      "A tooth places a person's origin. Open-source work can now begin from the right town. Recommend that remains recovered in the field be sampled routinely.",
+      "A tooth places a person's origin. Open-source work can now begin from the right town. Recommend that the dead in the field be sampled routinely.",
     outcome: "The section's OSINT is 10% more productive.",
   },
   {
@@ -1035,7 +1035,7 @@ const WRITTEN: ProjectDef[] = [
     },
     classification: "restricted",
     proposal:
-      "The Order has fought them for eight hundred years and has never once put one under a microscope. What we know is folklore and field notes. With remains on the table we propose a full post-mortem, histology and blood chemistry, starting with the questions our operatives ask: why fire and sunlight work, why bullets do not, and what the sleep is.",
+      "The Order has fought them for eight hundred years and has never once put one under a microscope. What we know is folklore and field notes. With tissue on the table we propose a full post-mortem, histology and blood chemistry, starting with the questions our operatives ask: why fire and sunlight work, why bullets do not, and what the sleep is.",
     findings:
       'The subject is a human being carrying an integrated retrovirus. The provirus drives tissue repair at a rate we cannot measure with our instruments: a wound closes while we watch it under the microscope. The price is a body that cannot make its own haem and must take it from blood, and a skin loaded with free porphyrins that turn light into heat. The "sleep" is a metabolic shutdown, a torpor, that the body falls into when repair outruns supply. Fire and light are the only things we have seen it fail to repair. One more thing failed it on the bench: silver. The repair enzymes take up silver ions and stall, and a round that breaks up into silver powder leaves enough in a wound to slow the closing for minutes.',
     assessment:
@@ -1058,7 +1058,7 @@ const WRITTEN: ProjectDef[] = [
     findings:
       "We have learned a great deal about the Perfecti, and about the original strain they carry, but some of the genetic data is incomplete: eight centuries of her own repair have overwritten what we would need to build against her. The gaps are in every other house too, but each in different places. If we want to defeat the Perfecti elder we will need to supplement her house's material with the blood of other elders.",
     assessment:
-      "Her sequence cannot be completed from her own house's material. The gaps are filled only by comparison with the other houses' elders. We assess that the road to Agnes runs through the other lairs. Recommend that elders of other houses be destroyed and sampled, and their lineages sequenced, before an assault on Montségur is attempted.",
+      "Her sequence cannot be completed from her own house's material. The gaps are filled only by comparison with the other houses' elders. We assess that the road to Agnes runs through the other lairs. Recommend that elders of other houses be destroyed and sampled, and their lineages sequenced, before an assault on her castle is attempted.",
     outcome:
       "Her strain, nearly whole. To finish it: the elders of other houses, their samples, and their Lineages.",
   },
@@ -1642,6 +1642,7 @@ const VALUE_PER_POINT = 4_000;
 /** Feeder items: what the better thing is made from. */
 const FEEDERS: Partial<Record<ItemId, Partial<Record<ItemId, number>>>> = {
   "pistol-sd": { pistol: 1 },
+  "smg-sd": { smg: 1 },
   "rifle-sd": { rifle: 1 },
   "m110-sd": { m110: 1 },
   "stf-vest": { "soft-vest": 1 },

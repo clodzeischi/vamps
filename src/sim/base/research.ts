@@ -5,7 +5,7 @@
 // (remains, a captive) must be at a base with a laboratory and a scientist;
 // material for engineering (a free hangar) at the base doing the work. What
 // is learned is known everywhere.
-import { itemSpace, remainsRoom, storageFree } from "./storage";
+import { itemSpace, storageFree } from "./storage";
 import { AIRCRAFT, reachOf, type AircraftKind } from "../../data/aircraft";
 import { VITALITY_CAP } from "../../data/agents";
 import type { StaffRole } from "../../data/installations";
@@ -71,6 +71,7 @@ import { addStock, stockAt } from "../people/equipment";
 import {
   ITEM_IDS,
   ITEMS,
+  PERFECTI_SAMPLE,
   SAMPLE_HOUSES,
   sampleId,
   sampleOf,
@@ -89,7 +90,7 @@ function useSample(base: Installation, need: Need, share: number): boolean {
     // Vampire material for a workshop: any tissue sample.
     const id = house
       ? kinds.map((k) => sampleId(k, house as SampleHouse)).find((x) => stockAt(base, x) > 0)
-      : ITEM_IDS.find((x) => sampleOf(x) && stockAt(base, x) > 0);
+      : ITEM_IDS.find((x) => x !== PERFECTI_SAMPLE && sampleOf(x) && stockAt(base, x) > 0);
     if (!id) return false;
     addStock(base, id, -1);
     left[need] = (left[need] ?? 0) + 1;
@@ -138,12 +139,10 @@ export function runDays(s: GameState, a: ActiveProject): number {
   return p.kind === "engineering" ? queueDays(s, a) : researchDays(s, a);
 }
 
-// ----- Captives and remains -----
+// ----- Captives -----
 
 export const allCaptives = (s: GameState) =>
   readyBases(s).flatMap((b) => (b.captives ?? []).map((c) => ({ base: b, captive: c })));
-export const totalRemains = (s: GameState) =>
-  readyBases(s).reduce((t, b) => t + (b.remains ?? 0), 0);
 
 /** Puts a captive in a free cell at a base; false if there's no room. */
 export function holdCaptive(
@@ -187,7 +186,7 @@ export function executeBlocker(s: GameState, captiveId: string): string | null {
 }
 
 /** Destroys a captive vampire: fire and sunlight. A tissue sample is taken first (to the stores),
- *  so one taken alive is never worth less than one destroyed in the field; its remains go to cold storage. */
+ *  so one taken alive is never worth less than one destroyed in the field; the body is burned. */
 export function executeCaptive(s: GameState, captiveId: string): string | null {
   const why = executeBlocker(s, captiveId);
   if (why) return why;
@@ -198,11 +197,9 @@ export function executeCaptive(s: GameState, captiveId: string): string | null {
     addStock(base, sampleId("vampire", captive.bloodline as SampleHouse), 1);
     genealogyLead(s, captive.bloodline);
   }
-  const kept = remainsRoom(s, base) > 0;
-  if (kept) base.remains = (base.remains ?? 0) + 1;
   addLog(
     s,
-    `The vampire taken in ${captive.city} was destroyed at ${base.name}. ${sampled ? "A tissue sample went to the stores. " : ""}${kept ? "Its remains are in cold storage." : "Storage is full: its remains were burned."}`,
+    `The vampire taken in ${captive.city} was destroyed at ${base.name}.${sampled ? " A tissue sample went to the stores." : ""}`,
   );
   return null;
 }
@@ -284,7 +281,7 @@ export function needMet(s: GameState, base: Installation, need: Need | undefined
   }
 }
 
-/** Whether some ready base has what this project needs (remains, a captive, a hangar). */
+/** Whether some ready base has what this project needs (a sample, a captive, a hangar). */
 export const needMetSomewhere = (s: GameState, p: ProjectDef) =>
   !p.needs || readyBases(s).some((b) => needMet(s, b, p.needs));
 
@@ -295,7 +292,7 @@ export const needWords = (need: Need): string =>
 type FixedNeed = Exclude<Need, `sample:${string}` | `elder:${string}`>;
 const NEED_WORDS: Record<FixedNeed, string> = {
   "vampire-material":
-    "Needs a tissue sample, vampire remains or a captive vampire at a base with a laboratory and a scientist.",
+    "Needs a tissue sample or a captive vampire at a base with a laboratory and a scientist.",
   "thrall-captive": "Needs a captive thrall held at a base with a laboratory and a scientist.",
   "vampire-captive": "Needs a captive vampire held at a base with a laboratory and a scientist.",
   "free-hangar": "Needs a free hangar at the base.",

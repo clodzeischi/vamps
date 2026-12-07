@@ -260,8 +260,12 @@ export function moveSite(s: GameState, ns: NetSite, bloodline: string) {
   ns.known = false;
   // Whatever we had on the map is stale now: gone, unless a team is on its way, which finds the
   // place empty (a dud: docs/design/levels.md).
-  for (const x of s.sites) if (x.netId === ns.id && x.missionId) x.moved = true;
-  s.sites = s.sites.filter((x) => x.netId !== ns.id || !!x.missionId);
+  // A site a team is at, or one of our aircraft is flying to, stays on the map for it, empty.
+  const held = (x: (typeof s.sites)[number]) =>
+    !!x.missionId ||
+    s.aircraft.some((a) => a.flight?.to.kind === "site" && a.flight.to.id === x.id);
+  for (const x of s.sites) if (x.netId === ns.id && held(x)) x.moved = true;
+  s.sites = s.sites.filter((x) => x.netId !== ns.id || held(x));
 }
 
 /** Moves an unknown nest of the house to this city (a scripted operation). */
@@ -532,7 +536,7 @@ export function pendingDens(s: GameState, bloodline: string): number {
   }
   for (const a of s.aircraft)
     for (const c of a.cargo?.captives ?? []) if (c.kind === "vampire") add(c.siteId, c.bloodline);
-  for (const m of s.missions) if (m.devices) add(m.devices.siteId, m.devices.bloodline);
+  for (const a of s.aircraft) for (const d of a.cargo?.devices ?? []) add(d.siteId, d.bloodline);
   return dens.size;
 }
 
@@ -568,7 +572,7 @@ function dailyMoves(s: GameState, r: Rng) {
     )
       continue;
     const m = missionById(s, site.missionId);
-    if (m?.phase === "on-site" && !m.waiting) continue;
+    if (m && !m.decision) continue;
     const found = findNetSite(s, site.netId);
     if (!found) continue;
     addLog(s, `The ${site.kind} in ${site.city} has gone quiet. They moved on.`);

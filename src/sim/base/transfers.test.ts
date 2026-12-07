@@ -12,15 +12,26 @@ import {
   AIRLINE_FEE,
   airlineBlocker,
   courierBlocker,
-  ferry,
-  ferryBlocker,
+  loadAircraft,
+  loadBlocker,
   movablePeople,
-  redirectBlocker,
-  redirectFerry,
   sendByAirline,
   sendByCourier,
 } from "./transfers";
 import { DAY } from "../core/time";
+import { flyBlocker, flyTo } from "../missions/flight";
+
+const toBase = (id: string) => ({ kind: "base" as const, id });
+/** Loads an aircraft at its base and flies it to another: a transfer. */
+function ferry(
+  s: GameState,
+  craftId: string,
+  to: string,
+  ids: string[],
+  pick: { captives: string[]; items?: Record<string, number> } = { captives: [] },
+) {
+  return loadAircraft(s, craftId, ids, pick) ?? flyTo(s, craftId, toBase(to));
+}
 
 function setup() {
   const s = newCampaign("inquisitor", 3);
@@ -41,7 +52,6 @@ function setup() {
     readyAt: s.time,
     evictionWarned: false,
     hangars: 2,
-    remains: 0,
     captives: [],
     upgrades: [],
   };
@@ -61,32 +71,35 @@ function run(s: GameState, days: number) {
 }
 
 describe("transfers", () => {
-  it("ferries an aircraft with people aboard; beds move at departure", () => {
+  it("flies an aircraft to another base with people aboard; it lives there from then on", () => {
     const { s, padova, vienna } = setup();
-    const heli = s.aircraft.find((a) => a.kind === "jet")!;
+    const jet = s.aircraft.find((a) => a.kind === "jet")!;
     const people = movablePeople(s, padova.id);
     const ids = people
       .filter((x) => x.kind === "agent")
       .slice(0, 3)
       .map((x) => x.p.id);
     const sci = people.find((x) => x.kind === "staff" && x.p.role === "scientist")!.p.id;
-    padova.remains = 6; // 12 seats' worth of bodies, and one person more
     setRooms(vienna, "storage", 1);
-    expect(ferryBlocker(s, heli.id, vienna.id, ids.slice(0, 1), { remains: 6, captives: [] })).toBe(
+    padova.armoury = { ...padova.armoury, rifle: 48 };
+    // 48 crates fill the 12 seats; one person more is over.
+    expect(loadBlocker(s, jet.id, ids.slice(0, 1), { captives: [], items: { rifle: 48 } })).toBe(
       "Over capacity.",
     );
-    expect(ferry(s, heli.id, vienna.id, [...ids, sci])).toBeNull();
-    expect(occupantsAt(s, vienna.id)).toBe(4);
+    expect(ferry(s, jet.id, vienna.id, [...ids, sci])).toBeNull();
+    expect(occupantsAt(s, vienna.id)).toBe(1); // the scientist's bed is kept; operatives move on landing
     expect(staffAt(s, vienna, "scientist")).toBe(0); // not there yet
-    expect(isCraftDeployed(s, heli)).toBe(true);
-    expect(ferryBlocker(s, heli.id, padova.id, [])).toBe("The aircraft is away.");
+    expect(isCraftDeployed(s, jet)).toBe(true);
+    expect(loadBlocker(s, jet.id, [], { captives: [] })).toBe("The aircraft is away.");
     // Survives a save on the way.
     const back = deserialize(serialize(s));
-    expect(back.aircraft.find((a) => a.id === heli.id)!.ferry).toBeTruthy();
+    expect(back.aircraft.find((a) => a.id === jet.id)!.flight).toBeTruthy();
     run(s, 1);
-    expect(isCraftDeployed(s, heli)).toBe(false);
-    expect(heli.ferry).toBeUndefined();
+    expect(isCraftDeployed(s, jet)).toBe(false);
+    expect(jet.flight).toBeUndefined();
+    expect(jet.baseId).toBe(vienna.id);
     expect(staffAt(s, vienna, "scientist")).toBe(1);
+    expect(jet.aboard).toEqual(ids); // the operatives stay aboard as its crew; the scientist got off
     expect(
       s.agents
         .filter((a) => ids.includes(a.id))
@@ -121,50 +134,47 @@ describe("transfers", () => {
     ).toBe(true);
   });
 
-  it("carries remains and captives into kept cells, unloading on landing", () => {
+  it("carries crates and captives into kept cells, unloading on landing", () => {
     const { s, padova, vienna } = setup();
     const heli = s.aircraft.find((a) => a.kind === "jet")!;
-    padova.remains = 5;
+    padova.armoury = { ...padova.armoury, frag: 40 };
     padova.captives = [
       { id: "cap-1", kind: "thrall", bloodline: "carcassonne", takenAt: s.time, city: "Milan" },
     ];
     setRooms(vienna, "containment", 1);
-    expect(ferryBlocker(s, heli.id, vienna.id, [], { remains: 1, captives: [] })).toMatch(
-      /no storage/,
-    );
+    expect(loadAircraft(s, heli.id, [], { captives: [], items: { rifle: 1 } })).toBeNull();
+    expect(flyBlocker(s, heli.id, toBase(vienna.id))).toMatch(/no storage/);
     setRooms(vienna, "storage", 1);
-    // 5 remains (10) + a captive (2) = 12: full.
+    // 40 crates (10) + a captive (2) = 12: full.
     const one = movablePeople(s, padova.id)
       .slice(0, 1)
       .map((x) => x.p.id);
-    expect(ferryBlocker(s, heli.id, vienna.id, one, { remains: 5, captives: ["cap-1"] })).toBe(
-      "Over capacity.",
-    );
-    expect(ferry(s, heli.id, vienna.id, [], { remains: 5, captives: ["cap-1"] })).toBeNull();
-    expect(padova.remains).toBe(0);
+    const load = { captives: ["cap-1"], items: { frag: 40 } };
+    expect(loadBlocker(s, heli.id, one, load)).toBe("Over capacity.");
+    expect(ferry(s, heli.id, vienna.id, [], load)).toBeNull();
+    expect(stockAt(padova, "frag")).toBe(0);
     expect(padova.captives).toHaveLength(0);
     expect(freeCells(vienna, s)).toBe(2); // one of three kept for the captive aboard
     run(s, 1);
-    expect(vienna.remains).toBe(5);
+    expect(stockAt(vienna, "frag")).toBe(40);
     expect(vienna.captives?.map((x) => x.id)).toEqual(["cap-1"]);
     expect(heli.cargo).toBeUndefined();
   });
 
-  it("changes a transfer flight's course in the air; beds move with it", () => {
+  it("changes course in the air, from where it is", () => {
     const { s, padova, vienna } = setup();
-    const heli = s.aircraft.find((a) => a.kind === "jet")!;
+    const jet = s.aircraft.find((a) => a.kind === "jet")!;
     const ids = movablePeople(s, padova.id)
       .filter((x) => x.kind === "agent")
       .slice(0, 2)
       .map((x) => x.p.id);
-    expect(ferry(s, heli.id, vienna.id, ids)).toBeNull();
-    s.time += 30 * 60_000;
-    expect(redirectBlocker(s, heli.id, vienna.id)).toMatch(/already bound/);
-    expect(redirectFerry(s, heli.id, padova.id)).toBeNull(); // back home
-    expect(heli.baseId).toBe(padova.id);
-    expect(occupantsAt(s, vienna.id)).toBe(0);
+    expect(ferry(s, jet.id, vienna.id, ids)).toBeNull();
+    s.time += 90 * 60_000;
+    expect(flyBlocker(s, jet.id, toBase(vienna.id))).toBeNull(); // in the air: it may be told again
+    expect(flyTo(s, jet.id, toBase(padova.id))).toBeNull(); // back home
+    expect(jet.baseId).toBe(padova.id);
     run(s, 1);
-    expect(isCraftDeployed(s, heli)).toBe(false);
+    expect(isCraftDeployed(s, jet)).toBe(false);
     expect(
       s.agents
         .filter((a) => ids.includes(a.id))
@@ -181,17 +191,14 @@ describe("transfers", () => {
     const seven = movablePeople(s, padova.id)
       .slice(0, 11)
       .map((x) => x.p.id);
-    expect(
-      ferryBlocker(s, heli.id, vienna.id, seven, { remains: 0, captives: [], items: { rifle: 5 } }),
-    ).toBe("Over capacity.");
+    expect(loadBlocker(s, heli.id, seven, { captives: [], items: { rifle: 5 } })).toBe(
+      "Over capacity.",
+    );
     // Crates need a storage room at the other end.
-    expect(
-      ferryBlocker(s, heli.id, vienna.id, seven, { remains: 0, captives: [], items: { rifle: 4 } }),
-    ).toMatch(/no storage/);
+    expect(loadAircraft(s, heli.id, seven, { captives: [], items: { rifle: 4 } })).toBeNull();
+    expect(flyBlocker(s, heli.id, toBase(vienna.id))).toMatch(/no storage/);
     setRooms(vienna, "storage", 1);
-    expect(
-      ferry(s, heli.id, vienna.id, seven, { remains: 0, captives: [], items: { rifle: 4 } }),
-    ).toBeNull();
+    expect(flyTo(s, heli.id, toBase(vienna.id))).toBeNull();
     expect(stockAt(padova, "rifle")).toBe(rifles - 4);
     run(s, 1);
     expect(stockAt(vienna, "rifle")).toBe(4);

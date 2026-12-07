@@ -37,8 +37,7 @@ lance 4. An operative's profile is the sum of what they carry.
 
 * **Posture** follows from the highest profile in the team: 0 civilian,
   up to 3 plainclothes, above it tactical (`postureOf`). It is no longer
-  chosen. It still decides what an airline lets aboard (profile 0 only)
-  and the posture's skill bonuses.
+  chosen. It decides the posture's skill bonuses.
 * **Getting there** costs no secrecy (user, 2026-12-05), whatever they
   carry and however they fly.
 * **In battle**, thralls and vampires pick an operative out further the
@@ -59,7 +58,7 @@ lance 4. An operative's profile is the sum of what they carry.
   on at where it stood. Its own TU fee (tactical.md). The mode is chosen on the action panel (M
   cycles); clicking an enemy, or T, shoots in it. Reaction fire uses snap
   shots.
-* **Suppressed** weapons (the Glock, the H&K 416 and the M110, each made
+* **Suppressed** weapons (the Glock, the MPX, the H&K 416 and the M110, each made
   from the plain one in the workshop) make no noise (pods near by don't wake), and a shot
   that drops its target leaves the team concealed and the target's pod
   unalerted. A little weaker.

@@ -10,8 +10,7 @@ import { destroyBloodline } from "../campaign/bloodlines";
 import { afterStrike } from "../intel/networks";
 import { isReal } from "../intel/intel";
 import { freeCells, healPerDay } from "../people/personnel";
-import { cargoLoad, carriesRemains, LOAD } from "../base/transfers";
-import { holdCaptive } from "../base/research";
+import { LOAD } from "../base/transfers";
 import { findArtifact, shortName } from "../economy/market";
 import { changeSecrecy } from "../campaign/secrecy";
 import {
@@ -24,7 +23,6 @@ import {
   type Captive,
   type Cargo,
   type Aircraft,
-  type Installation,
   agentName,
   installationById,
   leadById,
@@ -35,11 +33,10 @@ import { DAY } from "../core/time";
 import { type Result, type Play, type Ctx, tactical, BattleNeeded } from "./plays";
 import { battleBrief } from "./battles";
 import { missionAgents, regionName } from "./common";
-import { startReturn, homeBase, haulSeats } from "./haul";
+import { endMission, haulSeats } from "./haul";
 import { nothingThere } from "./missions";
 import { missionCraft } from "./dispatch";
-import { FACILITATOR_FEE, facilitatorIn } from "../intel/humint";
-import { REMAINS_SPACE, storageFree } from "../base/storage";
+import { SEDATION_HOURS } from "./flight";
 import { ITEMS, sampleOf, type ItemId } from "../../data/equipment";
 
 const RESULT_WORDS: Record<Result, string> = {
@@ -126,7 +123,6 @@ function newContext(s: GameState, m: Mission, mode: Ctx["mode"]): Ctx {
     revealed: null,
     captive: null,
     devices: false,
-    remains: 0,
     lost: new Set(),
     spoils: 0,
     burned: null,
@@ -139,8 +135,8 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
   const c = newContext(s, m, mode);
   m.option = null;
   if (!c.lead && !c.site) {
-    addLog(s, `${m.city}: nothing left to do. The team heads home.`);
-    startReturn(s, m);
+    addLog(s, `${m.city}: nothing left to do. The team is back aboard.`);
+    endMission(s, m);
     return;
   }
   if (c.lead && play.id !== "abort" && !isReal(s, c.lead)) return nothingThere(s, m, c.lead);
@@ -153,13 +149,14 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
   c.secrecy -= c.seen;
   settleTarget(s, c, result);
   if (result === "abort") {
-    addLog(s, `${m.city}: the team stands down and heads home.`);
-    startReturn(s, m);
+    addLog(s, `${m.city}: the team stands down and is back aboard.`);
+    endMission(s, m);
     return;
   }
 
   const dead = new Set([...(c.fought?.dead ?? []), ...c.lost]);
-  const aboard = loadHaul(s, c, dead);
+  for (const a of missionCraft(s, m)) a.aboard = a.aboard.filter((id) => !dead.has(id));
+  const aboard = loadHaul(s, c);
   aboard.push(...takeDevices(s, c, result));
 
   if (c.support) changeSupport(s, m.regionId, c.support);
@@ -249,50 +246,16 @@ function settleTarget(s: GameState, c: Ctx, result: Result) {
   }
 }
 
-/**
- * The haul rides home aboard, after the survivors: a captive first, then the
- * bodies (2 of capacity each). What doesn't fit is burned. A team on a hired
- * flight hands a captive over for the trip, as before. Returns a line for
- * each thing loaded, for the debrief.
- */
-function loadHaul(s: GameState, c: Ctx, dead: Set<string>): string[] {
-  const { m } = c;
-  const home = homeBase(s, m);
-  if (!home) return [];
-  const hold = haulSeats(s, { ...m, agentIds: m.agentIds.filter((id) => !dead.has(id)) });
-  const aboard: string[] = [];
-  if (c.captive) aboard.push(...loadCaptive(s, c, home, hold));
-  if (c.remains > 0 && hold.length) aboard.push(...loadRemains(s, c, home, hold));
-  else if (c.remains > 0) aboard.push(...smuggleRemains(s, c, home));
-  return aboard;
-}
-
-/** No aircraft of ours: our facilitator in the region ships the bodies home as freight, for a fee. */
-function smuggleRemains(s: GameState, c: Ctx, home: Installation): string[] {
-  const f = facilitatorIn(s, c.m.regionId);
-  if (!f) return [];
-  const fit = Math.min(c.remains, Math.floor(storageFree(s, home) / REMAINS_SPACE));
-  if (!fit) {
-    c.text.push(
-      `${f.name} could have shipped the bodies, but ${home.name} has no room in storage.`,
-    );
-    return [];
-  }
-  home.remains = (home.remains ?? 0) + fit;
-  s.funds -= FACILITATOR_FEE;
-  c.text.push(
-    `${f.name}, our ${f.role} in ${f.city}, had the bodies crated as medical freight and shipped to ${home.name}.`,
-  );
-  const what = fit === 1 ? "Vampire remains" : `${fit} sets of vampire remains`;
-  return [
-    `${what} shipped by ${f.name} to cold storage at ${home.name} ($${FACILITATOR_FEE.toLocaleString("en-US")})`,
-  ];
+/** A captive taken goes aboard (2 seats), on an aircraft whose base has a free cell. Returns a line
+ *  for the debrief. */
+function loadHaul(s: GameState, c: Ctx): string[] {
+  return c.captive ? loadCaptive(s, c, haulSeats(s, c.m)) : [];
 }
 
 type Hold = ReturnType<typeof haulSeats>;
-const cargoOf = (a: Aircraft): Cargo => (a.cargo ??= { remains: 0, captives: [] });
+const cargoOf = (a: Aircraft): Cargo => (a.cargo ??= { captives: [] });
 
-function loadCaptive(s: GameState, c: Ctx, home: Installation, hold: Hold): string[] {
+function loadCaptive(s: GameState, c: Ctx, hold: Hold): string[] {
   const { m } = c;
   const kind = c.captive!;
   const what = kind === "vampire" ? "a vampire" : "a thrall";
@@ -306,50 +269,34 @@ function loadCaptive(s: GameState, c: Ctx, home: Installation, hold: Hold): stri
     regionId: m.regionId,
     ...(c.site?.netId ? { siteId: c.site.netId } : {}),
   };
-  // A captive goes on an aircraft bound for a base with a free cell.
+  // A captive goes on an aircraft whose base has a free cell.
   const cellAt = (a: Aircraft) => {
     const b = installationById(s, a.baseId);
     return !!b && freeCells(b, s) > 0;
   };
-  const fits = hold.filter((h) => h.room >= LOAD.captive && cellAt(h.a));
-  const craft = fits[0]?.a ?? hold.find((h) => cellAt(h.a))?.a ?? hold[0]?.a;
-  const room = hold.reduce((t, h) => t + (h.a === craft ? h.room : 0), 0);
-  const dest = craft ? (installationById(s, craft.baseId) ?? home) : home;
-
-  if (freeCells(dest, s) <= 0) {
+  const withCell = hold.filter((h) => cellAt(h.a));
+  const craft = withCell.find((h) => h.room >= LOAD.captive)?.a;
+  if (!withCell.length) {
+    const home = installationById(s, hold[0]?.a.baseId ?? "");
     if (kind === "vampire" || m.leadKind !== "capture")
       c.text.push(
-        `They could have taken ${what} alive, but ${home.name} has no free cell to hold one. Build containment.`,
+        `They could have taken ${what} alive, but ${home?.name ?? "our base"} has no free cell to hold one. Build containment.`,
       );
     return [];
   }
-  if (craft && room < LOAD.captive) {
+  if (!craft) {
     c.text.push(
-      `They could have taken ${what} alive, but there was no room aboard ${craft.name}. A second aircraft would have carried it.`,
+      `They could have taken ${what} alive, but there was no room aboard ${withCell[0]!.a.name}. A second aircraft would have carried it.`,
     );
     return [];
   }
-
-  const aboard: string[] = [];
-  if (craft) {
-    cargoOf(craft).captives.push(taken);
-    hold.find((h) => h.a === craft)!.room -= LOAD.captive;
-    aboard.push(`${what} taken alive, aboard ${craft.name} for ${dest.name}`);
-  } else if (holdCaptive(s, home, kind, m.bloodline, m.city, m.regionId, c.site?.netId)) {
-    const f = facilitatorIn(s, m.regionId);
-    if (f) s.funds -= FACILITATOR_FEE;
-    aboard.push(
-      f
-        ? `${what} taken alive, moved by ${f.name} to ${home.name} ($${FACILITATOR_FEE.toLocaleString("en-US")})`
-        : `${what} taken alive, held at ${home.name}`,
-    );
-  }
+  cargoOf(craft).captives.push(taken);
   c.text.push(
     kind === "vampire"
-      ? "One of them was taken alive, chained and hooded, and is on its way to a cell."
+      ? `One of them was taken alive, sedated, chained and hooded. It will keep ${SEDATION_HOURS} hours under sedation: get it to a cell before then.`
       : "The thrall is coming back with them for longer questioning.",
   );
-  return aboard;
+  return [`${what} taken alive, aboard ${craft.name}`];
 }
 
 /**
@@ -367,14 +314,15 @@ function takeDevices(s: GameState, c: Ctx, result: Result): string[] {
   const captive =
     s.installations.some((i) => i.captives?.some(held)) ||
     s.aircraft.some((a) => a.cargo?.captives.some(held));
-  if (c.devices) {
-    c.m.devices = {
+  const craft = missionCraft(s, c.m)[0];
+  if (c.devices && craft) {
+    (cargoOf(craft).devices ??= []).push({
       id: `devices-${s.nextId++}`,
       bloodline: site.bloodline,
       siteId: site.netId,
       city: site.city,
       takenAt: s.time,
-    };
+    });
     c.text.push(
       "Their phones and laptops came out in a bag: whatever the den knew is on them, for whoever can get it off.",
     );
@@ -385,31 +333,6 @@ function takeDevices(s: GameState, c: Ctx, result: Result): string[] {
       "Nobody was taken alive, and nothing they kept came out: whatever this den knew of its elder burned with it. We will need another den.",
     );
   return [];
-}
-
-/** Sensitive site exploitation: the bodies go wherever our aircraft have room. */
-function loadRemains(s: GameState, c: Ctx, home: Installation, hold: Hold): string[] {
-  const aboard: string[] = [];
-  let left = c.remains;
-  for (const h of hold.filter((x) => carriesRemains(x.a.kind))) {
-    const fit = Math.min(left, Math.max(0, Math.floor(h.room / LOAD.remains)));
-    if (!fit) continue;
-    cargoOf(h.a).remains += fit;
-    h.room -= fit * LOAD.remains;
-    left -= fit;
-    const what = fit === 1 ? "Vampire remains" : `${fit} sets of vampire remains`;
-    const where = installationById(s, h.a.baseId)?.name ?? home.name;
-    aboard.push(`${what} aboard ${h.a.name} for cold storage at ${where}`);
-  }
-  if (left) {
-    const loaded = c.remains - left;
-    const carrier = hold.length > 1 ? "The aircraft" : hold[0]!.a.name;
-    const room = !loaded
-      ? "none of the bodies"
-      : `only ${loaded === 1 ? "one body" : `${loaded} bodies`}`;
-    c.text.push(`${carrier} had room for ${room}; the team burned the rest where they lay.`);
-  }
-  return aboard;
 }
 
 /** Deaths, wounds and experience. Trauma kits patch the worst wounds first. */
@@ -462,13 +385,13 @@ function regionEffects(c: Ctx): string[] {
   return out;
 }
 
-/** What a won fight left on the ground and went to the armoury (samples go to the stores, said elsewhere). */
+/** What a won fight left on the ground and went aboard (samples are said elsewhere). */
 function armouryLine(items: ItemId[]): string | null {
   const n = new Map<string, number>();
   for (const id of items)
     if (!sampleOf(id)) n.set(ITEMS[id].name, (n.get(ITEMS[id].name) ?? 0) + 1);
   if (!n.size) return null;
-  return `To the armoury: ${[...n].map(([name, k]) => (k > 1 ? `${name} ×${k}` : name)).join(", ")}`;
+  return `Aboard: ${[...n].map(([name, k]) => (k > 1 ? `${name} ×${k}` : name)).join(", ")}`;
 }
 
 /** The money found on site: a won site gives it all (the survivors carry it out between them). */
@@ -500,23 +423,22 @@ function takeRelics(s: GameState, c: Ctx): string[] {
 
 /**
  * Sensitive site exploitation: with more than one aircraft on the ground and
- * something to carry, the player may move the haul between them before
- * take-off. Otherwise they leave now (if nobody survived, the aircrew bring
- * the aircraft home empty).
+ * captives aboard, the player may move them between aircraft. Otherwise the
+ * mission is over, and the aircraft wait there for orders.
  */
 function leaveSite(s: GameState, m: Mission) {
   const craftHere = missionCraft(s, m);
-  if (craftHere.length > 1 && craftHere.some((a) => cargoLoad(a.cargo) > 0)) {
+  if (craftHere.length > 1 && craftHere.some((a) => a.cargo?.captives.length)) {
     m.haul = true;
     post(s, {
       kind: "haul",
       title: `The haul: ${m.title}`,
-      body: "Everything is aboard. Each aircraft flies home to its own base: choose which carries what.",
+      body: "Everything is aboard. Choose which aircraft carries what.",
       regionId: m.regionId,
       pos: m.pos,
       refId: m.id,
     });
     return;
   }
-  startReturn(s, m);
+  endMission(s, m);
 }

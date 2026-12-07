@@ -18,7 +18,7 @@ import { EventModal } from "./geoscape/EventModal";
 import { PauseMenu } from "./geoscape/PauseMenu";
 import { RegionPanel } from "./geoscape/RegionPanel";
 import { BaseScreen } from "./geoscape/base/BaseScreen";
-import { DispatchScreen } from "./geoscape/DispatchScreen";
+import { FlightScreen } from "./geoscape/FlightScreen";
 import { BuildDialog, OrderBanner, PlacementBanner } from "./geoscape/BuildDialog";
 import { FocusModal } from "./geoscape/focus/FocusPanel";
 import { LeadsPanel } from "./geoscape/focus/LeadsPanel";
@@ -74,7 +74,7 @@ export function Geoscape() {
       {overlay?.kind === "base" && free && <BaseScreen />}
       {overlay && isControlTab(overlay.kind) && free && <ControlScreen tab={overlay.kind} />}
       {buildDraft && free && <BuildDialog key={`${buildDraft.pos.lat},${buildDraft.pos.lon}`} />}
-      {dispatch && free && <DispatchScreen />}
+      {dispatch && free && <FlightScreen />}
       <EventModal />
       {menuOpen && <PauseMenu onClose={() => setMenuOpen(false)} />}
     </div>

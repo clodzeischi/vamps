@@ -8,8 +8,7 @@ import { DAY, HOUR } from "../core/time";
 export const PREP_HOURS = 1;
 
 /** Taking one alive from a won strike: our own transport takes home whoever is
- *  taken; a team on an airline has to get them out some other way. Vampire
- *  remains come back only on our own aircraft. */
+ *  taken; a team on an airline has to get them out some other way. */
 export const CAPTURE_CHANCE = {
   aircraft: { vampire: 0.3, thrall: 0.5 },
   carried: { vampire: 0.1, thrall: 0.25 },

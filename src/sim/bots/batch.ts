@@ -11,8 +11,6 @@ import { advance, dismissEvent } from "../core/clock";
 import type { GameState } from "../core/state";
 import { DAY, HOUR } from "../core/time";
 
-import { STRAIN_FALL } from "../campaign/story";
-import { projectById } from "../../data/research";
 import { densRaided } from "../intel/networks";
 import { acceptPatron } from "../economy/patrons";
 
@@ -94,7 +92,7 @@ interface GameResult {
   /** Wall-clock milliseconds the game took to simulate. */
   ms: number;
   /** Day the first den of the Perfecti (Agnes's line) was burned, or null. */
-  /** The day the work on the Perfecti strain reached the mark that brings the fall. */
+  /** The day the Perfecti's tissue first came home (her clock started). */
   strainDay: number | null;
   /** Day Padova fell, or null. */
   fallDay: number | null;
@@ -210,16 +208,8 @@ export function runGame(job: BatchJob): GameResult {
       const src = s.events.some((e) => e.kind === "research") ? "clues_research" : "clues_field";
       counts[src] = (counts[src] ?? 0) + gained;
     }
-    if (
-      strainDay === null &&
-      (s.research.done.includes("perfecti-strain") ||
-        s.projects.some(
-          (p) =>
-            p.projectId === "perfecti-strain" &&
-            p.progress >= STRAIN_FALL * (projectById(p.projectId)?.points ?? Infinity),
-        ))
-    )
-      strainDay = Math.floor((s.time - s.startTime) / DAY);
+    if (strainDay === null && s.story.tissueAt !== null)
+      strainDay = Math.floor((s.story.tissueAt - s.startTime) / DAY);
     if (s.monthIndex !== month) snapshots.push(snapshot(s, s.monthIndex, home));
   }
   for (const k of Object.keys(counts)) if (k.startsWith("_")) delete counts[k];

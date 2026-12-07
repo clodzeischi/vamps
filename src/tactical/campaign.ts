@@ -7,7 +7,8 @@
 // out); a jet or a hired flight means arriving by road. Everyone starts
 // concealed.
 // The same mission always gets the same map.
-import { SAMPLE_HOUSES, sampleId, type SampleHouse } from "../data/equipment";
+import { PERFECTI_SAMPLE, SAMPLE_HOUSES, sampleId, type SampleHouse } from "../data/equipment";
+import { carriedOut } from "./defence";
 import { carried } from "../sim/people/equipment";
 import { agentName } from "../sim/core/state";
 import { missionAgents, SITE_KINDS } from "../sim/missions/common";
@@ -134,6 +135,7 @@ export function battleForDefence(s: GameState): { battle: Battle; title: string;
         .filter((p) => p.baseId === base.id && !p.arriveAt)
         .map((p) => ({ id: p.id, name: p.name, female: p.female, role: p.role })),
       captive: (base.captives ?? []).some((c) => c.kind === "vampire"),
+      ...(d.sample ? { sample: true } : {}),
       // An assault comes in waves until it's beaten; the Serpenta Sigil doesn't stop.
       ...(d.kind === "assault" ? { waves: HORDE_WAVES[s.difficulty] } : {}),
     },
@@ -158,6 +160,7 @@ export function defenceOutcome(b: Battle): DefenceOutcome {
     health,
     waves: w ? Math.max(0, w.sent - (b.units.some((u) => u.wave && onMap(u)) ? 1 : 0)) : 0,
     staffOut: staff.filter((u) => u.alive && u.evacuated).map((u) => u.id),
+    sampleOut: carriedOut(b, PERFECTI_SAMPLE),
     // At a win the staff still inside live; otherwise only those out do.
     staffDead: staff
       .filter((u) => !u.alive || (b.result !== "won" && !u.evacuated))

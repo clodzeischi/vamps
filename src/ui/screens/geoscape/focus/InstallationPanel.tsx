@@ -82,8 +82,12 @@ export function InstallationPanel({ id }: { id: string }) {
   const region = regionById(inst.regionId);
   const ready = isReady(g, inst);
   if (inst.kind === "fuel") {
-    const through = g.missions.filter((m) =>
-      m.legs?.some((l) => distanceNm(l.to, inst.pos) < 1 || distanceNm(l.from, inst.pos) < 1),
+    const through = g.aircraft.filter(
+      (a) =>
+        (a.at?.kind === "fuel" && a.at.id === inst.id) ||
+        a.flight?.legs.some(
+          (l) => distanceNm(l.to, inst.pos) < 1 || distanceNm(l.from, inst.pos) < 1,
+        ),
     ).length;
     return (
       <Panel title={INSTALLATIONS.fuel.name}>

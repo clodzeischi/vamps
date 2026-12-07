@@ -5,11 +5,11 @@ import { rng } from "../sim/core/rng";
 import { T, tileAt, walkable, type BattleMap, type Pt3 } from "./map/map";
 import { entryPoints } from "./map/spawns";
 import { HORDE_WAVES, newWaves } from "./waves";
-import { captiveSpot, purge, staffSpot } from "./defence";
+import { captiveSpot, purge, sampleSpot, staffSpot } from "./defence";
 import { distance, WEAPONS, type WeaponId } from "./rules";
 import { traitsOf } from "./traits";
 import { ELDERS } from "../data/people";
-import { ITEMS, type ItemId } from "../data/equipment";
+import { ITEMS, PERFECTI_SAMPLE, type ItemId } from "../data/equipment";
 import {
   cloneGear,
   emptyGear,
@@ -298,7 +298,10 @@ export function newSkirmish(
     // a horde's, a set number, from the second turn.
     ...(opts.defence
       ? {
-          defence: { doomed: opts.defence.waves === undefined },
+          defence: {
+            doomed: opts.defence.waves === undefined,
+            ...(opts.defence.sample ? { sample: true } : {}),
+          },
           waves: newWaves(
             entryPoints(map, [...map.lz, ...(map.start ?? [])]),
             1,
@@ -369,6 +372,8 @@ function furnishDefence(b: Battle, d: NonNullable<SkirmishOptions["defence"]>) {
       }),
     );
   });
+  const at = d.sample ? sampleSpot(b) : null;
+  if (at) b.floor.push({ id: `i${b.nextItem++}`, item: PERFECTI_SAMPLE, ...at, ours: true });
   const c = d.captive ? captiveSpot(b) : null;
   if (c)
     b.units.push(

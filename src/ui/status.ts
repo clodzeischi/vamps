@@ -13,7 +13,9 @@ import {
   type GameState,
   type Mission,
   installationById,
+  isCraftDeployed,
 } from "../sim/core/state";
+import { placeName } from "../sim/missions/flight";
 import { formatDate } from "../sim/core/time";
 import { timeLeft } from "./format";
 
@@ -31,56 +33,48 @@ export interface Status {
   coverUpId?: string;
 }
 
-/** A mission's phase, for the team or its aircraft. */
+/** A mission on the ground, for the team or its aircraft. */
 function missionStatus(g: GameState, m: Mission): Omit<Status, "kind"> {
   const base = { missionId: m.id };
-  if (m.phase === "outbound")
-    return {
-      ...base,
-      label: `Outbound to ${m.city}`,
-      note: `lands in ${timeLeft(m.arriveAt - g.time)}`,
-      until: m.arriveAt,
-    };
-  if (m.phase === "on-site")
-    return m.option
-      ? {
-          ...base,
-          label: `On the ground, ${m.city}`,
-          note: `at work, ${timeLeft(m.workUntil - g.time)} left`,
-          until: m.workUntil,
-        }
-      : {
-          ...base,
-          label: `On the ground, ${m.city}`,
-          note: m.haul
+  return m.option
+    ? {
+        ...base,
+        label: `On the ground, ${m.city}`,
+        note: `at work, ${timeLeft(m.workUntil - g.time)} left`,
+        until: m.workUntil,
+      }
+    : {
+        ...base,
+        label: `On the ground, ${m.city}`,
+        note: m.battle
+          ? "in contact"
+          : m.haul
             ? "loading the haul"
             : m.waiting
-              ? "holding for the others"
+              ? "holding"
               : "waiting for orders",
-        };
-  return {
-    ...base,
-    label: m.overland ? `Getting out overland from ${m.city}` : `Returning from ${m.city}`,
-    note: `home in ${timeLeft(m.returnAt - g.time)}`,
-    until: m.returnAt,
-  };
+      };
+}
+
+/** Where an aircraft is and what it's doing, without its mission. */
+function craftWhere(g: GameState, c: Aircraft): Omit<Status, "kind"> | null {
+  if (c.flight)
+    return {
+      label: `Flying to ${c.flight.city}`,
+      note: `lands in ${timeLeft(c.flight.arriveAt - g.time)}`,
+      until: c.flight.arriveAt,
+    };
+  if (!isCraftDeployed(g, c)) return null;
+  return { label: `On the ground, ${placeName(g, c)}`, note: "waiting for orders" };
 }
 
 export function agentStatus(g: GameState, a: Agent): Status {
   const m = g.missions.find((x) => x.agentIds.includes(a.id));
   if (m) return { kind: "field", ...missionStatus(g, m) };
-  const joining = g.missions.find((x) =>
-    x.wings?.some((w) => !w.landed && w.agentIds.includes(a.id)),
-  );
-  if (joining) {
-    const w = joining.wings!.find((x) => x.agentIds.includes(a.id))!;
-    return {
-      kind: "field",
-      label: `Flying to join the team in ${joining.city}`,
-      note: `lands in ${timeLeft(w.arriveAt - g.time)}`,
-      until: w.arriveAt,
-      missionId: joining.id,
-    };
+  const craft = g.aircraft.find((c) => c.aboard.includes(a.id) && isCraftDeployed(g, c));
+  if (craft) {
+    const at = g.missions.find((x) => x.craftIds.includes(craft.id));
+    return { kind: "field", ...(at ? missionStatus(g, at) : craftWhere(g, craft)!) };
   }
   const c = g.coverUps.find((x) => x.startedAt && x.agentIds.includes(a.id));
   if (c)
@@ -121,36 +115,10 @@ export function agentStatus(g: GameState, a: Agent): Status {
 }
 
 export function aircraftStatus(g: GameState, c: Aircraft): Status {
-  const m = g.missions.find(
-    (x) =>
-      (x.aircraftId === c.id ||
-        x.escorts?.includes(c.id) ||
-        x.wings?.some((w) => w.landed && (w.aircraftId === c.id || w.escorts?.includes(c.id)))) &&
-      !x.overland,
-  );
+  const m = g.missions.find((x) => x.craftIds.includes(c.id));
   if (m) return { kind: "field", ...missionStatus(g, m) };
-  const joining = g.missions.find((x) =>
-    x.wings?.some((w) => !w.landed && (w.aircraftId === c.id || w.escorts?.includes(c.id))),
-  );
-  if (joining) {
-    const w = joining.wings!.find((x) => x.aircraftId === c.id || x.escorts?.includes(c.id))!;
-    return {
-      kind: "field",
-      label: `Flying to join the team in ${joining.city}`,
-      note: `lands in ${timeLeft(w.arriveAt - g.time)}`,
-      until: w.arriveAt,
-      missionId: joining.id,
-    };
-  }
-  if (c.ferry) {
-    const to = installationById(g, c.baseId)?.name ?? "a new base";
-    return {
-      kind: "field",
-      label: `Flying to ${to}`,
-      note: `lands in ${timeLeft(c.ferry.arriveAt - g.time)}`,
-      until: c.ferry.arriveAt,
-    };
-  }
+  const where = craftWhere(g, c);
+  if (where) return { kind: "field", ...where };
   return { kind: "ready", label: "In the hangar", note: "ready to fly" };
 }
 

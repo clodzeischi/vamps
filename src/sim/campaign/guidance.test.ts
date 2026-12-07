@@ -12,6 +12,7 @@ import { FRANCE, noteVisit } from "./guidance";
 import { advisorOf } from "../people/personnel";
 import { openFile } from "../intel/sources";
 import { revealSite } from "../intel/networks";
+import { tissueHome } from "./story";
 
 const BLOODLINES = ["ashgrove", "huaca", "carcassonne", "sahel", "jade", "nullarbor"];
 
@@ -140,18 +141,12 @@ describe("the guidance", () => {
     expect(playTo(s, 3)).toContain("cardinal:Handle it quietly");
   });
 
-  it("the strain's work begun: she will come, and where would we go", () => {
+  it("her tissue home: she will come, and where would we go", () => {
     const s = quiet(false);
-    s.projects.push({
-      id: "proj-t",
-      projectId: "perfecti-strain",
-      baseId: "ob-padova",
-      progress: 0,
-      startedAt: s.time,
-    });
+    tissueHome(s, "carcassonne");
     const said = playTo(s, 3);
     expect(said).toEqual(
-      expect.arrayContaining(["cardinal:If she learns of it", "cardinal:Where would we go?"]),
+      expect.arrayContaining(["cardinal:She will not let this go", "cardinal:Where would we go?"]),
     );
   });
 
