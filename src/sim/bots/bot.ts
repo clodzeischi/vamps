@@ -60,7 +60,7 @@ import {
 import { availableAgents } from "../missions/dispatch";
 import { flightPlan, flyHome, flyTo, refuelLocally } from "../missions/flight";
 import { loadAircraft } from "../base/transfers";
-import { decide } from "../missions/arrival";
+import { decide, decisionOptions, holdMission, startMission } from "../missions/arrival";
 import {
   acquireAircraft,
   acquireBlocker,
@@ -142,8 +142,14 @@ export function decideArrivals(s: GameState, st: BotStats, thrifty = false) {
   if (!m?.decision) return;
   const affordable = !thrifty || (monthlyIncome(s).net > 150_000 && s.funds > 1_500_000);
   const opts = m.decision.options.filter(
-    (o) => o.id !== "abort" && (o.id !== "recruit" || affordable),
+    (o) => o.id !== "abort" && !o.closed && (o.id !== "recruit" || affordable),
   );
+  // Only a break-in to try, and it's day: hold until dark.
+  if (!opts.length && m.decision.options.some((o) => o.closed)) {
+    holdMission(s, m.id);
+    bump(st, "held");
+    return;
+  }
   const rank = { good: 3, fair: 2, poor: 1 } as const;
   const best =
     [...opts].sort((a, b) => (b.odds ? rank[b.odds] : 2) - (a.odds ? rank[a.odds] : 2))[0] ??
@@ -886,6 +892,14 @@ export function playTurn(s: GameState, policy: PolicyId, st: BotStats) {
   tycoon = policy === "tycoon";
   exploitDens(s);
   interrogate(s);
+  // A team holding for dark begins once something is open.
+  for (const m of s.missions)
+    if (
+      m.waiting &&
+      m.decision &&
+      decisionOptions(s, m, m.decision.warning).some((o) => o.id !== "abort" && !o.closed)
+    )
+      startMission(s, m.id);
   if (policy === "campaign" || tycoon) return playCampaign(s, st);
   respond(s, st);
   if (policy === "builder") {

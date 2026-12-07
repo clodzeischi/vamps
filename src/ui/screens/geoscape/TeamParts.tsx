@@ -8,15 +8,36 @@ import { agentProfile, PLAINCLOTHES_PROFILE } from "../../../sim/people/equipmen
 import { teamSkillParts } from "../../../sim/people/skill";
 import { GearIcons } from "../../components/Gear";
 import { isWounded, isDeployed, type Agent } from "../../../sim/core/state";
-import { formatDate, isNight, moonPhase } from "../../../sim/core/time";
-import { nightSight } from "../../../tactical/rules";
+import { DAWN, DUSK, formatDate, isNight, localClock, moonPhase } from "../../../sim/core/time";
+import { nightSight, SIGHT, VAMPIRE_SIGHT } from "../../../tactical/rules";
 import { useGame } from "../../store";
 
-/** Day or night where the team lands, with the moon and how far it lets us see. */
-export function lightAt(time: number, lon: number): string {
-  if (!isNight(time, lon)) return "day";
+const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
+
+/** The local time at a place, and its light: day or night, until when, and at night the moon and
+ *  how far it lets us see. `time` is when (now on the ground, or a flight's landing). */
+export function LocalConditions({ time, lon }: { time: number; lon: number }) {
+  const night = isNight(time, lon);
   const moon = moonPhase(time);
-  return `night, ${moon.name.toLowerCase()}: we see ${nightSight(moon.lit)} tiles`;
+  return (
+    <>
+      <div className="kv" data-tip="Local solar time there.">
+        <span>Local time</span>
+        <span>{localClock(time, lon)}</span>
+      </div>
+      <div
+        className="kv"
+        data-tip={`Dark from ${hh(DUSK)} to ${hh(DAWN)} local time. In the dark we see 7 tiles at new moon to 11 at full, ${SIGHT} to anything lit; vampires see ${VAMPIRE_SIGHT}. By day they keep indoors.`}
+      >
+        <span>Light</span>
+        <span>
+          {night
+            ? `Night until ${hh(DAWN)} · ${moon.name.toLowerCase()}, we see ${nightSight(moon.lit)} tiles`
+            : `Day until ${hh(DUSK)}`}
+        </span>
+      </div>
+    </>
+  );
 }
 
 /** The team's posture and profile, from what each of them carries: how it reads in the field (and to

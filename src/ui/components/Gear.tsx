@@ -15,7 +15,9 @@ import {
   unloadGear,
   stockAt,
   toArmoury,
+  kitAt,
 } from "../../sim/people/equipment";
+import { placeName } from "../../sim/missions/flight";
 import { canPut, cloneGear, moveWithin, slotTakes } from "../../sim/people/inventory";
 import { isReady, type Agent, type Installation, isDeployed } from "../../sim/core/state";
 import { airlineDays, COURIER_FEE, courierBlocker, sendByCourier } from "../../sim/base/transfers";
@@ -74,24 +76,30 @@ function useArmouryMoves(a: Agent) {
 }
 
 /** The equip panel: an operative's loadout over the base's armoury, and the profile it gives them. */
-function Equip({ a, base }: { a: Agent; base: Installation }) {
+function Equip({ a }: { a: Agent }) {
   const g = useGame();
   const { gear, blocker, onMove, onUnload } = useArmouryMoves(a);
-  const away = isDeployed(g, a);
-  const stock = ITEM_IDS.filter((x) => x !== "knife" && stockAt(base, x) > 0).map((x) => ({
-    item: x,
-    count: stockAt(base, x),
-    note: `profile ${profileOf(x)}`,
-    off: false,
-  }));
+  // At home the base's armoury; aboard an aircraft away, its hold.
+  const at = kitAt(g, a.id);
+  const away = typeof at === "string" ? at : null;
+  const st = typeof at === "string" ? null : at.stock;
+  const stock = st
+    ? ITEM_IDS.filter((x) => x !== "knife" && st.count(x) > 0).map((x) => ({
+        item: x,
+        count: st.count(x),
+        note: `profile ${profileOf(x)}`,
+        off: false,
+      }))
+    : undefined;
   const profile = agentProfile(a);
   return (
     <Inventory
       gear={gear}
-      blocker={away ? () => `${a.name} is away.` : blocker}
+      blocker={away ? () => away : blocker}
       onMove={onMove}
       onUnload={away ? undefined : onUnload}
-      armoury={away ? undefined : stock}
+      armoury={stock}
+      stockName={st?.craft ? `${st.craft.name}'s hold` : undefined}
       sheet={
         <StatSheet
           rows={[
@@ -115,7 +123,15 @@ function Equip({ a, base }: { a: Agent; base: Installation }) {
               Profile <ProfileBar n={profile} /> {KIT[postureOf([a])].name}
             </span>
           </span>
-          {away && <span>{a.name} is away: their kit changes when they're home.</span>}
+          {away && (
+            <span>{away} Their kit changes at home, or aboard their aircraft between jobs.</span>
+          )}
+          {st?.craft && (
+            <span>
+              Aboard {st.craft.name} in {placeName(g, st.craft)}: kit comes from the hold, and what
+              goes back takes room aboard.
+            </span>
+          )}
         </>
       }
     />
@@ -145,7 +161,11 @@ function Roster({ base, chosen }: { base: Installation; chosen?: Agent }) {
                 <span className="rlist-body">
                   <span className="rlist-line">
                     <span className="rlist-name">{agentName(a)}</span>
-                    {away && <span className="rlist-eta">away</span>}
+                    {away && (
+                      <span className="rlist-eta">
+                        {g.aircraft.find((c) => c.aboard.includes(a.id))?.name ?? "away"}
+                      </span>
+                    )}
                   </span>
                 </span>
               </button>
@@ -190,7 +210,7 @@ export function Armoury({ base, item }: { base: Installation; item?: string }) {
       <div className="armoury-equip">
         <Roster base={base} chosen={chosen} />
         {chosen ? (
-          <Equip key={chosen.id} a={chosen} base={base} />
+          <Equip key={chosen.id} a={chosen} />
         ) : (
           <p className="prose dim">No operatives stationed here.</p>
         )}

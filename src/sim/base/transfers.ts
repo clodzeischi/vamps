@@ -4,10 +4,9 @@
 // landing at a base an aircraft unloads its hold: crates to the armoury,
 // captives to the cells, seized devices for DOMEX; her tissue home starts her clock.
 import { itemsSpace, storageBlocker } from "./storage";
-import { AMMO, CALIBRES, isAmmo } from "../../data/ammo";
 import { countRooms } from "./building";
 import { AIRCRAFT, type AircraftKind } from "../../data/aircraft";
-import { ITEM_LOAD, ITEMS, sampleOf, type ItemId } from "../../data/equipment";
+import { ITEMS, sampleOf, type ItemId } from "../../data/equipment";
 import { addStock, stockAt } from "../people/equipment";
 import { distanceNm } from "../core/geo";
 import { acquireAircraft, freeCells, occupantsAt, quartersOf } from "../people/personnel";
@@ -19,7 +18,6 @@ import {
   addLog,
   type Agent,
   type Aircraft,
-  type Cargo,
   type GameState,
   type Installation,
   type StaffMember,
@@ -32,25 +30,8 @@ import {
 import type { LatLon } from "../core/time";
 import { DAY } from "../core/time";
 
-/** Load each thing takes against an aircraft's capacity (docs/design/base.md). */
-export const LOAD = { person: 1, captive: 2 };
-/** Items in a load: rounds count by the box (a batch), the rest one each. */
-export const itemCount = (items: Partial<Record<ItemId, number>> | undefined) =>
-  (Object.entries(items ?? {}) as [ItemId, number][]).reduce(
-    (t: number, [x, n]) =>
-      t + (isAmmo(x) ? Math.ceil((n ?? 0) / CALIBRES[AMMO[x].calibre].batch) : (n ?? 0)),
-    0,
-  );
-/** Load one item takes aboard: a tissue sample nothing, a box of rounds by the batch, the rest a quarter seat. */
-export const itemLoad = (x: ItemId) =>
-  sampleOf(x) ? 0 : isAmmo(x) ? ITEM_LOAD / CALIBRES[AMMO[x].calibre].batch : ITEM_LOAD;
-export const cargoLoad = (c: Cargo | undefined) =>
-  c
-    ? c.captives.length * LOAD.captive +
-      itemCount(Object.fromEntries(Object.entries(c.items ?? {}).filter(([x]) => !sampleOf(x)))) *
-        ITEM_LOAD
-    : 0;
-export const capacityOf = (kind: keyof typeof AIRCRAFT) => AIRCRAFT[kind].seats;
+export { LOAD, itemCount, itemLoad, cargoLoad, capacityOf, roomAboard } from "./load";
+import { LOAD, itemCount, cargoLoad, capacityOf } from "./load";
 /** Airline: a fee a head, and a day's travel plus the flight. */
 export const AIRLINE_FEE = 3_000;
 

@@ -27,12 +27,11 @@ import {
   siteById,
 } from "../../../sim/core/state";
 import { formatClock, formatDate } from "../../../sim/core/time";
-import { SIGHT, VAMPIRE_SIGHT } from "../../../tactical/rules";
 import { Panel } from "../../components/Panel";
 import { money, timeLeft } from "../../format";
 import { useGame, useStore } from "../../store";
 import { agentName } from "../../status";
-import { lightAt, PostureSummary, TeamPicker, TeamSkills } from "./TeamParts";
+import { LocalConditions, PostureSummary, TeamPicker, TeamSkills } from "./TeamParts";
 
 const isTarget = (to: Dest): to is { kind: "lead" | "site"; id: string } =>
   to.kind === "lead" || to.kind === "site";
@@ -295,13 +294,7 @@ function PlanSummary({ plan, expiresAt }: { plan: Plan; expiresAt: number }) {
           Past the inner ring: to fly on from there it must refuel locally (dear, and noticed).
         </p>
       )}
-      <div
-        className="kv"
-        data-tip={`If it comes to a fight on landing. In the dark we see 7 tiles at new moon to 11 at full, ${SIGHT} to anything lit; vampires see ${VAMPIRE_SIGHT}. By day they keep indoors.`}
-      >
-        <span>Light there</span>
-        <span>{lightAt(plan.arriveAt, plan.info.pos.lon)}</span>
-      </div>
+      <LocalConditions time={plan.arriveAt} lon={plan.info.pos.lon} />
     </section>
   );
 }

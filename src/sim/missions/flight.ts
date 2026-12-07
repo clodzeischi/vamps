@@ -9,7 +9,14 @@ import { regionById } from "../../data/regions";
 import { changeSecrecy } from "../campaign/secrecy";
 import { destination, distanceNm, interpolate } from "../core/geo";
 import { accessBlocker } from "../intel/humint";
-import { aircraftAt, freeCells, hangarsOf, occupantsAt, quartersOf } from "../people/personnel";
+import {
+  aircraftAt,
+  freeCells,
+  hangarsOf,
+  healPerDay,
+  occupantsAt,
+  quartersOf,
+} from "../people/personnel";
 import { itemsSpace, storageBlocker } from "../base/storage";
 import { loadAircraft, loadBlocker, unloadCargo, type CargoPick } from "../base/transfers";
 import {
@@ -378,6 +385,11 @@ function land(s: GameState, a: Aircraft) {
 export function hourlyFlights(s: GameState) {
   for (const a of s.aircraft) {
     if (a.flight && a.flight.arriveAt <= s.time) land(s, a);
+    // The surgical module: the wounded aboard heal, away from home (at home, the base heals them).
+    if (a.surgery && isCraftDeployed(s, a))
+      for (const p of s.agents)
+        if (a.aboard.includes(p.id) && p.hp > 0 && p.hp < p.vitality)
+          p.hp = Math.min(p.vitality, p.hp + healPerDay(s) / 24);
     const cargo = a.cargo;
     if (!cargo) continue;
     const dying = cargo.captives.filter(

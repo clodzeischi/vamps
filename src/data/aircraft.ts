@@ -21,6 +21,8 @@ interface AircraftDef {
   monthly: number;
   /** What fuel tanks fitted add to its price on the dark web. */
   tankPrice: number;
+  /** What a surgical module fitted adds to its price on the dark web. */
+  surgeryPrice: number;
   /** Fuel, crew and landing fees per nautical mile flown. */
   costPerNm: number;
   description: string;
@@ -46,6 +48,7 @@ export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
     price: 1_500_000,
     monthly: 80_000,
     tankPrice: 400_000,
+    surgeryPrice: 300_000,
     costPerNm: 20,
     description:
       "Long-range business jet on a private register. Carries a team in any kit, and what it takes: captives and materiel.",

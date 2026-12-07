@@ -2,7 +2,7 @@
 import { regionById } from "../../data/regions";
 import { type Threat } from "./combat";
 import { type GameState, type Mission, type SiteKind } from "../core/state";
-import { DAY, HOUR } from "../core/time";
+import { HOUR } from "../core/time";
 
 /** Briefing, kit and boarding before wheels-up. */
 export const PREP_HOURS = 1;
@@ -75,13 +75,6 @@ export function scaled(s: GameState, t: Threat): Threat {
   const e = escalation(s);
   const sc = (n: number) => (n > 0 ? Math.max(1, Math.round(n * e)) : 0);
   return { thralls: sc(t.thralls), vampires: sc(t.vampires) };
-}
-
-/** Hours until a given local solar hour at a longitude (0 if it is that hour now). */
-export function hoursUntilLocal(time: number, lon: number, hour: number): number {
-  const utc = (time % DAY) / HOUR;
-  const local = (((utc + lon / 15) % 24) + 24) % 24;
-  return Math.ceil((((hour - local) % 24) + 24) % 24);
 }
 
 export const missionAgents = (s: GameState, m: Mission) =>

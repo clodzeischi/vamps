@@ -16,7 +16,7 @@ import {
   missionById,
   siteById,
 } from "../core/state";
-import { HOUR } from "../core/time";
+import { DUSK, HOUR, isNight } from "../core/time";
 import { SITE_KINDS } from "./common";
 import { playsFor } from "./plays";
 import { aboardAt, targetInfo, teamPosture } from "./dispatch";
@@ -85,6 +85,9 @@ export function decisionOptions(
       label: p.label,
       detail: p.detail,
       odds: p.odds ? oddsWord(p.odds(s, m, agents)) : null,
+      ...(p.dark && !isNight(s.time, m.pos.lon)
+        ? { closed: `After dark (from ${String(DUSK).padStart(2, "0")}:00 local)` }
+        : {}),
     }));
 }
 
@@ -213,6 +216,7 @@ export function decide(
   if (!m.decision.options.some((o) => o.id === optionId)) return "That is not an option here.";
   const play = playsFor(m).find((p) => p.id === optionId);
   if (!play) return "That is not an option here.";
+  if (play.dark && !isNight(s.time, m.pos.lon)) return "Only after dark.";
   const aboard = aboardAt(s, m).filter((a) => a.hp > 0);
   const ids = agentIds ?? aboard.map((a) => a.id);
   if (!ids.length) return "Choose who goes in.";

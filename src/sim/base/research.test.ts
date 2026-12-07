@@ -533,6 +533,18 @@ describe("the spine (docs/design/research.md)", () => {
     expect(queueBlocker(s, "jet-tanks", b.id)).toMatch(/jet without fuel tanks/);
     expect(deserialize(serialize(s)).aircraft.find((a) => a.id === jet!.id)!.tanks).toBe(true);
   });
+
+  it("fits a surgical module to a jet, after combat surgery", () => {
+    const s = quiet();
+    const b = padova(s);
+    s.funds = 1e9;
+    expect(queueBlocker(s, "jet-surgery", b.id)).not.toBeNull(); // not yet known
+    s.research.done.push("field-medicine", "combat-surgery");
+    expect(queueJob(s, "jet-surgery", b.id)).toBeNull();
+    days(s, 90);
+    expect(s.aircraft.filter((a) => a.surgery)).toHaveLength(1);
+    expect(deserialize(serialize(s)).aircraft.filter((a) => a.surgery)).toHaveLength(1);
+  });
 });
 
 describe("engineering", () => {

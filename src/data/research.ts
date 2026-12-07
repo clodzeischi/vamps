@@ -25,6 +25,7 @@ export type Need =
   | "vampire-captive"
   | "free-hangar"
   | "jet-tanks"
+  | "jet-surgery"
   /** A feral vampire's tissue sample, of any house. */
   | "feral-sample"
   /** A refined vampire's or an elder's tissue sample of this house. */
@@ -1564,6 +1565,21 @@ const WRITTEN: ProjectDef[] = [
     outcome: "A jet at the base reaches 3,600 nm.",
     proposal: "Extended-range tanks in the baggage hold of one of the base's jets.",
     findings: "Extended-range tanks are fitted.",
+  },
+  {
+    id: "jet-surgery",
+    kind: "engineering",
+    name: "Jet surgical module",
+    skills: { electronics: 0.5, avionics: 0.5 },
+    points: 50,
+    cost: 200_000,
+    requires: ["combat-surgery"],
+    needs: "jet-surgery",
+    repeatable: true,
+    outcome: "The wounded aboard a jet at the base heal as fast as at home, in the air and away.",
+    proposal:
+      "Two fold-down litters, a ventilator, whole blood kept cold, and the monitors a surgeon in Rome can watch over a satellite link, in the cabin of one of the base's jets.",
+    findings: "A surgical module is fitted.",
   },
   // ----- Goods, made in quantity into stores (sold, if anyone thinks to, on the dark web: sim/economy/market.ts) -----
   {

@@ -590,7 +590,9 @@ export function dailyPersonnel(s: GameState) {
   if (s.staff?.some((p) => !bases.has(p.baseId)))
     s.staff = s.staff.filter((p) => bases.has(p.baseId));
   for (const a of s.agents) {
-    if (a.hp < a.vitality)
+    // Aboard an aircraft away from home, only a surgical module heals them (sim/missions/flight.ts).
+    const aboardAway = isDeployed(s, a) && s.aircraft.some((c) => c.aboard.includes(a.id));
+    if (a.hp < a.vitality && !aboardAway)
       a.hp = Math.min(
         a.vitality,
         a.hp + healPerDay(s) * (1 + synergy(readyBase(s, a.baseId), "quarters")),

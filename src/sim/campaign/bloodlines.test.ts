@@ -93,7 +93,7 @@ describe("bloodlines", () => {
       dressFor(s, p.agentIds, strong ? "tactical" : "civilian");
       expect(sendTeam(s, p), label).toBeNull();
       until(s, "arrival");
-      decide(s, s.missions[0]!.id, "night");
+      decide(s, s.missions[0]!.id, "strike");
       const debrief = until(s, "debrief", 3)!;
       if (strong) {
         expect(debrief.title).toMatch(/Success/);

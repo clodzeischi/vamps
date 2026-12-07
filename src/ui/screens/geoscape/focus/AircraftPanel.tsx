@@ -15,7 +15,7 @@ import {
 } from "../../../../sim/missions/flight";
 import { LoadBar } from "../../../components/LoadBar";
 import { aboardItems, LoadPanel } from "../../../components/Transfer";
-import { aircraftStatus } from "../../../status";
+import { agentName, aircraftStatus } from "../../../status";
 import { type Aircraft, isCraftDeployed, installationById } from "../../../../sim/core/state";
 import { Panel } from "../../../components/Panel";
 import { money } from "../../../format";
@@ -37,6 +37,7 @@ export function AircraftPanel({ c }: { c: Aircraft }) {
   const home = !isCraftDeployed(g, c);
   // Where it stands, could it still reach fuel on what it has?
   const stuck = !c.flight && !home && fuelNm(g, craftPos(c, g.time)) > fuel;
+  const crew = g.agents.filter((p) => c.aboard.includes(p.id));
   const homeBlocker = home ? "It is home." : flyBlocker(g, c.id, { kind: "base", id: c.baseId });
   return (
     <Panel title={d.name}>
@@ -105,6 +106,35 @@ export function AircraftPanel({ c }: { c: Aircraft }) {
           ]}
           onClick={() => command((s) => refuelLocally(s, c.id), `${c.name} refuelled.`)}
         />
+      )}
+      {!home && crew.length > 0 && (
+        <>
+          <h4 className="section-title">
+            Aboard <span className="tab-count">{crew.length}</span>
+          </h4>
+          {crew.map((p) => (
+            <div key={p.id} className={`kv${p.hp < p.vitality ? " warn" : ""}`}>
+              <span>{agentName(p)}</span>
+              <span>
+                {Math.round(p.hp)}/{p.vitality}
+                {p.hp < p.vitality ? (c.surgery ? ", healing" : ", wounded") : ""}
+              </span>
+            </div>
+          ))}
+          {!c.surgery && crew.some((p) => p.hp < p.vitality) && (
+            <p className="small dim">
+              The wounded heal only at home, or aboard a jet with a surgical module.
+            </p>
+          )}
+          {base && (
+            <ActionButton
+              icon="armoury"
+              label="Kit from the hold"
+              tip={["Reload and change kit from the crates aboard."]}
+              onClick={() => openBase(base.id, "armoury", crew[0]!.id)}
+            />
+          )}
+        </>
       )}
       {home && base && (
         <>

@@ -40,6 +40,8 @@ interface InventoryProps {
   ground?: GroundItem[];
   /** `off`: can't go in this inventory (shown dim). */
   armoury?: { item: ItemId; count: number; note?: string; off?: boolean }[];
+  /** What the armoury box is called (an aircraft's hold, away from home). */
+  stockName?: string;
   /** Beside the ground: what moving things costs. */
   menu?: [action: string, cost: string][];
   /** Over the paperdoll: buttons. */
@@ -78,6 +80,7 @@ export function Inventory({
   onMove,
   ground,
   armoury,
+  stockName = "The armoury",
   header,
   sheet,
   menu,
@@ -123,7 +126,7 @@ export function Inventory({
         </div>
       </div>
       {ground && <GroundBox ground={ground} menu={menu} drag={drag} />}
-      {armoury && <ArmouryBox armoury={armoury} drag={drag} />}
+      {armoury && <ArmouryBox armoury={armoury} drag={drag} name={stockName} />}
       <div className="inv-status small">
         {held ? (
           <>
@@ -316,7 +319,7 @@ function GroundBox({
 type Stock = NonNullable<InventoryProps["armoury"]>;
 
 /** Below the paperdoll at a base: the armoury, one stack a kind with its count. */
-function ArmouryBox({ armoury, drag }: { armoury: Stock; drag: DragState }) {
+function ArmouryBox({ armoury, drag, name }: { armoury: Stock; drag: DragState; name: string }) {
   const { held, target, why, lift } = drag;
   const laid = useMemo(
     () =>
@@ -332,7 +335,10 @@ function ArmouryBox({ armoury, drag }: { armoury: Stock; drag: DragState }) {
   else if (!armoury.length) title = ": empty";
   return (
     <div className="inv-box inv-armoury-box">
-      <div className="inv-box-title">The armoury{title}</div>
+      <div className="inv-box-title">
+        {name}
+        {title}
+      </div>
       <div className="inv-ground-scroll">
         <div
           className={`inv-grid inv-ground${dropClass(overSource(target), why)}`}

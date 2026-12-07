@@ -80,7 +80,12 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   if not yet in a cell; a human keeps.
 * **Airline** travel is admin only: staff and transfers between bases, and
   operators going to source meetings. No mission is flown by airline.
-* No fatigue: a team is limited by its health and ammunition.
+* No fatigue: a team is limited by its health and ammunition. Aboard an
+  aircraft away from home the wounded don't heal, and rounds come only from
+  the hold ([inventory.md](inventory.md)), unless the jet carries a
+  **surgical module** (engineering after Combat surgery, $200k, one jet at a
+  time, +$300k on its resale): then they heal at the base's rate, in the air
+  and on the ground (user).
 * **Every operative who travels is seen travelling** (user): an airliner
   carries those on a covert job (a source meeting, a cover-up) out at its
   start and home at its end, and people moving between bases by airline in
@@ -112,10 +117,14 @@ ignored real ones complete and cost support.
   us** (an informant's lead, a meeting or debrief, an agent's call); a
   parish's walk-in comes from the cardinal, with his portrait (user).
 * **On arrival** the player sets the strike package (who of those aboard
-  goes in) and makes one short decision (2–4 plays per kind, some taking
-  hours, such as a stakeout or waiting for daylight), or answers **Not yet**:
-  the team holds on the ground while the clock runs, and the target can go
-  cold. Odds shown
+  goes in) and makes one short decision (2–4 plays per kind; a stakeout or a
+  follow takes hours). Plays never wait for an hour: they go in now, and the
+  light now decides them (a strike by day meets most vampires in torpor and
+  costs secrecy; by night all of them, with surprise from tradecraft; a
+  rescue by day meets only thralls). Break-ins and holding a town are
+  **after dark only**, shown closed by day. The window's **✕** (or Esc) is
+  "not yet": the team holds on the ground while the clock runs (the player
+  picks the hour), begins from its panel, and the target can go cold (user). Odds shown
   use only what the player can see, so a double never shows through them;
   its tells also appear as false alarms. The dispatch ("Begin mission?",
   "<operatives> arrived in <city>") shows how the team got in: a tactical
@@ -206,6 +215,9 @@ on the right edge of the screen: play/pause and the interval's + and − are
 cut from one curved band (+ − don't start a paused clock); inside it the
 date, time (UTC) and the moon's phase for the date. The moon
 (`moonPhase`, `sim/core/time.ts`) sets how far
-humans see in night battles ([tactical.md](tactical.md)).
+humans see in night battles ([tactical.md](tactical.md)). Night is fixed
+hours, 19:00 to 06:00 local solar time, with no twilight (user). The arrival
+orders and the flight plan show the local time there and its light (day or
+night until when; at night the moon and how far we see).
 Hourly,
 daily and month-end ticks (`sim/core/clock.ts`); events pause the clock.

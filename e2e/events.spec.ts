@@ -33,6 +33,8 @@ for (const kind of KINDS)
     const box = (await modal.boundingBox())!;
     expect(box.y).toBeGreaterThanOrEqual(0);
     expect(box.y + box.height).toBeLessThanOrEqual(900);
+    if (process.env.SHOT && kind === "arrival")
+      (await page.waitForTimeout(1500), await page.screenshot({ path: process.env.SHOT }));
     if (kind === "battle") return;
     if (kind === "defence") {
       // Taking command opens the base on the battlescape.

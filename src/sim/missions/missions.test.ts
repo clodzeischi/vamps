@@ -9,7 +9,7 @@ import { deserialize, serialize } from "../../save/format";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
 import { fight, winChance } from "./combat";
-import { decide } from "./arrival";
+import { decide, decisionOptions, holdMission, startMission } from "./arrival";
 import { tactical } from "./plays";
 import { finishBattle } from "./battles";
 import { battleForMission, battleOutcome } from "../../tactical/campaign";
@@ -17,10 +17,9 @@ import { agents, enemies } from "../../tactical/battle";
 import { checkEnd } from "../../tactical/turns";
 import { sendTeam, teamBlocker, type TeamPlan } from "../testing";
 import { craftRings, flyHome, flyTo, LOCAL_REFUEL, refuelLocally, SEDATION_HOURS } from "./flight";
-import { hoursUntilLocal } from "./common";
 import { rng } from "../core/rng";
 import type { GameState, LeadKind } from "../core/state";
-import { DAY, HOUR } from "../core/time";
+import { DAY, HOUR, isNight, localClock } from "../core/time";
 
 const MILAN = { lat: 45.46, lon: 9.19 };
 
@@ -90,6 +89,15 @@ function until(s: GameState, kind: string, days = 10) {
     advance(s, end - s.time);
   }
   return s.events[0]?.kind === kind ? s.events[0] : undefined;
+}
+
+/** Holds a team on the ground until it is dark there, and asks for its orders again. */
+function afterDark(s: GameState, missionId: string) {
+  const m = s.missions.find((x) => x.id === missionId)!;
+  if (isNight(s.time, m.pos.lon)) return;
+  expect(holdMission(s, m.id)).toBeNull();
+  while (!isNight(s.time, m.pos.lon)) advance(s, HOUR);
+  expect(startMission(s, m.id)).toBeNull();
 }
 
 describe("flying a team out", () => {
@@ -337,7 +345,8 @@ describe("a mission, end to end", () => {
       until(s, "arrival");
       const m = s.missions[0]!;
       expect(m.decision!.options.map((o) => o.id)).toEqual(["hold", "abort"]);
-      decide(s, m.id, "hold");
+      afterDark(s, m.id);
+      expect(decide(s, m.id, "hold")).toBeNull();
       let e = s.events[0];
       for (let i = 0; i < 100 && e?.kind !== "battle"; i++) {
         if (e) dismissEvent(s);
@@ -368,6 +377,25 @@ describe("a mission, end to end", () => {
     } finally {
       tactical.on = false;
     }
+  });
+
+  it("a break-in waits for dark: shown but closed by day, open once the team has held till night", () => {
+    const s = withLead("recovery");
+    sendTeam(s, plan(s, 2));
+    until(s, "arrival");
+    const m = s.missions[0]!;
+    // Make it day there (13:00 local), whenever the team landed.
+    while (isNight(s.time, m.pos.lon) || localClock(s.time, m.pos.lon) < "13:00") {
+      holdMission(s, m.id);
+      advance(s, HOUR);
+    }
+    const byDay = decisionOptions(s, m, null);
+    expect(byDay.find((o) => o.id === "breakin")?.closed).toMatch(/After dark/);
+    expect(byDay.find((o) => o.id === "talk")?.closed).toBeUndefined();
+    expect(decide(s, m.id, "breakin")).toMatch(/after dark/);
+    afterDark(s, m.id);
+    expect(m.decision!.options.find((o) => o.id === "breakin")?.closed).toBeUndefined();
+    expect(decide(s, m.id, "breakin")).toBeNull();
   });
 
   it("survives a save and load while waiting for orders", () => {
@@ -401,8 +429,8 @@ describe("sites and strikes", () => {
     expect(sendTeam(s, p)).toBeNull();
     until(s, "arrival");
     const m = s.missions[0]!;
-    expect(m.decision!.options.map((o) => o.id)).toEqual(["midday", "night", "abort"]);
-    decide(s, m.id, "night");
+    expect(m.decision!.options.map((o) => o.id)).toEqual(["strike", "abort"]);
+    decide(s, m.id, "strike");
     const debrief = until(s, "debrief", 2)!;
     expect(debrief.title).toMatch(/Success|Failure/);
     expect(s.sites).toHaveLength(0);
@@ -437,7 +465,7 @@ describe("sites and strikes", () => {
         };
         expect(sendTeam(s, p)).toBeNull();
         until(s, "arrival");
-        decide(s, s.missions[0]!.id, "midday");
+        decide(s, s.missions[0]!.id, "strike");
         until(s, "debrief", 2);
         // The haul is aboard until the aircraft lands.
         const aboard = s.aircraft.find((a) => a.id === p.aircraftId)?.cargo;
@@ -492,7 +520,7 @@ describe("sites and strikes", () => {
         }
         until(s, "arrival");
         if (escorted) expect(s.missions[0]!.craftIds).toHaveLength(2);
-        decide(s, s.missions[0]!.id, "midday");
+        decide(s, s.missions[0]!.id, "strike");
         until(s, "debrief", 2);
         const aboard = s.aircraft.reduce((t, a) => t + (a.cargo?.captives.length ?? 0), 0);
         if (escorted) two += aboard;
@@ -529,7 +557,7 @@ describe("a den's phones and laptops", () => {
         sendTeam(s, { ...plan(s, 8, "tactical"), target: { kind: "site", id: site.id } }),
       ).toBeNull();
       until(s, "arrival");
-      decide(s, s.missions[0]!.id, "midday");
+      decide(s, s.missions[0]!.id, "strike");
       const debrief = until(s, "debrief", 2);
       if (!debrief || !/^Success/.test(debrief.title)) continue;
       homeAll(s);
@@ -569,10 +597,12 @@ describe("combat", () => {
 });
 
 describe("local time", () => {
-  it("waits for the right hour at the target's longitude", () => {
+  it("reads the hour and the dark at the target's longitude", () => {
     const midnightUtc = Date.UTC(2027, 0, 1, 0, 0);
-    expect(hoursUntilLocal(midnightUtc, 0, 3)).toBe(3);
-    expect(hoursUntilLocal(midnightUtc, 45, 12)).toBe(9); // local 03:00
-    expect(hoursUntilLocal(midnightUtc, -90, 3)).toBe(9); // local 18:00
+    expect(localClock(midnightUtc, 0)).toBe("00:00");
+    expect(localClock(midnightUtc, 45)).toBe("03:00");
+    expect(localClock(midnightUtc, -90)).toBe("18:00");
+    expect(isNight(midnightUtc, -90)).toBe(false);
+    expect(isNight(midnightUtc, -75)).toBe(true); // 19:00
   });
 });

@@ -214,6 +214,8 @@ export interface Aircraft {
   cargo?: Cargo;
   /** Auxiliary fuel tanks fitted: more reach (data/aircraft.ts, reachOf). */
   tanks?: boolean;
+  /** A combat surgical module fitted: the wounded aboard heal, in the air and on the ground. */
+  surgery?: boolean;
 }
 
 /** What an aircraft carries besides people. Tissue samples weigh nothing. */
@@ -426,6 +428,8 @@ export interface DecisionOption {
   detail: string;
   /** The analysts' read of the odds, if they have one. */
   odds: "good" | "fair" | "poor" | null;
+  /** Why it can't be done now (a break-in by day). */
+  closed?: string;
 }
 
 /** The choice a team faces on arrival. */

@@ -665,11 +665,16 @@ export function sellItem(s: GameState, baseId: string, item: ItemId, n = 1): str
   return null;
 }
 
-/** What an aircraft of ours fetches now (fuel tanks add to it). */
-export function aircraftOffer(s: GameState, a: { kind: AircraftKind; tanks?: boolean }): number {
+/** What an aircraft of ours fetches now (fuel tanks and a surgical module add to it). */
+export function aircraftOffer(
+  s: GameState,
+  a: { kind: AircraftKind; tanks?: boolean; surgery?: boolean },
+): number {
   const d = AIRCRAFT[a.kind];
   return round(
-    (d.price + (a.tanks ? d.tankPrice : 0)) * demandOf(s, aircraftMarket(a.kind)) * priceScale(s),
+    (d.price + (a.tanks ? d.tankPrice : 0) + (a.surgery ? d.surgeryPrice : 0)) *
+      demandOf(s, aircraftMarket(a.kind)) *
+      priceScale(s),
   );
 }
 

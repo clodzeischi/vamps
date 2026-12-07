@@ -4,7 +4,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { KIT } from "../../../data/kit";
 import { aboardAt, teamPosture } from "../../../sim/missions/dispatch";
 import { decisionOptions, holdMission } from "../../../sim/missions/arrival";
-import { TeamPicker } from "./TeamParts";
+import { CloseX } from "../../components/CloseX";
+import { LocalConditions, TeamPicker } from "./TeamParts";
 import type { GameState } from "../../../sim/core/state";
 import { AIRCRAFT } from "../../../data/aircraft";
 import { capacityOf, LOAD } from "../../../sim/base/transfers";
@@ -53,7 +54,6 @@ const ODDS_WORDS = { good: "Good odds", fair: "Fair odds", poor: "Poor odds" } a
 function ArrivalOrders({ missionId }: { missionId: string }) {
   const g = useGame();
   const decide = useStore((s) => s.decide);
-  const command = useStore((s) => s.command);
   const m = missionById(g, missionId);
   const aboard = m ? aboardAt(g, m) : [];
   const [picked, setPicked] = useState(() => aboard.filter((a) => a.hp > 0).map((a) => a.id));
@@ -71,6 +71,9 @@ function ArrivalOrders({ missionId }: { missionId: string }) {
           <span className="warning-mark">Something is off.</span> {m.decision.warning}
         </p>
       )}
+      <section className="local-conditions">
+        <LocalConditions time={g.time} lon={m.pos.lon} />
+      </section>
       <h4 className="section-title">
         Going in{" "}
         <span className="tab-count">
@@ -83,26 +86,21 @@ function ArrivalOrders({ missionId }: { missionId: string }) {
           <button
             key={o.id}
             className={`action order${o.id === "abort" ? "" : " primary"}`}
-            disabled={!ids.length}
+            disabled={!ids.length || !!o.closed}
             onClick={() => decide(m.id, o.id, ids)}
-            autoFocus={i === 0}
+            autoFocus={i === 0 && !o.closed}
             data-tip={o.detail}
           >
             <span className="order-head">
               <span className="action-title">{o.label}</span>
-              {o.odds && <span className={`odds odds-${o.odds}`}>{ODDS_WORDS[o.odds]}</span>}
+              {o.closed ? (
+                <span className="order-closed">{o.closed}</span>
+              ) : (
+                o.odds && <span className={`odds odds-${o.odds}`}>{ODDS_WORDS[o.odds]}</span>
+              )}
             </span>
           </button>
         ))}
-        <button
-          className="action order"
-          onClick={() => command((s) => holdMission(s, m.id))}
-          data-tip="The team holds on the ground and the clock runs: begin when you choose, from the team or its aircraft. The target may go cold meanwhile."
-        >
-          <span className="order-head">
-            <span className="action-title">Not yet</span>
-          </span>
-        </button>
       </div>
     </>
   );
@@ -263,6 +261,7 @@ function HaulOrders({ missionId }: { missionId: string }) {
 export function EventModal() {
   const g = useGame();
   const dismiss = useStore((s) => s.dismissEvent);
+  const command = useStore((s) => s.command);
   const selectRegion = useStore((s) => s.selectRegion);
   const focusOn = useStore((s) => s.focusOn);
   const e = g.events[0];
@@ -288,12 +287,19 @@ export function EventModal() {
   // The cardinal speaks from a guarded room while the Vatican is held.
   const hostage = speaker?.id === CARDINAL.id && g.story.act === 2 && !g.story.exposed;
   const report = e.kind === "monthly" ? g.lastReport : null;
+  const mission = e.kind === "arrival" && e.refId ? missionById(g, e.refId) : undefined;
   return (
     <div className="modal-backdrop">
       <Panel
         title={headingFor(g, e, speaker, hostage)}
         className={`modal event event-${e.kind}${speaker || scene ? " has-speaker" : ""}`}
       >
+        {mission?.decision && (
+          <CloseX
+            onClick={() => command((s) => holdMission(s, mission.id))}
+            tip="Not yet (Esc): the team holds on the ground and the clock runs. Begin from the team or its aircraft when you choose; the target may go cold meanwhile."
+          />
+        )}
         <div className="speaker-row">
           {scene && <SceneCaption e={e} scene={scene} speaker={speaker} hostage={hostage} />}
           {!scene && speaker && (

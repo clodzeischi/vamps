@@ -7,9 +7,11 @@ import {
   ITEMS,
   MEDKIT_HEAL,
   profileOf,
+  sampleOf,
   STANDARD_ISSUE,
   type ItemId,
 } from "../../data/equipment";
+import { roomAboard } from "../base/load";
 import type { KitId } from "../../data/kit";
 import {
   allItems,
@@ -26,6 +28,7 @@ import {
   stowAnywhere,
   stowedAt,
   stowRounds,
+  itemAt,
   takeOut,
   unload,
   WORN,
@@ -38,6 +41,7 @@ import { ammoOf, isAmmo } from "../../data/ammo";
 import {
   addLog,
   type Agent,
+  type Aircraft,
   type GameState,
   type Installation,
   isDeployed,
@@ -130,13 +134,74 @@ export const itemKnown = (s: GameState, item: ItemId) =>
 
 // Buying is on the dark web (sim/economy/market.ts): a cart, shipped to a base in 40 hours.
 
-/** An agent who can change kit now: at their base, not away. */
+/** An agent at their base, not away (the bots' quartermaster works only there). */
 function atHome(s: GameState, agentId: string): { a: Agent; b: Installation } | string {
   const a = agentById(s, agentId);
   if (!a) return "No such operative.";
   if (isDeployed(s, a)) return `${a.name} is away.`;
   const b = readyBase(s, a.baseId);
   return b ? { a, b } : "Not at an operational base.";
+}
+
+/** Where an operative takes kit from and puts it back: their base's armoury at home, or the hold of
+ *  the aircraft they're aboard away from home (docs/design/inventory.md). */
+export interface Stock {
+  name: string;
+  /** The aircraft, when it's a hold. */
+  craft?: Aircraft;
+  count(item: ItemId): number;
+  add(item: ItemId, n: number): void;
+  /** Whether these would fit (a hold has only its seats; an armoury takes anything). */
+  fits(items: [ItemId, number][]): boolean;
+}
+
+function armouryStock(b: Installation): Stock {
+  return {
+    name: `${b.name}'s armoury`,
+    count: (x) => stockAt(b, x),
+    add: (x, n) => addStock(b, x, n),
+    fits: () => true,
+  };
+}
+
+function holdStock(c: Aircraft): Stock {
+  const items = () => c.cargo?.items ?? {};
+  return {
+    name: `${c.name}'s hold`,
+    craft: c,
+    // Tissue samples stay in their cold box.
+    count: (x) => (sampleOf(x) ? 0 : (items()[x] ?? 0)),
+    add: (x, n) => {
+      const cargo = (c.cargo ??= { captives: [] });
+      const left = (cargo.items?.[x] ?? 0) + n;
+      cargo.items ??= {};
+      if (left > 0) cargo.items[x] = left;
+      else delete cargo.items[x];
+      if (!cargo.captives.length && !Object.keys(cargo.items).length && !cargo.devices?.length)
+        delete c.cargo;
+    },
+    fits: (more) => {
+      const next = { ...items() };
+      for (const [x, n] of more) next[x] = (next[x] ?? 0) + n;
+      return roomAboard({ ...c, cargo: { captives: [], ...c.cargo, items: next } }) >= 0;
+    },
+  };
+}
+
+/** Where an operative can change kit now, and from what: at home, the armoury; aboard an aircraft
+ *  away, its hold (not while at work on the ground, or on a covert job). */
+export function kitAt(s: GameState, agentId: string): { a: Agent; stock: Stock } | string {
+  const a = agentById(s, agentId);
+  if (!a) return "No such operative.";
+  if (!isDeployed(s, a)) {
+    const b = readyBase(s, a.baseId);
+    return b ? { a, stock: armouryStock(b) } : "Not at an operational base.";
+  }
+  const c = s.aircraft.find((x) => x.aboard.includes(a.id));
+  if (!c) return `${a.name} is away.`;
+  const m = s.missions.find((x) => x.craftIds.includes(c.id));
+  if (m && (m.option || m.battle) && m.agentIds.includes(a.id)) return `${a.name} is at work.`;
+  return { a, stock: holdStock(c) };
 }
 
 /** Rearranges an agent's loadout: from one place to another (a worn item swaps if the slot is taken). */
@@ -147,38 +212,46 @@ export function moveGear(
   to: Place,
   split = false,
 ): string | null {
-  const at = atHome(s, agentId);
+  const at = kitAt(s, agentId);
   if (typeof at === "string") return at;
   return moveWithin(gearRef(at.a), from, to, split);
 }
 
-/** Unloads the gun in a loadout's hand: its rounds back as a stack (what finds no room, to the armoury). */
+/** Unloads the gun in a loadout's hand: its rounds back as a stack (what finds no room, to the stock). */
 export function unloadGear(s: GameState, agentId: string): string | null {
-  const at = atHome(s, agentId);
+  const at = kitAt(s, agentId);
   if (typeof at === "string") return at;
   const out = unload(gearRef(at.a));
   if (typeof out === "string") return out;
-  if (out.left > 0) addStock(at.b, out.item, out.left);
+  if (out.left > 0) at.stock.add(out.item, out.left);
   delete gearRef(at.a).loaded;
   return null;
 }
 
-/** Takes one from the base's armoury into a place in a loadout. A worn item already there goes back to the armoury, its rounds too. */
+/** What goes back to the stock with an item taken out of a loadout: it, and the rounds in it. */
+const returned = (x: { item: ItemId; count?: number; loaded?: ItemId; ammo?: number }) =>
+  [[x.item, x.count ?? 1], ...(x.loaded && x.ammo ? [[x.loaded, x.ammo]] : [])] as [
+    ItemId,
+    number,
+  ][];
+
+/** Takes one from the stock (the armoury, or the hold) into a place in a loadout. A worn item already
+ *  there goes back to the stock, its rounds too. */
 export function fromArmoury(
   s: GameState,
   agentId: string,
   item: ItemId,
   to?: Place,
 ): string | null {
-  const at = atHome(s, agentId);
+  const at = kitAt(s, agentId);
   if (typeof at === "string") return at;
-  const { a, b } = at;
+  const { a, stock: st } = at;
   if (item === "knife") return "Every operative has one.";
-  if (stockAt(b, item) <= 0) return `None in ${b.name}'s armoury.`;
+  if (st.count(item) <= 0) return `None in ${st.name}.`;
   const g = gearRef(a);
-  // Rounds come a stack at a time (as many as the armoury has, up to a stack); onto the gun, they load it.
+  // Rounds come a stack at a time (as many as there are, up to a stack); onto the gun, they load it.
   if (isAmmo(item)) {
-    const n = Math.min(stockAt(b, item), stackCap(item));
+    const n = Math.min(st.count(item), stackCap(item));
     const stack: Stowed = { item, in: "pack", x: -9, y: -9, count: n };
     if (to && "slot" in to) {
       if (to.slot !== "weapon") return "That doesn't go there.";
@@ -186,7 +259,7 @@ export function fromArmoury(
       if (typeof loaded === "string") return loaded;
       g.ammo = (g.ammo ?? 0) + loaded;
       g.loaded = item;
-      addStock(b, item, -loaded);
+      st.add(item, -loaded);
       return null;
     }
     if (to) {
@@ -196,17 +269,17 @@ export function fromArmoury(
         const k = Math.min(n, stackCap(item) - (there.count ?? 1));
         if (k <= 0) return "That stack is full.";
         there.count = (there.count ?? 1) + k;
-        addStock(b, item, -k);
+        st.add(item, -k);
         return null;
       }
       if (!canPut(g, item, to)) return "It doesn't fit there.";
       putIn(g, item, to, { count: n });
-      addStock(b, item, -n);
+      st.add(item, -n);
       return null;
     }
     const left = stowRounds(g, item, n);
     if (left === n) return "No room for it.";
-    addStock(b, item, -(n - left));
+    st.add(item, -(n - left));
     return null;
   }
   if (!to) {
@@ -214,26 +287,29 @@ export function fromArmoury(
   } else {
     if ("slot" in to && ITEMS[item].slot !== to.slot) return "That doesn't go there.";
     if ("slot" in to && g[to.slot]) {
-      // What was worn goes back to the armoury, with the rounds in it.
+      // What was worn goes back to the stock, with the rounds in it.
+      const worn = itemAt(g, to)!;
+      if (!st.fits([...returned(worn), [item, -1]])) return `No room in ${st.name}.`;
       const old = takeOut(g, to)!;
-      addStock(b, old.item, 1);
-      if (old.loaded && old.ammo) addStock(b, old.loaded, old.ammo);
+      for (const [x, n] of returned(old)) st.add(x, n);
     }
     if (!canPut(g, item, to)) return "It doesn't fit there.";
     putIn(g, item, to);
   }
-  addStock(b, item, -1);
+  st.add(item, -1);
   return null;
 }
 
-/** Puts what's at a place in a loadout back in the base's armoury. */
+/** Puts what's at a place in a loadout back in the stock (the armoury, or the hold if there's room). */
 export function toArmoury(s: GameState, agentId: string, from: Place): string | null {
-  const at = atHome(s, agentId);
+  const at = kitAt(s, agentId);
   if (typeof at === "string") return at;
-  const out = takeOut(gearRef(at.a), from);
-  if (!out) return "Nothing there.";
-  addStock(at.b, out.item, out.count ?? 1);
-  if (out.loaded && out.ammo) addStock(at.b, out.loaded, out.ammo);
+  const g = gearRef(at.a);
+  const there = itemAt(g, from);
+  if (!there) return "Nothing there.";
+  if (!at.stock.fits(returned(there))) return `No room in ${at.stock.name}.`;
+  const out = takeOut(g, from)!;
+  for (const [x, n] of returned(out)) at.stock.add(x, n);
   return null;
 }
 
@@ -244,7 +320,7 @@ export function equip(
   slot: WornSlot,
   item: ItemId | null,
 ): string | null {
-  const at = atHome(s, agentId);
+  const at = kitAt(s, agentId);
   if (typeof at === "string") return at;
   if (!item || item === "knife") {
     if (gearOf(at.a)[slot]) return toArmoury(s, agentId, { slot });

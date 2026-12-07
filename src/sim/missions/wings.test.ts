@@ -114,7 +114,7 @@ describe("several aircraft at one target (Phoenix Point style)", () => {
     expect(hoursUntil(s, () => m.craftIds.length === 2)).toBe(true);
     expect(aboardAt(s, m)).toHaveLength(6);
     expect(startMission(s, m.id)).toBeNull();
-    expect(decide(s, m.id, "midday")).toBeNull();
+    expect(decide(s, m.id, "strike")).toBeNull();
     expect(m.agentIds).toHaveLength(6);
     until(s, "debrief");
     homeAll(s);
@@ -133,12 +133,12 @@ describe("several aircraft at one target (Phoenix Point style)", () => {
     until(s, "arrival");
     const m = s.missions[0]!;
     const [first, ...rest] = aboardAt(s, m);
-    expect(decide(s, m.id, "midday", ["agent-nobody"])).toMatch(/aboard/);
+    expect(decide(s, m.id, "strike", ["agent-nobody"])).toMatch(/aboard/);
     expect(
       decide(
         s,
         m.id,
-        "midday",
+        "strike",
         rest.map((a) => a.id),
       ),
     ).toBeNull();
@@ -154,7 +154,7 @@ describe("several aircraft at one target (Phoenix Point style)", () => {
     const m = s.missions[0]!;
     const late = s.aircraft.find((a) => a.baseId === belgrade.id)!;
     expect(late.flight).toBeDefined();
-    expect(decide(s, m.id, "midday")).toBeNull();
+    expect(decide(s, m.id, "strike")).toBeNull();
     expect(m.agentIds).toHaveLength(3);
     expect(flyHome(s, late.id)).toBeNull(); // changes course, refunded the rest
     homeAll(s);
@@ -185,7 +185,7 @@ describe("several aircraft at one target (Phoenix Point style)", () => {
       holdMission(s, m.id);
       hoursUntil(s, () => m.craftIds.length === 2);
       startMission(s, m.id);
-      decide(s, m.id, "midday");
+      decide(s, m.id, "strike");
       if (!until(s, "haul", 1)) continue; // nothing to carry this time
       expect(m.haul).toBe(true);
       const seats = haulSeats(s, m);

@@ -248,14 +248,20 @@ function freeHangars(s: GameState, base: Installation): number {
   return hangarsOf(base) - aircraftAt(s, base.id).length - building;
 }
 
-/** Aircraft of a kind at this base without fuel tanks, and not promised to a tank job already. */
-function untanked(s: GameState, base: Installation, kind: AircraftKind): Aircraft[] {
-  const job = `${kind}-tanks`;
+/** Aircraft of a kind at this base without a fitting (fuel tanks, a surgical module), and not promised
+ *  to a job fitting one already. */
+function unfitted(
+  s: GameState,
+  base: Installation,
+  kind: AircraftKind,
+  fit: "tanks" | "surgery",
+): Aircraft[] {
+  const job = `${kind}-${fit}`;
   const promised = projectsAt(s, base.id)
     .filter((a) => a.projectId === job)
     .reduce((t, a) => t + unitsOf(a), 0);
   return aircraftAt(s, base.id)
-    .filter((a) => a.kind === kind && !a.tanks)
+    .filter((a) => a.kind === kind && !a[fit])
     .slice(promised);
 }
 
@@ -277,7 +283,9 @@ export function needMet(s: GameState, base: Installation, need: Need | undefined
     case "free-hangar":
       return freeHangars(s, base) > 0;
     case "jet-tanks":
-      return untanked(s, base, "jet").length > 0;
+      return unfitted(s, base, "jet", "tanks").length > 0;
+    case "jet-surgery":
+      return unfitted(s, base, "jet", "surgery").length > 0;
   }
 }
 
@@ -297,6 +305,7 @@ const NEED_WORDS: Record<FixedNeed, string> = {
   "vampire-captive": "Needs a captive vampire held at a base with a laboratory and a scientist.",
   "free-hangar": "Needs a free hangar at the base.",
   "jet-tanks": "Needs a jet without fuel tanks at the base.",
+  "jet-surgery": "Needs a jet without a surgical module at the base.",
   "feral-sample":
     "Needs a feral vampire's tissue sample at a base with a laboratory and a scientist.",
 };
@@ -560,6 +569,15 @@ function complete(s: GameState, p: ProjectDef, base: Installation): string[] | n
       if (!c) return null; // waiting for one to land
       c.tanks = true;
       lines.push(`${c.name} now reaches ${reachOf(c).toLocaleString("en-US")} nm.`);
+      break;
+    }
+    case "jet-surgery": {
+      const c = aircraftAt(s, base.id).find(
+        (x) => x.kind === "jet" && !x.surgery && !isCraftDeployed(s, x),
+      );
+      if (!c) return null; // waiting for one to land
+      c.surgery = true;
+      lines.push(`${c.name} carries a surgical module: the wounded aboard heal on the way.`);
       break;
     }
     case "build-jet": {

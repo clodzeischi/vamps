@@ -38,10 +38,9 @@ import {
   agentName,
   siteById,
 } from "../core/state";
-import { DAY, HOUR } from "../core/time";
+import { DAY, HOUR, isNight } from "../core/time";
 import {
   scaled,
-  hoursUntilLocal,
   SPOILS,
   CAPTURE_CHANCE,
   CAPTURE_MOST,
@@ -167,14 +166,34 @@ function settle(c: Ctx, threat: Threat, advantage: number, gameplay: Gameplay = 
   };
 }
 
+/** Whether it is dark where the team is, now. */
+const dark = (s: GameState, m: Mission) => isNight(s.time, m.pos.lon);
+
+/** A rescue's guards: by day the vampire sleeps and only thralls stand guard. */
+const rescueThreat = (s: GameState, m: Mission) => ({
+  thralls: 2,
+  vampires: dark(s, m) ? 1 : 0,
+});
+
+/** A site's defenders now: all awake by night; by day most of them in torpor. */
+function siteThreat(s: GameState, m: Mission, site: Site) {
+  const night = dark(s, m);
+  const vampires = night
+    ? site.vampires
+    : Math.ceil(site.vampires * (site.kind === "lair" ? 0.67 : 0.4));
+  return { night, threat: { thralls: site.thralls, vampires } };
+}
+
 export interface Play {
   id: string;
   label: string;
   detail: string;
   /** Only offered when the team noticed something. */
   whenWarned?: boolean;
-  /** Hours on site before the outcome (a stakeout, waiting for daylight). */
+  /** Hours on site before the outcome (a stakeout, a follow). */
   hours?: (s: GameState, m: Mission) => number;
+  /** Only after dark, local time (a break-in); by day it is shown but closed. */
+  dark?: true;
   /** The analysts' estimate of success (0..1), from what the player can see. */
   odds?: (s: GameState, m: Mission, agents: Agent[]) => number;
   run(c: Ctx): Result;
@@ -514,9 +533,10 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
     },
     {
       id: "breakin",
-      label: "Go in tonight",
-      detail: "Pick the lock at 3 a.m., photograph everything, leave. Tradecraft and nerve.",
-      hours: (s, m) => hoursUntilLocal(s.time, m.pos.lon, 3),
+      label: "Break in",
+      detail:
+        "Pick the lock while the street sleeps, photograph everything, leave. Only after dark. Tradecraft and nerve.",
+      dark: true,
       odds: odds({ tradecraft: 0.6, faith: 0.4 }, 50),
       run(c) {
         const res = check(c, { tradecraft: 0.6, faith: 0.4 }, 50);
@@ -574,10 +594,11 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
       },
     },
     {
-      id: "night",
-      label: "Go in after dark",
-      detail: "In through the loading bay at 3 a.m. Tradecraft. Getting caught is worse.",
-      hours: (s, m) => hoursUntilLocal(s.time, m.pos.lon, 3),
+      id: "breakin",
+      label: "Break in",
+      detail:
+        "In through the loading bay while the building is empty. Only after dark. Tradecraft; getting caught is worse.",
+      dark: true,
       odds: odds({ tradecraft: 0.8, combat: 0.2 }, 45),
       run(c) {
         const res = check(c, { tradecraft: 0.8, combat: 0.2 }, 45);
@@ -607,48 +628,36 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
   rescue: [
     {
       id: "now",
-      label: "Go in now",
-      detail: "Every hour counts. Expect thralls and at least one of them. Combat and faith.",
-      odds: fightOdds({ thralls: 2, vampires: 1 }, 0),
+      label: "Go in",
+      detail:
+        "Every hour counts. By night expect thralls and at least one of them; by day they sleep and only thralls stand guard. Combat and faith.",
+      odds: (s, m, agents) => fightOdds(rescueThreat(s, m), dark(s, m) ? 0 : 0.1)(s, m, agents),
       run(c) {
-        if (brawl(c, { thralls: 2, vampires: 1 }, 0)) {
+        const night = dark(c.s, c.m);
+        if (brawl(c, rescueThreat(c.s, c.m), night ? 0 : 0.1)) {
           reveal(c, 0.5);
-          if (prisonerSaved(c) === false) {
+          // On the battlescape the player saved her or not; otherwise the hours on the ground tell.
+          const hours = (c.s.time - c.m.arrivedAt) / HOUR;
+          if (!(prisonerSaved(c) ?? c.r.chance(Math.max(0.3, 1 - hours * 0.05)))) {
             c.support -= 0.1;
-            c.text.push("We took the place, but not in time for her.");
+            c.text.push(
+              night
+                ? "We took the place, but not in time for her."
+                : "We were too late for her. We were not too late for the thing that did it.",
+            );
             return "partial";
           }
           c.support += 0.35;
-          c.text.push("We got her out. Pale, cold and alive.");
+          c.text.push(
+            night
+              ? "We got her out. Pale, cold and alive."
+              : "She was still alive. Whoever kept her was asleep in the next room, and is not asleep any more.",
+          );
           return "success";
         }
         c.secrecy -= 2;
         c.text.push("We could not reach her.");
         return "fail";
-      },
-    },
-    {
-      id: "daylight",
-      label: "Wait for daylight",
-      detail: "They sleep by day; their thralls don't. A safer fight, if she lasts that long.",
-      hours: (s, m) => hoursUntilLocal(s.time, m.pos.lon, 11),
-      odds: fightOdds({ thralls: 2, vampires: 0 }, 0.1),
-      run(c) {
-        if (!brawl(c, { thralls: 2, vampires: 0 }, 0.1)) {
-          c.text.push("We could not reach her.");
-          return "fail";
-        }
-        reveal(c, 0.5);
-        if (prisonerSaved(c) ?? c.r.chance(0.6)) {
-          c.support += 0.35;
-          c.text.push(
-            "She was still alive. Whoever kept her was asleep in the next room, and is not asleep any more.",
-          );
-          return "success";
-        }
-        c.support -= 0.1;
-        c.text.push("We were too late for her. We were not too late for the thing that did it.");
-        return "partial";
       },
     },
     ABORT,
@@ -657,10 +666,10 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
   feeding: [
     {
       id: "hold",
-      label: "Hold the town tonight",
+      label: "Hold the town",
       detail:
-        "Be there when they come: hold the streets against them, wave after wave, and keep the people alive. Combat and faith; tactical kit.",
-      hours: (s, m) => hoursUntilLocal(s.time, m.pos.lon, 22),
+        "Be there when they come, after dark: hold the streets against them, wave after wave, and keep the people alive. Combat and faith; tactical kit.",
+      dark: true,
       odds: fightOdds(HORDE_THREAT, HORDE_EDGE),
       run(c) {
         const won = brawl(c, HORDE_THREAT, HORDE_EDGE, "horde");
@@ -699,64 +708,21 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
 
   site: [
     {
-      id: "midday",
-      label: "Strike at midday",
+      id: "strike",
+      label: "Strike",
       detail:
-        "They are in torpor; only their thralls stand guard. A daylight raid is hard to hide.",
-      hours: (s, m) => hoursUntilLocal(s.time, m.pos.lon, 12),
+        "By day they lie in torpor and only their thralls stand guard, but a daylight raid is hard to hide. By night they are awake; the streets are empty, and tradecraft buys surprise.",
       odds: (s, m, agents) => {
         const site = siteById(s, m.target.id);
-        return site
-          ? siteOdds(
-              s,
-              m,
-              agents,
-              {
-                thralls: site.thralls,
-                vampires: Math.ceil(site.vampires * (site.kind === "lair" ? 0.67 : 0.4)),
-              },
-              0.15,
-            )
-          : 0;
+        if (!site) return 0;
+        const t = siteThreat(s, m, site);
+        return siteOdds(s, m, agents, t.threat, t.night ? nightAdvantage(agents, m.kit) : 0.15);
       },
       run(c) {
-        const site = c.site!;
-        c.secrecy -= 1.5;
-        return strike(
-          c,
-          {
-            thralls: site.thralls,
-            vampires: Math.ceil(site.vampires * (site.kind === "lair" ? 0.67 : 0.4)),
-          },
-          0.15,
-        );
-      },
-    },
-    {
-      id: "night",
-      label: "Strike at 3 a.m.",
-      detail: "The streets are empty and they are awake. Tradecraft buys surprise.",
-      hours: (s, m) => hoursUntilLocal(s.time, m.pos.lon, 3),
-      odds: (s, m, agents) => {
-        const site = siteById(s, m.target.id);
-        return site
-          ? siteOdds(
-              s,
-              m,
-              agents,
-              { thralls: site.thralls, vampires: site.vampires },
-              nightAdvantage(agents, m.kit),
-            )
-          : 0;
-      },
-      run(c) {
-        const site = c.site!;
-        c.used.add("tradecraft");
-        return strike(
-          c,
-          { thralls: site.thralls, vampires: site.vampires },
-          nightAdvantage(c.agents, c.m.kit),
-        );
+        const t = siteThreat(c.s, c.m, c.site!);
+        if (t.night) c.used.add("tradecraft");
+        else c.secrecy -= 1.5;
+        return strike(c, t.threat, t.night ? nightAdvantage(c.agents, c.m.kit) : 0.15);
       },
     },
     ABORT,

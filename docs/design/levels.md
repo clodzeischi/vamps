@@ -118,7 +118,7 @@ high-Tradecraft operative missions where they're the right pick.
   say when the next is due.
 * **Horde** is the feeding: a credible tip (intel, or a parish asking for
   security: the **feeding** lead, from a house's feeding operations) and
-  the play "Hold the town tonight" (at 10 p.m. local). The team is dropped
+  the play "Hold the town" (after dark only). The team is dropped
   into a town (mostly light urban, now and then the flats) where a house is
   feeding: no hideout (every block stamped without its vampire layer), six
   of the town's people about, and waves from the edges, 3/4/5 by

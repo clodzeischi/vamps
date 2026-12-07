@@ -162,6 +162,7 @@ const ICONS = {
   domex: "smartphone",
   "tissue-sample": "corked-tube",
   "fuel-tanks": "jerrycan",
+  "jet-surgery": "medical-drip",
   archives: "scroll-unfurled",
   shells: "shotgun-rounds",
   "shotgun-semi": "shotgun",

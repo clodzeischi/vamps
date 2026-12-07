@@ -138,6 +138,15 @@ function AircraftDetail({ base, c }: { base: Installation; c: Aircraft }) {
           {reachOf(c).toLocaleString("en-US")} nm{c.tanks ? ", with fuel tanks" : ""}
         </span>
       </div>
+      {c.surgery && (
+        <div
+          className="kv"
+          data-tip="The wounded aboard heal as fast as at home: in the air, and waiting on the ground."
+        >
+          <span>Surgical module</span>
+          <span>fitted</span>
+        </div>
+      )}
       <div className="kv">
         <span>Crew and upkeep</span>
         <span>{money(d.monthly)}/mo</span>

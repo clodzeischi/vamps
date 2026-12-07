@@ -87,13 +87,23 @@ export function moonPhase(ms: number): { phase: number; name: string; lit: numbe
 }
 
 /** The local hour at a longitude. */
-function localHour(time: number, lon: number): number {
+export function localHour(time: number, lon: number): number {
   const utc = (time % DAY) / HOUR;
   return (((utc + lon / 15) % 24) + 24) % 24;
 }
 
+/** Dark from DUSK to DAWN, local time (no twilight). */
+export const DAWN = 6,
+  DUSK = 19;
+
 /** Whether it is dark at a longitude. */
 export const isNight = (time: number, lon: number) => {
   const h = localHour(time, lon);
-  return h < 6 || h >= 19;
+  return h < DAWN || h >= DUSK;
 };
+
+/** Local (solar) time at a longitude, "21:40". */
+export function localClock(time: number, lon: number): string {
+  const m = Math.floor(localHour(time, lon) * 60);
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}

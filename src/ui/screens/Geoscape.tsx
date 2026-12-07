@@ -25,6 +25,8 @@ import { LeadsPanel } from "./geoscape/focus/LeadsPanel";
 import { UnderWayPanel } from "./geoscape/UnderWay";
 import { FloatingLog } from "../components/FloatingLog";
 import { formatDate } from "../../sim/core/time";
+import { missionById } from "../../sim/core/state";
+import { holdMission } from "../../sim/missions/arrival";
 import { HoverLabel } from "./geoscape/SidePanels";
 
 export function Geoscape() {
@@ -121,6 +123,10 @@ function escape(menuOpen: boolean, setMenuOpen: (f: (open: boolean) => boolean) 
   if (st.dispatch) return st.closeDispatch();
   if (st.overlay) return st.closeOverlay();
   if (st.focus && st.focusOpen && !menuOpen) return st.closeFocus();
+  // The arrival orders: Esc is "not yet", and the team holds on the ground.
+  const e = st.game?.events[0];
+  if (e?.kind === "arrival" && e.refId && !menuOpen && missionById(st.game!, e.refId)?.decision)
+    return void st.command((s) => holdMission(s, e.refId!));
   if (st.focus && !menuOpen) return st.focusOn(null);
   useStore.setState({ paused: true });
   setMenuOpen((open) => !open);

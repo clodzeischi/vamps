@@ -1589,3 +1589,8 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .link-button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .link-button:hover { color: var(--gold-bright); }
 
+/* The arrival orders' ✕ ("not yet"), in the panel's corner; a play closed for now says why. */
+.modal.event-arrival { position: relative; }
+.modal.event-arrival > .close-x { position: absolute; top: 10px; right: 10px; z-index: 1; }
+.modal.event-arrival .panel-title { padding-right: 40px; }
+.order-closed { color: var(--dim); font-size: var(--fs-small); }

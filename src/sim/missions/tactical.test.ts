@@ -80,12 +80,12 @@ afterEach(() => {
 describe("tactical battles in the campaign", () => {
   it("a strike stops at the fight; auto-resolving it gives exactly what the auto-combat would have", () => {
     const plain = strikeOnDen();
-    decide(plain, plain.missions[0]!.id, "midday");
+    decide(plain, plain.missions[0]!.id, "strike");
     const a = until(plain, "debrief", 3)!;
 
     tactical.on = true;
     const s = strikeOnDen();
-    decide(s, s.missions[0]!.id, "midday");
+    decide(s, s.missions[0]!.id, "strike");
     const e = until(s, "battle", 3)!;
     expect(e.title).toMatch(/Contact/);
     const m = s.missions[0]!;
@@ -101,7 +101,7 @@ describe("tactical battles in the campaign", () => {
     tactical.on = true;
     const s = strikeOnDen();
     const m = s.missions[0]!;
-    decide(s, m.id, "midday");
+    decide(s, m.id, "strike");
     m.workUntil = s.time; // the wait is over: the play runs on this tick
     const look = () => ({
       rng: s.rng,
@@ -122,7 +122,7 @@ describe("tactical battles in the campaign", () => {
   it("a battle built from the mission: our agents, the site's numbers, the bloodline", () => {
     tactical.on = true;
     const s = strikeOnDen();
-    decide(s, s.missions[0]!.id, "midday");
+    decide(s, s.missions[0]!.id, "strike");
     until(s, "battle", 3);
     const m = s.missions[0]!;
     const { battle } = battleForMission(s, m);
@@ -144,7 +144,7 @@ describe("tactical battles in the campaign", () => {
   it("a battle won by hand: the strike succeeds, wounds stay, the dead are mourned, a vampire taken alive goes to a cell", () => {
     tactical.on = true;
     const s = strikeOnDen();
-    decide(s, s.missions[0]!.id, "midday");
+    decide(s, s.missions[0]!.id, "strike");
     until(s, "battle", 3);
     const m = s.missions[0]!;
     const [first, second] = m.agentIds;
@@ -175,7 +175,7 @@ describe("tactical battles in the campaign", () => {
     const fought = (witnesses: number) => {
       tactical.on = true;
       const s = strikeOnDen();
-      decide(s, s.missions[0]!.id, "midday");
+      decide(s, s.missions[0]!.id, "strike");
       until(s, "battle", 3);
       const before = s.secrecy;
       finishBattle(s, s.missions[0]!.id, {
@@ -201,7 +201,7 @@ describe("tactical battles in the campaign", () => {
   it("a battle lost by hand fails the strike", () => {
     tactical.on = true;
     const s = strikeOnDen();
-    decide(s, s.missions[0]!.id, "midday");
+    decide(s, s.missions[0]!.id, "strike");
     until(s, "battle", 3);
     const m = s.missions[0]!;
     finishBattle(s, m.id, {
@@ -221,7 +221,7 @@ describe("tactical battles in the campaign", () => {
   it("loot left behind isn't seized", () => {
     tactical.on = true;
     const s = strikeOnDen();
-    decide(s, s.missions[0]!.id, "midday");
+    decide(s, s.missions[0]!.id, "strike");
     until(s, "battle", 3);
     const m = s.missions[0]!;
     const funds = s.funds;
@@ -244,7 +244,7 @@ describe("tactical battles in the campaign", () => {
   it("a mission's battle carries how they came, the site's loot, and (in a rescue) the prisoner", () => {
     tactical.on = true;
     const s = strikeOnDen();
-    decide(s, s.missions[0]!.id, "midday");
+    decide(s, s.missions[0]!.id, "strike");
     until(s, "battle", 3);
     const m = s.missions[0]!;
     const { battle } = battleForMission(s, m);
@@ -255,7 +255,7 @@ describe("tactical battles in the campaign", () => {
   it("a battle under way is saved with the campaign and comes back as it was; a damaged one is dropped", () => {
     tactical.on = true;
     const s = strikeOnDen();
-    decide(s, s.missions[0]!.id, "midday");
+    decide(s, s.missions[0]!.id, "strike");
     until(s, "battle", 3);
     const m = s.missions[0]!;
     const { battle, title } = battleForMission(s, m);

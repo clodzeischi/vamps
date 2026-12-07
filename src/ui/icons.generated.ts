@@ -262,6 +262,7 @@ export const ICONS = {
   "domex": B["smartphone"],
   "tissue-sample": B["corked-tube"],
   "fuel-tanks": B["jerrycan"],
+  "jet-surgery": B["medical-drip"],
   "archives": B["scroll-unfurled"],
   "shells": B["shotgun-rounds"],
   "shotgun-semi": B["shotgun"],

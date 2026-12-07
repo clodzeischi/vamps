@@ -1,6 +1,6 @@
 // After the fight, and leaving: the haul aboard the aircraft on the ground, and a mission ending (its
 // aircraft stay where they are, waiting for orders).
-import { cargoLoad, capacityOf, itemLoad, LOAD } from "../base/transfers";
+import { itemLoad, LOAD } from "../base/transfers";
 import { ITEMS, type ItemId } from "../../data/equipment";
 import {
   addLog,
@@ -13,9 +13,8 @@ import {
 } from "../core/state";
 import { missionCraft } from "./dispatch";
 
-/** Seats left aboard an aircraft: its capacity less the people aboard and the cargo. */
-export const roomAboard = (a: Aircraft) =>
-  capacityOf(a.kind) - a.aboard.length * LOAD.person - cargoLoad(a.cargo);
+export { roomAboard } from "../base/load";
+import { roomAboard } from "../base/load";
 
 /** Each aircraft at a mission and the room it has left. */
 export function haulSeats(s: GameState, m: Mission): { a: Aircraft; room: number }[] {

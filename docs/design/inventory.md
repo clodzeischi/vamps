@@ -25,6 +25,12 @@ the M110 2 × 4 and 2 × 5 with its can, the machine guns and the rocket launche
 * **One loadout** an operative, and all of it goes along. Standard issue:
   a pistol, 80 rounds of 9 mm ball, a soft vest. The founders start on it;
   Padova's armoury holds a strike team's tactical kit.
+* **Where kit changes** (`kitAt`): at home, from the base's armoury; aboard
+  an aircraft away from home, from its **hold** (the crates aboard: loaded at
+  home, or taken on a mission), so a team chaining missions reloads and swaps
+  kit between them. What goes back into the hold takes room aboard; tissue
+  samples stay in their cold box. Not while at work on the ground, nor on a
+  covert job (user).
 
 ## Profile (user)
 
