@@ -1679,3 +1679,9 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .hangar-view .seat-name { font-size: 13px; }
 .hangar-view .seat-note { flex: none; }
 .jet-hold-row > .inv-store { width: auto; flex: none; }
+
+/* ----- Fixes from the menu sweep ----- */
+.asset-who { min-width: 0; overflow-wrap: anywhere; }
+.asset-who .row-note { display: block; white-space: normal; }
+.bases-col-head .facility-title { white-space: nowrap; font-size: 18px; }
+.bases-col-head .build-button, .bases-col-head button { flex: none; white-space: nowrap; }

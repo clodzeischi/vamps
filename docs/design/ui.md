@@ -54,6 +54,18 @@
   the details closed (user: the narrow card was too smooshed). Esc closes
   the dialog, then the mark. **Under way** bottom right. **Messages** bottom centre: the last three, "All
   messages" opens them.
+* **Aircraft** (after Phoenix Point and X-COM; user, 2026-12-06): an
+  **Aircraft** roster tops the left column, every jet always there (at home
+  too, where no model is drawn). Picking one (or the jet on the globe)
+  selects it: its rings show and its **card** sits in the left column, not
+  in a dialog, so the globe stays live. **Right-click** (or Ctrl-click) a
+  lead, a site, a base, a station or any land to fly there; the flight plan
+  confirms. Esc or a click on empty globe deselects. Loading is on its
+  sheet in Hangars (base.md).
+* **Crowded places**: the hover label lists everything under the pointer
+  (kind and name; with a jet selected, which can be flown to); a click on
+  several opens a small list at the pointer to pick one (or, right-clicked,
+  where to fly).
 * **Work screens look and work alike** (user): Research, a base's
   Workshops and the Intelligence Section (`geoscape/work.tsx`). On top, the
   **team strip**: how many (the Order's scientists, the base's engineers,

@@ -60,10 +60,13 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   with **two jets** (user: the helicopter's reach made it of little use).
 * **Business jet** (the business-jet model; the C-17 went, user: an airlifter for 100 is not subtle): $1.5M, $80k a month, 12
   seats, reach 2,600 nm (3,600 with tanks), noise 0.5 (the old helicopter's, user).
+* **Giving orders** (Phoenix Point; ui.md, Aircraft): select a jet (the
+  roster on the globe, or the jet itself), then **right-click** (or
+  Ctrl-click) a destination; the flight plan confirms it.
 * **Aircraft are units** (after Phoenix Point; `sim/missions/flight.ts`). Each
   has a home base, a place (a base, a fuel station, a target, or a civil
   airfield), fuel in nm, and people and cargo **aboard**. Its order is
-  **Fly to…**: a lead or a site (a strike), a base of ours (a transfer:
+  a destination: a lead or a site (a strike), a base of ours (a transfer:
   it lands, refuels, and that base becomes its home), a fuel station, or any
   land clicked on the globe (an airfield). Flights are routed through our
   bases and stations when one hop is too far. Orders can change in the air;
@@ -74,9 +77,10 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   shrink as it flies: how far it can go, and how far it can go and still
   reach a refuel point. A jet past the inner ring can **refuel locally**
   ($50,000, −1 secrecy).
-* **Crew and hold** are set at the aircraft's base (Hangars, or its panel):
-  people 1 seat, captives 2, crates 0.25 ([base.md](base.md)). Staff ride
-  only to bases. A sedated **vampire captive dies 24 h after being taken**
+* **Seats and hold** are loaded at the aircraft's base, on its sheet in
+  Hangars ([base.md](base.md)): people 1 seat, captives 2 (12 seats); kit
+  in the **hold**, a 12 × 6 grid of cells where each item takes its
+  inventory size and rounds go by the stack. Staff ride only to bases. A sedated **vampire captive dies 24 h after being taken**
   if not yet in a cell; a human keeps.
 * **Airline** travel is admin only: staff and transfers between bases, and
   operators going to source meetings. No mission is flown by airline.

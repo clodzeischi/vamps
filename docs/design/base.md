@@ -144,20 +144,29 @@ sight.
 
 ## People, aircraft and cargo
 
-`sim/base/transfers.ts`, Phoenix Point style.
+`sim/base/transfers.ts`, `sim/base/load.ts`, Phoenix Point style.
 
-* **Capacity** is one number (a jet 12): a person 1, a captive 2, an
-  armoury crate 0.25; a segmented load bar.
-* An aircraft is **loaded** at its base (people, captives, crates) and flies
-  them anywhere ([geoscape.md](geoscape.md), Aircraft); at another base of
-  ours, captives, crates and staff get off and operatives stay aboard as crew.
+* **Seats and a hold**, apart (user, 2026-12-06: the hold signals its room
+  the way a backpack does): a jet has 12 seats (a person 1, a captive 2, on
+  a stretcher) and a **hold**, a 12 × 6 grid. Kit lies in the hold at its
+  inventory size, rounds by the stack (500 rounds of 9 mm are four cells);
+  tissue samples ride in their cold box and take no room. The hold is
+  packed for you (tallest first): what's shown is what's checked.
+* **The jet's sheet** (Hangars: the bays as a strip, the chosen jet below):
+  the cabin, a tile a seat (click someone at the base to board, a seat to
+  get off); the hold over the base's armoury, dragged like the inventory
+  (double-click: all of a kind, as much as fits). Each change is checked
+  and made at once; no Load button.
+* An aircraft is loaded at its base and flies anywhere
+  ([geoscape.md](geoscape.md), Aircraft); at another base of ours,
+  captives, kit and staff get off and operatives stay aboard as crew.
   The receiving base needs a hangar, beds, cells and storage for them.
   **Airline transfers** move people ($3,000 a head). **Courier**: trauma
   kits only.
-* Loot goes aboard the aircraft on site: samples weigh nothing; crates fill
-  the room left, dearest first, and the rest stays behind. With several
-  aircraft, the **Haul** window shares captives between them; one that
-  doesn't fit is let go (a vampire destroyed).
+* Loot goes into the hold of the aircraft on site where it fits, dearest
+  first; the rest stays behind. Captives take seats. With several aircraft,
+  the **Haul** window shares captives between them; one that doesn't fit
+  is let go (a vampire destroyed).
 * Goods and artifacts are an Order-wide stock. No pilots; losing an
   aircraft loses everything aboard.
 
