@@ -7,6 +7,7 @@ import { ASSET_KINDS, type AssetKind } from "../../../sim/intel/humint";
 import { REQUIREMENT_LEADS } from "../../../sim/intel/requirements";
 import {
   activeTask,
+  addInvestigation,
   addSource,
   addTarget,
   idleWhy,
@@ -19,7 +20,7 @@ import {
 } from "../../../sim/intel/section";
 import { DAY } from "../../../sim/core/time";
 import type { SectionTaskKind } from "../../../sim/core/state";
-import type { AnalystAptitude } from "../../../data/aptitudes";
+import type { Aptitude, AnalystAptitude } from "../../../data/aptitudes";
 import { useState } from "react";
 import { BANDS, SILVER, WEAKNESSES } from "../../../data/strains";
 import { strainView } from "../../../sim/campaign/strains";
@@ -55,8 +56,23 @@ import {
 import { agentById, agentName } from "../../../sim/core/state";
 import { ACT_NAMES } from "../../../sim/campaign/story";
 import type { GameState, Lead, NetSite } from "../../../sim/core/state";
-import { caseOf, confidence, MAX_EVIDENCE, TASK_SKILLS } from "../../../sim/intel/intel";
-import { APTITUDES } from "../../../data/aptitudes";
+import {
+  caseOf,
+  confidence,
+  investigateBlocker,
+  MAX_EVIDENCE,
+  sectionPace,
+  TASK_SKILLS,
+} from "../../../sim/intel/intel";
+import {
+  JobSkills,
+  leansOn,
+  QueueRow,
+  readyBases,
+  TeamStrip,
+  useQueueDrag,
+  WorkQueue,
+} from "./work";
 import { formatDate } from "../../../sim/core/time";
 import { timeLeft } from "../../format";
 import { ActionButton } from "../../components/ActionButton";
@@ -508,185 +524,91 @@ const APT_ROLES: Record<AnalystAptitude, string> = {
   sigint: "Targeting and evidence where one of our stations hears.",
   ci: "Weighs evidence when investigating. Vets candidates: fewer doubles.",
 };
-const TASK_KIND_NAMES: Record<SectionTaskKind, string> = {
-  target: "Targeting",
-  source: "Source requirement",
-  lead: "Investigation",
-};
-const TASK_KIND_SHORT: Record<SectionTaskKind, string> = {
-  target: "Targeting",
-  source: "Sources",
-  lead: "Investigating",
-};
 const TASK_RESULT: Record<SectionTaskKind, string> = {
   target: "next lead",
   source: "next candidate",
   lead: "next piece of evidence",
 };
-const APT_SHORT = Object.fromEntries(APTITUDES.analyst.map((a) => [a.id, a.short])) as Record<
-  AnalystAptitude,
-  string
->;
-const APT_NAME = Object.fromEntries(APTITUDES.analyst.map((a) => [a.id, a.name])) as Record<
-  AnalystAptitude,
-  string
->;
-
-/** The aptitudes a kind of task leans on, heaviest first: [aptitude, weight]. */
-const weightsOf = (kind: SectionTaskKind) =>
-  (Object.entries(TASK_SKILLS[kind]) as [AnalystAptitude, number][])
-    .filter(([, w]) => w > 0)
-    .sort((a, b) => b[1] - a[1]);
-
-/** "HUMINT, then CI and OSINT". */
-const leansOn = (kind: SectionTaskKind) => {
-  const [first, ...rest] = weightsOf(kind).map(([a]) => APT_NAME[a]);
-  return rest.length ? `${first}, then ${rest.join(" and ")}` : first!;
+const TASK_ICON: Record<SectionTaskKind, "findings" | "asset" | "lead"> = {
+  target: "findings",
+  source: "asset",
+  lead: "lead",
+};
+const leans = (kind: SectionTaskKind) => leansOn(TASK_SKILLS[kind]);
+/** The section's score on an aptitude: its analysts' average, lifted by research. */
+const analystScore = (g: GameState) => {
+  const { on } = sectionPace(g);
+  return (id: Aptitude) => on(id as AnalystAptitude);
 };
 
-/** A kind of task's aptitudes as segmented bars, one segment per tenth of the weight. */
-function Weights({ kind }: { kind: SectionTaskKind }) {
-  return (
-    <span className="apt-weights">
-      {weightsOf(kind).map(([a, w]) => (
-        <span key={a} className="apt-weight">
-          <span className="apt-weight-name">{APT_SHORT[a]}</span>
-          <span className="apt-segs">
-            {Array.from({ length: Math.max(1, Math.round(w * 10)) }, (_, i) => (
-              <span key={i} className={`apt-seg apt-${a}`} />
-            ))}
-          </span>
-        </span>
-      ))}
-    </span>
-  );
-}
-
-interface Drag {
-  id: string | null;
-  /** Where it would land: before this place (0 to the queue's length). */
-  at: number | null;
-}
-
-/** The section's queue, top first: drag a row to reprioritise. */
+/** The section's queue, top first, alike the research and workshop queues: drag a row to reprioritise. */
 function TaskQueue() {
   const g = useGame();
   const command = useStore((s) => s.command);
   const tasks = g.section.tasks;
   const active = activeTask(g);
-  const analysts = staffAtWork(g, "analyst").length;
-  const [drag, setDrag] = useState<Drag>({ id: null, at: null });
-  const dropAt = (i: number, e: React.DragEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return e.clientY > r.top + r.height / 2 ? i + 1 : i;
-  };
-  const rowDnd = (id: string, i: number): React.LiHTMLAttributes<HTMLLIElement> =>
-    tasks.length < 2
-      ? { className: "task-row" }
-      : {
-          draggable: true,
-          className: `task-row rlist-drag${drag.id === id ? " dragging" : ""}${drag.id && drag.at === i ? " drop-before" : ""}${drag.id && drag.at === i + 1 && i === tasks.length - 1 ? " drop-after" : ""}`,
-          title: "Drag to reprioritise",
-          onDragStart: (e) => {
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", id);
-            setDrag({ id, at: null });
-          },
-          onDragOver: (e) => {
-            if (!drag.id) return;
-            e.preventDefault();
-            const at = dropAt(i, e);
-            if (at !== drag.at) setDrag({ ...drag, at });
-          },
-          onDrop: (e) => {
-            e.preventDefault();
-            const from = tasks.findIndex((t) => t.id === drag.id);
-            const at = dropAt(i, e);
-            if (from >= 0) {
-              const to = at > from ? at - 1 : at;
-              if (to !== from) command((s) => placeTask(s, drag.id!, to));
-            }
-            setDrag({ id: null, at: null });
-          },
-          onDragEnd: () => setDrag({ id: null, at: null }),
-        };
+  const on = analystScore(g);
+  const drag = useQueueDrag(
+    tasks.map((t) => t.id),
+    (id, to) => command((s) => placeTask(s, id, to)),
+  );
   return (
-    <>
-      <h4
-        className="section-title"
-        data-tip="The whole section works the top task it can. A task with nothing to work on passes the effort down. Finished tasks leave the queue; targeting runs until removed."
-      >
-        Tasks <span className="tab-count">{tasks.length}</span>
-      </h4>
-      {!analysts && <p className="small warn-text">No analysts at work. Hire some at a base.</p>}
-      {!tasks.length ? (
-        <p className="small dim">The section has no tasks. Add one below.</p>
-      ) : (
-        <ol className="list task-list">
-          {tasks.map((t, i) => {
-            const idle = idleWhy(g, t);
-            const working = t === active;
-            const eta = working ? taskEta(g, t) : null;
-            const lead = t.kind === "lead" ? leadById(g, t.leadId) : undefined;
-            const kase = lead ? caseOf(g, lead) : undefined;
-            const detail =
-              t.kind === "source"
-                ? `${t.found} of ${REQUIREMENT_LEADS} candidates`
-                : lead && kase
-                  ? `${pct(confidence(g, lead))} confidence · ${kase.evidence.length} of ${MAX_EVIDENCE} pieces`
-                  : null;
-            return (
-              <li key={t.id} {...rowDnd(t.id, i)}>
-                <span className="task-line">
-                  <span className="task-num">{i + 1}</span>
-                  <span className="task-name">{taskWords(g, t)}</span>
-                </span>
-                <span className="task-status">
-                  {working ? (
-                    <span className="tag tag-good">Working</span>
-                  ) : idle ? (
-                    <span
-                      className="td-dim"
-                      data-tip="Its share of the effort goes on down the queue"
-                    >
-                      {idle}
-                    </span>
-                  ) : (
-                    <span className="td-dim">Waiting</span>
-                  )}
-                  {working && eta !== null && (
-                    <span className="td-dim">
-                      {TASK_RESULT[t.kind]} in {timeLeft(eta * DAY)}
-                    </span>
-                  )}
-                  {detail && <span className="td-dim">{detail}</span>}
-                </span>
-                <span className="progress">
-                  <span
-                    style={{ width: `${Math.min(100, (100 * t.points) / TASK_POINTS[t.kind])}%` }}
-                  />
-                </span>
-                <span
-                  className="task-skills"
-                  data-tip={`${TASK_KIND_NAMES[t.kind]} leans on ${leansOn(t.kind)}.`}
-                >
-                  <Weights kind={t.kind} />
-                </span>
-                <span className="task-remove">
-                  <ActionButton
-                    mini
-                    icon="close"
-                    label=""
-                    tip={["Remove from the queue. Progress toward its next result is lost."]}
-                    onClick={() => command((s) => removeTask(s, t.id))}
-                  />
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </>
+    <WorkQueue
+      count={tasks.length}
+      tip="The whole section works the top task it can. A task with nothing to work on passes the effort down. Finished tasks leave the queue; targeting runs until removed."
+      empty="The section has no tasks. Queue one on the left."
+    >
+      {tasks.map((t, i) => {
+        const idle = idleWhy(g, t);
+        const working = t === active;
+        const eta = working ? taskEta(g, t) : null;
+        const lead = t.kind === "lead" ? leadById(g, t.leadId) : undefined;
+        const kase = lead ? caseOf(g, lead) : undefined;
+        const detail =
+          t.kind === "source"
+            ? `${t.found} of ${REQUIREMENT_LEADS} candidates`
+            : lead && kase
+              ? `${pct(confidence(g, lead))} confidence · ${kase.evidence.length} of ${MAX_EVIDENCE} pieces`
+              : null;
+        return (
+          <QueueRow
+            key={t.id}
+            n={i + 1}
+            icon={TASK_ICON[t.kind]}
+            name={taskWords(g, t)}
+            note={
+              <>
+                {working ? (
+                  <span className="tag tag-good">Working</span>
+                ) : idle ? (
+                  <span data-tip="Its share of the effort goes on down the queue">{idle}</span>
+                ) : null}
+                {detail && <span> {detail}</span>}
+              </>
+            }
+            skills={<JobSkills req={TASK_SKILLS[t.kind]} score={on} />}
+            eta={
+              working && eta !== null
+                ? {
+                    text: timeLeft(eta * DAY),
+                    tip: `To the ${TASK_RESULT[t.kind]}, at today's section`,
+                  }
+                : idle
+                  ? { text: "idle", tip: `${idle}: its share of the effort goes on down the queue` }
+                  : { text: "waiting", tip: "The section works the tasks above it first" }
+            }
+            progress={t.points / TASK_POINTS[t.kind]}
+            progressTip={`Toward the ${TASK_RESULT[t.kind]}`}
+            remove={{
+              label: "Remove",
+              tip: "Remove from the queue. Progress toward its next result is lost.",
+              onClick: () => command((s) => removeTask(s, t.id)),
+            }}
+            drag={drag(t.id, i)}
+          />
+        );
+      })}
+    </WorkQueue>
   );
 }
 
@@ -766,17 +688,17 @@ function NewTask() {
         )}
         <ActionButton
           icon="findings"
-          label="Add"
+          label="Queue"
           blocker={(kind === "target" ? scope : regionId) ? null : "Choose where."}
           tip={
             kind === "target"
               ? [
                   "Look for signs of the houses' activity: turns up leads. A house: its activity across its homelands. A region: anything there, with whatever collection we have.",
-                  `Leans on ${leansOn("target")}.`,
+                  `Leans on ${leans("target")}.`,
                 ]
               : [
                   `Put forward ${REQUIREMENT_LEADS} ${ASSET_KINDS[asset].name.toLowerCase()} candidates there, as source leads to make contact with: ${ASSET_KINDS[asset].gives}.`,
-                  `Leans on ${leansOn("source")}.`,
+                  `Leans on ${leans("source")}.`,
                 ]
           }
           onClick={() =>
@@ -788,40 +710,6 @@ function NewTask() {
           }
         />
       </div>
-      <p className="small dim">To investigate a lead, open it and choose Investigate.</p>
-    </>
-  );
-}
-
-/** What each aptitude does, and which tasks lean on it. */
-function AptitudeRoles() {
-  return (
-    <>
-      <h4 className="section-title">Aptitudes</h4>
-      <div className="apt-roles">
-        {APTITUDES.analyst.map((a) => (
-          <div key={a.id} className="apt-role">
-            <span className={`apt-role-name apt-${a.id}`}>{a.name}</span>
-            <span className="small">{APT_ROLES[a.id as AnalystAptitude]}</span>
-          </div>
-        ))}
-        {(["target", "source", "lead"] as const).map((k) => (
-          <div key={k} className="apt-role" data-tip={`Leans on ${leansOn(k)}`}>
-            <span className="apt-role-name">{TASK_KIND_SHORT[k]}</span>
-            <Weights kind={k} />
-          </div>
-        ))}
-      </div>
-    </>
-  );
-}
-
-/** The section's controls: adding a task, and what each aptitude is for (the queue is beside it). */
-function SectionControls() {
-  return (
-    <>
-      <NewTask />
-      <AptitudeRoles />
     </>
   );
 }
@@ -829,6 +717,7 @@ function SectionControls() {
 /** Every open lead, most likely real first. A row shows it on the globe. */
 function LeadList() {
   const g = useGame();
+  const command = useStore((s) => s.command);
   const close = useStore((s) => s.closeOverlay);
   const focusOn = useStore((s) => s.focusOn);
   const selectRegion = useStore((s) => s.selectRegion);
@@ -857,19 +746,24 @@ function LeadList() {
             <span className="th">Confidence estimate</span>
             <span className="th">Evidence</span>
             <span className="th">Cold in</span>
+            <span className="th" />
           </div>
           {leads.map((l) => {
             const c = confidence(g, l);
             const ev = caseOf(g, l)?.evidence ?? [];
             return (
-              <button
+              <div
                 key={l.id}
-                className={`tr row-button${working?.kind === "lead" && working.leadId === l.id ? " on" : ""}`}
-                onClick={() => show(l)}
-                data-tip="Show it on the globe"
+                className={`tr${working?.kind === "lead" && working.leadId === l.id ? " on" : ""}`}
               >
                 <span className="td-name">
-                  {l.title}
+                  <button
+                    className="link-button"
+                    onClick={() => show(l)}
+                    data-tip="Show it on the globe"
+                  >
+                    {l.title}
+                  </button>
                   {working?.kind === "lead" && working.leadId === l.id ? (
                     <span className="tag tag-good lead-tag">Working</span>
                   ) : leadTask(g, l.id) ? (
@@ -890,7 +784,24 @@ function LeadList() {
                     : "none yet"}
                 </span>
                 <span className="td-dim">{timeLeft(l.expiresAt - g.time)}</span>
-              </button>
+                {leadTask(g, l.id) ? (
+                  <span />
+                ) : (
+                  <ActionButton
+                    mini
+                    icon="findings"
+                    label="Investigate"
+                    blocker={investigateBlocker(g, l.id)}
+                    tip={[
+                      "Queue it for the section, above any targeting: each piece of evidence builds or breaks the case",
+                      `Leans on ${leans("lead")}`,
+                    ]}
+                    onClick={() =>
+                      command((s) => addInvestigation(s, l.id), "Queued for the section.")
+                    }
+                  />
+                )}
+              </div>
             );
           })}
         </div>
@@ -945,15 +856,27 @@ export function BloodlinesScreen() {
       {tab === "sources" ? (
         <SourcesTab />
       ) : tab === "section" ? (
-        <div className="research-body">
-          <div className="panel rlist-panel">
-            <SectionControls />
+        <>
+          <div className="work-top">
+            <TeamStrip
+              role="analyst"
+              people={staffAtWork(g, "analyst")}
+              where="in the section"
+              hireAt={readyBases(g)[0]}
+              score={analystScore(g)}
+              notes={APT_ROLES}
+            />
           </div>
-          <div className="panel rdetail-panel">
-            <TaskQueue />
-            <LeadList />
+          <div className="work-body work-split">
+            <div className="panel rlist-panel">
+              <NewTask />
+              <LeadList />
+            </div>
+            <div className="panel rdetail-panel work-side">
+              <TaskQueue />
+            </div>
           </div>
-        </div>
+        </>
       ) : (
         <div className="research-body">
           <div className="panel rlist-panel">

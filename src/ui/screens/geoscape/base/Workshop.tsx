@@ -1,7 +1,8 @@
-// A base's workshops, worked like the dark web: a catalogue on the left (what the engineers can make,
-// by shelf), the work order on the right (how many of each, the materials, what it's made from, the
-// room it takes, the time), confirmed in one go. What's already in the queue sits under the order:
-// drag to reprioritise, change how many, abandon.
+// A base's workshops, laid out like research and the intelligence section (work.tsx): the base's
+// engineers and their aptitudes on top; a catalogue on the left (what the engineers can make, by
+// shelf, with what each leans on); on the right the queue (drag to reprioritise, change how many,
+// abandon), then the work order (how many of each, the materials, what it's made from, the room it
+// takes, the time), queued in one go, as in the dark web's cart.
 import { itemTipLines, tipProse, tipRow, tipTitle } from "../../../itemTip";
 import { useState } from "react";
 import { useVisit } from "../../../visit";
@@ -16,7 +17,6 @@ import {
   queueWorkOrder,
   researched,
   setQuantity,
-  stalled,
   visibleProjects,
   workOrderBlocker,
   type WorkLine,
@@ -28,15 +28,28 @@ import {
   teamOn,
   unitsOf,
 } from "../../../../sim/base/engineering";
+import { requirementOf } from "../../../../sim/people/aptitudes";
 import { itemSpace, storageFree } from "../../../../sim/base/storage";
-import { staffAt } from "../../../../sim/people/personnel";
-import type { ActiveProject, GameState, Installation } from "../../../../sim/core/state";
+import { staffAt, staffAtWork } from "../../../../sim/people/personnel";
+import type { GameState, Installation } from "../../../../sim/core/state";
 import { ActionButton } from "../../../components/ActionButton";
 import { Icon } from "../../../components/Icon";
 import { tipLines } from "../../../components/Tooltip";
 import { money } from "../../../format";
 import { useGame, useStore } from "../../../store";
-import { eta, iconOf, runEta, soloDays } from "../ResearchScreen";
+import {
+  averageOf,
+  eta,
+  iconOf,
+  JobSkills,
+  QueueRow,
+  runEta,
+  soloDays,
+  TeamStrip,
+  useQueueDrag,
+  WorkQueue,
+  type Score,
+} from "../work";
 
 /** The shelf a job is listed on: its item's group, or aircraft, goods, upgrades. */
 const SHELVES = [...ITEM_GROUPS.map((g) => g.name), "Aircraft", "Goods", "Upgrades"];
@@ -80,7 +93,15 @@ function orderDays(g: GameState, base: Installation, lines: WorkLine[]): number 
 // The catalogue
 // ---------------------------------------------------------------------------
 
-function Catalogue({ base, lines }: { base: Installation; lines: WorkLine[] }) {
+function Catalogue({
+  base,
+  lines,
+  score,
+}: {
+  base: Installation;
+  lines: WorkLine[];
+  score: Score;
+}) {
   const g = useGame();
   const setLine = useStore((s) => s.setWorkLine);
   const visible = visibleProjects(g, "engineering");
@@ -112,12 +133,13 @@ function Catalogue({ base, lines }: { base: Installation; lines: WorkLine[] }) {
                   <span className="td-name">
                     <Icon name={iconOf(p)} size={16} /> {p.name}
                   </span>
+                  <JobSkills req={requirementOf(p)} score={score} compact />
                   <span className="td-dim" data-tip="At this workshop's engineers today, one unit">
                     {Number.isFinite(days) ? eta(days) : "no staff"}
                   </span>
                   <span>{p.cost ? money(p.cost) : "—"}</span>
                   <button
-                    className={`mini${n ? "" : " primary"}`}
+                    className={`mini${n ? " on" : ""}`}
                     disabled={once ? n > 0 : n >= MAX_QUANTITY}
                     title={once ? "Add it to the work order" : `Add one${n ? ` (${n} on it)` : ""}`}
                     onClick={() => setLine(base.id, p.id, n + 1)}
@@ -187,7 +209,7 @@ function WorkOrder({ base, lines }: { base: Installation; lines: WorkLine[] }) {
     if (
       command(
         (s) => queueWorkOrder(s, base.id, lines),
-        `Work order confirmed at ${base.name}: ${units} to make.`,
+        `Work order queued at ${base.name}: ${units} to make.`,
       )
     )
       clear(base.id);
@@ -284,7 +306,7 @@ function WorkOrder({ base, lines }: { base: Installation; lines: WorkLine[] }) {
         <ActionButton
           primary
           icon="start"
-          label="Confirm"
+          label="Queue the order"
           blocker={why}
           tip={["The engineers start on it, after what's already queued"]}
           onClick={confirm}
@@ -324,123 +346,70 @@ function QtyInput({ n, label, onSet }: { n: number; label: string; onSet: (n: nu
 // The queue
 // ---------------------------------------------------------------------------
 
-function QueueRow({
-  a,
-  dnd,
-}: {
-  a: ActiveProject;
-  dnd?: React.HTMLAttributes<HTMLDivElement> & { draggable?: boolean };
-}) {
-  const g = useGame();
-  const command = useStore((s) => s.command);
-  const p = projectById(a.projectId)!;
-  const units = unitsOf(a);
-  const days = runEta(g, a, p);
-  return (
-    <div {...dnd} className={`queue-row ${dnd?.className ?? ""}`} data-tip={jobTip(p)}>
-      <span className="td-name">
-        <Icon name={iconOf(p)} size={16} /> {p.name}
-      </span>
-      {p.repeatable ? (
-        <span className="stepper">
-          <button
-            className="mini"
-            disabled={units <= 1}
-            title={units <= 1 ? "At least the one under way; abandon it instead" : "One fewer"}
-            onClick={() => command((s) => setQuantity(s, a.id, units - 1))}
-          >
-            −
-          </button>
-          <span className="stepper-value">{units}</span>
-          <button
-            className="mini"
-            title="One more"
-            onClick={() => command((s) => setQuantity(s, a.id, units + 1))}
-          >
-            +
-          </button>
-        </span>
-      ) : (
-        <span />
-      )}
-      <span className={`rlist-eta${stalled(a) || a.short ? " bad" : ""}`} data-tip={days.tip}>
-        {days.text}
-      </span>
-      <button
-        className="mini cart-remove"
-        title={
-          units > 1
-            ? "Abandon: the rest of the order is dropped; the one under way and its materials so far are lost"
-            : "Abandon: progress and the materials used so far are lost"
-        }
-        onClick={() => command((s) => cancelProject(s, a.id), `${p.name} abandoned.`)}
-      >
-        ✕
-      </button>
-      <span className="progress queue-progress">
-        <span style={{ width: `${Math.round(Math.min(1, a.progress / p.points) * 100)}%` }} />
-      </span>
-    </div>
-  );
-}
-
-function Queue({ base }: { base: Installation }) {
+function Queue({ base, score }: { base: Installation; score: Score }) {
   const g = useGame();
   const command = useStore((s) => s.command);
   const queue = engineeringQueue(g, base.id);
-  const [drag, setDrag] = useState<{ id: string | null; at: number | null }>({
-    id: null,
-    at: null,
-  });
-  const ids = queue.map((a) => a.id);
-  const dropAt = (i: number, e: React.DragEvent<HTMLElement>) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return e.clientY > r.top + r.height / 2 ? i + 1 : i;
-  };
-  const dnd = (id: string, i: number) =>
-    ids.length < 2
-      ? undefined
-      : {
-          draggable: true,
-          className: `rlist-drag${drag.id === id ? " dragging" : ""}${drag.id && drag.at === i ? " drop-before" : ""}${drag.id && drag.at === i + 1 && i === ids.length - 1 ? " drop-after" : ""}`,
-          onDragStart: (e: React.DragEvent<HTMLDivElement>) => {
-            e.dataTransfer.effectAllowed = "move";
-            e.dataTransfer.setData("text/plain", id);
-            setDrag({ id, at: null });
-          },
-          onDragOver: (e: React.DragEvent<HTMLDivElement>) => {
-            if (!drag.id) return;
-            e.preventDefault();
-            const at = dropAt(i, e);
-            if (at !== drag.at) setDrag({ ...drag, at });
-          },
-          onDrop: (e: React.DragEvent<HTMLDivElement>) => {
-            e.preventDefault();
-            const from = ids.indexOf(drag.id ?? "");
-            const at = dropAt(i, e);
-            if (from >= 0) {
-              const to = at > from ? at - 1 : at;
-              if (to !== from) command((s) => placeProject(s, drag.id!, to));
-            }
-            setDrag({ id: null, at: null });
-          },
-          onDragEnd: () => setDrag({ id: null, at: null }),
-        };
+  const drag = useQueueDrag(
+    queue.map((a) => a.id),
+    (id, to) => command((s) => placeProject(s, id, to)),
+  );
   return (
-    <>
-      <h4 className="section-title" data-tip="The engineers work the top job; drag to reprioritise">
-        In the workshop <span className="tab-count">{queue.length || ""}</span>
-      </h4>
-      {!queue.length ? (
-        <p className="small dim">Nothing under way.</p>
-      ) : (
-        <div className="queue-rows">
-          {queue.map((a, i) => (
-            <QueueRow key={a.id} a={a} dnd={dnd(a.id, i)} />
-          ))}
-        </div>
-      )}
-    </>
+    <WorkQueue
+      count={queue.length}
+      tip="The engineers work the top job; drag to reprioritise"
+      empty="Nothing queued. Add what to make from the catalogue, then queue the order."
+    >
+      {queue.map((a, i) => {
+        const p = projectById(a.projectId)!;
+        const units = unitsOf(a);
+        return (
+          <QueueRow
+            key={a.id}
+            n={i + 1}
+            icon={iconOf(p)}
+            name={p.name}
+            tip={jobTip(p)}
+            skills={<JobSkills req={requirementOf(p)} score={score} />}
+            eta={runEta(g, a, p)}
+            progress={a.progress / p.points}
+            extra={
+              p.repeatable && (
+                <span className="stepper">
+                  <button
+                    className="mini"
+                    disabled={units <= 1}
+                    title={
+                      units <= 1 ? "At least the one under way; abandon it instead" : "One fewer"
+                    }
+                    onClick={() => command((s) => setQuantity(s, a.id, units - 1))}
+                  >
+                    −
+                  </button>
+                  <span className="stepper-value">{units}</span>
+                  <button
+                    className="mini"
+                    title="One more"
+                    onClick={() => command((s) => setQuantity(s, a.id, units + 1))}
+                  >
+                    +
+                  </button>
+                </span>
+              )
+            }
+            remove={{
+              label: "Abandon",
+              tip:
+                units > 1
+                  ? "Abandon: the rest of the order is dropped; the one under way and its materials so far are lost"
+                  : "Abandon: progress and the materials used so far are lost",
+              onClick: () => command((s) => cancelProject(s, a.id), `${p.name} abandoned.`),
+            }}
+            drag={drag(a.id, i)}
+          />
+        );
+      })}
+    </WorkQueue>
   );
 }
 
@@ -450,13 +419,23 @@ function Queue({ base }: { base: Installation }) {
 
 export function Workshop({ base }: { base: Installation; item?: string }) {
   useVisit("workshops");
+  const g = useGame();
   const lines = useStore((s) => s.workOrders[base.id]) ?? EMPTY;
+  const people = staffAtWork(g, "engineer", base.id);
+  const score = averageOf(people);
   return (
-    <div className="research-grid market-buy workshop">
-      <Catalogue base={base} lines={lines} />
-      <div className="research-col cart">
-        <WorkOrder base={base} lines={lines} />
-        <Queue base={base} />
+    <div className="workshop-view">
+      <div className="work-top">
+        <TeamStrip role="engineer" people={people} where={`at ${base.name}`} hireAt={base} />
+      </div>
+      <div className="research-grid market-buy workshop">
+        <Catalogue base={base} lines={lines} score={score} />
+        <div className="research-col work-side">
+          <Queue base={base} score={score} />
+          <div className="cart">
+            <WorkOrder base={base} lines={lines} />
+          </div>
+        </div>
       </div>
     </div>
   );

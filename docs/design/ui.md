@@ -54,6 +54,16 @@
   the details closed (user: the narrow card was too smooshed). Esc closes
   the dialog, then the mark. **Under way** bottom right. **Messages** bottom centre: the last three, "All
   messages" opens them.
+* **Work screens look and work alike** (user): Research, a base's
+  Workshops and the Intelligence Section (`geoscape/work.tsx`). On top, the
+  **team strip**: how many (the Order's scientists, the base's engineers,
+  the section's analysts), their average on each aptitude in its colour
+  (what it covers and the best of them in the tooltip), and Hire. Left,
+  what can be started; right, the **queue** (one row everywhere: place,
+  job, how many, time left, remove; how it stands, what it leans on and
+  the bar under; drag to reprioritise), then the chosen research project
+  or the work order. Every job shows what it leans on (each aptitude's
+  share and the team's score on it, `JobSkills`). One verb: **Queue**.
 * **Loading screen** before each battle: the emblem pulsing until the view
   has compiled and drawn.
 

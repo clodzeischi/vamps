@@ -359,3 +359,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-06: Tissue secrecy dialled back to −4/−5/−7 by difficulty, about 50 quiet days a sale on Inquisitor (user).
 - 2026-12-07: No staff leads: the lead scientist, analyst and engineer and their multiplier are gone; everyone works at their own skill, and the advisors' messages say to hire specialists in what the work needs (user: a choice with one right answer is a chore).
 - 2026-12-07: Battle moves 1.5x brisker: MOVE_RATE 1.25 -> 1.875 (user).
+- 2026-12-07: Research, Workshops and the intelligence Section look and work alike (user): team strip on top (headcount, average per aptitude, Hire), what can be started left, the queue (one row component) then detail right, each job's aptitudes against the team, one verb Queue; Investigate on the open-leads list; the section's aptitude legend folded into tooltips.

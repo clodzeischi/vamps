@@ -63,23 +63,28 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
 
 ## The workshop screen
 
-`base/Workshop.tsx`, worked like the dark web's cart: the catalogue on the
-left, by shelf (the item groups of `data/itemGroups.ts`, then Aircraft,
-Goods, Upgrades), each job's specification in its tooltip; on the right
-the **work order** (how many of each; materials at
-today's team, feeders, storage space, days after the queue) and
-**Confirm**, which queues it all or none (`queueWorkOrder`). The queue
-sits under it: drag to reprioritise, change how many, abandon.
+`base/Workshop.tsx`, laid out like the other work screens (ui.md,
+Structure): the base's engineers on top; the catalogue on the left, by
+shelf (the item groups of `data/itemGroups.ts`, then Aircraft, Goods,
+Upgrades), each job with what it leans on and its specification in its
+tooltip; on the right the queue (drag to reprioritise, change how many,
+abandon), then the **work order**, worked like the dark web's cart (how
+many of each; materials at today's team, feeders, storage space, days
+after the queue) and **Queue the order**, which queues it all or none
+(`queueWorkOrder`).
 
 ## The research screen
 
 `ResearchScreen.tsx`: the Order's research.
 
-* **The list**: Active (the queue, top first, drag to reprioritise; days
-  left or what holds it up), Available (days at today's staff), Complete.
+* **Laid out like the other work screens** (ui.md, Structure): the
+  scientists on top; on the left Available (days at today's staff, what it
+  leans on) and Complete; on the right the queue (top first, drag to
+  reprioritise; days left or what holds it up), then the chosen project.
   No arrow buttons anywhere.
-* **The detail is a report**, one sheet: file line, name, discipline,
-  material, numbered sections; queue controls under the last section.
+* **The detail is a report**, one sheet: file line, name, material,
+  numbered sections. Over it a summary line: what it leans on against the
+  team, the days, and **Queue**.
 * **Proposals only hint** at what a topic gives, never what it opens. Once
   done, **Findings** (the hard-science world-building) and **Outcome**
   (the effect, plainly). Work orders say what they deliver up front.

@@ -288,7 +288,7 @@ test("the research queue is reordered by dragging", async ({ game, page }) => {
   await page.keyboard.press("3");
   for (const name of ["Field medicine", "Signal processing"]) {
     await page.locator(".rlist-row", { hasText: name }).first().click();
-    await page.getByRole("button", { name: "Add to the queue" }).click();
+    await page.getByRole("button", { name: "Queue", exact: true }).click();
   }
   const queue = () => game.read((s) => s.game!.projects.map((a) => a.projectId));
   expect(await queue()).toEqual(["field-medicine", "signal-analysis"]);
@@ -312,12 +312,12 @@ test("the section's tasks are added, reordered by dragging, and removed", async 
   const box = page.locator(".new-task");
   await box.locator("select").nth(0).selectOption("source");
   await box.locator("select").nth(2).selectOption("brazil");
-  await box.getByRole("button", { name: "Add" }).click();
+  await box.getByRole("button", { name: "Queue", exact: true }).click();
   expect(await kinds()).toEqual(["source", "target"]);
-  const rows = page.locator(".task-row.rlist-drag");
+  const rows = page.locator(".work-row.rlist-drag");
   await rows.nth(1).dragTo(rows.nth(0), { targetPosition: { x: 20, y: 4 } });
   expect(await kinds()).toEqual(["target", "source"]);
-  await rows.nth(1).locator(".task-remove button").click();
+  await rows.nth(1).locator(".work-remove button").click();
   expect(await kinds()).toEqual(["target"]);
   game.ok("the section's queue");
   await page.keyboard.press("Escape");
