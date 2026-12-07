@@ -382,3 +382,68 @@ export function isGear(x: unknown, isItem: (x: unknown) => x is ItemId): boolean
     )
   );
 }
+
+// ---------------------------------------------------------------------------
+// Packing loose things into a grid (an aircraft's hold, the armoury and the ground on screen)
+
+/** A thing to pack: an item, and for a stack of rounds how many. */
+export interface Piece {
+  item: ItemId;
+  count?: number;
+  /** Told apart from others of its item (the ground's ids). */
+  id?: string;
+}
+
+/** Packs pieces into a grid `cols` wide, the tallest first, each at the first cell it fits, row by row.
+ *  With `rows`, what finds no room is `left` (in packing order). Deterministic: what's shown is what's checked. */
+export function packGrid<P extends Piece>(
+  pieces: readonly P[],
+  cols: number,
+  rows = Infinity,
+): { laid: { p: P; x: number; y: number }[]; left: P[] } {
+  const laid: { p: P; x: number; y: number }[] = [];
+  const left: P[] = [];
+  const taken = new Set<number>();
+  const key = (x: number, y: number) => y * 1000 + x;
+  const free = (x: number, y: number, w: number, h: number) => {
+    if (x + w > cols || y + h > rows) return false;
+    for (let dy = 0; dy < h; dy++)
+      for (let dx = 0; dx < w; dx++) if (taken.has(key(x + dx, y + dy))) return false;
+    return true;
+  };
+  const sorted = [...pieces].sort(
+    (a, b) =>
+      sizeOf(b.item)[1] - sizeOf(a.item)[1] ||
+      sizeOf(b.item)[0] - sizeOf(a.item)[0] ||
+      (a.id ?? a.item).localeCompare(b.id ?? b.item) ||
+      (b.count ?? 1) - (a.count ?? 1),
+  );
+  for (const p of sorted) {
+    const [w, h] = sizeOf(p.item);
+    let spot: [number, number] | null = null;
+    // Unbounded, a free row always comes (if it's narrow enough).
+    for (let y = 0; w <= cols && y + h <= rows && !spot; y++)
+      for (let x = 0; x + w <= cols && !spot; x++) if (free(x, y, w, h)) spot = [x, y];
+    if (!spot) {
+      left.push(p);
+      continue;
+    }
+    for (let dy = 0; dy < h; dy++)
+      for (let dx = 0; dx < w; dx++) taken.add(key(spot[0] + dx, spot[1] + dy));
+    laid.push({ p, x: spot[0], y: spot[1] });
+  }
+  return { laid, left };
+}
+
+/** Counts of items as pieces: rounds as full stacks and a last part one, the rest one piece each. */
+export function piecesOf(items: Partial<Record<ItemId, number>>): Piece[] {
+  const out: Piece[] = [];
+  for (const [x, n] of Object.entries(items) as [ItemId, number][]) {
+    if (!n || n <= 0) continue;
+    if (isAmmo(x)) {
+      const cap = stackCap(x);
+      for (let k = n; k > 0; k -= cap) out.push({ item: x, count: Math.min(cap, k) });
+    } else for (let i = 0; i < n; i++) out.push({ item: x });
+  }
+  return out;
+}

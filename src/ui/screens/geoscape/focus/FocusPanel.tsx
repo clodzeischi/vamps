@@ -1,14 +1,13 @@
 // The details of whatever is selected on the globe (a lead, a site, a team, an installation,
 // a cover-up, an aircraft), one panel for each kind, in a dialog over the globe.
 import { CloseX } from "../../../components/CloseX";
-import { craftById, leadById, missionById, siteById } from "../../../../sim/core/state";
+import { leadById, missionById, siteById } from "../../../../sim/core/state";
 import { Panel } from "../../../components/Panel";
 import { useGame, useStore } from "../../../store";
 import { LeadPanel } from "./LeadPanel";
 import { SitePanel } from "./SitePanel";
 import { CoverUpPanel } from "./CoverUpPanel";
 import { MissionPanel } from "./MissionPanel";
-import { AircraftPanel } from "./AircraftPanel";
 import { InstallationPanel } from "./InstallationPanel";
 
 /** The details, opened from the list on the left, a marker or anything that points at the thing. */
@@ -71,15 +70,6 @@ export function FocusPanel() {
       </Panel>
     );
   }
-  if (focus.kind === "aircraft") {
-    const a = craftById(g, focus.id);
-    return a ? (
-      <AircraftPanel key={a.id} c={a} />
-    ) : (
-      <Panel title="Aircraft">
-        <p className="prose dim">That aircraft is gone.</p>
-      </Panel>
-    );
-  }
+  if (focus.kind === "aircraft") return null; // a card beside the globe (AircraftCard)
   return <InstallationPanel id={focus.id} />;
 }

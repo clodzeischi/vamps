@@ -408,8 +408,15 @@ export class GlobeView {
   onPick: ((p: LatLon, region: number) => void) | null = null;
   /** The region under the pointer changed (0 = none). */
   onHover: ((region: number) => void) | null = null;
-  /** A marker was clicked (its MarkerSpec id). Takes precedence over onPick. */
-  onMarkerPick: ((id: string) => void) | null = null;
+  /** A left click on markers (their ids, nearest first; teams, then leads and sites, win ties). Takes
+   *  precedence over onPick. (x, y): the pointer, for a pick list. */
+  onMarkerPick: ((ids: string[], x: number, y: number) => void) | null = null;
+  /** A right click (or Ctrl-click): the markers there, and the point on the globe and its region. */
+  onOrder:
+    ((ids: string[], p: LatLon | null, region: number, x: number, y: number) => void) | null = null;
+  /** The markers under the pointer changed (nearest first). */
+  onMarkerHover: ((ids: string[]) => void) | null = null;
+  private hoverIds = "";
   regionMap: RegionMap | null = null;
 
   private readonly renderer: THREE.WebGLRenderer;
@@ -986,10 +993,24 @@ export class GlobeView {
     if (!this.downAt || this.mode !== "geoscape") return;
     const moved = Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y);
     this.downAt = null;
-    if (moved > 4 || e.button !== 0) return; // that was a drag
-    const marker = this.placing ? null : this.markerAt(e.clientX, e.clientY);
-    if (marker) {
-      this.onMarkerPick?.(marker);
+    if (moved > 4) return; // that was a drag
+    const order = e.button === 2 || (e.button === 0 && e.ctrlKey);
+    if (e.button !== 0 && !order) return;
+    if (order) {
+      if (this.placing) return;
+      const p = this.pickAt(e.clientX, e.clientY);
+      this.onOrder?.(
+        this.markersAt(e.clientX, e.clientY),
+        p,
+        p ? (this.regionMap?.indexAt(p) ?? 0) : 0,
+        e.clientX,
+        e.clientY,
+      );
+      return;
+    }
+    const markers = this.placing ? [] : this.markersAt(e.clientX, e.clientY);
+    if (markers.length) {
+      this.onMarkerPick?.(markers, e.clientX, e.clientY);
       return;
     }
     const p = this.pickAt(e.clientX, e.clientY);
@@ -1013,6 +1034,14 @@ export class GlobeView {
       const p = this.pickAt(this.pointer.x, this.pointer.y);
       if (p) index = this.regionMap.indexAt(p);
     }
+    const ids =
+      this.pointer && this.mode === "geoscape" && !this.placing
+        ? this.markersAt(this.pointer.x, this.pointer.y)
+        : [];
+    if (ids.join("|") !== this.hoverIds) {
+      this.hoverIds = ids.join("|");
+      this.onMarkerHover?.(ids);
+    }
     if (index !== this.hoverIndex) {
       this.hoverIndex = index;
       this.regionUniforms.uHover.value = index;
@@ -1022,22 +1051,19 @@ export class GlobeView {
 
   private readonly raycaster = new THREE.Raycaster();
 
-  /** The visible marker or team nearest the pointer, within a few pixels; teams, then leads and sites, win ties. */
-  private markerAt(clientX: number, clientY: number): string | null {
+  /** The visible markers and teams near the pointer, nearest first (within a few pixels; teams, then
+   *  leads and sites, win ties). Several when they overlap: a source and a nest in one city. */
+  private markersAt(clientX: number, clientY: number): string[] {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const camDir = this.camera.position.clone().normalize();
-    let best: string | null = null;
-    let bestD = 16;
+    const near: { id: string; d: number }[] = [];
     const consider = (pos: THREE.Vector3, id: string, bias: number) => {
       if (pos.clone().normalize().dot(camDir) < 0.15) return; // far side
       const p = pos.clone().project(this.camera);
       const x = rect.left + ((p.x + 1) / 2) * rect.width;
       const y = rect.top + ((1 - p.y) / 2) * rect.height;
-      const d = Math.hypot(x - clientX, y - clientY) - bias;
-      if (d < bestD) {
-        bestD = d;
-        best = id;
-      }
+      const d = Math.hypot(x - clientX, y - clientY);
+      if (d < 16) near.push({ id, d: d - bias });
     };
     for (const m of this.markers.values())
       consider(
@@ -1051,7 +1077,8 @@ export class GlobeView {
           : 0,
       );
     for (const f of this.flights.values()) consider(f.position, f.spec.id, 4);
-    return best;
+    near.sort((a, b) => a.d - b.d);
+    return [...new Set(near.map((x) => x.id))];
   }
 
   private pickAt(clientX: number, clientY: number): LatLon | null {

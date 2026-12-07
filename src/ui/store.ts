@@ -101,8 +101,13 @@ function focusPos(g: GameState, f: Focus): { pos: LatLon; regionId: string } | n
     }
   }
 }
-/** Back to the globe from a base screen (any other screen stays). */
-const leaveBase = (o: Overlay | null) => (o?.kind === "base" ? null : o);
+/** Where an aircraft can be sent among the things on the globe: a lead, a site, a base, a station. */
+export function destOf(g: GameState, id: string): Dest | null {
+  if (g.leads.some((l) => l.id === id)) return { kind: "lead", id };
+  if (g.sites.some((x) => x.id === id)) return { kind: "site", id };
+  const i = g.installations.find((x) => x.id === id && (x.kind === "base" || x.kind === "fuel"));
+  return i ? { kind: i.kind as "base" | "fuel", id } : null;
+}
 
 /** A new installation placed on the globe, waiting for a name and confirmation. */
 interface BuildDraft {
@@ -223,14 +228,31 @@ interface Store {
   /** Plans a flight there; `aircraftId` (from an aircraft's "Fly to") is chosen first. */
   openDispatch(to: Dest, aircraftId?: string): void;
   closeDispatch(): void;
-  /** Phoenix Point style orders: an aircraft waiting for the player to click its destination on the globe. */
-  ordering: string | null;
   /** The aircraft the flight screen should start with. */
   dispatchCraft: string | null;
-  startOrder(aircraftId: string): void;
-  cancelOrder(): void;
-  /** A marker clicked while ordering: a base, a station, a lead or a site. Returns whether it was taken. */
-  orderTo(markerId: string): boolean;
+  /** A left click on the globe that landed on these markers (nearest first): one is selected; with
+   *  several, a pick list opens at the pointer (x, y). */
+  pickMarkers(ids: string[], x: number, y: number): void;
+  /** A right click (Phoenix Point style orders): the selected aircraft flies to the destination under
+   *  the pointer (a lead, a site, a base, a station), or to the land clicked (an airfield). Several
+   *  destinations there: a pick list. */
+  orderAt(
+    ids: string[],
+    land: { pos: LatLon; regionId: string } | null,
+    x: number,
+    y: number,
+  ): void;
+  /** The pick list open at the pointer: what's there, to select or to fly to. */
+  picker: {
+    x: number;
+    y: number;
+    order: boolean;
+    ids: string[];
+  } | null;
+  closePicker(): void;
+  /** The markers under the pointer, for the hover label (nearest first). */
+  hoverMarkers: string[];
+  setHoverMarkers(ids: string[]): void;
   /** Flies an aircraft there (at its base, `crew` boards first); returns whether it went. */
   sendAircraft(aircraftId: string, to: Dest, crew?: string[]): boolean;
   /** Orders for a team waiting on the ground: how, and who goes in. */
@@ -297,9 +319,10 @@ export const useStore = create<Store>((set, get) => {
     workOrders: {},
     detailsTab: "funds",
     dispatch: null,
+    picker: null,
+    hoverMarkers: [],
     hoverRegion: null,
     placing: null,
-    ordering: null,
     dispatchCraft: null,
     buildDraft: null,
     mapOverlay: "none",
@@ -326,7 +349,7 @@ export const useStore = create<Store>((set, get) => {
         hoverRegion: null,
         placing: null,
         buildDraft: null,
-        ordering: null,
+        picker: null,
         dispatchCraft: null,
         rev: get().rev + 1,
       });
@@ -441,7 +464,7 @@ export const useStore = create<Store>((set, get) => {
         hoverRegion: null,
         placing: null,
         buildDraft: null,
-        ordering: null,
+        picker: null,
         dispatchCraft: null,
       });
     },
@@ -459,7 +482,7 @@ export const useStore = create<Store>((set, get) => {
         hoverRegion: null,
         placing: null,
         buildDraft: null,
-        ordering: null,
+        picker: null,
         dispatchCraft: null,
       });
     },
@@ -516,7 +539,9 @@ export const useStore = create<Store>((set, get) => {
       if (!thing) return set({ focus: null });
       set({
         focus,
-        focusOpen: true,
+        // An aircraft is a card beside the globe, which stays live for its orders; the rest a dialog.
+        focusOpen: focus.kind !== "aircraft",
+        picker: null,
         selection: { pos: thing.pos, regionId: regionById(thing.regionId) ? thing.regionId : null },
       });
     },
@@ -627,37 +652,37 @@ export const useStore = create<Store>((set, get) => {
       });
     },
     openDispatch(target, aircraftId) {
-      set({ dispatch: target, dispatchCraft: aircraftId ?? null, paused: true, ordering: null });
+      set({ dispatch: target, dispatchCraft: aircraftId ?? null, paused: true, picker: null });
     },
-    startOrder(aircraftId) {
-      set({
-        ordering: aircraftId,
-        placing: null,
-        buildDraft: null,
-        overlay: leaveBase(get().overlay),
-        paused: true,
-      });
+    pickMarkers(ids, x, y) {
+      const g = get().game;
+      if (!g) return;
+      const known = ids.filter((id) => focusFor(g, id));
+      if (known.length > 1) return set({ picker: { x, y, order: false, ids: known } });
+      const f = known[0] ? focusFor(g, known[0]) : null;
+      set({ picker: null });
+      if (f) get().focusOn(f);
     },
-    cancelOrder() {
-      set({ ordering: null });
+    orderAt(ids, land, x, y) {
+      const { game, focus } = get();
+      if (!game) return;
+      set({ picker: null });
+      const craft = focus?.kind === "aircraft" ? focus.id : null;
+      if (!craft) return;
+      const dests = ids.filter((id) => destOf(game, id));
+      if (dests.length > 1) return set({ picker: { x, y, order: true, ids: dests } });
+      const to = dests[0] ? destOf(game, dests[0]) : null;
+      if (to) return get().openDispatch(to, craft);
+      if (!land) return get().notify("Choose somewhere on land.", "bad");
+      get().openDispatch({ kind: "point", pos: land.pos, regionId: land.regionId }, craft);
     },
-    orderTo(markerId) {
-      const { game, ordering } = get();
-      if (!game || !ordering) return false;
-      const f = focusFor(game, markerId);
-      if (f?.kind === "lead" || f?.kind === "site") {
-        get().openDispatch({ kind: f.kind, id: f.id }, ordering);
-        return true;
-      }
-      const i = game.installations.find(
-        (x) => x.id === markerId && (x.kind === "base" || x.kind === "fuel"),
-      );
-      if (i) {
-        get().openDispatch({ kind: i.kind as "base" | "fuel", id: i.id }, ordering);
-        return true;
-      }
-      get().notify("Choose a base, a refuelling station, a lead or a site.", "bad");
-      return false;
+    closePicker() {
+      set({ picker: null });
+    },
+    setHoverMarkers(ids) {
+      const now = get().hoverMarkers;
+      if (ids.length !== now.length || ids.some((id, i) => id !== now[i]))
+        set({ hoverMarkers: ids });
     },
     closeDispatch() {
       set({ dispatch: null });

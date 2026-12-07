@@ -11,7 +11,7 @@ import {
   STANDARD_ISSUE,
   type ItemId,
 } from "../../data/equipment";
-import { roomAboard } from "../base/load";
+import { holdFits } from "../base/load";
 import type { KitId } from "../../data/kit";
 import {
   allItems,
@@ -146,6 +146,8 @@ function atHome(s: GameState, agentId: string): { a: Agent; b: Installation } | 
 /** Where an operative takes kit from and puts it back: their base's armoury at home, or the hold of
  *  the aircraft they're aboard away from home (docs/design/inventory.md). */
 export interface Stock {
+  /** "armoury", or the aircraft's id for its hold. */
+  id: string;
   name: string;
   /** The aircraft, when it's a hold. */
   craft?: Aircraft;
@@ -157,6 +159,7 @@ export interface Stock {
 
 function armouryStock(b: Installation): Stock {
   return {
+    id: "armoury",
     name: `${b.name}'s armoury`,
     count: (x) => stockAt(b, x),
     add: (x, n) => addStock(b, x, n),
@@ -167,6 +170,7 @@ function armouryStock(b: Installation): Stock {
 function holdStock(c: Aircraft): Stock {
   const items = () => c.cargo?.items ?? {};
   return {
+    id: c.id,
     name: `${c.name}'s hold`,
     craft: c,
     // Tissue samples stay in their cold box.
@@ -183,25 +187,40 @@ function holdStock(c: Aircraft): Stock {
     fits: (more) => {
       const next = { ...items() };
       for (const [x, n] of more) next[x] = (next[x] ?? 0) + n;
-      return roomAboard({ ...c, cargo: { captives: [], ...c.cargo, items: next } }) >= 0;
+      return holdFits(c.kind, next);
     },
   };
 }
 
-/** Where an operative can change kit now, and from what: at home, the armoury; aboard an aircraft
- *  away, its hold (not while at work on the ground, or on a covert job). */
-export function kitAt(s: GameState, agentId: string): { a: Agent; stock: Stock } | string {
+/** Where an operative can change kit now, and from what: every store within reach (docs/design/
+ *  inventory.md). At home, the armoury, and the hold of the aircraft they're aboard if it's home too;
+ *  aboard an aircraft away, its hold (not while at work on the ground, or on a covert job). The first
+ *  is where unloaded rounds go. */
+export function kitStores(s: GameState, agentId: string): { a: Agent; stores: Stock[] } | string {
   const a = agentById(s, agentId);
   if (!a) return "No such operative.";
+  const c = s.aircraft.find((x) => x.aboard.includes(a.id));
   if (!isDeployed(s, a)) {
     const b = readyBase(s, a.baseId);
-    return b ? { a, stock: armouryStock(b) } : "Not at an operational base.";
+    if (!b) return "Not at an operational base.";
+    return { a, stores: [armouryStock(b), ...(c ? [holdStock(c)] : [])] };
   }
-  const c = s.aircraft.find((x) => x.aboard.includes(a.id));
   if (!c) return `${a.name} is away.`;
   const m = s.missions.find((x) => x.craftIds.includes(c.id));
   if (m && (m.option || m.battle) && m.agentIds.includes(a.id)) return `${a.name} is at work.`;
-  return { a, stock: holdStock(c) };
+  return { a, stores: [holdStock(c)] };
+}
+
+/** Where an operative changes kit, and the store to use: the one named (by its id), else the first. */
+export function kitAt(
+  s: GameState,
+  agentId: string,
+  storeId?: string,
+): { a: Agent; stock: Stock } | string {
+  const at = kitStores(s, agentId);
+  if (typeof at === "string") return at;
+  const stock = storeId ? at.stores.find((x) => x.id === storeId) : at.stores[0];
+  return stock ? { a: at.a, stock } : "That isn't within reach.";
 }
 
 /** Rearranges an agent's loadout: from one place to another (a worn item swaps if the slot is taken). */
@@ -242,8 +261,9 @@ export function fromArmoury(
   agentId: string,
   item: ItemId,
   to?: Place,
+  storeId?: string,
 ): string | null {
-  const at = kitAt(s, agentId);
+  const at = kitAt(s, agentId, storeId);
   if (typeof at === "string") return at;
   const { a, stock: st } = at;
   if (item === "knife") return "Every operative has one.";
@@ -300,9 +320,28 @@ export function fromArmoury(
   return null;
 }
 
+/** Why what's at a place in a loadout can't go back in a store (the armoury, or a hold without room). */
+export function toArmouryBlocker(
+  s: GameState,
+  agentId: string,
+  from: Place,
+  storeId?: string,
+): string | null {
+  const at = kitAt(s, agentId, storeId);
+  if (typeof at === "string") return at;
+  const there = itemAt(gearOf(at.a), from);
+  if (!there) return "Nothing there.";
+  return at.stock.fits(returned(there)) ? null : `No room in ${at.stock.name}.`;
+}
+
 /** Puts what's at a place in a loadout back in the stock (the armoury, or the hold if there's room). */
-export function toArmoury(s: GameState, agentId: string, from: Place): string | null {
-  const at = kitAt(s, agentId);
+export function toArmoury(
+  s: GameState,
+  agentId: string,
+  from: Place,
+  storeId?: string,
+): string | null {
+  const at = kitAt(s, agentId, storeId);
   if (typeof at === "string") return at;
   const g = gearRef(at.a);
   const there = itemAt(g, from);

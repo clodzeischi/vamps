@@ -1,6 +1,6 @@
 // After the fight, and leaving: the haul aboard the aircraft on the ground, and a mission ending (its
 // aircraft stay where they are, waiting for orders).
-import { itemLoad, LOAD } from "../base/transfers";
+import { holdFits, LOAD, seatsLeft } from "../base/load";
 import { ITEMS, type ItemId } from "../../data/equipment";
 import {
   addLog,
@@ -13,22 +13,21 @@ import {
 } from "../core/state";
 import { missionCraft } from "./dispatch";
 
-export { roomAboard } from "../base/load";
-import { roomAboard } from "../base/load";
-
-/** Each aircraft at a mission and the room it has left. */
+/** Each aircraft at a mission and the seats it has left (for captives). */
 export function haulSeats(s: GameState, m: Mission): { a: Aircraft; room: number }[] {
-  return missionCraft(s, m).map((a) => ({ a, room: roomAboard(a) }));
+  return missionCraft(s, m).map((a) => ({ a, room: seatsLeft(a) }));
 }
 
-/** Puts what a team took aboard the aircraft at a mission: tissue samples (they weigh nothing) on the
- *  first, crates where there's room, the dearest first. Returns what had to be left behind. */
+/** Puts what a team took aboard the aircraft at a mission: tissue samples (they weigh nothing, in their
+ *  cold box) on the first, kit in a hold where it fits, the dearest first. Returns what had to be left behind. */
 export function stowHaul(s: GameState, m: Mission, items: ItemId[]): ItemId[] {
   const craft = missionCraft(s, m);
   if (!craft.length) return items;
   const left: ItemId[] = [];
   for (const x of [...items].sort((a, b) => (ITEMS[b]?.cost ?? 0) - (ITEMS[a]?.cost ?? 0))) {
-    const into = craft.find((a) => !itemLoad(x) || roomAboard(a) >= itemLoad(x));
+    const into = craft.find((a) =>
+      holdFits(a.kind, { ...a.cargo?.items, [x]: (a.cargo?.items?.[x] ?? 0) + 1 }),
+    );
     if (!into) {
       left.push(x);
       continue;

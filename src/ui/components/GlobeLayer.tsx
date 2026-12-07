@@ -9,7 +9,7 @@ import { airlineTransfers, covertLeg } from "../../sim/missions/airline";
 import { ratlineEnd } from "../../sim/intel/humint";
 import { isReady, craftById, isCraftDeployed, type Aircraft } from "../../sim/core/state";
 import { setGlobe } from "../globe";
-import { focusFor, useStore } from "../store";
+import { useStore } from "../store";
 
 /** Full-screen globe behind every screen; follows the store. */
 export function GlobeLayer() {
@@ -18,22 +18,14 @@ export function GlobeLayer() {
   useEffect(() => {
     const view = new GlobeView(ref.current!);
     setGlobe(view);
-    view.onPick = (p, index) => {
-      const st = useStore.getState();
-      // Ordering an aircraft: anywhere on land is an airfield to fly to.
-      if (st.ordering) {
-        const region = regionByIndex(index);
-        if (!region) return st.notify("Choose somewhere on land.", "bad");
-        return st.openDispatch({ kind: "point", pos: p, regionId: region.id }, st.ordering);
-      }
-      st.select(p, index);
-    };
+    view.onPick = (p, index) => useStore.getState().select(p, index);
     view.onHover = (index) => useStore.getState().hover(index);
-    view.onMarkerPick = (id) => {
-      const st = useStore.getState();
-      if (st.ordering) return void st.orderTo(id);
-      const f = st.game ? focusFor(st.game, id) : null;
-      if (f) return st.focusOn(f);
+    view.onMarkerHover = (ids) => useStore.getState().setHoverMarkers(ids);
+    view.onMarkerPick = (ids, x, y) => useStore.getState().pickMarkers(ids, x, y);
+    // Right click: the selected aircraft's destination (Phoenix Point style).
+    view.onOrder = (ids, p, index, x, y) => {
+      const region = regionByIndex(index);
+      useStore.getState().orderAt(ids, p && region ? { pos: p, regionId: region.id } : null, x, y);
     };
 
     let lastRev = -1;
@@ -59,7 +51,7 @@ export function GlobeLayer() {
       const g = s.game!;
       view.setTime(g.time);
       const draft = s.buildDraft;
-      const focusKey = `${s.focus ? s.focus.id : ""}|${s.ordering ?? ""}|${draft ? `${draft.pos.lat},${draft.pos.lon}` : ""}`;
+      const focusKey = `${s.focus ? s.focus.id : ""}|${draft ? `${draft.pos.lat},${draft.pos.lon}` : ""}`;
       if (s.rev === lastRev && focusKey === lastFocus && s.mapOverlay === lastOverlay) return;
       lastRev = s.rev;
       lastFocus = focusKey;
@@ -132,7 +124,7 @@ export function GlobeLayer() {
       ]);
       // An aircraft's two rings, while it's chosen or being given orders: as far as it can fly on what's in
       // its tanks, and as far as it can fly and still reach fuel.
-      const shown = s.ordering ?? (s.focus?.kind === "aircraft" ? s.focus.id : null);
+      const shown = s.focus?.kind === "aircraft" ? s.focus.id : null;
       const craft = shown ? craftById(g, shown) : undefined;
       const rings = [];
       if (craft) {

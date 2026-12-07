@@ -1,6 +1,5 @@
 // Building: choose the kind, click the globe, then name it (a suggestion from
 // the nearest city is filled in) and confirm.
-import { craftById } from "../../../sim/core/state";
 import { useState } from "react";
 import { INSTALLATIONS, type InstallationKind } from "../../../data/installations";
 import { regionById } from "../../../data/regions";
@@ -63,25 +62,6 @@ export function PlacementBanner() {
 }
 
 /** Across the top of the globe while an aircraft waits for its destination. */
-export function OrderBanner() {
-  const g = useGame();
-  const ordering = useStore((s) => s.ordering);
-  const cancel = useStore((s) => s.cancelOrder);
-  const c = ordering ? craftById(g, ordering) : null;
-  if (!c) return null;
-  return (
-    <div className="placement-banner">
-      <span>
-        Where should <b>{c.name}</b> fly? Click a lead or a site, a base, a refuelling station, or
-        anywhere on land.
-      </span>
-      <button className="mini" onClick={cancel}>
-        Cancel (Esc)
-      </button>
-    </div>
-  );
-}
-
 /** Hover label line while placing: can we build here? */
 export function placementNote(
   g: ReturnType<typeof useGame>,

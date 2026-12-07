@@ -1,7 +1,7 @@
 // An item drawn as a box of its grid cells, and packing loose items into a grid.
 import { isAmmo, type AmmoId } from "../../data/ammo";
 import { ITEMS, type ItemId } from "../../data/equipment";
-import { sizeOf } from "../../sim/people/inventory";
+import { packGrid, sizeOf } from "../../sim/people/inventory";
 import { WEAPONS } from "../../tactical/rules";
 import { ItemPicture } from "./ItemPicture";
 import { ammoTag } from "../ammoInfo";
@@ -76,34 +76,12 @@ export function ItemBox({
   );
 }
 
-/** Shelf-packs items into rows of a grid, for display: the tallest first. */
+/** Packs items into rows of a grid, for display: the tallest first (sim/people/inventory.ts, packGrid). */
 export function layoutGround(
   items: GroundItem[],
   cols: number,
 ): { g: GroundItem; x: number; y: number }[] {
-  const out: { g: GroundItem; x: number; y: number }[] = [];
-  const taken = new Set<string>();
-  const free = (x: number, y: number, w: number, h: number) => {
-    if (x + w > cols) return false;
-    for (let dy = 0; dy < h; dy++)
-      for (let dx = 0; dx < w; dx++) if (taken.has(`${x + dx},${y + dy}`)) return false;
-    return true;
-  };
-  const sorted = [...items].sort(
-    (a, b) => sizeOf(b.item)[1] - sizeOf(a.item)[1] || a.id.localeCompare(b.id),
-  );
-  for (const g of sorted) {
-    const [w, h] = sizeOf(g.item);
-    for (let y = 0; ; y++) {
-      const x = Array.from({ length: cols }, (_, i) => i).find((i) => free(i, y, w, h));
-      if (x === undefined) continue;
-      for (let dy = 0; dy < h; dy++)
-        for (let dx = 0; dx < w; dx++) taken.add(`${x + dx},${y + dy}`);
-      out.push({ g, x, y });
-      break;
-    }
-  }
-  return out;
+  return packGrid(items, cols).laid.map(({ p, x, y }) => ({ g: p, x, y }));
 }
 
 /** An item lying on the ground, by its id there. */

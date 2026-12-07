@@ -5,7 +5,7 @@ import { advance, dismissEvent } from "../core/clock";
 import { isDeployed, type GameState } from "../core/state";
 import { DAY, HOUR } from "../core/time";
 import { fromArmoury, gearOf, kitAt, stockAt, toArmoury } from "../people/equipment";
-import { roomAboard } from "../base/load";
+import { holdCells } from "../base/load";
 import { tacticalIssue } from "../testing";
 
 /** A jet waiting at an airfield in Milan with two operatives aboard and a crate of rifle rounds. */
@@ -44,11 +44,10 @@ describe("kit from the hold, away from home", () => {
 
   it("refuses what the hold has no room for", () => {
     const { s, jet, crew } = away();
-    // Fill the cabin: ten more aboard, and crates to the last quarter seat.
-    jet.aboard.push(...Array.from({ length: 10 }, (_, i) => `ghost-${i}`));
-    jet.cargo!.items = { "556-ball": 0 };
-    delete jet.cargo!.items["556-ball"];
-    expect(roomAboard(jet)).toBe(0);
+    // Fill the hold: a full stack of rifle rounds in every cell.
+    const cells = holdCells(jet.kind, {}).total;
+    jet.cargo!.items = { "556-ball": 240 * cells };
+    expect(holdCells(jet.kind, jet.cargo!.items).used).toBe(cells);
     expect(toArmoury(s, crew[0]!.id, { slot: "helmet" })).toMatch(/No room/);
     expect(gearOf(crew[0]!).helmet).toBeDefined();
   });

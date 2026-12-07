@@ -82,9 +82,12 @@ describe("transfers", () => {
     const sci = people.find((x) => x.kind === "staff" && x.p.role === "scientist")!.p.id;
     setRooms(vienna, "storage", 1);
     padova.armoury = { ...padova.armoury, rifle: 48 };
-    // 48 crates fill the 12 seats; one person more is over.
-    expect(loadBlocker(s, jet.id, ids.slice(0, 1), { captives: [], items: { rifle: 48 } })).toBe(
-      "Over capacity.",
+    // Six rifles (2 x 4) fill the hold's 12 x 6 grid but for two rows; a seventh doesn't fit.
+    expect(loadBlocker(s, jet.id, ids.slice(0, 1), { captives: [], items: { rifle: 7 } })).toBe(
+      "It doesn't fit in the hold.",
+    );
+    expect(loadBlocker(s, jet.id, ids.slice(0, 1), { captives: [], items: { rifle: 6 } })).toBe(
+      null,
     );
     expect(ferry(s, jet.id, vienna.id, [...ids, sci])).toBeNull();
     expect(occupantsAt(s, vienna.id)).toBe(1); // the scientist's bed is kept; operatives move on landing
@@ -145,12 +148,14 @@ describe("transfers", () => {
     expect(loadAircraft(s, heli.id, [], { captives: [], items: { rifle: 1 } })).toBeNull();
     expect(flyBlocker(s, heli.id, toBase(vienna.id))).toMatch(/no storage/);
     setRooms(vienna, "storage", 1);
-    // 40 crates (10) + a captive (2) = 12: full.
-    const one = movablePeople(s, padova.id)
-      .slice(0, 1)
+    // A captive takes two seats: eleven people and the captive are over the twelve.
+    const eleven = movablePeople(s, padova.id)
+      .slice(0, 11)
       .map((x) => x.p.id);
     const load = { captives: ["cap-1"], items: { frag: 40 } };
-    expect(loadBlocker(s, heli.id, one, load)).toBe("Over capacity.");
+    expect(eleven).toHaveLength(11);
+    expect(loadBlocker(s, heli.id, eleven, load)).toBe("Not enough seats.");
+    expect(loadBlocker(s, heli.id, eleven.slice(0, 10), load)).toBeNull();
     expect(ferry(s, heli.id, vienna.id, [], load)).toBeNull();
     expect(stockAt(padova, "frag")).toBe(0);
     expect(padova.captives).toHaveLength(0);
@@ -182,17 +187,17 @@ describe("transfers", () => {
     ).toBe(true);
   });
 
-  it("carries armoury crates aboard (a quarter seat each), and trauma kits by courier", () => {
+  it("carries kit in the hold (its own grid, apart from the seats), and trauma kits by courier", () => {
     const { s, padova, vienna } = setup();
-    padova.armoury = { ...padova.armoury, rifle: 6, medkit: 4 }; // the founders' own kit is out of the armoury
+    padova.armoury = { ...padova.armoury, rifle: 10, medkit: 4 }; // the founders' own kit is out of the armoury
     const heli = s.aircraft.find((a) => a.kind === "jet")!;
     const rifles = stockAt(padova, "rifle");
-    // 12 people would fill it; 11 and four crates is exactly full.
+    // Seats and the hold don't share: eleven aboard, and the rifles still go in the hold.
     const seven = movablePeople(s, padova.id)
       .slice(0, 11)
       .map((x) => x.p.id);
-    expect(loadBlocker(s, heli.id, seven, { captives: [], items: { rifle: 5 } })).toBe(
-      "Over capacity.",
+    expect(loadBlocker(s, heli.id, seven, { captives: [], items: { rifle: 7 } })).toBe(
+      "It doesn't fit in the hold.",
     );
     // Crates need a storage room at the other end.
     expect(loadAircraft(s, heli.id, seven, { captives: [], items: { rifle: 4 } })).toBeNull();

@@ -9,16 +9,19 @@ import {
   carried,
   fromArmoury,
   gearOf,
+  kitStores,
   moveGear,
   PLAINCLOTHES_PROFILE,
   postureOf,
   unloadGear,
   stockAt,
   toArmoury,
-  kitAt,
+  toArmouryBlocker,
+  type Stock,
 } from "../../sim/people/equipment";
+import { holdOf, stow, stowBlocker } from "../../sim/base/transfers";
 import { placeName } from "../../sim/missions/flight";
-import { canPut, cloneGear, moveWithin, slotTakes } from "../../sim/people/inventory";
+import { canPut, cloneGear, moveWithin, slotTakes, stackCap } from "../../sim/people/inventory";
 import { isReady, type Agent, type Installation, isDeployed } from "../../sim/core/state";
 import { airlineDays, COURIER_FEE, courierBlocker, sendByCourier } from "../../sim/base/transfers";
 import { countRooms } from "../../sim/base/building";
@@ -29,7 +32,7 @@ import { useGame, useStore } from "../store";
 import { Stepper } from "./Stepper";
 import { ActionButton } from "./ActionButton";
 import { Icon, itemGlyph } from "./Icon";
-import { Inventory, StatSheet, type Ref } from "./Inventory";
+import { Inventory, StatSheet, type Ref, type StoreView } from "./Inventory";
 import { traitsOf, traitValue } from "../status";
 
 /** An operative's profile as a segmented bar: green while it passes for plainclothes, red beyond. */
@@ -47,50 +50,79 @@ export function ProfileBar({ n, max = 12 }: { n: number; max?: number }) {
   );
 }
 
-/** Moving things between an agent's loadout and their base's armoury: what's allowed, and doing it. */
-function useArmouryMoves(a: Agent) {
+/** How many a drag from a store carries: a stack of rounds (all of one lifted from a hold), else one. */
+const dragCount = (r: { store: string; item: ItemId; count?: number }, have: number) =>
+  isAmmo(r.item) ? (r.count ?? Math.min(have, stackCap(r.item))) : 1;
+
+/** Moving things between an agent's loadout and the stores within reach (the armoury, their jet's
+ *  hold): what's allowed, and doing it. Between two stores (at home, the armoury and the hold) it loads
+ *  or unloads the jet, as on its sheet. */
+function useStoreMoves(a: Agent, stores: Stock[]) {
   const command = useStore((s) => s.command);
+  const g = useGame();
   const gear = gearOf(a);
+  const byId = new Map(stores.map((x) => [x.id, x]));
+  /** Between the armoury and a hold: how many go into the hold (negative: out of it), and the jet. */
+  const across = (from: { store: string; item: ItemId; count?: number }, to: { store: string }) => {
+    const src = byId.get(from.store);
+    const n = src ? dragCount(from, src.count(from.item)) : 0;
+    return to.store === "armoury" ? { craft: from.store, n: -n } : { craft: to.store, n };
+  };
   const blocker = (from: Ref, to: Ref, split = false): string | null => {
     if ("floor" in from || "floor" in to) return "Not here";
-    if ("armoury" in from && "armoury" in to) return "";
-    if ("armoury" in to) return null;
-    if ("armoury" in from) {
+    if ("store" in from && "store" in to) {
+      if (from.store === to.store) return "";
+      const x = across(from, to);
+      return stowBlocker(g, x.craft, from.item, x.n);
+    }
+    if ("store" in to) return "store" in from ? "" : toArmouryBlocker(g, a.id, from, to.store);
+    if ("store" in from) {
       // Rounds: a stack onto the gun loads it, onto a stack of their own kind merges (fromArmoury says if not).
-      if (isAmmo(from.armoury))
+      if (isAmmo(from.item))
         return "slot" in to && to.slot !== "weapon" ? "That doesn't go there" : null;
-      if ("slot" in to) return slotTakes(to.slot, from.armoury) ? null : "That doesn't go there";
-      return canPut(gear, from.armoury, to) ? null : "It doesn't fit there";
+      if ("slot" in to) return slotTakes(to.slot, from.item) ? null : "That doesn't go there";
+      return canPut(gear, from.item, to) ? null : "It doesn't fit there";
     }
     return moveWithin(cloneGear(gear), from, to, split);
   };
   const onMove = (from: Ref, to: Ref, split = false) => {
     if ("floor" in from || "floor" in to) return;
-    if ("armoury" in from)
-      command((s) => fromArmoury(s, a.id, from.armoury, "armoury" in to ? undefined : to));
-    else if ("armoury" in to) command((s) => toArmoury(s, a.id, from));
+    if ("store" in from) {
+      if ("store" in to) {
+        const x = across(from, to);
+        command((s) => stow(s, x.craft, from.item, x.n));
+      } else command((s) => fromArmoury(s, a.id, from.item, to, from.store));
+    } else if ("store" in to) command((s) => toArmoury(s, a.id, from, to.store));
     else command((s) => moveGear(s, a.id, from, to, split));
   };
   const onUnload = () => command((s) => unloadGear(s, a.id));
   return { gear, blocker, onMove, onUnload };
 }
 
-/** The equip panel: an operative's loadout over the base's armoury, and the profile it gives them. */
+/** A store as the inventory draws it: the armoury a stack a kind, a hold its grid. */
+export function storeView(st: Stock, note = true): StoreView {
+  return {
+    id: st.id,
+    name: st.craft ? `${st.craft.name}'s hold` : "The armoury",
+    items: ITEM_IDS.filter((x) => x !== "knife" && st.count(x) > 0).map((x) => ({
+      item: x,
+      count: st.count(x),
+      ...(note ? { note: `profile ${profileOf(x)}` } : {}),
+    })),
+    ...(st.craft ? { grid: holdOf(st.craft.kind) } : {}),
+  };
+}
+
+/** The equip panel: an operative's loadout over the stores within reach, and the profile it gives them. */
 function Equip({ a }: { a: Agent }) {
   const g = useGame();
-  const { gear, blocker, onMove, onUnload } = useArmouryMoves(a);
-  // At home the base's armoury; aboard an aircraft away, its hold.
-  const at = kitAt(g, a.id);
+  // At home the base's armoury (and their jet's hold, if it's home too); aboard a jet away, its hold.
+  const at = kitStores(g, a.id);
   const away = typeof at === "string" ? at : null;
-  const st = typeof at === "string" ? null : at.stock;
-  const stock = st
-    ? ITEM_IDS.filter((x) => x !== "knife" && st.count(x) > 0).map((x) => ({
-        item: x,
-        count: st.count(x),
-        note: `profile ${profileOf(x)}`,
-        off: false,
-      }))
-    : undefined;
+  const stores = typeof at === "string" ? [] : at.stores;
+  const { gear, blocker, onMove, onUnload } = useStoreMoves(a, stores);
+  const craft = stores.find((x) => x.craft)?.craft;
+  const home = stores.some((x) => x.id === "armoury");
   const profile = agentProfile(a);
   return (
     <Inventory
@@ -98,8 +130,7 @@ function Equip({ a }: { a: Agent }) {
       blocker={away ? () => away : blocker}
       onMove={onMove}
       onUnload={away ? undefined : onUnload}
-      armoury={stock}
-      stockName={st?.craft ? `${st.craft.name}'s hold` : undefined}
+      stores={stores.map((x) => storeView(x))}
       sheet={
         <StatSheet
           rows={[
@@ -118,7 +149,7 @@ function Equip({ a }: { a: Agent }) {
             <b>{agentName(a)}</b>
             <span
               className="loadout-profile"
-              data-tip="Everything they carry goes with them. Each item adds to their profile: more secrecy lost getting there, more for each civilian who sees them, and thralls spot them further off. A team's posture (civilian, plainclothes, tactical) follows from the highest profile in it."
+              data-tip="Everything they carry goes with them. Each item adds to their profile: more for each civilian who sees them, and thralls spot them further off. A team's posture (civilian, plainclothes, tactical) follows from the highest profile in it."
             >
               Profile <ProfileBar n={profile} /> {KIT[postureOf([a])].name}
             </span>
@@ -126,12 +157,13 @@ function Equip({ a }: { a: Agent }) {
           {away && (
             <span>{away} Their kit changes at home, or aboard their aircraft between jobs.</span>
           )}
-          {st?.craft && (
+          {craft && !home && (
             <span>
-              Aboard {st.craft.name} in {placeName(g, st.craft)}: kit comes from the hold, and what
-              goes back takes room aboard.
+              Aboard {craft.name} in {placeName(g, craft)}: kit comes from the hold, and what goes
+              back takes room in it.
             </span>
           )}
+          {craft && home && <span>Aboard {craft.name}: its hold is beside the armoury.</span>}
         </>
       }
     />

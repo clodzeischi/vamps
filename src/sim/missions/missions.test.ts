@@ -511,7 +511,7 @@ describe("sites and strikes", () => {
         };
         if (!escorted)
           expect(teamBlocker(s, { ...p, agentIds: [...p.agentIds, s.agents[12]!.id] })).toMatch(
-            /Over capacity/,
+            /Not enough seats/,
           );
         expect(sendTeam(s, p)).toBeNull();
         if (escorted) {

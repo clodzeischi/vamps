@@ -121,7 +121,7 @@ test("the base's armoury: from the stock to the pack and back; the profile shows
       "(() => { const s = window.vamps.getState(); return s.game.agents.find((x) => x.id === s.overlay.item).gear.stowed.length })()",
     );
   const stock = (await page
-      .locator("[data-drop=armoury] .inv-item:not(.off)")
+      .locator('[data-drop="store:armoury"] .inv-item:not(.off)')
       .first()
       .boundingBox())!,
     pack = (await page.locator("[data-drop=pack]").boundingBox())!;
@@ -131,7 +131,7 @@ test("the base's armoury: from the stock to the pack and back; the profile shows
   await page.mouse.up();
   expect(await carried()).toBe(1);
   const item = (await page.locator("[data-drop=pack] .inv-item").boundingBox())!,
-    armoury = (await page.locator("[data-drop=armoury]").boundingBox())!;
+    armoury = (await page.locator('[data-drop="store:armoury"]').boundingBox())!;
   await page.mouse.move(item.x + 10, item.y + 10);
   await page.mouse.down();
   await page.mouse.move(armoury.x + 40, armoury.y + 40, { steps: 8 });

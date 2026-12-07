@@ -42,7 +42,7 @@ export function BattleInventory({
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose, key]);
-  const toInv = (r: Ref): InvRef | null => ("armoury" in r ? null : r);
+  const toInv = (r: Ref): InvRef | null => ("store" in r ? null : r);
   const i = Math.max(0, squad.indexOf(me));
   const blocker = (from: Ref, to: Ref, split = false) => {
     const f = toInv(from),

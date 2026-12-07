@@ -97,7 +97,10 @@ test("everything on the globe has a panel", async ({ game, page }) => {
     ]);
     for (const [kind, id] of ids) {
       await page.evaluate(`window.vamps.getState().focusOn({ kind: "${kind}", id: "${id}" })`);
-      await expect(page.locator(".focus-modal .panel").first()).toBeVisible();
+      // An aircraft is a card beside the globe; the rest a dialog over it.
+      await expect(
+        page.locator(kind === "aircraft" ? ".aircraft-card" : ".focus-modal .panel").first(),
+      ).toBeVisible();
       game.ok(`${kind} ${id}`);
     }
   }
@@ -209,6 +212,40 @@ test("a team is sent on a lead, flies, and gets its orders", async ({ game, page
     await expect(page.locator(".dispatch-screen")).toHaveCount(0);
     expect(await game.read((s) => s.game!.aircraft.some((a) => !!a.flight))).toBe(true);
   } else await page.keyboard.press("Escape");
+});
+
+test("a jet: picked in the roster, a right click gives it a destination; loaded on its sheet", async ({
+  game,
+  page,
+}) => {
+  await game.load("day-0");
+  await game.clearEvents();
+  await page.locator(".aircraft-roster .craft-row").first().click();
+  await expect(page.locator(".aircraft-card")).toBeVisible();
+  await expect(page.locator(".focus-modal")).toHaveCount(0);
+  // Right-click on land near the home base (the globe turns to the jet).
+  await page.waitForTimeout(1200);
+  for (const [dx, dy] of [
+    [40, 60],
+    [-60, 40],
+    [80, -40],
+    [0, 120],
+  ]) {
+    await page.mouse.click(720 + dx!, 450 + dy!, { button: "right" });
+    if (await game.read((s) => !!s.dispatch || !!s.picker)) break;
+  }
+  expect(await game.read((s) => !!s.dispatch || !!s.picker)).toBe(true);
+  await page.keyboard.press("Escape");
+  // Its sheet: someone boards, kit goes into the hold and back out.
+  await page.locator(".aircraft-card").getByRole("button", { name: "Load" }).click();
+  await expect(page.locator(".jet-sheet")).toBeVisible();
+  await page.locator(".seat-chip").first().click();
+  await expect(page.locator(".seat.operative, .seat.staff")).toHaveCount(1);
+  await page.locator('[data-drop="store:armoury"] .inv-place').first().dblclick();
+  const held = () => game.read((s) => Object.keys(s.game!.aircraft[0]!.cargo?.items ?? {}).length);
+  expect(await held()).toBeGreaterThan(0);
+  await page.locator(".inv-hold .inv-place").first().dblclick();
+  expect(await held()).toBe(0);
 });
 
 test("the dark web: into the cart, out, and bought", async ({ game, page }) => {

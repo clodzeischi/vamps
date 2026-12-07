@@ -1,3 +1,4 @@
+import { markersInfo, type MarkerInfo } from "../../markers";
 import type { InstallationKind } from "../../../data/installations";
 import { regionById } from "../../../data/regions";
 import { isReady } from "../../../sim/core/state";
@@ -77,7 +78,18 @@ export function HoverLabel() {
   const hover = useStore((s) => s.hoverRegion);
   const placing = useStore((s) => s.placing);
   const shown = useStore((s) => s.mapOverlay);
-  if (!hover) return null;
+  const under = markersInfo(
+    g,
+    useStore((s) => s.hoverMarkers),
+  );
+  const ordering = useStore((s) => s.focus?.kind === "aircraft");
+  if (!hover && !under.length) return null;
+  if (!hover)
+    return (
+      <div className="hover-label">
+        <HoverMarkers under={under} ordering={ordering} />
+      </div>
+    );
   const r = regionById(hover)!;
   const support = Math.round(g.regions[hover]?.support ?? 0);
   const note = placing ? placementNote(g, placing, hover) : null;
@@ -92,6 +104,27 @@ export function HoverLabel() {
         <span className="hover-meta">{overlayDef(shown).read(g, hover).text}</span>
       )}
       {note && <span className={`hover-meta ${note.ok ? "good" : "bad"}`}>{note.text}</span>}
+      <HoverMarkers under={under} ordering={ordering} />
     </div>
+  );
+}
+
+/** What's under the pointer, a line each: so a click on a crowded city says what it will pick. */
+function HoverMarkers({ under, ordering }: { under: MarkerInfo[]; ordering: boolean }) {
+  if (!under.length) return null;
+  return (
+    <span className="hover-markers">
+      {under.map((m) => (
+        <span key={m.id} className="hover-marker">
+          <span className={`dot ${m.dot}`} />
+          <span className="hover-marker-kind">{m.kind}</span>
+          <span className="hover-marker-label">{m.label}</span>
+          {ordering && m.destination && (
+            <span className="hover-marker-go">right-click: fly here</span>
+          )}
+        </span>
+      ))}
+      {under.length > 1 && <span className="hover-meta">Click to choose one</span>}
+    </span>
   );
 }

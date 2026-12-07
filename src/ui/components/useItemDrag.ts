@@ -34,7 +34,8 @@ const WORN: WornSlot[] = ["helmet", "armour", "weapon"];
 /** Whether a drop leaves the item where it was: no move. */
 export function isSameRef(from: Ref, to: Ref): boolean {
   if ("floor" in from || "floor" in to) return "floor" in from && "floor" in to;
-  if ("armoury" in from || "armoury" in to) return "armoury" in from && "armoury" in to;
+  if ("store" in from || "store" in to)
+    return "store" in from && "store" in to && from.store === to.store;
   return samePlace(from, to);
 }
 
@@ -64,14 +65,14 @@ export function useItemDrag(
     });
   };
 
-  /** Where the held item would go with the cursor there: a container's nearest cells, a slot, the ground, the armoury. */
+  /** Where the held item would go with the cursor there: a container's nearest cells, a slot, the ground, a store. */
   const targetAt = (x: number, y: number): Ref | null => {
     if (!held) return null;
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop]");
     if (!el || !root.current?.contains(el)) return null;
     const id = el.dataset.drop!;
     if (id === "floor") return { floor: "" };
-    if (id === "armoury") return { armoury: held.item };
+    if (id.startsWith("store:")) return { store: id.slice(6), item: held.item };
     if ((WORN as string[]).includes(id)) return { slot: id as WornSlot };
     const c = id as Container,
       r = el.getBoundingClientRect(),

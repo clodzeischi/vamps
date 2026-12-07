@@ -8,7 +8,7 @@ import { CloseX } from "../../components/CloseX";
 import { LocalConditions, TeamPicker } from "./TeamParts";
 import type { GameState } from "../../../sim/core/state";
 import { AIRCRAFT } from "../../../data/aircraft";
-import { capacityOf, LOAD } from "../../../sim/base/transfers";
+import { seatsOf, LOAD } from "../../../sim/base/transfers";
 import { LoadBar, type LoadItem } from "../../components/LoadBar";
 import type { Aircraft } from "../../../sim/core/state";
 import { sfx } from "../../../audio/sfx";
@@ -217,7 +217,7 @@ function HaulOrders({ missionId }: { missionId: string }) {
                 </span>
                 <span className="td-dim">{AIRCRAFT[a.kind].name}</span>
               </div>
-              <LoadBar items={items} capacity={capacityOf(a.kind)} />
+              <LoadBar items={items} capacity={seatsOf(a.kind)} />
               {(a.cargo?.captives ?? []).map((x) => (
                 <div key={x.id} className="kv small">
                   <span>Captive {x.kind}</span>

@@ -750,9 +750,6 @@ export const isItemId = (x: unknown): x is ItemId => typeof x === "string" && x 
 
 /** What a medkit patches after a fight. */
 export const MEDKIT_HEAL = 10;
-/** Cargo load per item (a crate of four is one seat). */
-export const ITEM_LOAD = 0.25;
-
 const KIT_ORDER: KitId[] = ["civilian", "plainclothes", "tactical"];
 /** Whether an item goes along with a kit. */
 export const allowedWith = (item: ItemId, kit: KitId) =>

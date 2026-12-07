@@ -30,8 +30,18 @@ import {
 import type { LatLon } from "../core/time";
 import { DAY } from "../core/time";
 
-export { LOAD, itemCount, itemLoad, cargoLoad, capacityOf, roomAboard } from "./load";
-import { LOAD, itemCount, cargoLoad, capacityOf } from "./load";
+export {
+  LOAD,
+  itemCount,
+  seatsOf,
+  seatsTaken,
+  seatsLeft,
+  holdOf,
+  holdFits,
+  holdCells,
+  packHold,
+} from "./load";
+import { LOAD, itemCount, seatsOf, holdFits } from "./load";
 /** Airline: a fee a head, and a day's travel plus the flight. */
 export const AIRLINE_FEE = 3_000;
 
@@ -105,11 +115,9 @@ export function loadBlocker(
   for (const [x, n] of Object.entries(pick.items ?? {}) as [ItemId, number][])
     if (!Number.isInteger(n) || n < 0 || n > stockAt(base, x) + (c.cargo?.items?.[x] ?? 0))
       return `Not that many ${ITEMS[x].name.toLowerCase()}s in the armoury.`;
-  const load =
-    ids.length * LOAD.person +
-    pick.captives.length * LOAD.captive +
-    cargoLoad({ captives: [], items: pick.items ?? {} });
-  if (load > capacityOf(c.kind)) return "Over capacity.";
+  if (ids.length * LOAD.person + pick.captives.length * LOAD.captive > seatsOf(c.kind))
+    return "Not enough seats.";
+  if (!holdFits(c.kind, pick.items)) return "It doesn't fit in the hold.";
   return null;
 }
 
@@ -145,6 +153,86 @@ export function loadAircraft(
   if (going.length || Object.keys(items).length)
     c.cargo = { captives: going, ...(Object.keys(items).length ? { items } : {}) };
   return null;
+}
+
+// One change at a time, as the jet's sheet makes them (each is a whole load, checked as one).
+
+/** What's aboard an aircraft now, as a load. */
+const loadNow = (c: Aircraft) => ({
+  ids: [...c.aboard],
+  pick: {
+    captives: (c.cargo?.captives ?? []).map((x) => x.id),
+    items: { ...(c.cargo?.items ?? {}) },
+  } satisfies CargoPick,
+});
+
+/** Someone at the base boards, or someone aboard gets off. */
+export function boardBlocker(s: GameState, aircraftId: string, personId: string) {
+  const c = craftById(s, aircraftId);
+  if (!c) return "No such aircraft.";
+  const { ids, pick } = loadNow(c);
+  const next = ids.includes(personId) ? ids.filter((x) => x !== personId) : [...ids, personId];
+  return loadBlocker(s, aircraftId, next, pick);
+}
+export function toggleAboard(s: GameState, aircraftId: string, personId: string) {
+  const why = boardBlocker(s, aircraftId, personId);
+  if (why) return why;
+  const { ids, pick } = loadNow(craftById(s, aircraftId)!);
+  const next = ids.includes(personId) ? ids.filter((x) => x !== personId) : [...ids, personId];
+  return loadAircraft(s, aircraftId, next, pick);
+}
+
+/** A captive from the cells is carried aboard, or one aboard goes back to them. */
+export function captiveBlocker(s: GameState, aircraftId: string, captiveId: string) {
+  const c = craftById(s, aircraftId);
+  if (!c) return "No such aircraft.";
+  const { ids, pick } = loadNow(c);
+  const caps = pick.captives.includes(captiveId)
+    ? pick.captives.filter((x) => x !== captiveId)
+    : [...pick.captives, captiveId];
+  return loadBlocker(s, aircraftId, ids, { ...pick, captives: caps });
+}
+export function toggleCaptive(s: GameState, aircraftId: string, captiveId: string) {
+  const why = captiveBlocker(s, aircraftId, captiveId);
+  if (why) return why;
+  const { ids, pick } = loadNow(craftById(s, aircraftId)!);
+  const caps = pick.captives.includes(captiveId)
+    ? pick.captives.filter((x) => x !== captiveId)
+    : [...pick.captives, captiveId];
+  return loadAircraft(s, aircraftId, ids, { ...pick, captives: caps });
+}
+
+/** `n` of an item from the base's armoury into the hold (negative: from the hold back to the armoury). */
+export function stowBlocker(s: GameState, aircraftId: string, item: ItemId, n: number) {
+  const c = craftById(s, aircraftId);
+  if (!c) return "No such aircraft.";
+  const { ids, pick } = loadNow(c);
+  const k = (pick.items[item] ?? 0) + n;
+  if (k < 0) return "Not that many aboard.";
+  return loadBlocker(s, aircraftId, ids, { ...pick, items: { ...pick.items, [item]: k } });
+}
+export function stow(s: GameState, aircraftId: string, item: ItemId, n: number) {
+  const why = stowBlocker(s, aircraftId, item, n);
+  if (why) return why;
+  const { ids, pick } = loadNow(craftById(s, aircraftId)!);
+  const items = { ...pick.items, [item]: (pick.items[item] ?? 0) + n };
+  if (!items[item]) delete items[item];
+  return loadAircraft(s, aircraftId, ids, { ...pick, items });
+}
+/** As many of an item as the hold takes, up to `n` (by the stack for rounds): how many that is. */
+export function stowMost(s: GameState, aircraftId: string, item: ItemId, n: number): number {
+  const c = craftById(s, aircraftId);
+  const base = c && readyBase(s, c.baseId);
+  if (!c || !base) return 0;
+  let lo = 0,
+    hi = Math.min(n, stockAt(base, item));
+  // The most that fits: fitting only gets harder with more.
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (stowBlocker(s, aircraftId, item, mid)) hi = mid - 1;
+    else lo = mid;
+  }
+  return lo;
 }
 
 // ----- Airline -----

@@ -19,13 +19,15 @@ import { PauseMenu } from "./geoscape/PauseMenu";
 import { RegionPanel } from "./geoscape/RegionPanel";
 import { BaseScreen } from "./geoscape/base/BaseScreen";
 import { FlightScreen } from "./geoscape/FlightScreen";
-import { BuildDialog, OrderBanner, PlacementBanner } from "./geoscape/BuildDialog";
+import { BuildDialog, PlacementBanner } from "./geoscape/BuildDialog";
 import { FocusModal } from "./geoscape/focus/FocusPanel";
 import { LeadsPanel } from "./geoscape/focus/LeadsPanel";
 import { UnderWayPanel } from "./geoscape/UnderWay";
 import { FloatingLog } from "../components/FloatingLog";
 import { formatDate } from "../../sim/core/time";
-import { missionById } from "../../sim/core/state";
+import { craftById, missionById } from "../../sim/core/state";
+import { AircraftCard, AircraftRoster } from "./geoscape/focus/AircraftPanel";
+import { MarkerPicker } from "./geoscape/MarkerPicker";
 import { holdMission } from "../../sim/missions/arrival";
 import { HoverLabel } from "./geoscape/SidePanels";
 
@@ -38,6 +40,7 @@ export function Geoscape() {
     setMenuOpen(true);
   };
   const blocked = g.events.length > 0 || !!g.gameOver;
+  const selectedCraft = focus?.kind === "aircraft" ? craftById(g, focus.id) : undefined;
   useGameClock(advance);
   useOpenOnHomeBase();
   useGeoscapeKeys(menuOpen, setMenuOpen);
@@ -56,6 +59,8 @@ export function Geoscape() {
         />
       </div>
       <aside className="hud-side">
+        <AircraftRoster />
+        {selectedCraft && <AircraftCard key={selectedCraft.id} c={selectedCraft} />}
         {!focus && <RegionPanel />}
         <LeadsPanel />
       </aside>
@@ -68,7 +73,7 @@ export function Geoscape() {
       </div>
       <HoverLabel />
       <PlacementBanner />
-      <OrderBanner />
+      <MarkerPicker />
       {overlay && free && (
         <div className="screen-backdrop" onClick={() => useStore.getState().closeOverlay()} />
       )}
@@ -119,7 +124,7 @@ function useBindings() {
 function escape(menuOpen: boolean, setMenuOpen: (f: (open: boolean) => boolean) => void) {
   const st = useStore.getState();
   if (st.placing || st.buildDraft) return st.cancelPlacing();
-  if (st.ordering) return st.cancelOrder();
+  if (st.picker) return st.closePicker();
   if (st.dispatch) return st.closeDispatch();
   if (st.overlay) return st.closeOverlay();
   if (st.focus && st.focusOpen && !menuOpen) return st.closeFocus();

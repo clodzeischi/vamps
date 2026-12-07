@@ -2,13 +2,16 @@
 // equip window and the battlescape. Paradise Cracked style: a paperdoll
 // (helmet, armour, the hand, two pockets, the backpack) over a source below,
 // drawn as a grid of items at their size: the ground near the agent, or the
-// base's armoury (where each kind is one stack, with its count).
+// stores within reach (the base's armoury, each kind one stack with its count;
+// an aircraft's hold, a fixed grid where everything lies as packed).
 // Drag an item to where it goes; dropped anywhere else (or Esc, or a right
 // click) it goes back. The caller decides what a move means (stock, time units).
 import { useMemo, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { ITEMS, type ItemId } from "../../data/equipment";
 import {
   CONTAINERS,
+  packGrid,
+  piecesOf,
   sizeOf,
   type Container,
   type Gear,
@@ -20,8 +23,20 @@ import { useItemDrag, type Held } from "./useItemDrag";
 
 export { InventoryWindow, StatSheet } from "./InventoryWindow";
 
-/** Where a lifted item comes from, or goes: the agent's inventory, the ground, the armoury. */
-export type Ref = Place | { floor: string } | { armoury: ItemId };
+/** Where a lifted item comes from, or goes: the agent's inventory, the ground, a store (by its id:
+ *  "armoury", or an aircraft's for its hold; `count`, a stack lifted from a hold). */
+export type Ref = Place | { floor: string } | { store: string; item: ItemId; count?: number };
+
+/** A store drawn below the paperdoll, or on the jet's sheet. */
+export interface StoreView {
+  id: string;
+  name: string;
+  /** `off`: can't go in this inventory (shown dim). */
+  items: { item: ItemId; count: number; note?: string; off?: boolean }[];
+  /** A fixed grid (an aircraft's hold): its width and height. What's in it lies as packed, rounds by
+   *  the stack, the empty cells drawn: the room left shows. */
+  grid?: [number, number];
+}
 
 interface InventoryProps {
   gear: Gear;
@@ -36,12 +51,9 @@ interface InventoryProps {
   onMove: (from: Ref, to: Ref, split?: boolean) => void;
   /** Unloads the gun in hand (its rounds back as a stack); none: no button. */
   onUnload?: () => void;
-  /** Below the paperdoll: the ground (a grid) or the armoury (a list). */
+  /** Below the paperdoll: the ground (a grid), or the stores within reach. */
   ground?: GroundItem[];
-  /** `off`: can't go in this inventory (shown dim). */
-  armoury?: { item: ItemId; count: number; note?: string; off?: boolean }[];
-  /** What the armoury box is called (an aircraft's hold, away from home). */
-  stockName?: string;
+  stores?: StoreView[];
   /** Beside the ground: what moving things costs. */
   menu?: [action: string, cost: string][];
   /** Over the paperdoll: buttons. */
@@ -61,7 +73,7 @@ const GROUND_COLS = 12;
 const STOCK_COLS = 20;
 
 /** What the boxes need to draw the drag: what's held, where it's over, and why it can't go there. */
-interface DragState {
+export interface DragState {
   held: Held | null;
   target: Ref | null;
   why: string | null;
@@ -79,8 +91,7 @@ export function Inventory({
   cost,
   onMove,
   ground,
-  armoury,
-  stockName = "The armoury",
+  stores,
   header,
   sheet,
   menu,
@@ -126,7 +137,13 @@ export function Inventory({
         </div>
       </div>
       {ground && <GroundBox ground={ground} menu={menu} drag={drag} />}
-      {armoury && <ArmouryBox armoury={armoury} drag={drag} name={stockName} />}
+      {stores && stores.length > 0 && (
+        <div className="inv-stores">
+          {stores.map((st) => (
+            <StoreBox key={st.id} store={st} drag={drag} />
+          ))}
+        </div>
+      )}
       <div className="inv-status small">
         {held ? (
           <>
@@ -253,7 +270,7 @@ function ContainerGrid({ c, gear, drag }: { c: Container; gear: Gear; drag: Drag
 const rowsOf = (laid: { g: GroundItem; y: number }[]) =>
   Math.max(3, ...laid.map((l) => l.y + sizeOf(l.g.item)[1]));
 
-const overSource = (target: Ref | null) => !!target && ("floor" in target || "armoury" in target);
+const overGround = (target: Ref | null) => !!target && "floor" in target;
 
 /** Below the paperdoll in battle: what lies on the ground near by, and what moving things costs. */
 function GroundBox({
@@ -275,7 +292,7 @@ function GroundBox({
         </div>
         <div className="inv-ground-scroll">
           <div
-            className={`inv-grid inv-ground${dropClass(overSource(target), why)}`}
+            className={`inv-grid inv-ground${dropClass(overGround(target), why)}`}
             style={{ width: GROUND_COLS * CELL, height: rowsOf(laid) * CELL }}
             data-drop="floor"
           >
@@ -316,48 +333,85 @@ function GroundBox({
   );
 }
 
-type Stock = NonNullable<InventoryProps["armoury"]>;
-
-/** Below the paperdoll at a base: the armoury, one stack a kind with its count. */
-function ArmouryBox({ armoury, drag, name }: { armoury: Stock; drag: DragState; name: string }) {
+/** A store: the armoury (one stack a kind, with its count) or a hold (a fixed grid, as packed). Lifting
+ *  takes one, or a stack of rounds. */
+export function StoreBox({
+  store,
+  drag,
+  cols = STOCK_COLS,
+  onDoubleClick,
+}: {
+  store: StoreView;
+  drag: DragState;
+  cols?: number;
+  /** Double-clicking an item (the jet's sheet: all of its kind across). */
+  onDoubleClick?: (item: ItemId) => void;
+}) {
   const { held, target, why, lift } = drag;
-  const laid = useMemo(
-    () =>
-      layoutGround(
-        armoury.map((r) => ({ id: r.item, item: r.item })),
-        STOCK_COLS,
-      ),
-    [armoury],
-  );
-  const byItem = new Map(armoury.map((r) => [r.item, r]));
+  const grid = store.grid;
+  const laid = useMemo(() => {
+    if (grid)
+      return packGrid(
+        store.items.flatMap((r) =>
+          piecesOf({ [r.item]: r.count }).map((p, i) => ({ ...p, id: `${r.item}#${i}` })),
+        ),
+        grid[0],
+        grid[1],
+      ).laid.map(({ p, x, y }) => ({ id: p.id!, item: p.item, count: p.count, x, y }));
+    return packGrid(
+      store.items.map((r) => ({ id: r.item, item: r.item })),
+      cols,
+    ).laid.map(({ p, x, y }) => ({ id: p.id!, item: p.item, count: undefined, x, y }));
+  }, [store.items, grid, cols]);
+  const byItem = new Map(store.items.map((r) => [r.item, r]));
+  const fromHere = !!held && "store" in held.from && held.from.store === store.id;
+  const over = !!target && "store" in target && target.store === store.id;
   let title = "";
-  if (held && !("armoury" in held.from)) title = ": drop it here to put it back";
-  else if (!armoury.length) title = ": empty";
+  if (held && !fromHere) title = grid ? ": drop it in" : ": drop it here to put it back";
+  else if (!store.items.length) title = ": empty";
+  const w = grid ? grid[0] : cols;
+  const rows = grid ? grid[1] : Math.max(3, ...laid.map((l) => l.y + sizeOf(l.item)[1]));
   return (
-    <div className="inv-box inv-armoury-box">
+    <div className={`inv-box inv-store${grid ? " inv-hold" : ""}`}>
       <div className="inv-box-title">
-        {name}
+        {store.name}
         {title}
       </div>
-      <div className="inv-ground-scroll">
+      <div className={grid ? "" : "inv-ground-scroll"}>
         <div
-          className={`inv-grid inv-ground${dropClass(overSource(target), why)}`}
-          style={{ width: STOCK_COLS * CELL, height: rowsOf(laid) * CELL }}
-          data-drop="armoury"
+          className={`inv-grid inv-ground${dropClass(over, why)}`}
+          style={{ width: w * CELL, height: rows * CELL }}
+          data-drop={`store:${store.id}`}
         >
-          {laid.map(({ g, x, y }) => {
-            const r = byItem.get(g.item)!;
-            // The last of a kind lifted leaves its place empty.
+          {laid.map((l) => {
+            const r = byItem.get(l.item)!;
+            // The last of a kind lifted leaves its place empty (in a hold, the stack lifted).
             const lifted =
-              !!held && "armoury" in held.from && held.from.armoury === g.item && r.count <= 1;
+              fromHere &&
+              held!.item === l.item &&
+              (grid
+                ? "store" in held!.from && held!.from.count === l.count && l.id.endsWith("#0")
+                : r.count <= 1);
             return (
               <div
-                key={g.id}
+                key={l.id}
                 className="inv-place"
-                style={{ left: x * CELL + 1, top: y * CELL + 1 }}
-                onPointerDown={(e) => !r.off && lift(e, { armoury: g.item }, g.item)}
+                style={{ left: l.x * CELL + 1, top: l.y * CELL + 1 }}
+                onPointerDown={(e) =>
+                  !r.off &&
+                  lift(
+                    e,
+                    { store: store.id, item: l.item, ...(grid ? { count: l.count } : {}) },
+                    l.item,
+                  )
+                }
+                onDoubleClick={onDoubleClick && !r.off ? () => onDoubleClick(l.item) : undefined}
               >
-                <ItemBox item={g.item} count={r.count} note={r.note} off={r.off} held={lifted} />
+                {grid ? (
+                  <ItemBox item={l.item} stack={l.count} note={r.note} held={lifted} />
+                ) : (
+                  <ItemBox item={l.item} count={r.count} note={r.note} off={r.off} held={lifted} />
+                )}
               </div>
             );
           })}
