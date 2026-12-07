@@ -298,7 +298,7 @@ const CLIP_SPEED: Record<string, number> = {
   unarmed_sneak: 1.22,
 };
 /** Moves are this much brisker than the clips (the clip plays faster by as much). */
-export const MOVE_RATE = 1.25;
+export const MOVE_RATE = 1.875;
 /** The figure height CLIP_SPEED was measured on. */
 const MEASURED_ON = 1.78;
 

@@ -295,8 +295,8 @@ export class Playback {
     let d = 0,
       seg = 0;
     // A figure runs at its run clip's own pace (quickened by MOVE_RATE, clip and all), so its
-    // feet keep to the ground; the boxes at 7 tiles a second.
-    const speed = v.figure?.speedFor(v.spec, "move") ?? 7 * TILE; // metres a second
+    // feet keep to the ground; the boxes at 10.5 tiles a second.
+    const speed = v.figure?.speedFor(v.spec, "move") ?? 10.5 * TILE; // metres a second
     this.view.input.focus(path.at(-1)!);
     void v.figure?.play(v.spec, "move");
     v.figure?.setSpeed(MOVE_RATE);

@@ -120,9 +120,9 @@ mixer.
 * **Moves keep the feet on the ground**: a figure moves at its move clip's
   own pace, measured off the planted feet (`scripts/clip-speeds.py`, the
   table `CLIP_SPEED` in figures.ts), scaled to its height, and both clip
-  and pace quickened by `MOVE_RATE` (1.25). So a rifleman jogs (2.4 tiles a
-  second), a pistol carrier runs (3.9), the unarmed sprint (4.3); a vampire walks
-  (1.0 with a rifle, 1.3 without). A new move clip needs its speed measured.
+  and pace quickened by `MOVE_RATE` (1.875, user). So a rifleman jogs (3.6 tiles a
+  second), a pistol carrier runs (5.9), the unarmed sprint (6.4); a vampire walks
+  (1.5 with a rifle, 2.0 without). A new move clip needs its speed measured.
 * **Held items** go in the right hand bone, solved every frame:
   * A long gun: its grip (the model's origin) in the right palm, turned so
     its support marker (`<id>_support`, item-art.md) lies toward the left
