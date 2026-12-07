@@ -1,7 +1,6 @@
 // The research queue: one for the whole Order (docs/design/base.md,
-// "Scientists"). Every scientist at every base works the top topic it can;
-// the lead scientist, named for the Order and not for a topic, multiplies
-// everyone else's aptitudes (over 50). A topic that needs material (remains,
+// "Scientists"). Every scientist at every base works the top topic it can,
+// each at their own skill on it (its weights over their aptitudes). A topic that needs material (remains,
 // a captive) needs it at a base with a laboratory and at least one scientist;
 // until then it's skipped and the points go to the next.
 import { APTITUDE_MIDDLE, POINTS_PER_DAY, RESEARCH_PACE } from "../../data/aptitudes";
@@ -17,7 +16,7 @@ import { sampleId, sampleOf, type SampleHouse } from "../../data/equipment";
 import { stockAt } from "../people/equipment";
 import { requirementOf, skillOn } from "../people/aptitudes";
 import { synergy } from "./building";
-import { facilityCount, staffAtWork, staffLead } from "../people/personnel";
+import { facilityCount, staffAtWork } from "../people/personnel";
 import { isReady, type ActiveProject, type GameState, type Installation } from "../core/state";
 
 const readyBases = (s: GameState) =>
@@ -28,16 +27,14 @@ export const labReady = (s: GameState, base: Installation) =>
   facilityCount(base, "lab") > 0 && staffAtWork(s, "scientist").some((p) => p.baseId === base.id);
 
 /** What the Order's scientists do on a topic today: points a day and their average skill. */
-export function researchTeam(s: GameState, p: ProjectDef, leadId?: string | null) {
+export function researchTeam(s: GameState, p: ProjectDef) {
   const people = staffAtWork(s, "scientist");
-  const lead =
-    leadId === undefined ? staffLead(s, "scientist") : people.find((x) => x.id === leadId);
   const req = requirementOf(p);
   const bases = new Map(readyBases(s).map((b) => [b.id, b]));
   let total = 0,
     plain = 0;
   for (const x of people) {
-    const k = skillOn(req, x, lead);
+    const k = skillOn(req, x);
     plain += k;
     total += k * (1 + synergy(bases.get(x.baseId)!, "lab"));
   }

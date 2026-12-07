@@ -2,8 +2,8 @@
 // (look for signs of activity in a house or a region, which turns up leads)
 // and investigating a lead (each piece of evidence builds or breaks its case,
 // and some turn up follow-up leads). The queue that orders the work is
-// sim/intel/section.ts. Analysts at every base work as one section, multiplied
-// by one lead analyst; each kind of task leans on its own aptitudes.
+// sim/intel/section.ts. Analysts at every base work as one section; each kind
+// of task leans on its own aptitudes.
 //
 // A lead is a sign of a real site, or of nothing. Its case's confidence is
 // honest: the prior is the share of real leads from its discipline, and each
@@ -17,11 +17,11 @@ import {
   type AnalystAptitude,
   type Requirement,
 } from "../../data/aptitudes";
-import { staffAtWork, staffLead } from "../people/personnel";
+import { staffAtWork } from "../people/personnel";
 import { synergy } from "../base/building";
 import { bloodlineById } from "../../data/bloodlines";
 import { regionById } from "../../data/regions";
-import { aptitude, growAptitudes, leadMultiplier, skillOn } from "../people/aptitudes";
+import { aptitude, growAptitudes, skillOn } from "../people/aptitudes";
 import { sigintRates } from "../core/commands";
 import { humintRates } from "./humint";
 import { findNetSite, moveSite } from "./networks";
@@ -86,9 +86,8 @@ const WATCH_MOVE = 0.03;
 const SECTION_REQ: Requirement = { osint: 0.25, humint: 0.25, sigint: 0.25, ci: 0.25 };
 
 /**
- * What each kind of task leans on (user: "who should I put as lead?"), as a project's
- * requirement: the weights set the task's pace, and the lead analyst's aptitudes over 50
- * multiply the rest on exactly these. Each aptitude also does something in the work itself:
+ * What each kind of task leans on, as a project's requirement: the weights set the task's
+ * pace from each analyst's aptitudes. Each aptitude also does something in the work itself:
  * the disciplines decide what collection turns up (targeting, evidence), CI weighs evidence
  * (investigating) and vets candidates (sources: fewer of the house's doubles).
  */
@@ -108,25 +107,18 @@ export function disciplineBoost(s: GameState): Partial<Record<AnalystAptitude, n
   return out;
 }
 
-/** The section's points a day on a kind of task (or in general), and its skill on one aptitude (the
- *  lead's multiplier included). `leadId` asks what it would be with another lead. */
-export function sectionPace(s: GameState, kind?: SectionTaskKind, leadId?: string) {
+/** The section's points a day on a kind of task (or in general), and its skill on one aptitude. */
+export function sectionPace(s: GameState, kind?: SectionTaskKind) {
   const people = staffAtWork(s, "analyst");
-  const lead = leadId ? people.find((p) => p.id === leadId) : staffLead(s, "analyst");
   const req = kind ? TASK_SKILLS[kind] : SECTION_REQ;
   const total = people.reduce(
-    (t, p) => t + skillOn(req, p, lead) * (1 + synergy(installationById(s, p.baseId), "fusion")),
+    (t, p) => t + skillOn(req, p) * (1 + synergy(installationById(s, p.baseId), "fusion")),
     0,
   );
   const boost = disciplineBoost(s);
   const on = (id: AnalystAptitude) =>
     people.length
-      ? (people.reduce(
-          (t, p) => t + aptitude(p, id) * (lead && lead.id !== p.id ? leadMultiplier(lead, id) : 1),
-          0,
-        ) /
-          people.length) *
-          (1 + (boost[id] ?? 0)) +
+      ? (people.reduce((t, p) => t + aptitude(p, id), 0) / people.length) * (1 + (boost[id] ?? 0)) +
         (id === "ci" && s.research.done.includes("psychophysiology") ? RESEARCH_EFFECTS.ci : 0)
       : 0;
   return { analysts: people.length, rate: POINTS_PER_DAY * (total / APTITUDE_MIDDLE), on };

@@ -21,8 +21,7 @@ couriers and the rest, aren't modelled; operations stand in for them.)
 ## The section
 
 **Analysts** are staff working in a base's **fusion centre** (10 a room), with aptitudes OSINT, HUMINT,
-SIGINT and CI, and one lead analyst whose skill on the task multiplies the rest
-([base.md](base.md)). Padova starts with 2; they die with it at the fall.
+SIGINT and CI, each working at their own skill on the task ([base.md](base.md)). Padova starts with 2; they die with it at the fall.
 Analysts at every base work as **one section** for the Order, like
 research, through a **queue of tasks** (user; `sim/intel/section.ts`):
 
@@ -43,17 +42,15 @@ research, through a **queue of tasks** (user; `sim/intel/section.ts`):
   another kind's story. A piece for the case may turn up a
   **follow-up lead** on the same case. Done when nothing more can be learned.
 
-**What each aptitude does** (user: "who should I put as lead?"). Each kind
-of task has weights, like a project's requirement: they set its pace, and
-the lead's multiplier is their own skill on those weights (`TASK_SKILLS`), so
-the CI expert leads an investigation best. The section's CI for weighing
-evidence still takes the lead's CI over 50. Targeting:
+**What each aptitude does.** Each kind of task has weights, like a
+project's requirement: they set its pace from every analyst's skill on
+them (`TASK_SKILLS`), so a CI expert speeds investigations. The section's
+CI for weighing evidence is its analysts' average. Targeting:
 OSINT and SIGINT, then HUMINT, a little CI. Sources: HUMINT, then CI and
 OSINT. Investigating: CI, then the three disciplines. Beyond pace, the
 disciplines decide what collection turns up (targeting, evidence), CI
 weighs evidence and **vets candidates** (CI 100 halves the doubles among
-them, CI 0 adds half again). The screen names the best lead for the task
-being worked; there is one lead for the section, swapped by the player.
+them, CI 0 adds half again).
 
 **Collection** sets the discipline a lead comes by: OSINT anywhere (crude),
 SIGINT from a station in the region, HUMINT from agents there
@@ -131,8 +128,7 @@ the den clues and lair intel kept.
 A house takes about 6 raids; Act III needs two lesser houses destroyed,
 three on Grand (about 12 or 18 raids), then her castle, with feedings and rescues between.
 
-**UI**: the Intelligence screen's Section tab (the lead analyst and the best
-lead for the current task, adding a task, what each aptitude does; beside
+**UI**: the Intelligence screen's Section tab (adding a task, what each aptitude does; beside
 it the queue, numbered and draggable, each task's status, progress and
 aptitude weights as segmented bars, and open leads by confidence) and Houses tab (the climb
 as segmented bars, what its dens gave up with an operator to put on it,

@@ -8,7 +8,6 @@ import {
   staffAt,
   upgradeBase,
   upgradeBlocker,
-  staffLead,
   monthlyPay,
 } from "../../../../sim/people/personnel";
 import { type Role, type StaffRole } from "../../../../data/aptitudes";
@@ -142,12 +141,11 @@ export function staffLine(g: GameState, base: Installation, kind: StaffRole): st
     return !f || facilityCount(base, f)
       ? "none hired"
       : `no ${kind === "scientist" ? "laboratory" : "workshop"}`;
-  const lead = staffLead(g, kind, base);
   const work =
     kind === "engineer"
       ? "on the workshop queue"
       : kind === "analyst"
         ? "in the intelligence section"
         : "on the research queue";
-  return `${n} ${work}${lead && lead.baseId === base.id ? ` · ${lead.name} leads` : ""}`;
+  return `${n} ${work}`;
 }

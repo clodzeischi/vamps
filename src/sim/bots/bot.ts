@@ -77,7 +77,6 @@ import {
   staffAt,
   upgradeBase,
   upgradeBlocker,
-  setStaffLead,
   staffAtWork,
   candidatesOf,
   dismiss,
@@ -93,8 +92,8 @@ import {
   startProject,
   visibleProjects,
 } from "../base/research";
-import { engineeringQueue, teamOn, topOfQueue } from "../base/engineering";
-import { researchBlocked, researchQueue, researchTeam, topOfResearch } from "../base/science";
+import { engineeringQueue } from "../base/engineering";
+import { researchBlocked, researchQueue } from "../base/science";
 import { projectById, type ProjectDef } from "../../data/research";
 import {
   demandOf,
@@ -434,15 +433,12 @@ function trade(s: GameState, st: BotStats) {
 }
 
 /**
- * The bot's steady habits: keep the research and workshop queues going and
- * the best leads named; once a week, stock the armouries, build and hire as
+ * The bot's steady habits: keep the research and workshop queues going; once a week, stock the armouries, build and hire as
  * money allows, and run quiet media campaigns where support is weak.
  */
 function develop(s: GameState, st: BotStats, stations = true, labs = false) {
   const bases = s.installations.filter((b) => b.kind === "base" && isReady(s, b) && !b.cell);
   for (const kind of ["research", "engineering"] as const) queueProjects(s, st, bases, kind);
-  nameResearchLead(s);
-  nameEngineeringLeads(s, bases);
   // Once a week from here.
   const week = Math.floor(s.time / (7 * 86_400_000));
   if (st._week === week) return;
@@ -516,37 +512,6 @@ const ECON_PRIORITY = [
   "make-blockers",
   ...PRIORITY,
 ];
-
-/** Name the lead scientist best for the top topic (none, if nobody beats the team without one). */
-function nameResearchLead(s: GameState) {
-  const topic = topOfResearch(s);
-  const tp = topic && projectById(topic.projectId);
-  if (!tp) return;
-  const none = researchTeam(s, tp, null).rate;
-  const best = staffAtWork(s, "scientist")
-    .map((e) => ({ id: e.id, rate: researchTeam(s, tp, e.id).rate }))
-    .sort((x, y) => y.rate - x.rate)[0];
-  if (best && best.rate > none && s.leadScientist !== best.id)
-    setStaffLead(s, "scientist", best.id);
-  else if ((!best || best.rate <= none) && s.leadScientist) setStaffLead(s, "scientist", null);
-}
-
-/** At each base, name the lead engineer best for the top job. */
-function nameEngineeringLeads(s: GameState, bases: Installation[]) {
-  for (const base of bases) {
-    const top = topOfQueue(s, base.id);
-    const p = top && projectById(top.projectId);
-    if (!p) continue;
-    const none = teamOn(s, base, p, null).rate;
-    const best = staffAtWork(s, "engineer", base.id)
-      .map((e) => ({ id: e.id, rate: teamOn(s, base, p, e.id).rate }))
-      .sort((x, y) => y.rate - x.rate)[0];
-    if (best && best.rate > none && base.leadEngineer !== best.id)
-      setStaffLead(s, "engineer", best.id, base.id);
-    else if (best && best.rate <= none && base.leadEngineer)
-      setStaffLead(s, "engineer", null, base.id);
-  }
-}
 
 /** Kit the armouries keep (stockArmouries); the arms dealer sells what's over. */
 const ARMOURY_WANT: Partial<Record<ItemId, number>> = {

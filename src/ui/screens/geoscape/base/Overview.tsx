@@ -1,4 +1,4 @@
-// A base's Overview: what it has, what it's doing, and who leads its research and workshops.
+// A base's Overview: what it has and what it's doing.
 import { FACILITIES } from "../../../../data/installations";
 import { projectById } from "../../../../data/research";
 import { regionById } from "../../../../data/regions";
@@ -9,26 +9,16 @@ import {
   facilityCount,
   occupantsAt,
   quartersOf,
-  setStaffLead,
-  staffAtWork,
-  staffLead,
 } from "../../../../sim/people/personnel";
 import { FLOOR_NAMES } from "../../../../sim/base/building";
-import { teamOn, topOfQueue, unitsOf } from "../../../../sim/base/engineering";
-import {
-  researchBlocked,
-  researchQueue,
-  researchTeam,
-  topOfResearch,
-} from "../../../../sim/base/science";
-import { aptitude } from "../../../../sim/people/aptitudes";
-import { APTITUDES } from "../../../../data/aptitudes";
+import { topOfQueue, unitsOf } from "../../../../sim/base/engineering";
+import { researchBlocked, researchQueue, topOfResearch } from "../../../../sim/base/science";
 import { runDays, projectsAt, stalled } from "../../../../sim/base/research";
-import { isReady, type Installation, type StaffMember } from "../../../../sim/core/state";
+import { isReady, type Installation } from "../../../../sim/core/state";
 import { formatDate } from "../../../../sim/core/time";
 import { SupportBar } from "../../../components/SupportBar";
 import { agentStatus } from "../../../status";
-import { useGame, useStore } from "../../../store";
+import { useGame } from "../../../store";
 import { timeLeft } from "../../../format";
 import { staffLine } from "./shared";
 
@@ -73,101 +63,6 @@ function ProjectLines({ base, kind }: { base: Installation; kind: "research" | "
         );
       })}
     </ul>
-  );
-}
-
-/** The lead engineer at a base: who, a choice of who next, and what the team does on the top job. */
-export function LeadEngineer({ base }: { base: Installation }) {
-  const g = useGame();
-  const command = useStore((s) => s.command);
-  const people = staffAtWork(g, "engineer", base.id);
-  const lead = staffLead(g, "engineer", base);
-  const top = topOfQueue(g, base.id);
-  const p = top && projectById(top.projectId);
-  const team = p ? teamOn(g, base, p) : null;
-  return (
-    <>
-      <div className="kv">
-        <span title="Their skill on the work, over 50, multiplies everyone else's here: above 50 helps, below 50 hurts">
-          Lead engineer
-        </span>
-        <select
-          className="lead-select"
-          value={lead?.id ?? ""}
-          disabled={!people.length}
-          onChange={(e) =>
-            command((s) => setStaffLead(s, "engineer", e.target.value || null, base.id))
-          }
-        >
-          <option value="">No lead</option>
-          {people.map((x) => (
-            <option key={x.id} value={x.id}>
-              {leadLabel(x)}
-            </option>
-          ))}
-        </select>
-      </div>
-      {team && p && (
-        <div
-          className="kv"
-          title="Points a day on the job at the top of the queue, and the share of its materials the team uses"
-        >
-          <span>On {p.name.toLowerCase()}</span>
-          <span>
-            {team.rate.toFixed(1)} points a day · materials ×{team.waste.toFixed(2)}
-          </span>
-        </div>
-      )}
-    </>
-  );
-}
-
-/** A name and their four aptitudes, for a lead picker. */
-const leadLabel = (x: StaffMember) =>
-  `${x.name} (${APTITUDES[x.role].map((a) => `${a.short} ${Math.floor(aptitude(x, a.id))}`).join(", ")})`;
-
-/** The lead scientist: one for the Order, whatever the topic. */
-export function LeadScientist() {
-  const g = useGame();
-  const command = useStore((s) => s.command);
-  const people = staffAtWork(g, "scientist");
-  const lead = staffLead(g, "scientist");
-  const top = topOfResearch(g);
-  const p = top && projectById(top.projectId);
-  const team = p ? researchTeam(g, p) : null;
-  return (
-    <>
-      <div className="kv">
-        <span title="One for the whole Order, whatever topic is on top: their aptitudes, over 50, multiply every other scientist's. Change them when the topic changes, or don't.">
-          Lead scientist
-        </span>
-        <select
-          className="lead-select"
-          value={lead?.id ?? ""}
-          disabled={!people.length}
-          onChange={(e) => command((s) => setStaffLead(s, "scientist", e.target.value || null))}
-        >
-          <option value="">No lead</option>
-          {people.map((x) => (
-            <option key={x.id} value={x.id}>
-              {leadLabel(x)}
-            </option>
-          ))}
-        </select>
-      </div>
-      {team && p && (
-        <div
-          className="kv"
-          title="Points a day on the topic at the top of the queue, from every scientist in the Order"
-        >
-          <span>On {p.name.toLowerCase()}</span>
-          <span>
-            {team.scientists} scientist{team.scientists === 1 ? "" : "s"} · {team.rate.toFixed(1)}{" "}
-            points a day
-          </span>
-        </div>
-      )}
-    </>
   );
 }
 

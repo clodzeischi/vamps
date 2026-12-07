@@ -147,17 +147,6 @@ export function taskEta(s: GameState, t: SectionTask): number | null {
   return rate > 0 ? Math.max(0, TASK_POINTS[t.kind] - t.points) / rate : null;
 }
 
-/** The analyst who would make the section quickest at a kind of task, as its lead. */
-export function bestLead(s: GameState, kind: SectionTaskKind) {
-  const people = staffAtWork(s, "analyst");
-  let best: { id: string; rate: number } | null = null;
-  for (const p of people) {
-    const rate = sectionPace(s, kind, p.id).rate;
-    if (!best || rate > best.rate) best = { id: p.id, rate };
-  }
-  return best ? people.find((p) => p.id === best.id) : undefined;
-}
-
 /** Works one task with the day's effort (a share of a day). Returns the share left over if it finished. */
 function work(s: GameState, t: SectionTask, share: number): number {
   const rate = sectionPace(s, t.kind).rate;

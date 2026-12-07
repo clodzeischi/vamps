@@ -93,8 +93,6 @@ export interface Installation {
   cell?: boolean;
   /** Operational Bases only: aircraft slots. (Beds, labs, workshops and cells are its rooms.) */
   hangars?: number;
-  /** The lead engineer (a staff id): their aptitudes multiply everyone else's here (sim/base/engineering.ts). */
-  leadEngineer?: string;
   /** SIGINT centre level (0-2): the base listens like a station. */
   sigintCentre?: number;
   /** The armoury: equipment in stock here, not carried by anyone. */
@@ -808,10 +806,6 @@ export interface GameState {
   agents: Agent[];
   /** Scientists, engineers and analysts, one record each (sim/people/personnel.ts). */
   staff: StaffMember[];
-  /** The lead scientist (a staff id), for the Order and whatever topic is on top (sim/base/science.ts). */
-  leadScientist?: string;
-  /** The lead analyst (a staff id), for the Order (sim/intel/intel.ts). */
-  leadAnalyst?: string;
   /** The intelligence section: what it is finding and fixing (sim/intel/intel.ts). */
   section: IntelSection;
   /** Cases behind the leads, true or false (sim/intel/intel.ts). */

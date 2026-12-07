@@ -27,8 +27,6 @@ import {
   monthlyPersonnelCost,
   upgradeBase,
   upgradeBlocker,
-  setStaffLead,
-  staffLead,
   hourlyTraining,
 } from "../people/personnel";
 import { flipThreshold } from "../intel/interrogation";
@@ -59,7 +57,6 @@ import { engineeringQueue, placeProject, queueDays, teamOn, topOfQueue } from ".
 import { flatAptitudes, rollAptitudes } from "../people/aptitudes";
 import { researchBlocked, researchQueue, researchTeam, topOfResearch } from "./science";
 import { APTITUDE_ROLL, type Aptitudes } from "../../data/aptitudes";
-import { sendByAirline } from "./transfers";
 import { sectionPace } from "../intel/intel";
 import { DAY } from "../core/time";
 
@@ -215,34 +212,15 @@ describe("research", () => {
     expect(researchTeam(s, projectById("signal-analysis")!).scientists).toBe(3);
   });
 
-  it("multiplies everyone else's aptitudes by the lead's over 50, whatever the topic", () => {
+  it("works each topic at every scientist's own skill on it", () => {
     const s = quiet();
     const b = padova(s);
-    const [ada, ben, cy] = scientistsAt(s, b, 3);
+    const [ada] = scientistsAt(s, b, 3);
     ada!.aptitudes = { biology: 80, psychology: 40, physics: 30, humanities: 50 };
     const med = projectById("field-medicine")!; // biology
     const armour = projectById("composite-armour")!; // physics
-    expect(researchTeam(s, med, null).rate).toBeCloseTo((2.25 * (80 + 50 + 50)) / 50);
-    expect(setStaffLead(s, "scientist", ada!.id)).toBeNull();
-    expect(staffLead(s, "scientist")).toBe(ada);
-    expect(researchTeam(s, med).rate).toBeCloseTo((2.25 * (80 + 1.6 * 100)) / 50); // the others ×1.6
-    expect(researchTeam(s, armour).rate).toBeCloseTo((2.25 * (30 + 0.6 * 100)) / 50); // forgot to change the lead
-    expect(setStaffLead(s, "scientist", ben!.id)).toBeNull();
+    expect(researchTeam(s, med).rate).toBeCloseTo((2.25 * (80 + 50 + 50)) / 50);
     expect(researchTeam(s, armour).rate).toBeCloseTo((2.25 * (30 + 50 + 50)) / 50);
-    expect(setStaffLead(s, "scientist", "staff-nobody")).toMatch(/Not one of our scientists/);
-    // The lead leads from anywhere: sent abroad, they still lead once there.
-    const other = {
-      ...b,
-      id: "ob-two",
-      name: "Base Dallas",
-      captives: [],
-      remains: 0,
-      upgrades: [],
-    };
-    s.installations.push(other);
-    s.funds = 1e9;
-    expect(sendByAirline(s, b.id, other.id, [cy!.id])).toBeNull();
-    expect(setStaffLead(s, "scientist", cy!.id)).toMatch(/transit/);
   });
 
   it("studies material only at a base with a laboratory and a scientist; the queue skips what it can't work", () => {
@@ -315,15 +293,13 @@ describe("research", () => {
     expect(a!.aptitudes!.biology).toBe(60);
   });
 
-  it("survives a save round trip mid-project with its lead", () => {
+  it("survives a save round trip mid-project", () => {
     const s = quiet();
-    const [lead] = scientistsAt(s, padova(s), 2);
-    setStaffLead(s, "scientist", lead!.id);
+    scientistsAt(s, padova(s), 2);
     queueResearch(s, "signal-analysis");
     days(s, 2);
     const back = deserialize(serialize(s));
     expect(back.projects).toEqual(s.projects);
-    expect(back.leadScientist).toBe(lead!.id);
   });
 });
 
@@ -711,28 +687,14 @@ describe("engineers", () => {
     return { s, b, id };
   };
 
-  it("works the job at the base's summed skill; the lead's aptitudes over 50 multiply the rest", () => {
-    const { s, b, id } = example();
+  it("works the job at the base's summed skill on it", () => {
+    const { s, b } = example();
     const plate = projectById("make-heavy-plate")!,
       retrofit = projectById("station-retrofit")!,
       heli = projectById("build-jet")!;
-    const rate = (p: typeof plate, lead: string | null) =>
-      teamOn(s, b, p, lead === null ? null : id(lead)).rate;
-    expect(rate(plate, null)).toBeCloseTo(6.84); // ballistics 228 × 1.5 / 50
-    expect(rate(plate, "Ana")).toBeCloseTo(9.36); // the others ×1.56, Ana as she is
-    expect(rate(plate, "Chiara")).toBeCloseTo(6.29); // a weak lead makes it worse
-    expect(rate(retrofit, "Chiara")).toBeCloseTo(7.98);
-    expect(rate(retrofit, "Ana")).toBeCloseTo(4.38);
-    // Two aptitudes: one multiplier, from the lead's skill on the job as a whole.
-    const best = ["Ana", "Ben", "Chiara", "Dario"].sort((x, y) => rate(heli, y) - rate(heli, x))[0];
-    expect(best).toBe("Ben");
-    expect(rate(heli, "Ben")).toBeCloseTo(7.06);
-    // Naming the lead is what the queue uses.
-    expect(setStaffLead(s, "engineer", id("Ana"), b.id)).toBeNull();
-    expect(staffLead(s, "engineer", b)?.name).toBe("Ana");
-    expect(teamOn(s, b, plate).rate).toBeCloseTo(9.36);
-    expect(setStaffLead(s, "engineer", null, b.id)).toBeNull();
-    expect(teamOn(s, b, plate).rate).toBeCloseTo(6.84);
+    expect(teamOn(s, b, plate).rate).toBeCloseTo(6.84); // ballistics 228 × 1.5 / 50
+    expect(teamOn(s, b, retrofit).rate).toBeCloseTo(6.3); // electronics 210
+    expect(teamOn(s, b, heli).rate).toBeCloseTo(6.156); // avionics 202 × 0.6 + electronics 210 × 0.4
   });
 
   it("wastes less material with a better team, more with a worse one", () => {
@@ -741,11 +703,9 @@ describe("engineers", () => {
     const people = engineers(s, b, 4);
     const plate = projectById("make-heavy-plate")!;
     expect(teamOn(s, b, plate).waste).toBe(1);
-    people[0]!.aptitudes = { ...flatAptitudes("engineer"), ballistics: 100 };
-    setStaffLead(s, "engineer", people[0]!.id, b.id);
+    for (const p of people) p.aptitudes = { ...flatAptitudes("engineer"), ballistics: 100 };
     expect(teamOn(s, b, plate).waste).toBe(0.75); // everyone at 100 on ballistics
     for (const p of people) p.aptitudes = flatAptitudes("engineer", 30);
-    setStaffLead(s, "engineer", null, b.id);
     expect(teamOn(s, b, plate).waste).toBeCloseTo(1.1);
     // And it's what the job costs.
     for (const p of people) p.aptitudes = flatAptitudes("engineer", 100);
@@ -857,38 +817,13 @@ describe("engineers", () => {
     expect(s.staff.at(-1)!.aptitudes).toEqual(c.aptitudes);
   });
 
-  it("a lead leads where they are: one who leaves stops leading", () => {
-    const s = quiet();
-    const b = padova(s);
-    const other = {
-      ...b,
-      id: "ob-two",
-      name: "Base Dallas",
-      captives: [],
-      remains: 0,
-      upgrades: [],
-      leadEngineer: undefined,
-    };
-    s.installations.push(other);
-    const [ana] = engineers(s, b, 2);
-    expect(setStaffLead(s, "engineer", ana!.id, other.id)).toMatch(
-      /Not an engineer at Base Dallas/,
-    );
-    expect(setStaffLead(s, "engineer", ana!.id, b.id)).toBeNull();
-    s.funds = 1e9;
-    expect(sendByAirline(s, b.id, other.id, [ana!.id])).toBeNull();
-    expect(b.leadEngineer).toBeUndefined();
-  });
-
-  it("survives a save with its lead engineer and their aptitudes", () => {
+  it("survives a save with its engineers' aptitudes", () => {
     const s = quiet();
     const b = padova(s);
     const [e] = engineers(s, b, 2, 61);
-    setStaffLead(s, "engineer", e!.id, b.id);
     s.research.done.push("boron-carbide");
     startProject(s, "make-heavy-plate", b.id);
     const back = deserialize(serialize(s));
-    expect(padova(back).leadEngineer).toBe(e!.id);
     expect(back.staff.find((p) => p.id === e!.id)!.aptitudes).toEqual(
       flatAptitudes("engineer", 61),
     );

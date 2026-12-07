@@ -9,7 +9,6 @@ import {
   activeTask,
   addSource,
   addTarget,
-  bestLead,
   idleWhy,
   leadTask,
   placeTask,
@@ -26,7 +25,7 @@ import { BANDS, SILVER, WEAKNESSES } from "../../../data/strains";
 import { strainView } from "../../../sim/campaign/strains";
 import { FEEDING, feedingOf } from "../../../sim/campaign/feeding";
 import { LeadVia, leadById, siteById } from "../../../sim/core/state";
-import { setStaffLead, staffAtWork, staffLead } from "../../../sim/people/personnel";
+import { staffAtWork } from "../../../sim/people/personnel";
 import { AGNES, BLOODLINES, bloodlineById } from "../../../data/bloodlines";
 import { LORE } from "../../../data/lore";
 import { LINEAGES } from "../../../data/research";
@@ -57,7 +56,6 @@ import { agentById, agentName } from "../../../sim/core/state";
 import { ACT_NAMES } from "../../../sim/campaign/story";
 import type { GameState, Lead, NetSite } from "../../../sim/core/state";
 import { caseOf, confidence, MAX_EVIDENCE, TASK_SKILLS } from "../../../sim/intel/intel";
-import { aptitude } from "../../../sim/people/aptitudes";
 import { APTITUDES } from "../../../data/aptitudes";
 import { formatDate } from "../../../sim/core/time";
 import { timeLeft } from "../../format";
@@ -564,49 +562,6 @@ function Weights({ kind }: { kind: SectionTaskKind }) {
   );
 }
 
-/** The lead analyst, and who would suit the task being worked. */
-function LeadAnalyst() {
-  const g = useGame();
-  const command = useStore((s) => s.command);
-  const people = staffAtWork(g, "analyst");
-  const lead = staffLead(g, "analyst");
-  const top = activeTask(g);
-  const best = top ? bestLead(g, top.kind) : undefined;
-  return (
-    <div className="lead-box">
-      <div className="kv">
-        <span data-tip="One for the section: their skill on the task being worked (its weights over their aptitudes), over 50, multiplies every other analyst's. The best lead is whoever is best at the task.">
-          Lead analyst
-        </span>
-        <select
-          className="lead-select"
-          value={lead?.id ?? ""}
-          disabled={!people.length}
-          onChange={(e) => command((s) => setStaffLead(s, "analyst", e.target.value || null))}
-        >
-          <option value="">No lead</option>
-          {people.map((x) => (
-            <option
-              key={x.id}
-              value={x.id}
-            >{`${x.name} (${APTITUDES.analyst.map((a) => `${a.short} ${Math.floor(aptitude(x, a.id))}`).join(", ")})`}</option>
-          ))}
-        </select>
-      </div>
-      {top && best && people.length > 1 && (
-        <p
-          className={`small ${best.id === lead?.id ? "dim" : "warn-text"}`}
-          data-tip={`${TASK_KIND_NAMES[top.kind]} leans on ${leansOn(top.kind)}`}
-        >
-          {best.id === lead?.id
-            ? `${best.name} is the best lead for the current task.`
-            : `Best lead for the current task: ${best.name}.`}
-        </p>
-      )}
-    </div>
-  );
-}
-
 interface Drag {
   id: string | null;
   /** Where it would land: before this place (0 to the queue's length). */
@@ -674,7 +629,6 @@ function TaskQueue() {
             const eta = working ? taskEta(g, t) : null;
             const lead = t.kind === "lead" ? leadById(g, t.leadId) : undefined;
             const kase = lead ? caseOf(g, lead) : undefined;
-            const best = bestLead(g, t.kind);
             const detail =
               t.kind === "source"
                 ? `${t.found} of ${REQUIREMENT_LEADS} candidates`
@@ -714,7 +668,7 @@ function TaskQueue() {
                 </span>
                 <span
                   className="task-skills"
-                  data-tip={`${TASK_KIND_NAMES[t.kind]} leans on ${leansOn(t.kind)}.${best ? ` Best lead: ${best.name}.` : ""}`}
+                  data-tip={`${TASK_KIND_NAMES[t.kind]} leans on ${leansOn(t.kind)}.`}
                 >
                   <Weights kind={t.kind} />
                 </span>
@@ -862,11 +816,10 @@ function AptitudeRoles() {
   );
 }
 
-/** The section's controls: its lead, adding a task, and what each aptitude is for (the queue is beside it). */
+/** The section's controls: adding a task, and what each aptitude is for (the queue is beside it). */
 function SectionControls() {
   return (
     <>
-      <LeadAnalyst />
       <NewTask />
       <AptitudeRoles />
     </>

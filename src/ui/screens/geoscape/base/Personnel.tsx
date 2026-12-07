@@ -147,25 +147,9 @@ function StaffList({ base, kind }: { base: Installation; kind: StaffRole }) {
             <span className="th" />
           </div>
           {people.map((p) => {
-            const leads =
-              (kind === "engineer"
-                ? base.leadEngineer
-                : kind === "analyst"
-                  ? g.leadAnalyst
-                  : g.leadScientist) === p.id;
             return (
               <div key={p.id} className="tr">
-                <span className="td-name">
-                  {p.name}
-                  {leads && !p.arriveAt ? (
-                    <span
-                      className="tag tag-good lead-tag"
-                      data-tip={`Chosen in ${kind === "engineer" ? "the Workshops" : kind === "analyst" ? "Intelligence" : "Research"}`}
-                    >
-                      Lead
-                    </span>
-                  ) : null}
-                </span>
+                <span className="td-name">{p.name}</span>
                 <AptCells p={p} />
                 <AptPad role={kind} />
                 <span className="td-dim">

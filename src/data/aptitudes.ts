@@ -119,7 +119,7 @@ export const APTITUDE_ROLL: [number, number] = [40, 60];
 export const APTITUDE_EXTREME_BAND = 0.25;
 export const APTITUDE_EXTREME_LIMIT = 3;
 
-/** The middle: someone here works at the base rate, a lead here multiplies by 1. */
+/** The middle: someone here works at the base rate. */
 export const APTITUDE_MIDDLE = 50;
 /** Aptitudes grow with use, up to this. */
 export const APTITUDE_CAP = 100;

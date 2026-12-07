@@ -1,6 +1,6 @@
 import { dressFor } from "../testing";
 import { describe, expect, it } from "vitest";
-import { setStaffLead, staffAtWork, staffLead } from "../people/personnel";
+import { staffAtWork } from "../people/personnel";
 import { deserialize, serialize } from "../../save/format";
 import { BLOODLINES } from "../../data/bloodlines";
 import { newCampaign } from "../campaign/campaign";
@@ -64,18 +64,12 @@ describe("the intelligence section", () => {
     expect(sectionPace(s).rate).toBeGreaterThan(2);
   });
 
-  it("a lead analyst multiplies the others", () => {
+  it("a stronger analyst speeds the section", () => {
     const s = quiet();
-    const [a, b] = staffAtWork(s, "analyst");
-    Object.assign(a!.aptitudes!, { osint: 100, humint: 100, sigint: 100, ci: 100 });
+    const [a] = staffAtWork(s, "analyst");
     const before = sectionPace(s).rate;
-    expect(setStaffLead(s, "analyst", a!.id)).toBeNull();
-    expect(staffLead(s, "analyst")!.id).toBe(a!.id);
+    Object.assign(a!.aptitudes!, { osint: 100, humint: 100, sigint: 100, ci: 100 });
     expect(sectionPace(s).rate).toBeGreaterThan(before);
-    expect(setStaffLead(s, "analyst", s.staff.find((p) => p.role === "scientist")!.id)).toMatch(
-      /Not one of our analysts/,
-    );
-    void b;
   });
 
   it("is honest: of the leads shown at a given confidence, about that share are real", () => {

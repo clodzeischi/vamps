@@ -1,7 +1,7 @@
 // Save file format: versioned JSON, validated on the way in so a damaged or
 // hand-edited file is rejected with a clear message instead of crashing later.
 import { AIRCRAFT } from "../data/aircraft";
-import { ROLES, type StaffRole } from "../data/aptitudes";
+import { ROLES } from "../data/aptitudes";
 import { BLOODLINES } from "../data/bloodlines";
 import { isDifficultyId } from "../data/difficulty";
 import { isItemId } from "../data/equipment";
@@ -509,14 +509,6 @@ function settle(s: GameState) {
       ? p.baseId === ""
       : bases.has(p.baseId),
   );
-  // Leads: ours, of the role (a lead engineer, at that base).
-  const staffs = (id: string | undefined, role: StaffRole, baseId?: string) =>
-    s.staff.some((p) => p.id === id && p.role === role && (!baseId || p.baseId === baseId));
-  for (const b of s.installations)
-    if (!staffs(b.leadEngineer, "engineer", b.id)) delete b.leadEngineer;
-  if (!staffs(s.leadScientist, "scientist")) delete s.leadScientist;
-  if (!staffs(s.leadAnalyst, "analyst")) delete s.leadAnalyst;
-
   // A real lead is about an operation.
   const ops = ids(s.operations);
   const noise = new Set(s.cases.filter((c) => !c.real).map((c) => c.id));

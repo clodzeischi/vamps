@@ -36,7 +36,6 @@ import { Icon } from "../../../components/Icon";
 import { tipLines } from "../../../components/Tooltip";
 import { money } from "../../../format";
 import { useGame, useStore } from "../../../store";
-import { LeadEngineer } from "./Overview";
 import { eta, iconOf, runEta, soloDays } from "../ResearchScreen";
 
 /** The shelf a job is listed on: its item's group, or aircraft, goods, upgrades. */
@@ -246,7 +245,7 @@ function WorkOrder({ base, lines }: { base: Installation; lines: WorkLine[] }) {
         <div className="cart-totals">
           <div
             className="kv"
-            data-tip="At today's team (the lead engineer's aptitudes cut waste), drawn day by day as the work is done"
+            data-tip="At today's team (engineers strong in what it needs cut waste), drawn day by day as the work is done"
           >
             <span>Materials</span>
             <span>{money(materials)}</span>
@@ -456,9 +455,6 @@ export function Workshop({ base }: { base: Installation; item?: string }) {
     <div className="research-grid market-buy workshop">
       <Catalogue base={base} lines={lines} />
       <div className="research-col cart">
-        <div className="lead-box">
-          <LeadEngineer base={base} />
-        </div>
         <WorkOrder base={base} lines={lines} />
         <Queue base={base} />
       </div>

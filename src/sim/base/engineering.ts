@@ -1,14 +1,13 @@
-// Engineers at a base: their aptitudes, the lead engineer, and what the team
-// gets done on a job (docs/design/base.md, "Engineers").
+// Engineers at a base: their aptitudes, and what the team gets done on a job
+// (docs/design/base.md, "Engineers").
 //
 // A job asks for weights over the four aptitudes. Each engineer's skill on it
-// is the weighted sum of their aptitudes; the lead's aptitudes, over 50,
-// multiply everyone else's. Points a day = 1.5 × skill / 50, summed over the
+// is the weighted sum of their aptitudes. Points a day = 1.5 × skill / 50, summed over the
 // base, times the workshops' synergy. The team's average skill sets the
 // waste: how much of the materials it uses.
 import { installationById } from "../core/state";
 import { APTITUDE_MIDDLE, POINTS_PER_DAY, WASTE } from "../../data/aptitudes";
-import { staffAtWork, staffLead } from "../people/personnel";
+import { staffAtWork } from "../people/personnel";
 import { projectById, type ProjectDef } from "../../data/research";
 import { growAptitudes, requirementOf, skillOn } from "../people/aptitudes";
 import { synergy } from "./building";
@@ -18,12 +17,10 @@ const wasteFor = (skill: number) =>
   Math.min(WASTE.max, Math.max(WASTE.min, 1 - (skill - APTITUDE_MIDDLE) * WASTE.perPoint));
 
 /** What a base's engineers do on a job today: points a day, their average skill, and the waste. */
-export function teamOn(s: GameState, base: Installation, p: ProjectDef, leadId?: string | null) {
+export function teamOn(s: GameState, base: Installation, p: ProjectDef) {
   const people = staffAtWork(s, "engineer", base.id);
-  const lead =
-    leadId === undefined ? staffLead(s, "engineer", base) : people.find((x) => x.id === leadId);
   const req = requirementOf(p);
-  const skills = people.map((x) => skillOn(req, x, lead));
+  const skills = people.map((x) => skillOn(req, x));
   const total = skills.reduce((t, k) => t + k, 0);
   const skill = people.length ? total / people.length : 0;
   const rate = POINTS_PER_DAY * (total / APTITUDE_MIDDLE) * (1 + synergy(base, "workshop"));

@@ -1331,7 +1331,6 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .staff-roster.engineers { grid-template-columns: minmax(150px, 1fr) repeat(4, 64px) 84px minmax(110px, 0.8fr) auto; column-gap: 10px; }
 .td-pay { font-variant-numeric: tabular-nums; }
 .staff-roster.eng-candidates { grid-template-columns: minmax(150px, 1fr) repeat(4, 64px) 84px auto; column-gap: 10px; }
-.lead-tag { margin-left: 6px; font-size: 10px; padding: 0 5px; }
 .lead-select { background: var(--panel); color: var(--text); border: 1px solid var(--line); font: inherit; font-size: var(--fs-body); padding: 3px 6px; max-width: 100%; }
 .project-line.queued { grid-template-columns: 1fr auto auto; align-items: center; }
 .lead-box { margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); }

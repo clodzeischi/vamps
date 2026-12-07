@@ -54,14 +54,12 @@ describe("the guidance", () => {
     expect(objectives(off).filter((o) => o.optional)).toHaveLength(0);
   });
 
-  it("Padova's advisors are on the roster: a German head of research and an Italian chief engineer, each a lead", () => {
+  it("Padova's advisors are on the roster: a German head of research and an Italian chief engineer", () => {
     const s = quiet();
     const sci = advisorOf(s, "science")!;
     const eng = advisorOf(s, "engineering")!;
     expect([sci.role, sci.female, sci.culture]).toEqual(["scientist", true, "german"]);
     expect([eng.role, eng.female, eng.culture]).toEqual(["engineer", false, "italian"]);
-    expect(s.leadScientist).toBe(sci.id);
-    expect(s.installations[0]!.leadEngineer).toBe(eng.id);
   });
 
   it("opening the laboratory brings Dr. Lehmann, the workshops Conti, then the cardinal on intelligence", () => {

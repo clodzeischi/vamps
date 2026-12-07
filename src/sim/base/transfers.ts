@@ -92,9 +92,6 @@ function move(s: GameState, ids: string[], toId: string, arriveAt: number, airli
       if (airlineFrom) p.airlineFrom = airlineFrom;
       else delete p.airlineFrom;
     }
-  // A lead engineer leads where they are: one who leaves stops leading.
-  for (const b of s.installations)
-    if (b.leadEngineer && ids.includes(b.leadEngineer) && b.id !== toId) delete b.leadEngineer;
 }
 
 // ----- Ferry flights -----

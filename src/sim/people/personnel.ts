@@ -278,7 +278,6 @@ export function dismiss(s: GameState, personId: string): string | null {
   if (!p) return "No one by that name.";
   if (p.arriveAt) return `${p.name} is still on the way.`;
   s.staff = s.staff.filter((x) => x !== p);
-  dropStaleLeads(s);
   addLog(
     s,
     `${p.name}, ${STAFF[p.role].name.toLowerCase()}, leaves ${readyBase(s, p.baseId)?.name ?? "the Order"}.`,
@@ -323,52 +322,6 @@ export function staffAtWork(s: GameState, role: StaffRole, baseId?: string): Sta
   return s.staff.filter((p) => p.role === role && !p.arriveAt && ready.has(p.baseId));
 }
 
-/** A role's lead: their aptitudes, over 50, multiply everyone else's (sim/people/aptitudes.ts). One scientist
- *  and one analyst for the Order; one engineer for each base. The lead named, if they are at work. */
-export function staffLead(
-  s: GameState,
-  role: StaffRole,
-  base?: Installation,
-): StaffMember | undefined {
-  const id =
-    role === "engineer"
-      ? base?.leadEngineer
-      : role === "scientist"
-        ? s.leadScientist
-        : s.leadAnalyst;
-  return id
-    ? staffAtWork(s, role, role === "engineer" ? base!.id : undefined).find((p) => p.id === id)
-    : undefined;
-}
-
-/** Names (or, with null, clears) a role's lead (an engineer, at `baseId`). Takes effect at once. */
-export function setStaffLead(
-  s: GameState,
-  role: StaffRole,
-  staffId: string | null,
-  baseId?: string,
-): string | null {
-  const base =
-    role === "engineer"
-      ? s.installations.find((b) => b.id === baseId && b.kind === "base")
-      : undefined;
-  if (role === "engineer" && !base) return "No such base.";
-  if (staffId !== null) {
-    const p = s.staff.find((x) => x.id === staffId);
-    if (!p || p.role !== role || (base && p.baseId !== base.id))
-      return base
-        ? `Not an engineer at ${base.name}.`
-        : `Not one of our ${STAFF[role].plural.toLowerCase()}.`;
-    if (p.arriveAt) return "Still in transit.";
-  }
-  const holder: { leadEngineer?: string; leadScientist?: string; leadAnalyst?: string } = base ?? s;
-  const key =
-    role === "engineer" ? "leadEngineer" : role === "scientist" ? "leadScientist" : "leadAnalyst";
-  if (staffId === null) delete holder[key];
-  else holder[key] = staffId;
-  return null;
-}
-
 /** Padova's head of research and chief engineer: its first scientist and engineer become the two
  *  advisors (data/people.ts ADVISORS), at the head of their departments. */
 function appointAdvisors(s: GameState, base: Installation) {
@@ -385,7 +338,6 @@ function appointAdvisors(s: GameState, base: Installation) {
       female: who.female,
       culture: who.culture,
     });
-    setStaffLead(s, role, p.id, base.id);
   }
 }
 
@@ -619,22 +571,11 @@ export function hourlyPersonnel(s: GameState) {
   }
 }
 
-/** Leads who are no longer with us (let go, walked out, killed, moved): nobody leads in their place. */
-export function dropStaleLeads(s: GameState) {
-  const has = (id: string | undefined, baseId?: string) =>
-    s.staff.some((p) => p.id === id && (!baseId || p.baseId === baseId));
-  if (s.leadScientist && !has(s.leadScientist)) delete s.leadScientist;
-  if (s.leadAnalyst && !has(s.leadAnalyst)) delete s.leadAnalyst;
-  for (const b of s.installations)
-    if (b.leadEngineer && !has(b.leadEngineer, b.id)) delete b.leadEngineer;
-}
-
 export function dailyPersonnel(s: GameState) {
   // Staff whose base is gone (evicted, raided, fallen) are lost with it.
   const bases = new Set(s.installations.map((b) => b.id));
   if (s.staff?.some((p) => !bases.has(p.baseId)))
     s.staff = s.staff.filter((p) => bases.has(p.baseId));
-  dropStaleLeads(s);
   for (const a of s.agents) {
     if (a.hp < a.vitality)
       a.hp = Math.min(

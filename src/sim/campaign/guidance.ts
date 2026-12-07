@@ -126,7 +126,7 @@ const STEPS: Step[] = [
     title: "The laboratory",
     body: (s) =>
       `Anna Lehmann, head of research. Welcome to the laboratory.\n\n` +
-      `Every topic draws on some of our four disciplines: Biology, Psychology, Physics and Humanities. The archives are mostly Humanities; anything we cut out of them will be Biology. The whole laboratory works the top of the queue, but each project has a lead, and the lead's own skill in what the project needs sets the pace for everyone on it. Pick the lead to suit the work, and change them when the work changes.\n\n` +
+      `Every topic draws on some of our four disciplines: Biology, Psychology, Physics and Humanities. The archives are mostly Humanities; anything we cut out of them will be Biology. Each scientist has an aptitude in every discipline, and the whole laboratory works the top of the queue. When you hire, a strong specialist in what our topics need will move that work along faster than another generalist.\n\n` +
       `I suggest we begin with the Vatican Digital Archives. Eight hundred years of the Order's files, and most of them never read by anyone now alive.` +
       (advisorOf(s, "engineering")
         ? `\n\nYou should also talk to our engineer, Matteo Conti. He runs the workshops.`
@@ -142,7 +142,7 @@ const STEPS: Step[] = [
     title: "The workshops",
     body: () =>
       `Matteo Conti. I keep the workshops running.\n\n` +
-      `We make what the laboratory designs and what the dark web can't sell us: each job takes materials, money and engineers' time, and like the laboratory, its lead sets the pace with their own skill in Ballistics, Avionics, Electronics or Chemistry. Some jobs only change what we already have in the armoury.\n\n` +
+      `We make what the laboratory designs and what the dark web can't sell us: each job takes materials, money and engineers' time. Like the scientists, every engineer has an aptitude in each of Ballistics, Avionics, Electronics and Chemistry; one strong in what a job needs works it faster and wastes less. Some jobs only change what we already have in the armoury.\n\n` +
       `One of those is worth doing now. Whatever we find will be in a European city: neighbours, cameras, police within minutes. Let me convert two of our H&K 416s to suppressed rifles. A suppressed shot that drops its target leaves the team unseen, and the rest of them asleep.`,
     goals: [GOALS.suppressed!],
   },
@@ -155,7 +155,7 @@ const STEPS: Step[] = [
     title: "Intelligence",
     body: () =>
       `Before I held this office I ran the Order's intelligence, and I will be candid: it is the part of this work I know best, and the part that will decide whether we find her.\n\n` +
-      `Have the section look for an informant in France: police, hospital staff, anyone placed near her people. The section works one task at a time, the top of its list first, and its lead analyst sets the pace for the rest.\n\n` +
+      `Have the section look for an informant in France: police, hospital staff, anyone placed near her people. The section works one task at a time, the top of its list first. Each kind of task leans on its own aptitudes, OSINT, HUMINT, SIGINT or CI, so an analyst strong in the right one is worth hiring.\n\n` +
       `Then look at our SIGINT coverage. Padova's centre hears Italy and nothing else. A station in the British Isles or the Nordic countries would close one of our largest gaps in Europe.`,
     goals: [GOALS.informant!, GOALS.station!],
   },

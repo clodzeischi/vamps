@@ -14,7 +14,7 @@ import {
   type ProjectKind,
 } from "../../../data/research";
 import { APTITUDES } from "../../../data/aptitudes";
-import { staffAt, staffLead } from "../../../sim/people/personnel";
+import { staffAt } from "../../../sim/people/personnel";
 import { type CSSProperties, createContext, useContext, useState } from "react";
 import { useVisit } from "../../visit";
 import { aptColor } from "../../status";
@@ -45,7 +45,6 @@ import {
   researchQueue,
   researchTeam,
 } from "../../../sim/base/science";
-import { LeadEngineer, LeadScientist } from "./base/Overview";
 import { Para, SectionFile } from "./sources/file";
 import {
   engineeringQueue,
@@ -249,7 +248,6 @@ function ProjectList({ selected }: { selected: string | null }) {
         };
   return (
     <nav className="rlist">
-      <div className="lead-box">{base ? <LeadEngineer base={base} /> : <LeadScientist />}</div>
       <h4 className="section-title">
         Active <span className="tab-count">{running.length}</span>
       </h4>
@@ -345,7 +343,6 @@ function QueuedJob({ a, p }: { a: ActiveProject; p: ProjectDef }) {
   const queue = engineeringQueue(g, a.baseId);
   const i = queue.indexOf(a);
   const team = base ? teamOn(g, base, p) : null;
-  const lead = base ? staffLead(g, "engineer", base) : undefined;
   const units = unitsOf(a);
   return (
     <div className="run">
@@ -360,9 +357,8 @@ function QueuedJob({ a, p }: { a: ActiveProject; p: ProjectDef }) {
       </span>
       {team && (
         <p className="small dim">
-          {team.engineers} engineer{team.engineers === 1 ? "" : "s"}
-          {lead ? `, ${lead.name} leading` : ", no lead"}: {team.rate.toFixed(1)} points a day,
-          materials ×{team.waste.toFixed(2)}
+          {team.engineers} engineer{team.engineers === 1 ? "" : "s"}: {team.rate.toFixed(1)} points
+          a day, materials ×{team.waste.toFixed(2)}
         </p>
       )}
       <div className="run-staff">
@@ -408,7 +404,6 @@ function QueuedTopic({ a, p }: { a: ActiveProject; p: ProjectDef }) {
   const i = queue.indexOf(a);
   const blocked = researchBlocked(g, a);
   const team = researchTeam(g, p);
-  const lead = staffLead(g, "scientist");
   const held = a.captiveId ? installationById(g, a.baseId) : undefined;
   return (
     <div className="run">
@@ -422,9 +417,8 @@ function QueuedTopic({ a, p }: { a: ActiveProject; p: ProjectDef }) {
         <span style={{ width: `${Math.round((a.progress / p.points) * 100)}%` }} />
       </span>
       <p className="small dim">
-        {team.scientists} scientist{team.scientists === 1 ? "" : "s"}
-        {lead ? `, ${lead.name} leading` : ", no lead"}: {team.rate.toFixed(1)} points a day on this
-        topic
+        {team.scientists} scientist{team.scientists === 1 ? "" : "s"}: {team.rate.toFixed(1)} points
+        a day on this topic
       </p>
       <div className="run-staff">
         <ActionButton
@@ -736,7 +730,7 @@ function Detail({ p }: { p: ProjectDef }) {
                       blocker={researchBlocker(g, p.id)}
                       tip={[
                         `${team.scientists} scientists at ${team.rate.toFixed(1)} points a day on it: done in ${eta(newTopicDays(g, p))}, after the topics ahead`,
-                        "The lead scientist's skill on the topic, over 50, multiplies everyone else's",
+                        "Scientists strong in the disciplines it needs work it faster",
                       ]}
                       onClick={() =>
                         command(
@@ -790,7 +784,7 @@ function Detail({ p }: { p: ProjectDef }) {
                         p.cost
                           ? `Materials about ${money(Math.round(qty * p.cost * team.waste))} at today's team (×${team.waste.toFixed(2)}), drawn as the work is done`
                           : null,
-                        "The lead engineer's skill on the job, over 50, multiplies everyone else's",
+                        "Engineers strong in the disciplines it needs work it faster and waste less",
                       ]}
                       onClick={() =>
                         command(

@@ -1,8 +1,7 @@
 // Research and engineering. Research is one queue for the Order: every
-// scientist works the top topic it can, with the lead scientist's
-// multipliers (sim/base/science.ts). Engineering is a queue at each base: all its
-// engineers work the top job, with the lead engineer's multipliers
-// (sim/base/engineering.ts), drawing materials as they go. Material for research
+// scientist works the top topic it can (sim/base/science.ts). Engineering is a
+// queue at each base: all its engineers work the top job (sim/base/engineering.ts),
+// drawing materials as they go. Material for research
 // (remains, a captive) must be at a base with a laboratory and a scientist;
 // material for engineering (a free hangar) at the base doing the work. What
 // is learned is known everywhere.

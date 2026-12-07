@@ -289,15 +289,10 @@ describe("saves", () => {
       expect(() => deserialize(serialize(s)), String(harm)).toThrow(/damaged/);
     }
     const s = newCampaign("inquisitor", 2);
-    s.leadScientist = "gone";
     s.section.tasks.unshift({ id: "t", kind: "lead", leadId: "gone", points: 0 });
     (s.shipments ??= []).push({ id: "x", toBaseId: "gone", arriveAt: s.time, items: {} });
     const back = deserialize(serialize(s));
-    expect([back.leadScientist, back.section.tasks.length, back.shipments]).toEqual([
-      undefined,
-      1,
-      [],
-    ]);
+    expect([back.section.tasks.length, back.shipments]).toEqual([1, []]);
   });
 });
 

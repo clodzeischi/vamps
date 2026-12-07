@@ -357,3 +357,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-06: Our jets are business jets (the charter's old model), not the C-17: same stats, low-key (user).
 - 2026-12-06: Vampire tissue sells for $500k / $750k / $1M by research, at secrecy −10/−15/−20 by difficulty (user); the bot sells remains only when short and secrecy stays ≥55.
 - 2026-12-06: Tissue secrecy dialled back to −4/−5/−7 by difficulty, about 50 quiet days a sale on Inquisitor (user).
+- 2026-12-07: No staff leads: the lead scientist, analyst and engineer and their multiplier are gone; everyone works at their own skill, and the advisors' messages say to hire specialists in what the work needs (user: a choice with one right answer is a chore).

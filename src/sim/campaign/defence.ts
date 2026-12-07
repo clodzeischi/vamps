@@ -7,7 +7,6 @@
 // who died, how hurt the rest are, how many waves were held and which staff
 // got out by the roof.
 import { issueBest } from "../people/equipment";
-import { dropStaleLeads } from "../people/personnel";
 import {
   addLog,
   post,
@@ -110,7 +109,6 @@ export function settleStaff(
       if (o.staffOut.includes(p.id) && refuge) p.baseId = refuge.id;
       else gone.add(p.id);
   s.staff = s.staff.filter((p) => !gone.has(p.id));
-  dropStaleLeads(s);
   return { out: there.filter((p) => o.staffOut.includes(p.id)).length, of: there.length };
 }
 

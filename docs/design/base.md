@@ -19,22 +19,19 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
 * **Pay follows aptitude**, for everyone: $20k a month at 50, in
   proportion to the mean (`monthlyPay`). A cheap, mediocre hire is a real
   choice.
-* **Leads**: a lead's skill on the work (the job's weights over their
-  aptitudes) ÷ 50 multiplies everyone else's: one number, so the best lead
-  is whoever is best at the job (user, 2026-12-05). Research
-  and analysis are the Order's, worked from every base, so each has one
-  lead for the Order; engineering is a base's, so each base has its own
-  lead engineer. Change them when the work changes, or don't.
-* No breakthroughs or luck: pick the right person and get the bonus.
-* **Personnel** lists everyone at a base (aptitudes, pay, status, Let go);
-  leads are chosen where they matter (Research, Workshops, Intelligence).
+* **No leads**: everyone works at their own skill on the job (its weights
+  over their aptitudes); nobody is named to lead (user, 2026-12-07: a
+  choice with one right answer is a chore). Hiring strong specialists in
+  what the work needs is the lever.
+* No breakthroughs or luck: the right people make the work go faster.
+* **Personnel** lists everyone at a base (aptitudes, pay, status, Let go).
 
 ## Research
 
 * **One queue for the Order** (Phoenix Point style): every scientist works
   the top topic; drag to reorder, progress kept. Points a day per
   scientist `1.5 × skill / 50` (skill: the topic's weights over the
-  aptitudes, times the lead's multiplier), times their lab's synergy.
+  aptitudes), times their lab's synergy.
 * **Material** (remains, a captive, a sample) must be at a base with a lab
   and a scientist; a topic waiting for it steps aside.
 * Research costs no money and no materials. What's learned is known
@@ -69,7 +66,7 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
 `base/Workshop.tsx`, worked like the dark web's cart: the catalogue on the
 left, by shelf (the item groups of `data/itemGroups.ts`, then Aircraft,
 Goods, Upgrades), each job's specification in its tooltip; on the right
-the lead engineer, the **work order** (how many of each; materials at
+the **work order** (how many of each; materials at
 today's team, feeders, storage space, days after the queue) and
 **Confirm**, which queues it all or none (`queueWorkOrder`). The queue
 sits under it: drag to reprioritise, change how many, abandon.

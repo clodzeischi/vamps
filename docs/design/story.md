@@ -54,7 +54,7 @@ right one to cover first. Scripted beats (`BEATS`, each plays once):
 
 **The advisors** (user). Padova's founding staff include its head of
 research, **Dr. Anna Lehmann** (German), and its chief engineer, **Matteo
-Conti** (Italian), as the lead scientist and Padova's lead engineer
+Conti** (Italian), heading its laboratory and workshops
 (`ADVISORS`, `StaffMember.advisor`). They are ordinary staff: they can be let
 go, walk out, or die with Padova. They speak in their own messages with
 their portraits; their department's notices carry their pictures (the

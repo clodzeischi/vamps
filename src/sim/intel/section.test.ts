@@ -11,7 +11,6 @@ import {
   addInvestigation,
   addSource,
   addTarget,
-  bestLead,
   dailySection,
   idleWhy,
   placeTask,
@@ -86,25 +85,18 @@ describe("the section's queue", () => {
     expect(idleWhy(s, s.section.tasks[0]!)).toMatch(/No sign/);
   });
 
-  it("each kind of task leans on its own aptitudes, so the best lead depends on the task", () => {
+  it("each kind of task leans on its own aptitudes", () => {
     const s = quiet();
-    const [a, b] = staffAtWork(s, "analyst");
-    Object.assign(a!.aptitudes, { osint: 40, humint: 95, sigint: 40, ci: 60 });
-    Object.assign(b!.aptitudes, { osint: 90, humint: 40, sigint: 90, ci: 40 });
-    expect(bestLead(s, "source")!.id).toBe(a!.id);
-    expect(bestLead(s, "target")!.id).toBe(b!.id);
-    expect(sectionPace(s, "source", a!.id).rate).toBeGreaterThan(
-      sectionPace(s, "source", b!.id).rate,
-    );
+    for (const p of staffAtWork(s, "analyst"))
+      Object.assign(p.aptitudes, { osint: 40, humint: 95, sigint: 40, ci: 60 });
+    expect(sectionPace(s, "source").rate).toBeGreaterThan(sectionPace(s, "target").rate);
   });
 
-  it("the CI specialist leads an investigation best, however weak their other aptitudes", () => {
+  it("a CI specialist speeds an investigation, however weak their other aptitudes", () => {
     const s = quiet();
-    const [a, b] = staffAtWork(s, "analyst");
+    const [a] = staffAtWork(s, "analyst");
+    const before = sectionPace(s, "lead").rate;
     Object.assign(a!.aptitudes, { osint: 30, humint: 30, sigint: 30, ci: 95 });
-    Object.assign(b!.aptitudes, { osint: 90, humint: 50, sigint: 50, ci: 40 });
-    expect(bestLead(s, "lead")!.id).toBe(a!.id);
-    expect(sectionPace(s, "lead", a!.id).rate).toBeGreaterThan(sectionPace(s, "lead", b!.id).rate);
-    expect(sectionPace(s, "lead", a!.id).rate).toBeGreaterThan(sectionPace(s, "lead", "").rate);
+    expect(sectionPace(s, "lead").rate).toBeGreaterThan(before);
   });
 });
