@@ -126,7 +126,7 @@ const STEPS: Step[] = [
     title: "The laboratory",
     body: (s) =>
       `Anna Lehmann, head of research. Welcome to the laboratory.\n\n` +
-      `Every topic draws on some of our four disciplines: Biology, Psychology, Physics and Humanities. The archives are mostly Humanities; anything we cut out of them will be Biology. Each scientist has an aptitude in every discipline, and the whole laboratory works the top of the queue. When you hire, a strong specialist in what our topics need will move that work along faster than another generalist.\n\n` +
+      `Research projects can be added to the queue. Each project will typically lean on one or more fields of expertise. Keep that in mind when making hiring decisions, as each scientist will bring different levels of expertise to the team.\n\n` +
       `I suggest we begin with the Vatican Digital Archives. Eight hundred years of the Order's files, and most of them never read by anyone now alive.` +
       (advisorOf(s, "engineering")
         ? `\n\nYou should also talk to our engineer, Matteo Conti. He runs the workshops.`
@@ -142,8 +142,8 @@ const STEPS: Step[] = [
     title: "The workshops",
     body: () =>
       `Matteo Conti. I keep the workshops running.\n\n` +
-      `We make what the laboratory designs and what the dark web can't sell us: each job takes materials, money and engineers' time. Like the scientists, every engineer has an aptitude in each of Ballistics, Avionics, Electronics and Chemistry; one strong in what a job needs works it faster and wastes less. Some jobs only change what we already have in the armoury.\n\n` +
-      `One of those is worth doing now. Whatever we find will be in a European city: neighbours, cameras, police within minutes. Let me convert two of our H&K 416s to suppressed rifles. A suppressed shot that drops its target leaves the team unseen, and the rest of them asleep.`,
+      `Each project has expertise, materiel, financial and time requirements. A ballistics expert will help build ammunition and weapons faster. Item upgrades also require the original item: a suppressed H&K 416 requires a normal 416.\n\n` +
+      `One upgrade is worth doing now. Whatever we find will be in a European city: neighbours, cameras, police within minutes. Let me convert two of our H&K 416s to suppressed rifles. A suppressed shot that drops its target leaves the team unseen, and the rest of them asleep.`,
     goals: [GOALS.suppressed!],
   },
   {
@@ -155,7 +155,8 @@ const STEPS: Step[] = [
     title: "Intelligence",
     body: () =>
       `Before I held this office I ran the Order's intelligence, and I will be candid: it is the part of this work I know best, and the part that will decide whether we find her.\n\n` +
-      `Have the section look for an informant in France: police, hospital staff, anyone placed near her people. The section works one task at a time, the top of its list first. Each kind of task leans on its own aptitudes, OSINT, HUMINT, SIGINT or CI, so an analyst strong in the right one is worth hiring.\n\n` +
+      `The intelligence section works on tasks one at a time. You can tell them to work a specific target, or to build a pool of potential sources in a region. Each intelligence task leverages expertise in the appropriate discipline: investigating leads, for example, leans heavily on counterintelligence.\n\n` +
+      `Have the section look for an informant in France: police, hospital staff, anyone placed near her people.\n\n` +
       `Then look at our SIGINT coverage. Padova's centre hears Italy and nothing else. A station in the British Isles or the Nordic countries would close one of our largest gaps in Europe.`,
     goals: [GOALS.informant!, GOALS.station!],
   },
