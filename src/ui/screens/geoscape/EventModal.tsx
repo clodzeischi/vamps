@@ -15,7 +15,7 @@ import {
 } from "../../../sim/economy/economy";
 import { Panel } from "../../components/Panel";
 import { Portrait } from "../../components/Portrait";
-import { CARDINAL, personById, SCENES } from "../../../data/people";
+import { ADVISORS, CARDINAL, personById, SCENES } from "../../../data/people";
 import { money, signed } from "../../format";
 import { globe } from "../../globe";
 import { focusFor, useGame, useStore } from "../../store";
@@ -343,6 +343,7 @@ function headingFor(g: GameState, e: Event, speaker: Person | undefined, hostage
   if (e.heading) return e.heading;
   if (e.kind === "game-over" && g.story.won) return "Deo gratias";
   if (speaker?.id === CARDINAL.id) return hostage ? "Reserve channel" : `From ${CARDINAL.short}`;
+  if (speaker && speaker.id in ADVISORS) return `From ${speaker.short}`;
   return HEADINGS[e.kind] ?? "Dispatch";
 }
 

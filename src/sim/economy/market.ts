@@ -65,9 +65,9 @@ export const GOODS: Record<GoodId, GoodDef> = {
     name: "Vampire tissue",
     unit: "set of remains",
     buyer: "a pharmaceutical lab that asks no questions",
-    price: 60_000,
+    price: 500_000,
     drop: 0.15,
-    secrecy: 0.4,
+    secrecy: 5, // by difficulty: goodSecrecy
     story: true,
   },
   plasma: {
@@ -116,9 +116,9 @@ export const isGoodId = (x: unknown): x is GoodId => typeof x === "string" && x 
 
 /** What the labs know decides what tissue is worth: raw curiosity, then a body we understand, then blood we can use. */
 const TISSUE_PRICES: [string | null, number][] = [
-  ["haematology", 280_000],
-  ["vampire-physiology", 160_000],
-  [null, 60_000],
+  ["haematology", 1_000_000],
+  ["vampire-physiology", 750_000],
+  [null, 500_000],
 ];
 
 /** Collectors: one market for every artifact. */
@@ -201,6 +201,10 @@ function basePrice(s: GameState, id: GoodId): number {
   return TISSUE_PRICES.find(([r]) => r === null || s.research.done.includes(r))![1];
 }
 
+/** Secrecy a sale costs: tissue's by difficulty (a body is proof), the rest their own. */
+export const goodSecrecy = (s: GameState, id: GoodId) =>
+  id === "tissue" ? difficulty(s.difficulty).tissueSecrecy : GOODS[id].secrecy;
+
 const round = (n: number) => Math.round(n / 1_000) * 1_000;
 /** Research of ours that is out now (not science everyone always had). */
 const leaked = (s: GameState, id?: string) =>
@@ -254,7 +258,8 @@ export function sellGood(s: GameState, id: GoodId): string | null {
     `Sold a ${g.unit} of ${g.name.toLowerCase()} for $${paid.toLocaleString("en-US")}.`,
     "good",
   );
-  if (g.secrecy) changeSecrecy(s, -g.secrecy, `${g.name.toLowerCase()} on the market`);
+  const cost = goodSecrecy(s, id);
+  if (cost) changeSecrecy(s, -cost, `${g.name.toLowerCase()} on the market`);
   return null;
 }
 

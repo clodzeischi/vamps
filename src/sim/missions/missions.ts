@@ -13,7 +13,6 @@
 import { changeSupport, creditRegion, PLEDGE } from "../economy/economy";
 import { NEVER, siteLapsed } from "../intel/networks";
 import { dropLeadTasks } from "../intel/intel";
-import { storySiteLapsed } from "../campaign/story";
 import { changeSecrecy } from "../campaign/secrecy";
 import {
   addLog,
@@ -79,7 +78,6 @@ export function hourlyMissions(s: GameState) {
       s,
       `The ${SITE_KINDS[site.kind].name.toLowerCase()} in ${site.city} has gone quiet. They moved on.`,
     );
-    storySiteLapsed(s, site);
     creditRegion(s, site.regionId, PLEDGE.lapsed);
   }
 }

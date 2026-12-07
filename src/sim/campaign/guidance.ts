@@ -1,22 +1,27 @@
-// The cardinal's guidance (docs/design/story.md, "Guidance"): Act I's coaching, in role.
-// Guidance, never control: nothing is locked, nothing waits on it. Each step is a word from
-// the cardinal when the player reaches a point where the game is hard to read, and some
-// leave secondary objectives on the list. A step in the chain plays when the one before it
+// The guidance (docs/design/story.md, "Guidance"): the prelude's coaching, in role, from the
+// cardinal and Padova's two advisors. Guidance, never control: nothing is locked, nothing waits
+// on it. Each step is a word from one of them when the player reaches a point where the game is
+// hard to read (a screen opened for the first time, a goal met), and some leave secondary
+// objectives on the list. An advisor who has left the Order says nothing. A step in the chain plays when the one before it
 // is done, or a few days after it anyway, so a player who goes their own way isn't left
 // waiting. The player can turn it off at the start (StoryState.guidance); the story's own
 // beats (story.ts) play either way.
 import { regionById } from "../../data/regions";
 import type { ItemId } from "../../data/equipment";
-import { post, type GameState, type Lead } from "../core/state";
+import { post, type Advisor, type GameState, type Lead } from "../core/state";
+import { advisorOf } from "../people/personnel";
 import { DAY, HOUR } from "../core/time";
 import { researched } from "../base/research";
 import { stockAt, gearOf } from "../people/equipment";
 import { countOf } from "../people/inventory";
 import { templateById } from "./coverupTemplates";
+import { AGNES } from "./bloodlines";
 import type { Objective } from "./objectives";
 
-/** Where the cardinal sends us first: her trail goes cold in France. */
+/** Where the cardinal suggests the first informant. */
 export const FRANCE = "france_benelux";
+/** Padova's SIGINT centre covers Italy; a station anywhere else in Europe closes a gap. */
+const PADOVA_REGION = "italy";
 /** At least this long between two of his words, so they don't pile up. */
 const GAP = 12 * HOUR;
 /** A met goal stays on the list, ticked, this long at most. */
@@ -39,8 +44,12 @@ interface Step {
   orAfterDays?: number;
   /** Act I only (the rest can come at any time). */
   actOne?: boolean;
+  /** Who says it (the cardinal if unset). An advisor who has left: the step passes in silence,
+   *  unless `orCardinal`, when the cardinal says it in his own words (the body gets who speaks). */
+  speaker?: Advisor;
+  orCardinal?: boolean;
   title: string;
-  body: (s: GameState) => string;
+  body: (s: GameState, voice: Advisor | "cardinal") => string;
   goals?: Goal[];
 }
 
@@ -57,11 +66,14 @@ const firstLead = (s: GameState) =>
 const GOALS: Record<string, Goal> = {
   station: {
     id: "station",
-    text: "Build a SIGINT station in France & Benelux",
-    tip: "Bases (1) › SIGINT stations: Build, then click France on the globe. A station collects in its region for the section.",
+    text: "Build a SIGINT station elsewhere in Europe",
+    tip: "Bases (1) › SIGINT stations: Build, then click a region on the globe. A station collects in its region for the section.",
     done: (s) =>
       s.installations.some(
-        (i) => (i.kind === "sigint" || i.kind === "base") && i.regionId === FRANCE,
+        (i) =>
+          (i.kind === "sigint" || i.kind === "base") &&
+          i.regionId !== PADOVA_REGION &&
+          regionById(i.regionId)?.group === "Europe",
       ),
   },
   informant: {
@@ -96,37 +108,69 @@ const GOALS: Record<string, Goal> = {
 
 const STEPS: Step[] = [
   {
-    // Played with the briefing (story.ts), which gives the order itself.
-    id: "france",
+    // Played with the briefing (story.ts), which sends us to the laboratory.
+    id: "start",
     ready: () => false,
     actOne: true,
     title: "",
     body: () => "",
-    goals: [GOALS.station!, GOALS.informant!],
+    goals: [GOALS.archives!],
   },
   {
-    id: "quiet",
-    after: "france",
-    ready: (s) => met(s, "station") && met(s, "informant"),
-    orAfterDays: 8,
+    id: "science",
+    after: "start",
+    ready: (s) => seen(s, "research"),
+    orAfterDays: 2,
     actOne: true,
-    title: "Working quietly",
+    speaker: "science",
+    title: "The laboratory",
+    body: (s) =>
+      `Anna Lehmann, head of research. Welcome to the laboratory.\n\n` +
+      `Every topic draws on some of our four disciplines: Biology, Psychology, Physics and Humanities. The archives are mostly Humanities; anything we cut out of them will be Biology. The whole laboratory works the top of the queue, but each project has a lead, and the lead's own skill in what the project needs sets the pace for everyone on it. Pick the lead to suit the work, and change them when the work changes.\n\n` +
+      `I suggest we begin with the Vatican Digital Archives. Eight hundred years of the Order's files, and most of them never read by anyone now alive.` +
+      (advisorOf(s, "engineering")
+        ? `\n\nYou should also talk to our engineer, Matteo Conti. He runs the workshops.`
+        : ""),
+  },
+  {
+    id: "workshop",
+    after: "science",
+    ready: (s) => seen(s, "workshops"),
+    orAfterDays: 2,
+    actOne: true,
+    speaker: "engineering",
+    title: "The workshops",
     body: () =>
-      `If we find a Perfecti nest, it will be in a European city: neighbours, cameras, and police who arrive within minutes. Gunfire there is a news story by morning, and a news story is how she learns our names.\n\n` +
-      `Have the workshop at Padova convert two of our H&K 416s to suppressed rifles. A suppressed shot that drops its target leaves the team unseen and the rest of the nest asleep.`,
+      `Matteo Conti. I keep the workshops running.\n\n` +
+      `We make what the laboratory designs and what the dark web can't sell us: each job takes materials, money and engineers' time, and like the laboratory, its lead sets the pace with their own skill in Ballistics, Avionics, Electronics or Chemistry. Some jobs only change what we already have in the armoury.\n\n` +
+      `One of those is worth doing now. Whatever we find will be in a European city: neighbours, cameras, police within minutes. Let me convert two of our H&K 416s to suppressed rifles. A suppressed shot that drops its target leaves the team unseen, and the rest of them asleep.`,
     goals: [GOALS.suppressed!],
   },
   {
-    id: "research",
-    after: "quiet",
+    id: "intel",
+    after: "workshop",
     ready: (s) => met(s, "suppressed"),
     orAfterDays: 3,
     actOne: true,
-    title: "The laboratory",
+    title: "Intelligence",
     body: () =>
-      `Our scientists need direction as much as our analysts do. Begin with the Vatican Digital Archives: eight hundred years of the Order's files, most of them never read by anyone now alive. Whatever the Church learned at Montségur is in there.\n\n` +
-      `The laboratory works the top of its queue first, and its lead scientist sets the pace for everyone else. Pick the lead to suit the work.`,
-    goals: [GOALS.archives!],
+      `Before I held this office I ran the Order's intelligence, and I will be candid: it is the part of this work I know best, and the part that will decide whether we find her.\n\n` +
+      `Have the section look for an informant in France: police, hospital staff, anyone placed near her people. The section works one task at a time, the top of its list first, and its lead analyst sets the pace for the rest.\n\n` +
+      `Then look at our SIGINT coverage. Padova's centre hears Italy and nothing else. A station in the British Isles or the Nordic countries would close one of our largest gaps in Europe.`,
+    goals: [GOALS.informant!, GOALS.station!],
+  },
+  {
+    id: "nest",
+    ready: (s) => s.sites.some((x) => x.bloodline === AGNES && x.kind === "nest"),
+    actOne: true,
+    title: "Handle it quietly",
+    body: (s) => {
+      const nest = s.sites.find((x) => x.bloodline === AGNES && x.kind === "nest");
+      return (
+        `A nest of hers${nest ? ` in ${nest.city}` : ""}: the first of her people within our reach in a very long time. Send a small team, four operators in plain clothes with weapons they can hide, and handle it quietly.\n\n` +
+        `Choose the hour. By day they sleep, and only their thralls stand guard; but a city sees a daylight raid, and so does the press. At night no one sees us, and they are awake, every one of them, and will fight. Both are defensible. Neither is free.`
+      );
+    },
   },
   {
     id: "lead",
@@ -142,25 +186,16 @@ const STEPS: Step[] = [
     },
   },
   {
-    id: "posture",
-    after: "lead",
-    ready: (s) =>
-      s.leads.some(
-        (l) => actionable(l) && !l.missionId && regionById(l.regionId)?.group === "Europe",
-      ),
-    actOne: true,
-    title: "Before the team goes",
-    body: () =>
-      `Before anyone goes, decide how they will look. What they carry sets their posture. Tactical kit wins gunfights and is noticed by everyone. Plainclothes, armed, attracts less attention and loses gunfights. Civilian clothes are for meetings, not fights.\n\n` +
-      `In a European city, take the quieter option where the job allows it, and the suppressed rifles once the workshop has them.`,
-  },
-  {
     id: "biopsy",
     ready: (s) => researched(s, "archives-1"),
     actOne: true,
+    speaker: "science",
+    orCardinal: true,
     title: "Bring one back",
-    body: () =>
-      `The archives tell us what the inquisitors could not test: whatever she is can be examined in a laboratory. For that we need tissue, and the workshop can now make the kits to take it.\n\n` +
+    body: (_s, voice) =>
+      (voice === "science"
+        ? `The archives tell us what the inquisitors could not test: whatever she is can be examined in a laboratory. For that I need tissue, and the workshop can now make the kits to take it.\n\n`
+        : `The laboratory reports that the archives tell us what the inquisitors could not test: whatever she is can be examined. For that they need tissue, and the workshop can now make the kits to take it.\n\n`) +
       `When one of her house goes down, in torpor or destroyed, someone takes a sample before anyone burns the body. Burning makes sure it stays dead. A sample tells us what she is. Make sure every team that might meet the Perfecti has someone carrying a kit.`,
     goals: [GOALS.biopsy!],
   },
@@ -184,22 +219,33 @@ const STEPS: Step[] = [
 
 /** A goal met (noted the hour it first was, so it stays met). */
 const met = (s: GameState, id: string) => s.story.guided[`goal:${id}`] !== undefined;
+/** A screen the player has opened (noteVisit). */
+const seen = (s: GameState, place: Place) => s.story.guided[`seen:${place}`] !== undefined;
+
+/** The screens whose first opening an advisor answers. */
+export type Place = "research" | "workshops";
 
 /** The guidance's first step, with the briefing. */
 export function startGuidance(s: GameState) {
-  if (s.story.guidance) s.story.guided.france = s.time;
+  if (s.story.guidance) s.story.guided.start = s.time;
 }
 
-/** Hourly: the next word from the cardinal, if one is due; and goals met are noted. */
-export function hourlyGuidance(s: GameState) {
+/** The player opened a screen: its advisor's word comes now, if it is due. */
+export function noteVisit(s: GameState, place: Place) {
+  if (seen(s, place)) return;
+  s.story.guided[`seen:${place}`] = s.time;
+  hourlyGuidance(s, true);
+}
+
+/** Hourly: the next word, if one is due; and goals met are noted. `now`: the player has just
+ *  opened a screen, so the gap between two words doesn't hold it back. */
+export function hourlyGuidance(s: GameState, now = false) {
   const g = s.story.guided;
   if (!s.story.guidance || s.story.exposed) return;
   for (const goal of Object.values(GOALS))
     if (g[`goal:${goal.id}`] === undefined && goal.done(s)) g[`goal:${goal.id}`] = s.time;
-  const last = Math.max(
-    ...Object.entries(g).map(([k, t]) => (k.startsWith("goal:") ? -Infinity : t)),
-  );
-  if (s.time < last + GAP) return;
+  const last = Math.max(...Object.entries(g).map(([k, t]) => (k.includes(":") ? -Infinity : t)));
+  if (!now && s.time < last + GAP) return;
   for (const step of STEPS) {
     if (g[step.id] !== undefined || (step.actOne && s.story.act !== 1)) continue;
     const prior = step.after === undefined ? null : g[step.after];
@@ -211,7 +257,9 @@ export function hourlyGuidance(s: GameState) {
         s.time >= prior + step.orAfterDays * DAY);
     if (!due) continue;
     g[step.id] = s.time;
-    post(s, { kind: "story", speaker: "cardinal", title: step.title, body: step.body(s) });
+    const voice = step.speaker && advisorOf(s, step.speaker) ? step.speaker : "cardinal";
+    if (step.speaker && voice === "cardinal" && !step.orCardinal) continue; // they have left us
+    post(s, { kind: "story", speaker: voice, title: step.title, body: step.body(s, voice) });
     return; // one at a time
   }
 }

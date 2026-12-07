@@ -90,7 +90,7 @@ holograms (additive, bright at the edge, in the bloom), by
 * The material name picks the palette: Holo Gold (aircraft), Blue (SIGINT),
   Brass (bases), Green (HUMINT agents). Installations are dimmer.
 
-Built: airliner, military transport (our jets), and the **medallions**
+Built: airliner, business jet (our jets), and the **medallions**
 (user: every map marker in the HUMINT medallion's style and size): the
 HUMINT one by hand; base (castle), SIGINT (dish), airfield (aircraft),
 cover-up (mask), lead (glass), site (fangs), lair (the vampire) built by

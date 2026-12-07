@@ -20,6 +20,7 @@ import {
   DEMAND_RECOVERY,
   findArtifact,
   fullPrice,
+  goodSecrecy,
   GOODS,
   infoForSale,
   itemOnSale,
@@ -136,11 +137,12 @@ describe("the dark web: goods and artifacts", () => {
     const raw = offerFor(s, "tissue");
     s.research.done.push("vampire-physiology");
     const known = offerFor(s, "tissue");
-    expect(known).toBeGreaterThan(raw * 2);
+    expect(known).toBeGreaterThan(raw);
     const [funds, secrecy] = [s.funds, s.secrecy];
     expect(sellGood(s, "tissue")).toBeNull();
     expect(s.funds - funds).toBe(known);
-    expect(s.secrecy).toBeCloseTo(secrecy - GOODS.tissue.secrecy);
+    expect(s.secrecy).toBeCloseTo(secrecy - goodSecrecy(s, "tissue"));
+    expect(goodSecrecy(s, "tissue")).toBe(5); // Inquisitor
     expect(b.remains).toBe(2);
     expect(offerFor(s, "tissue")).toBeLessThan(known); // demand fell
     dailyMarket(s);

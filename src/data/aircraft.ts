@@ -3,8 +3,8 @@ import type { KitId } from "./kit";
 // The Order's aircraft, bought on the dark web (or built), kept up by the month, sold back there.
 // Reach is the radius a team can be sent from its base.
 //
-// One kind: a military transport (drawn on the globe as the C-17 model). It
-// flies a team in any posture, waits at an airfield, and brings home what the
+// One kind: a long-range business jet (the globe's business-jet model): low-key,
+// not a military airlifter. It flies a team in any posture, waits at an airfield, and brings home what the
 // team took: bodies, captives and every crate (docs/design/geoscape.md, Aircraft).
 export type AircraftKind = "jet";
 
@@ -39,7 +39,7 @@ export const reachOf = (a: AircraftKind | { kind: AircraftKind; tanks?: boolean 
 export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
   jet: {
     kind: "jet",
-    name: "Transport jet",
+    name: "Business jet",
     callsign: "SERAPH",
     seats: 12,
     speedKn: 450,
@@ -50,7 +50,7 @@ export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
     tankPrice: 400_000,
     costPerNm: 90,
     description:
-      "Military transport on a civil register. Carries a team in any kit, and returns with recovered bodies, captives and materiel.",
+      "Long-range business jet on a private register. Carries a team in any kit, and returns with recovered bodies, captives and materiel.",
   },
 };
 

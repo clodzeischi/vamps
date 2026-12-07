@@ -93,9 +93,6 @@ export function objectives(s: GameState): Objective[] {
       optional: true,
       tip: "So that the Order has somewhere to go if anything happens to Padova.",
     });
-  const scripted = s.sites.find((x) => x.story === "boston");
-  if (scripted)
-    out.push({ text: `Raid the den in ${scripted.city} before it moves`, optional: true });
 
   // Every other house whose lair we have found.
   for (const b of BLOODLINES) {

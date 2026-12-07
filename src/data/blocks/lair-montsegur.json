@@ -1,7 +1,7 @@
 {
   "format": 2,
   "id": "lair-montsegur",
-  "name": "Montségur",
+  "name": "Her castle",
   "notes": "Agnes's lair: the castle ruins on the rock above the village, and three levels down to her. Above: the curtain wall breached on three sides, the gateway and its raised portcullis on the path up, the keep in the north-west corner (half roofless, its upper floor over the courtyard and the gate), the ruined barracks, the lodging hall, the thralls' camp round the cistern, braziers and the Serpenta's banners. The undercroft: the keep's cellar at the foot of its stair, a passage past the cells where her food is kept, the guardroom, and in the far corner the stair room going down. The catacombs: galleries lined with ossuary niches, a crypt of stone sarcophagi, a bone room, round to the charnel house in the far south-west, where the last stair goes down. Her sanctum: the antechamber, then the hall, pillared, braziers either side of her stone throne at the far end, her guard's chamber off it. A postern cleft on the slope outside the walls comes down by its own tunnel into the catacombs: the second way in.",
   "terrains": ["rural"],
   "type": "structure",

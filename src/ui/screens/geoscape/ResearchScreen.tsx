@@ -16,6 +16,7 @@ import {
 import { APTITUDES } from "../../../data/aptitudes";
 import { staffAt, staffLead } from "../../../sim/people/personnel";
 import { type CSSProperties, createContext, useContext, useState } from "react";
+import { useVisit } from "../../visit";
 import { aptColor } from "../../status";
 import {
   allCaptives,
@@ -890,6 +891,7 @@ function Body({ chosen }: { chosen: ProjectDef | null }) {
 }
 
 export function ResearchScreen() {
+  useVisit("research");
   const g = useGame();
   const item = useStore((s) => s.researchItem);
   const show = useStore((s) => s.showResearchItem);

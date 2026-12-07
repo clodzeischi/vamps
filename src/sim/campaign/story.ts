@@ -5,7 +5,7 @@
 //   Act 2  The hostage years. The Vatican is held to ransom: a trickle of a
 //          stipend, Europe closed, and if secrecy breaks Agnes exposes the
 //          Order. A cell outside Europe fights the five lesser bloodlines.
-//   Act 3  Two sigils broken: Europe reopens, and the road ends at Montségur.
+//   Act 3  Two sigils broken: Europe reopens, and the road ends at her castle.
 import { foughtResult, holdDefence, settlers, type DefenceOutcome } from "./defence";
 import { AGNES, BLOODLINES, bloodlineById } from "../../data/bloodlines";
 import { REGIONS, regionById } from "../../data/regions";
@@ -15,7 +15,15 @@ import { distanceNm } from "../core/geo";
 import { reachOf } from "../../data/aircraft";
 import { enlist, occupantsAt, quartersOf } from "../people/personnel";
 import { furnish } from "../base/building";
-import { FACILITATOR_FEE, facilitatorIn, RATLINE_SPEEDUP } from "../intel/humint";
+import {
+  ASSET_KINDS,
+  FACILITATOR_FEE,
+  facilitatorIn,
+  LOW_INFORMANTS,
+  RATLINE_SPEEDUP,
+  withArticle,
+} from "../intel/humint";
+import { openCase } from "../intel/intel";
 import { isHired } from "../missions/dispatch";
 import { startReturn } from "../missions/haul";
 import { rng } from "../core/rng";
@@ -30,20 +38,19 @@ import {
   type GameState,
   type Agent,
   type Installation,
-  type Site,
   type Operation,
   isCraftDeployed,
   isDeployed,
   agentName,
   craftById,
 } from "../core/state";
-import { afterDefence, HOME_ADVANTAGE, networkOf, revealSite } from "../intel/networks";
+import { afterDefence, HOME_ADVANTAGE, networkOf } from "../intel/networks";
 import { fight, type FightResult, type Threat } from "../missions/combat";
 import { scaled } from "../missions/common";
 import { combatMods } from "../base/research";
-import { surfaceLead } from "../intel/operations";
+import { announceLead, composeLead } from "../intel/operations";
 import { DAY, formatDate } from "../core/time";
-import { FRANCE, hourlyGuidance, startGuidance } from "./guidance";
+import { hourlyGuidance, startGuidance } from "./guidance";
 import { researched } from "../base/research";
 
 export type Act = 1 | 2 | 3;
@@ -461,10 +468,10 @@ export const DISPATCHES: { title: string; body: string }[] = [
       `Their commandant came to me privately last night and asked whether the Order is recruiting. I told him to wait. When we return to Europe, his men will be useful.`,
   },
   {
-    title: "Montségur",
+    title: "Beneath a castle",
     body:
-      `A Toulouse geologist has sent me unpublished survey data from Montségur: rock-cut chambers beneath the castle, older than the castle itself. The author has since relocated abruptly to Canada and declines to discuss it.\n\n` +
-      `Montségur is where her line began. I assess it is also where she sleeps. Continue against her allies; when they are broken, we will confirm it.`,
+      `A geologist has sent me unpublished survey data: rock-cut chambers beneath a castle in her homelands, older than the castle itself. The author has since relocated abruptly to Canada and declines to discuss it, and the survey does not name the castle.\n\n` +
+      `Her line began at Montségur, but she has not slept there in centuries. I assess she sleeps beneath one of the old fortresses of Europe, under a family that has kept it for her. Continue against her allies; when they are broken, we will find which.`,
   },
   {
     title: "A warning",
@@ -541,16 +548,17 @@ function theReturn(s: GameState) {
     title: "Europe reopens",
     body:
       `Valsecchi, on an open line. ${cap(NUMBER_WORDS[lesserBroken(s)]!)} sigils are broken, and her remaining allies are reconsidering. Cardinals who would not take my calls are requesting meetings. The Holy See has restored most of the stipend, and Europe is open to us again.` +
-      `\n\nShe will expect us. Re-establish in Europe, locate her lair, and end it at Montségur, where her line began.`,
+      `\n\nShe will expect us. Re-establish in Europe, locate her lair, and end it.`,
   });
   addLog(s, "Europe reopens to the Order.", "good");
 }
 
 function victory(s: GameState) {
   s.story.won = true;
+  const at = networkOf(s, AGNES).sites.find((x) => x.kind === "lair")?.city ?? "her castle";
   const left = BLOODLINES.filter((b) => b.id !== AGNES && !isDestroyed(s, b.id)).length;
   s.gameOver =
-    `Agnes of Toulouse is destroyed, reduced to ash at Montségur, where the Serpenta Sigil was founded eight hundred years ago. ` +
+    `Agnes of Toulouse is destroyed, reduced to ash beneath her castle at ${at}, eight hundred years after she walked out of the fire at Montségur. ` +
     (left
       ? `The ${left === 1 ? "last lesser bloodline is" : `${left} remaining lesser bloodlines are`} leaderless and dispersing; mopping up will take years. `
       : "Every bloodline is destroyed. ") +
@@ -558,7 +566,7 @@ function victory(s: GameState) {
   post(s, {
     kind: "game-over",
     speaker: "cardinal",
-    title: "Victory at Montségur",
+    title: `Victory at ${at}`,
     body: s.gameOver,
   });
 }
@@ -577,18 +585,19 @@ export function exposeOrder(s: GameState) {
 }
 
 // ---------------------------------------------------------------------------
-// Act I: the nudges outward (docs/design/story.md, step 3). A few scripted
-// beats teach the shape of the war and push the player to look beyond Europe
-// before Padova falls: the Church's people abroad come forward, a problem in
-// North America can't be answered from Padova, and Agnes is out of reach.
+// Act I: the prelude (docs/design/story.md). The briefing, a source of the
+// cardinal's own who has seen one of her nests, the name Agnes, and the push to
+// look beyond Europe before Padova falls. The advisors' coaching around it is
+// the guidance (guidance.ts).
 // ---------------------------------------------------------------------------
 
 /** The day "Where would we go?" is asked, if the strain's work hasn't asked it first. */
 const WHERE_WOULD_WE_GO_DAY = 34;
-/** Support the region loses if the Boston nest is left alone. */
-const BOSTON_SUPPORT_HIT = 0.8;
-/** How long the Boston nest waits. */
-const BOSTON_DAYS = 6;
+/** The cardinal's contact comes this many days after the guidance's word on intelligence, or on
+ *  this day with the guidance off; and the case stays open this long. */
+const CONTACT_AFTER_DAYS = 1;
+const CONTACT_DAY = 5;
+const CONTACT_DAYS = 14;
 
 interface Beat {
   id: string;
@@ -631,30 +640,39 @@ function scriptedOperation(
   return op;
 }
 
-/** The cardinal sends us to France (the briefing): one of her dens is there from the start, at
- *  Toulouse unless the seed already put one in France, so the informants he asks for have
- *  something to see. Called by newCampaign. */
-export function seatInFrance(s: GameState) {
-  const dens = networkOf(s, AGNES).sites.filter((x) => x.kind === "den");
-  if (dens.some((d) => d.regionId === FRANCE) || !dens.length) return;
-  const at = placeIn(FRANCE, "Toulouse");
-  Object.assign(dens[0]!, { regionId: at.regionId, city: at.city, pos: at.pos });
-}
-
-/** Days the scripted nest in France goes on feeding: long enough for the section to find it. */
-const FRANCE_NEST_DAYS = 12;
-
-/** The station in France pays off: one of her nests is at work in Lyon, under the French den,
- *  for the section to find like any other operation (no lead is handed over). */
-function franceNest(s: GameState) {
-  const net = networkOf(s, AGNES);
-  const den = net.sites.find((x) => x.kind === "den" && x.regionId === FRANCE);
-  const free = net.sites.filter((x) => x.kind === "nest" && !x.known && !x.raided);
-  const nest = free.find((x) => x.parentId === den?.id) ?? free[0];
-  if (!nest) return;
-  const where = placeIn(FRANCE, "Lyon");
-  Object.assign(nest, { regionId: where.regionId, city: where.city, pos: { ...where.pos } });
-  scriptedOperation(s, AGNES, where, FRANCE_NEST_DAYS, "feeding", nest.id);
+/** The cardinal's contact: someone placed near one of her nests (anywhere in Europe), who will
+ *  meet one of ours and tell what they have seen. A low-tier source (sources.ts): the nest is
+ *  told at the first meeting, and that is all they have. */
+function cardinalsContact(s: GameState) {
+  const r = rng(s);
+  const nests = networkOf(s, AGNES).sites.filter((x) => x.kind === "nest" && !x.known && !x.raided);
+  if (!nests.length) return;
+  const nest = r.pick(nests);
+  const where = { regionId: nest.regionId, city: nest.city, pos: { ...nest.pos } };
+  const op = scriptedOperation(s, AGNES, where, CONTACT_DAYS, "recruitment", nest.id);
+  const lead = composeLead(s, { op, ...where }, "volunteer", openCase(s, true, 0.95).id, "source");
+  const role = r.pick(LOW_INFORMANTS);
+  const female = r.chance(0.5);
+  const they = female ? "She" : "He";
+  Object.assign(lead, {
+    kind: "source",
+    who: role,
+    asset: "informant",
+    whoFemale: female,
+    expiresAt: s.time + CONTACT_DAYS * DAY,
+    title: `The cardinal's contact, ${where.city}`,
+    text:
+      `${cap(withArticle(role))} in ${where.city} has watched the same building for weeks: people taken in after dark, the same van at the same hours, a neighbour not seen since. ${they} went to a priest I have known for thirty years, and will speak to one of ours, once, in person.\n\n` +
+      `The source is ${withArticle(role)}. Developed and recruited, they could work for us as an informant agent (${ASSET_KINDS.informant.gives}).`,
+  });
+  announceLead(
+    s,
+    lead,
+    `Before this office I ran the Order's intelligence for eleven years, and some of my people still answer when I call. One of them has found us someone who may have seen one of her nests.` +
+      (s.story.guidance
+        ? `\n\nOpen a file on them from the lead, then send one operative in civilian clothes to the first meeting. A first meeting is mostly listening: who they are, what they saw, whether they can be trusted.`
+        : ""),
+  );
 }
 
 /** The Perfecti strain under way at the laboratory. */
@@ -674,72 +692,25 @@ const BEATS: Beat[] = [
         speaker: "cardinal",
         title: "OPV's Standing Orders",
         body:
-          `From Cardinal Ettore Valsecchi, OPV. The Order is the Vatican's clandestine service, and has been at war with the Serpenta Sigil for eight hundred years. The Sigil is a vampire bloodline, led by Agnes of Toulouse.\n\n` +
-          `We are closer to locating her than at any point in that history. Her trail goes cold in France, and that is where we begin. Build a SIGINT station in France, and have the intelligence section find us informants there: police, hospital staff, anyone placed near her people.\n\n` +
-          `You have command of Base Padova. Its SIGINT centre covers Italy; the rest of Europe has no coverage until you build it. The Church has contacts worldwide who are willing to assist.\n\n` +
+          `From Cardinal Ettore Valsecchi, OPV. The Order is the Vatican's clandestine service, and has been at war with the Serpenta Sigil for eight hundred years. The Sigil is a vampire bloodline, led by Agnes of Toulouse. We have never had the means to fight more than her: our resources are finite, and secrecy is the condition of our existence.\n\n` +
+          `That has changed. The work of the last few years, in our laboratory and in our files, has given us a chance at her that the Order has not had in centuries. She is in Europe; where, we do not know. That is what we will find out.\n\n` +
+          `You have command of Base Padova: its laboratory, its workshops, its SIGINT centre and a small team of operators. The Church has contacts worldwide who are willing to assist.\n\n` +
           (s.story.guidance
-            ? `The section works one task at a time, the top of its list first, and its lead analyst sets the pace for the rest. Put the right analyst at its head for the work in hand.\n\n`
+            ? `Begin with the laboratory. Speak to Dr. Lehmann, our head of research, and have her start on the Vatican Digital Archives.\n\n`
             : "") +
           `The objective is to end the war. God be with you.`,
       });
     },
   },
   {
-    id: "sao-paulo",
-    day: 6,
-    play(s) {
-      const where = placeIn("brazil", "Sao Paulo");
-      const op = scriptedOperation(s, "huaca", where, 8);
-      surfaceLead(s, op, "volunteer");
-    },
-  },
-  {
-    id: "boston-volunteer",
-    day: 11,
-    play(s) {
-      const where = placeIn("us_northeast", "Boston");
-      const op = scriptedOperation(s, "ashgrove", where, 8);
-      surfaceLead(s, op, "volunteer");
-    },
-  },
-  {
-    // A nest only an armed team can burn, an ocean away from Padova.
-    id: "boston-nest",
-    day: 17,
-    play(s) {
-      const where = placeIn("us_northeast", "Boston");
-      scriptedOperation(s, "ashgrove", where, BOSTON_DAYS + 1);
-      // One of Ashgrove's own dens, in Boston for now.
-      const den = networkOf(s, "ashgrove").sites.find(
-        (x) => x.kind === "den" && !x.known && !x.raided,
-      );
-      if (!den) return;
-      Object.assign(den, {
-        regionId: where.regionId,
-        city: where.city,
-        pos: { lat: where.pos.lat + 0.05, lon: where.pos.lon - 0.05 },
-      });
-      const site = revealSite(s, den, "ashgrove", {
-        expiresAt: s.time + BOSTON_DAYS * DAY,
-        story: "boston",
-      });
-      const reach = s.installations.some(
-        (b) => b.kind === "base" && !isEurope(b.regionId) && distanceNm(b.pos, site.pos) < 2600,
-      );
-      post(s, {
-        kind: "site",
-        speaker: "cardinal",
-        title: `A den of House Ashgrove, ${where.city}`,
-        body:
-          `Reported by the archdiocese of Boston: a house in Dorchester where three parishioners entered and came out changed. Estimated strength at least four thralls and two of Ashgrove's vampires. Expect them to relocate within the week.\n\n` +
-          (reach
-            ? "One of our bases is close enough to send an armed team."
-            : "This requires an armed team, and we have none on that side of the ocean. Two operatives could travel by airline, unarmed. If no one goes, support in the region will suffer."),
-        regionId: where.regionId,
-        pos: site.pos,
-        refId: site.id,
-      });
-    },
+    id: "contact",
+    day: 0,
+    when: (s) =>
+      s.story.guidance
+        ? s.story.guided.intel !== undefined &&
+          s.time >= s.story.guided.intel + CONTACT_AFTER_DAYS * DAY
+        : s.time - s.startTime >= CONTACT_DAY * DAY,
+    play: cardinalsContact,
   },
   {
     id: "agnes",
@@ -754,19 +725,6 @@ const BEATS: Beat[] = [
           `There the trail ends. Her location is unknown, as is the size of her following. She has operated for eight hundred years and is assumed to know our people by name. For now she is beyond our reach. We should not assume the reverse.`,
       });
     },
-  },
-  {
-    // The station in France finds what the cardinal sent us for.
-    id: "france-nest",
-    day: 0,
-    when: (s) =>
-      s.installations.some(
-        (i) =>
-          (i.kind === "sigint" || i.kind === "base") &&
-          i.regionId === FRANCE &&
-          i.readyAt <= s.time,
-      ),
-    play: franceNest,
   },
   {
     // The fall is set by the science; the player is told so before it lands, not after.
@@ -820,23 +778,6 @@ function playBeats(s: GameState) {
     b.play(s);
     return; // one at a time
   }
-}
-
-/** A scripted site lapsed with nobody sent: the lesson lands. Called when a site is abandoned. */
-export function storySiteLapsed(s: GameState, site: Site) {
-  if (site.story !== "boston") return;
-  changeSupport(s, site.regionId, -BOSTON_SUPPORT_HIT);
-  post(s, {
-    kind: "story",
-    speaker: "cardinal",
-    title: `Nobody came to ${site.city}`,
-    body:
-      `The house in ${site.city} has been vacated. Two more parishioners are missing, and the archdiocese has stopped contacting us. They asked for help and we had nothing to send.\n\n` +
-      `Our reach is limited to our aircraft's range. A base in North America, or anywhere outside Europe, would have covered it.`,
-    regionId: site.regionId,
-    pos: site.pos,
-    effects: `Support in ${regionById(site.regionId)?.name} −${BOSTON_SUPPORT_HIT}`,
-  });
 }
 
 /** Hourly: the story's clock. */

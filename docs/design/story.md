@@ -36,48 +36,61 @@ Tactical traits per line are in [tactical.md](tactical.md).
 Target length about 12 months: Act I ~1.5, Act II ~9, Act III ~1.5.
 Code: `sim/campaign/story.ts`, `GameState.story`.
 
-**Act I: the fall.** Padova hunts Agnes. The only objective at the start
-is "Find and destroy Agnes of Toulouse"; the tissue sample joins it once
-Vatican Archives I says why we need one. A small economy, effectively a
-tutorial. Scripted beats (`BEATS`, each plays once) push the player to build
-abroad:
+**Act I: the prelude and the fall.** Padova hunts Agnes. The only objective
+at the start is "Find and destroy Agnes of Toulouse"; the tissue sample
+joins it once Vatican Archives I says why we need one. A small economy,
+effectively a tutorial, closer to XCOM: Enemy Unknown than to the original
+(user). Her dens and her lair are placed anew each campaign anywhere in her
+homelands (her lair is a castle somewhere in Europe), so no region is the
+right one to cover first. Scripted beats (`BEATS`, each plays once):
 
 | When | Beat |
 |---|---|
-| Day 0 | "OPV's Standing Orders", the cardinal's briefing: her trail goes cold in France; build a SIGINT station there and have the section find informants. One of her dens is in France from the start (Toulouse unless the seed put one there) |
-| Day 6, 11 | Volunteers in São Paulo and Boston |
-| A station (or base) in France is ready | One of her nests feeds in Lyon (12 days), found by the section like any operation; no lead is handed over |
-| Day 17 | An Ashgrove den in Boston only an armed team based abroad can reach. Ignored: US Northeast support −0.8 |
+| Day 0 | "OPV's Standing Orders", the cardinal's overview: the war, why only her, and the breakthrough that gives us a chance at her. With guidance: speak to Dr. Lehmann and begin the archives |
+| A day after the guidance's word on intelligence (day 5 without guidance) | **The cardinal's contact**: a low-tier source of his own, placed near one of her nests (a random one, anywhere in Europe), a walk-in to meet with one operative. The first good meeting tells the nest |
 | Day 24 | "The name Agnes" |
 | The Perfecti strain's work begins | "If she learns of it": the work will bring her to Padova |
 | Day 34, or the strain's work begun | "Where would we go?" (only with no base outside Europe) |
 
+**The advisors** (user). Padova's founding staff include its head of
+research, **Dr. Anna Lehmann** (German), and its chief engineer, **Matteo
+Conti** (Italian), as the lead scientist and Padova's lead engineer
+(`ADVISORS`, `StaffMember.advisor`). They are ordinary staff: they can be let
+go, walk out, or die with Padova. They speak in their own messages with
+their portraits; their department's notices carry their pictures (the
+laboratory, the workshop). An advisor who has left says nothing more. Later
+plot messages about the science come from the advisor if they're still
+with us, or else from the cardinal, in his own words ("the laboratory
+reports...").
+
 ## Guidance (user)
 
-The cardinal coaches Act I in role, as in XCOM 2, but **guidance, never
-control**: nothing is locked and nothing waits on it. The player turns it
-off at the start ("Cardinal's guidance" beside Begin the war, on by
+The prelude's coaching, in role, from the cardinal and the two advisors,
+but **guidance, never control**: nothing is locked and nothing waits on it.
+The player turns it off at the start ("Cardinal's guidance" beside Begin the war, on by
 default); the story beats above play either way. Code:
 `sim/campaign/guidance.ts`.
 
-* Each step is a message from him when the player reaches something hard
-  to read; some leave **secondary objectives**, ticked when done and
-  dropped once the next step has come (or two days on).
-* A step in the chain plays when the one before is done, or a few days
-  after it anyway, so a player who goes their own way isn't left waiting.
-  At most one message every 12 hours.
-* His words name no buttons; the objectives' tooltips say where.
+* Each step is a message when the player reaches something hard to read:
+  a screen opened for the first time (the advisor's word comes at once,
+  over it), or a goal met. Some leave **secondary objectives**, ticked when
+  done and dropped once the next step has come (or two days on).
+* **Nudges**: a step in the chain plays when the one before is done, or a
+  few days after it anyway, so a player who goes their own way isn't left
+  waiting. At most one message every 12 hours, except a screen's.
+* Their words name no buttons; the objectives' tooltips say where.
 
-| Step | Plays when | Objectives |
-|---|---|---|
-| The briefing | Day 0 (adds: the section works the top task; pick its lead) | SIGINT station in France; a source requirement in France |
-| Working quietly | Both begun (or 8 days on) | Convert two H&K 416s to suppressed |
-| The laboratory | Ordered (or 3 days on); the lead scientist | Research Vatican Digital Archives I |
-| Reading a lead | The first lead a team could go to: confidence is a probability; develop or commit; a false raid in tactical kit costs | |
-| Before the team goes | After it, a lead in Europe: posture is what they carry | |
-| Bring one back | Archives I done: sample before burning | Make a biopsy kit (then the sample objective above) |
-| The first month's accounts | The first month-end: stipend, support, three months in debt | |
-| Keeping it quiet | The first cover-up offered: secrecy, and what zero means | |
+| Step | Who | Plays when | Objectives |
+|---|---|---|---|
+| The briefing | the cardinal | Day 0 | Research the Vatican Digital Archives |
+| The laboratory | Dr. Lehmann | Research first opened (or 2 days on): the disciplines, a lead per project; "talk to Matteo Conti" | Research the archives |
+| The workshops | Conti | Workshops first opened (or 2 days on): materials, money, a lead; conversions | Convert two H&K 416s to suppressed |
+| Intelligence | the cardinal (he ran the Order's intelligence before his office) | The rifles begun (or 3 days on) | An informant in France; a SIGINT station elsewhere in Europe (the British Isles or the Nordic countries) |
+| Handle it quietly | the cardinal | One of her nests found: four operators in plain clothes; by day, thralls on guard but seen; by night, unseen but they're awake | |
+| Reading a lead | the cardinal | The first lead a team could go to: confidence is a probability; develop or commit; a false raid in tactical kit costs | |
+| Bring one back | Dr. Lehmann, or the cardinal | Archives I done: sample before burning | Make a biopsy kit (then the sample objective above) |
+| The first month's accounts | the cardinal | The first month-end: stipend, support, three months in debt | |
+| Keeping it quiet | the cardinal | The first cover-up offered: secrecy, and what zero means | |
 
 **The fall** is set by the science (user): a tissue sample from any of
 the Perfecti (a nest's, a den's) lets the laboratory study **the Perfecti
@@ -127,9 +140,9 @@ open war, stipend gone for good.
 
 **Act III: the return.** Two of the five lesser bloodlines destroyed (three on Grand)
 reopens Europe (+1 support, stipend 75%, Agnes active again) and unlocks
-her network again: her lair at Montségur is found by climbing the Perfecti
+her network again: her lair, a castle somewhere in Europe, is found by climbing the Perfecti
 like any other house's (den clues and lair intel from Act I are kept). **Victory: Agnes's
-lair destroyed.** Remaining lines scatter. Agnes can't be kept down without
+lair destroyed.** Agnes can't be kept down without
 the **Montségur silencer**, the end of the research spine (the Root Strain,
 from a Perfecti elder sample: [research.md](research.md)).
 
@@ -140,13 +153,16 @@ survivors grow 20% bolder.
 ## The cardinal
 
 **Cardinal Ettore Valsecchi**, Prefect of the OPV, is the quest giver
-(`public/assets/portraits/cardinal.jpg`). He signs the briefings, adds a line
-before every lead (by source and act), returns after the fall on "the reserve
+(`public/assets/portraits/cardinal.jpg`). He signs the briefings, passes on the
+Church's own leads (walk-ins, with a line of his; what our collection finds
+comes under its channel instead: [intelligence.md](intelligence.md)), returns after the fall on "the reserve
 channel", sends eight lore-only dispatches from Europe through Act II (every
-12–20 days; silent if exposed), and closes the war at Montségur.
+12–20 days; silent if exposed), and closes the war at her castle.
 
-Leads can show a scene in place of his portrait: SIGINT uses the radio tower
-(`sigint.jpg`), HUMINT the stairwell brush pass (`humint.jpg`).
+Leads show their channel's scene: SIGINT the radio tower (`sigint.jpg`),
+HUMINT the stairwell brush pass (`humint.jpg`), OSINT `osint.jpg`, news the
+anchor (`newscast.jpg`); research and workshop notices `lab.jpg` and
+`workshop.jpg`.
 
 ## Elders and chronicles
 

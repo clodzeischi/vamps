@@ -4,6 +4,7 @@
 // drag to reprioritise, change how many, abandon.
 import { itemTipLines, tipProse, tipRow, tipTitle } from "../../../itemTip";
 import { useState } from "react";
+import { useVisit } from "../../../visit";
 import { ITEM_GROUPS, itemGroup } from "../../../../data/itemGroups";
 import { PROJECTS, projectById, type ProjectDef } from "../../../../data/research";
 import {
@@ -449,6 +450,7 @@ function Queue({ base }: { base: Installation }) {
 // ---------------------------------------------------------------------------
 
 export function Workshop({ base }: { base: Installation; item?: string }) {
+  useVisit("workshops");
   const lines = useStore((s) => s.workOrders[base.id]) ?? EMPTY;
   return (
     <div className="research-grid market-buy workshop">

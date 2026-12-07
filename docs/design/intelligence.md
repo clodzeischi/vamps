@@ -9,7 +9,7 @@ climbing to it.
 ## The networks
 
 Each of the six houses has a real network from the campaign seed: **the
-lair** (the elder; Montségur is Agnes's, other lairs a great city of the
+lair** (the elder; Agnes's is a castle somewhere in Europe, other lairs a great city of the
 homelands), **3 dens** in different homeland regions, **2–4 nests** under
 each. A site's details are generated the first time the player touches it.
 
@@ -58,8 +58,9 @@ being worked; there is one lead for the section, swapped by the player.
 **Collection** sets the discipline a lead comes by: OSINT anywhere (crude),
 SIGINT from a station in the region, HUMINT from agents there
 ([covert.md](covert.md)). Real share by discipline: OSINT 30%, HUMINT 55%,
-SIGINT 75%, volunteers 60%. Stations and agents don't pass leads on their
-own; only volunteers still come forward.
+SIGINT 75%, volunteers 60%. Stations don't pass leads on their own; volunteers
+come forward, and a high-tier informant reports operations near them
+([covert.md](covert.md)).
 A lead's story fits the channel it came by (only SIGINT says "intercepts";
 a priest passing it on is HUMINT or a walk-in). Who sends it (user): what
 our own collection finds comes under its channel (SIGINT, HUMINT, OSINT, On
@@ -128,7 +129,7 @@ enough, she attacks anyway around day 60–75. Her network goes quiet in Act II 
 the den clues and lair intel kept.
 
 A house takes about 6 raids; Act III needs two lesser houses destroyed,
-three on Grand (about 12 or 18 raids), then Montségur, with feedings and rescues between.
+three on Grand (about 12 or 18 raids), then her castle, with feedings and rescues between.
 
 **UI**: the Intelligence screen's Section tab (the lead analyst and the best
 lead for the current task, adding a task, what each aptitude does; beside

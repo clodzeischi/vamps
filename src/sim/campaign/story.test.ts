@@ -308,26 +308,27 @@ describe("the story", () => {
     expect(s.gameOver).toMatch(/Montségur/);
   });
 
-  it("Act I nudges: volunteers abroad, a Boston den Padova can't reach, Agnes out of reach, and the Prefect's question", () => {
+  it("Act I: the briefing, the cardinal's contact near one of her nests, Agnes out of reach, and the Prefect's question", () => {
     const s = quiet();
     s.story.fallAt = 8.64e15;
     const seen: string[] = [];
-    let boston: string | undefined;
+    let nestId: string | undefined;
     const end = s.startTime + 40 * DAY;
     while (s.time < end) {
       const e = s.events[0];
       if (e) {
         seen.push(`${e.kind}:${e.title}`);
-        if (e.title.startsWith("A den of House Ashgrove")) boston = e.body;
+        if (e.title.startsWith("New lead: The cardinal's contact")) {
+          const lead = s.leads.find((l) => l.id === e.refId)!;
+          expect(lead.kind).toBe("source");
+          nestId = s.operations.find((o) => o.id === lead.opId)?.siteId;
+        }
         dismissEvent(s);
       } else advance(s, end - s.time);
     }
     const order = [
       "OPV's Standing Orders",
-      "Sao Paulo",
-      "Boston",
-      "A den of House Ashgrove",
-      "Nobody came to Boston",
+      "The cardinal's contact",
       "The name Agnes",
       "Where would we go?",
     ];
@@ -337,10 +338,13 @@ describe("the story", () => {
       expect(i, o).toBeGreaterThan(at);
       at = i;
     }
-    expect(boston).toMatch(/none on that side of the ocean/);
-    expect(
-      s.leads.every((l) => l.via !== "volunteer" || l.kind === "source" || l.kind === "double"),
-    ).toBe(true);
+    // The contact is a person to meet, placed near one of her nests (anywhere in Europe).
+    const nest = s.networks.carcassonne!.sites.find((x) => x.id === nestId);
+    expect(nest?.kind).toBe("nest");
+    // Nothing scripted outside Europe any more.
+    expect(s.operations.some((o) => o.bloodline === "ashgrove" || o.bloodline === "huaca")).toBe(
+      false,
+    );
   });
 
   it("the Prefect doesn't ask where we'd go when we already have a base abroad", () => {
@@ -356,18 +360,15 @@ describe("the story", () => {
       evictionWarned: false,
     });
     const seen: string[] = [];
-    let boston = "";
     const end = s.startTime + 40 * DAY;
     while (s.time < end) {
       const e = s.events[0];
       if (e) {
         seen.push(e.title);
-        if (e.title.startsWith("A den of House Ashgrove")) boston = e.body;
         dismissEvent(s);
       } else advance(s, end - s.time);
     }
     expect(seen).not.toContain("Where would we go?");
-    expect(boston).toMatch(/close enough/);
   });
 });
 

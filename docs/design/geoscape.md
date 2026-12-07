@@ -58,7 +58,7 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
 * Aircraft are **owned**: bought on the dark web ([economy.md](economy.md)),
   kept up by the month, sold for half in the base's Hangars. Padova starts
   with **two jets** (user: the helicopter's reach made it of little use).
-* **Transport jet** (drawn as the C-17 model): $1.5M, $80k a month, 12
+* **Business jet** (the business-jet model; the C-17 went, user: an airlifter for 100 is not subtle): $1.5M, $80k a month, 12
   seats, reach 2,600 nm (3,600 with tanks), noise 0.5 (the old helicopter's, user). Flies a team in any
   posture, waits at an airfield, never at risk, and brings home what the
   team took: bodies, captives, and (on the battlescape, after a win) every

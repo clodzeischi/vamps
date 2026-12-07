@@ -83,10 +83,15 @@ describe("HUMINT", () => {
     }
   });
 
-  it("an informant hears like a weaker station, sharing one detection rate", () => {
+  it("a high-tier informant hears like a weaker station; a low-tier one hears nothing", () => {
     const s = newCampaign("inquisitor", 1);
     s.installations = s.installations.filter((i) => i.kind !== "sigint");
-    recruitAsset(s, "informant", "nurse", "brazil", "São Paulo", { lat: -23.5, lon: -46.6 });
+    recruitAsset(s, "informant", "night porter", "brazil", "São Paulo", { lat: -23.5, lon: -46.6 });
+    expect(humintRates(s).has("brazil")).toBe(false);
+    recruitAsset(s, "informant", "police detective", "brazil", "São Paulo", {
+      lat: -23.5,
+      lon: -46.6,
+    });
     expect(humintRates(s).get("brazil")).toBe(INFORMANT_RATE);
     expect(humintRates(s).has("andes_south")).toBe(false); // own region only
     expect(sigintRates(s).has("brazil")).toBe(false);

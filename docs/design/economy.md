@@ -67,7 +67,7 @@ list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
   subtotal, a **20% crypto tumbler fee** on the whole order, total, one
   payment. The fee is what stops buying and selling back from paying. The
   cart stays while the screen is closed; it isn't saved.
-* **Aircraft** (the transport jet, $1.5M) fly in to the chosen base in
+* **Aircraft** (the business jet, $1.5M) fly in to the chosen base in
   **40 hours**, one to a free hangar; a hangar is kept for each from the
   moment it's paid for. Selling one is in the base's Hangars (see Arms
   dealing).
@@ -86,8 +86,11 @@ list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
 
 ### Sell
 
-* **Vampire tissue** (remains in cold storage): worth more after Vampire
-  Physiology I and again after Haematology. Secrecy −0.4 each.
+* **Vampire tissue** (remains in cold storage): $500k, $750k after Vampire
+  Physiology I, $1M after Haematology (user: research at an X-COM pace
+  needs a revenue stream). Each sale costs heavy secrecy, a body being
+  proof: −4 Novice, −5 Inquisitor, −7 Grand Inquisitor (about 40, 50
+  and 70 quiet days to win back; −10 to −20 was too harsh, user).
 * **Products** made to order in the workshops (into stores; the workshop
   never mentions selling them), no secrecy cost: synthetic plasma
   (Haematology), pheromone blockers (Pheromone resistance), UV sterilisers

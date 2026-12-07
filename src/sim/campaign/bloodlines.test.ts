@@ -43,7 +43,7 @@ function until(s: GameState, kind: string, days = 5) {
 }
 
 describe("bloodlines", () => {
-  it("two dens' intel finds the lair; Montségur for the Perfecti, but only in Act 3", () => {
+  it("two dens' intel finds the lair; her castle for the Perfecti, but only in Act 3", () => {
     const s = quiet();
     const first = s.networks.carcassonne!.sites.find((x) => x.kind === "den")!;
     first.raided = true;
@@ -57,8 +57,8 @@ describe("bloodlines", () => {
     expect(s.bloodlines.carcassonne!.lairId).toBeNull(); // Agnes is out of reach until the return
     s.story.act = 3;
     const e = until(s, "site", 2)!;
-    expect(e.title).toMatch(/Montségur/);
     const lair = s.sites.find((x) => x.id === s.bloodlines.carcassonne!.lairId)!;
+    expect(e.title).toContain(lair.city);
     expect(lair.kind).toBe("lair");
     expect(deserialize(serialize(s)).bloodlines.carcassonne!.lairId).toBe(lair.id);
   });

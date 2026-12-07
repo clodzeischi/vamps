@@ -64,6 +64,17 @@ describe("per-agent equipment", () => {
     expect(equip(s, a.id, "armour", "rifle")).toMatch(/doesn't go/);
   });
 
+  it("swapping a worn gun returns its loaded rounds to the armoury", () => {
+    const { s, b, a } = setup();
+    const ball = stockAt(b, "9mm-ball");
+    const inGun = gearOf(a).ammo!;
+    expect(inGun).toBeGreaterThan(0);
+    expect(equip(s, a.id, "weapon", "rifle")).toBeNull();
+    expect(stockAt(b, "pistol")).toBe(1);
+    expect(stockAt(b, "9mm-ball")).toBe(ball + inGun);
+    expect(gearOf(a).ammo).toBeUndefined();
+  });
+
   it("takes the whole loadout; a knife when nothing is in the hand", () => {
     const { s, a } = setup();
     equip(s, a.id, "weapon", "rifle");

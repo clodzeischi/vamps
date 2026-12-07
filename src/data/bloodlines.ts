@@ -7,7 +7,6 @@ export interface BloodlineDef {
   /** How hard its media campaigns push support down (1 = normal). */
   pr: number;
   /** Where its lair is, if fixed by the story (otherwise a great city of its homeland). */
-  lair?: { city: string; regionId: string; lat: number; lon: number };
 }
 
 /** Agnes of Toulouse's line, the Serpenta Sigil: the end of the road (docs/design/story.md). */
@@ -42,8 +41,8 @@ export const BLOODLINES: BloodlineDef[] = [
     name: "The Carcassonne Perfecti",
     short: "Perfecti",
     pr: 1.0,
-    // Agnes of Toulouse and the Serpenta Sigil: the end of the road (docs/design/story.md).
-    lair: { city: "Montségur", regionId: "france_benelux", lat: 42.876, lon: 1.833 },
+    // Agnes of Toulouse and the Serpenta Sigil: the end of the road (docs/design/story.md). Her lair
+    // is a castle somewhere in her homelands, placed anew each campaign like every house's.
     homeRegions: [
       "italy",
       "iberia",

@@ -145,7 +145,12 @@ interface Member extends Person {
 /** A scientist, engineer or analyst: lay staff, paid a salary. */
 export interface StaffMember extends Member {
   role: StaffRole;
+  /** One of Padova's two advisors, who coach the prelude and speak for their department (data/people.ts). */
+  advisor?: Advisor;
 }
+
+/** Padova's head of research and chief engineer. */
+export type Advisor = "science" | "engineering";
 
 /** An operator: one of the Order's agents, under vows. */
 export interface Agent extends Member {
@@ -696,14 +701,23 @@ export type EventKind =
 /** A message that pauses the clock until the player dismisses it. */
 /** A dispatch picture: how a lead came in, or how a team reached the target. */
 export type SceneId =
-  "sigint" | "osint" | "humint" | "newscast" | "freefall" | "rooftop" | "passport";
+  | "sigint"
+  | "osint"
+  | "humint"
+  | "newscast"
+  | "freefall"
+  | "rooftop"
+  | "passport"
+  | "lab"
+  | "workshop";
 
 interface GameEvent {
   id: number;
   kind: EventKind;
   /** Overrides the heading for its kind ("Volunteer" for a lead that came from a person). */
   heading?: string;
-  /** Who it comes from, shown with their portrait: "cardinal" or a bloodline id for its elder (data/people.ts). */
+  /** Who it comes from, shown with their portrait: "cardinal", an advisor ("science", "engineering")
+   *  or a bloodline id for its elder (data/people.ts). */
   speaker?: string;
   /** A picture shown in place of the speaker's portrait: how a lead came in, or how a team got in (data/people.ts SCENES). */
   scene?: SceneId;

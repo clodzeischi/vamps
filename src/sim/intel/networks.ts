@@ -118,9 +118,7 @@ export function nearRegion(r: Rng, b: BloodlineDef, regionId: string): string {
 function buildNetwork(r: Rng, b: BloodlineDef): HouseNetwork {
   let n = 0;
   const id = (kind: string) => `net-${b.id}-${kind}${n++}`;
-  const lairAt = b.lair
-    ? { regionId: b.lair.regionId, city: b.lair.city, pos: { lat: b.lair.lat, lon: b.lair.lon } }
-    : placeIn(r, r.pick(b.homeRegions), 3, 0);
+  const lairAt = placeIn(r, r.pick(b.homeRegions), 3, 0);
   const lair: NetSite = {
     id: id("lair"),
     kind: "lair",

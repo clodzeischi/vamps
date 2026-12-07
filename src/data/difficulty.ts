@@ -13,6 +13,8 @@ interface DifficultyDef {
   vampirePressure: number;
   /** Multiplies dark web prices. */
   marketPrices: number;
+  /** Secrecy lost per set of vampire remains sold: proof of vampires in someone else's freezer. */
+  tissueSecrecy: number;
 }
 
 export const DIFFICULTIES: DifficultyDef[] = [
@@ -25,6 +27,7 @@ export const DIFFICULTIES: DifficultyDef[] = [
     regionalFunding: 2.5,
     vampirePressure: 0.7,
     marketPrices: 1.15,
+    tissueSecrecy: 4,
   },
   {
     id: "inquisitor",
@@ -35,6 +38,7 @@ export const DIFFICULTIES: DifficultyDef[] = [
     regionalFunding: 1.9,
     vampirePressure: 1.0,
     marketPrices: 1.0,
+    tissueSecrecy: 5,
   },
   {
     id: "grand",
@@ -45,6 +49,7 @@ export const DIFFICULTIES: DifficultyDef[] = [
     regionalFunding: 1.8,
     vampirePressure: 1.4,
     marketPrices: 0.85,
+    tissueSecrecy: 7,
   },
 ];
 

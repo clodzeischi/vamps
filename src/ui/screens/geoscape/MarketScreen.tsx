@@ -37,6 +37,7 @@ import {
   sellArtifact,
   sellBlocker,
   sellGood,
+  goodSecrecy,
   sellItem,
   sellItemBlocker,
   itemOffer,
@@ -490,7 +491,7 @@ function Good({ id }: { id: GoodId }) {
             : ` Made in our workshops, to order (Engineering, ${line?.name}).`}
         {leaked &&
           ` Our research is out: others make it too, and it fetches ${pct(LEAKED_GOOD_PRICE)} of what it did.`}
-        {def.secrecy > 0 && ` Each sale: Secrecy −${def.secrecy}.`}
+        {goodSecrecy(g, id) > 0 && ` Each sale: Secrecy −${goodSecrecy(g, id)}.`}
       </span>
       <span className="project-starts">
         <Demand d={demandOf(g, id)} />

@@ -403,8 +403,8 @@ export function composeLead(
   };
 }
 
-/** Puts a lead on the map and on the cardinal's desk. */
-export function announceLead(s: GameState, lead: Lead) {
+/** Puts a lead on the map, and on the cardinal's desk if it is the Church's (`opener`: his own words for it). */
+export function announceLead(s: GameState, lead: Lead, opener?: string) {
   const op = s.operations.find((o) => o.id === lead.opId);
   if (op) {
     op.leadId = lead.id;
@@ -417,7 +417,7 @@ export function announceLead(s: GameState, lead: Lead) {
   // a line of his. What our own collection finds is the product alone, under its picture (user).
   const church = via === "volunteer";
   const lines = WALK_IN_OPENERS[s.story.act === 2 ? "hostage" : "open"];
-  const opener = lines[s.nextId % lines.length]!;
+  opener ??= lines[s.nextId % lines.length]!;
   post(s, {
     kind: "lead",
     ...(church

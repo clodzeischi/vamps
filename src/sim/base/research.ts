@@ -710,6 +710,8 @@ function unitDone(s: GameState, a: ActiveProject, p: ProjectDef, base: Installat
   s.projects = s.projects.filter((x) => x !== a);
   post(s, {
     kind: "research",
+    scene: "workshop",
+    heading: "Workshops",
     title: `Engineering complete: ${p.name}`,
     body: [`At ${base.name}. ${p.findings}`, ...lines].join("\n\n"),
     regionId: base.regionId,
@@ -731,6 +733,8 @@ function finish(s: GameState, a: ActiveProject, p: ProjectDef, base: Installatio
   ];
   post(s, {
     kind: "research",
+    scene: "lab",
+    heading: "Laboratories",
     title: `Research complete: ${p.name}`,
     body: lines.length ? lines.join("\n") : "The report is in the research files.",
     regionId: base.regionId,

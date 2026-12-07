@@ -1,9 +1,9 @@
 // The people behind the dispatches: the Order's cardinal, who hands the player
-// its work, and the eldest of each bloodline (docs/design/story.md).
+// its work, Padova's two advisors, and the eldest of each bloodline (docs/design/story.md).
 // Portraits live in public/assets/portraits (480×600 JPEG, 4:5, head and
 // shoulders). A person without one gets a framed placeholder.
 
-import type { SceneId } from "../sim/core/state";
+import type { Advisor, SceneId } from "../sim/core/state";
 
 export interface Person {
   id: string;
@@ -21,6 +21,32 @@ export const CARDINAL: Person = {
   short: "Cardinal Valsecchi",
   title: "Prefect of the Ordo Potestatis Vera",
   portrait: "cardinal.jpg",
+};
+
+/** Padova's head of research and chief engineer: real staff on its roster (they can quit or die),
+ *  who coach the prelude and speak for their department while they are with us. */
+export const ADVISORS: Record<
+  Advisor,
+  Person & { female: boolean; culture: "german" | "italian" }
+> = {
+  science: {
+    id: "science",
+    name: "Dr. Anna Lehmann",
+    short: "Dr. Lehmann",
+    title: "Head of Research, Base Padova",
+    portrait: "scientist.jpg",
+    female: true,
+    culture: "german",
+  },
+  engineering: {
+    id: "engineering",
+    name: "Matteo Conti",
+    short: "Matteo Conti",
+    title: "Chief Engineer, Base Padova",
+    portrait: "engineer.jpg",
+    female: false,
+    culture: "italian",
+  },
 };
 
 interface Elder extends Person {
@@ -79,7 +105,7 @@ export const ELDERS: Record<string, Elder> = {
       "Every other bloodline we have traced descends from the group that left Montségur with her; she has outlived the rest of that group. " +
       "No recorded instance of her feeding. Behaviour: deliberate, unhurried. Assessed hostile to the Church without exception since 1244.",
     reveal:
-      "So you found Montségur. I have been waiting there since your Church lit the fire. Come up the mountain, children. It is a long climb, and I will be at the top.",
+      "So you found my house. I have been waiting for you since your Church lit the fire at Montségur. Come up the hill, children. The stairs are old, and I will be at the top.",
     prompt: "",
   },
   sahel: {
@@ -137,17 +163,26 @@ export const SCENES: Record<SceneId, { file?: string; caption: string }> = {
   sigint: { file: "sigint.jpg", caption: "SIGINT intercept" },
   osint: { file: "osint.jpg", caption: "Link analysis" },
   humint: { file: "humint.jpg", caption: "HUMINT" },
-  // Open war: what the houses do is on every channel. No picture yet (user to draw: assets/portraits/newscast.jpg).
-  newscast: { caption: "On the news" },
+  // Open war: what the houses do is on every channel.
+  newscast: { file: "newscast.jpg", caption: "On the news" },
+  // Notices from the laboratory and the workshops.
+  lab: { file: "lab.jpg", caption: "Laboratories" },
+  workshop: { file: "workshop.jpg", caption: "Workshops" },
   // How a team got in: a tactical team jumps from our jet, anyone else comes through an airport.
   freefall: { file: "arrive-freefall.jpg", caption: "Free fall" },
   rooftop: { file: "arrive-rooftop.jpg", caption: "Rooftop landing" },
   passport: { file: "arrive-passport.jpg", caption: "Passport control" },
 };
 
-/** Who speaks in a dispatch (GameEvent.speaker): the cardinal or a bloodline's elder. */
+/** Who speaks in a dispatch (GameEvent.speaker): the cardinal, an advisor or a bloodline's elder. */
 export const personById = (id: string | undefined): Person | undefined =>
-  id === CARDINAL.id ? CARDINAL : id ? ELDERS[id] : undefined;
+  id === CARDINAL.id
+    ? CARDINAL
+    : id === "science" || id === "engineering"
+      ? ADVISORS[id]
+      : id
+        ? ELDERS[id]
+        : undefined;
 
 /** We learn who leads a line as we climb it: their name with the first page (knowledge 20), their story with the second. */
 export const ELDER_NAME_INTEL = 20;

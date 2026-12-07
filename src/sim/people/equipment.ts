@@ -163,7 +163,7 @@ export function unloadGear(s: GameState, agentId: string): string | null {
   return null;
 }
 
-/** Takes one from the base's armoury into a place in a loadout. A worn item already there goes back to the armoury. */
+/** Takes one from the base's armoury into a place in a loadout. A worn item already there goes back to the armoury, its rounds too. */
 export function fromArmoury(
   s: GameState,
   agentId: string,
@@ -213,7 +213,12 @@ export function fromArmoury(
     if (!stowAnywhere(g, item)) return "No room for it.";
   } else {
     if ("slot" in to && ITEMS[item].slot !== to.slot) return "That doesn't go there.";
-    if ("slot" in to && g[to.slot]) addStock(b, takeOut(g, to)!.item, 1);
+    if ("slot" in to && g[to.slot]) {
+      // What was worn goes back to the armoury, with the rounds in it.
+      const old = takeOut(g, to)!;
+      addStock(b, old.item, 1);
+      if (old.loaded && old.ammo) addStock(b, old.loaded, old.ammo);
+    }
     if (!canPut(g, item, to)) return "It doesn't fit there.";
     putIn(g, item, to);
   }

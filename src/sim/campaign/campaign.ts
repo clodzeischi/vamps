@@ -6,7 +6,7 @@ import { PADOVA } from "../../data/places";
 import { REGIONS } from "../../data/regions";
 import { foundOrder } from "../people/personnel";
 import { addLog, STATE_VERSION, type GameState, type Installation } from "../core/state";
-import { newStory, openingBriefing, seatInFrance } from "./story";
+import { newStory, openingBriefing } from "./story";
 import { newMarket } from "../economy/market";
 import { regionalContribution } from "../economy/economy";
 import { openLedger } from "../economy/ledger";
@@ -88,7 +88,6 @@ export function newCampaign(diff: DifficultyId, seed: number, guidance = false):
     Object.values(s.regions).reduce((a, x) => a + x.support, 0) / REGIONS.length;
   s.ledger = { current: openLedger(s, (id) => regionalContribution(s, id)), previous: null };
   addLog(s, "The Ordo Potestatis Vera is reconstituted. May God forgive us what we must do.");
-  seatInFrance(s);
   openingBriefing(s);
   return s;
 }

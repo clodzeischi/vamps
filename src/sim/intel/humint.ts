@@ -74,8 +74,12 @@ export interface Asset {
   lastIntel?: number;
   /** Pattern of life, one line. */
   habits: string;
-  /** The den tree they are near enough to see, for as long as it stands: enduring access. */
+  /** The den tree they are near enough to see, for as long as it stands: enduring access (a
+   *  high-tier informant's; sourceTier). */
   access: { bloodline: string; denId: string } | null;
+  /** A low-tier informant's one thing seen: a nest, told at the first good meeting (`told`). */
+  target?: { bloodline: string; siteId: string };
+  told?: true;
   /** The truth about them. */
   vamps: VampStance;
   us: UsStance;
@@ -91,6 +95,30 @@ export const isAgent = (a: Asset) => a.stage === "agent";
 /** The sources working for us (contacts do nothing until recruited). */
 export const agentsOf = (s: GameState) => s.assets.filter(isAgent);
 
+/** Informants who have seen one thing: a single nest, told at the first meeting, and nothing after.
+ *  Recruiting one is money spent on someone with nothing more to give. */
+export const LOW_INFORMANTS = [
+  "night-shift nurse",
+  "morgue attendant",
+  "paramedic",
+  "social worker",
+  "hotel concierge",
+  "taxi dispatcher",
+  "night porter",
+  "security guard",
+  "bartender",
+];
+/** Informants placed to see a great deal, for as long as they last: a den tree, followed when it
+ *  moves or falls, and the operations around it as they are planned. */
+export const HIGH_INFORMANTS = [
+  "police detective",
+  "emergency physician",
+  "coroner",
+  "police dispatcher",
+  "city councillor",
+  "public prosecutor",
+  "hospital administrator",
+];
 export const ASSET_KINDS: Record<
   AssetKind,
   { name: string; gives: string; base: number; weight: number; roles: string[] }
@@ -133,21 +161,14 @@ export const ASSET_KINDS: Record<
     weight: 0.25,
     gives:
       "gives the intelligence section HUMINT in the region: surer leads, and evidence from people",
-    // Enduring access: people in the periphery of a den and its nests, week after week.
-    roles: [
-      "night-shift nurse",
-      "morgue attendant",
-      "police dispatcher",
-      "police detective",
-      "paramedic",
-      "emergency physician",
-      "social worker",
-      "coroner's clerk",
-      "hotel concierge",
-      "taxi dispatcher",
-    ],
+    // Two tiers (hidden from the player; sourceTier): most have seen one thing, a few see a great deal.
+    roles: [...LOW_INFORMANTS, ...HIGH_INFORMANTS],
   },
 };
+
+/** A source's tier, by who they are (never shown): high-tier informants have enduring value. */
+export const sourceTier = (a: { kind: AssetKind; role: string }): "low" | "high" =>
+  a.kind === "informant" && HIGH_INFORMANTS.includes(a.role) ? "high" : "low";
 
 /** Share of source leads that are doubles, by how they reached us. */
 export const DOUBLE_SHARE: Record<LeadVia, number> = {
@@ -216,7 +237,8 @@ export function humintRates(s: GameState): Map<string, number> {
   const rates = new Map<string, number>();
   for (const a of agentsOf(s)) {
     let v = 0;
-    if (a.kind === "informant") v = INFORMANT_RATE;
+    // Only a high-tier informant hears much; a low-tier one has told what they saw.
+    if (a.kind === "informant") v = sourceTier(a) === "high" ? INFORMANT_RATE : 0;
     else if (
       a.kind === "facilitator" &&
       (isHostile(s.regions[a.regionId]?.support ?? 0) || (europeClosed(s) && isEurope(a.regionId)))
@@ -333,7 +355,7 @@ export function newPerson(
 /** A pattern of life: the hours their work keeps, and something they do the same way every week. */
 const SCHEDULES: [RegExp, string[]][] = [
   [
-    /nurse|orderly|paramedic|morgue|dispatcher|concierge|doctor|physician/,
+    /nurse|orderly|paramedic|morgue|dispatcher|concierge|porter|bartender|doctor|physician/,
     [
       "Works nights, four on and three off",
       "Night shifts, Tuesday to Saturday",

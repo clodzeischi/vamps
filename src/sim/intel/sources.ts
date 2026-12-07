@@ -11,6 +11,12 @@
 //
 // Contacts come from source leads (openFile) and from looking for someone in
 // the periphery of a known nest or den (lookForSource).
+//
+// Informants come in two tiers, never shown (sourceTier, by who they are). A
+// low-tier one (a porter, a nurse) has seen one nest and tells it at the first
+// good meeting; recruiting them buys nothing more. A high-tier one (a detective,
+// a physician, a councillor) sees a den tree for as long as they last, finds
+// another when theirs falls, and reports operations as they are planned.
 import { type OperatorAptitude } from "../../data/aptitudes";
 import { BLOODLINES, bloodlineById } from "../../data/bloodlines";
 import { isDestroyed } from "../campaign/bloodlines";
@@ -31,6 +37,7 @@ import {
 import { DAY } from "../core/time";
 import { skillChance, teamSkill } from "../people/skill";
 import { dropLeadTasks, openCase } from "./intel";
+import { surfaceLead } from "./operations";
 import type { Tier, Weights } from "./judged";
 import {
   ASSET_KINDS,
@@ -39,7 +46,9 @@ import {
   newPerson,
   RATLINE_ESCAPE,
   FACILITATOR_FEE,
+  HIGH_INFORMANTS,
   removeAsset,
+  sourceTier,
   US_STANCES,
   withArticle,
   type Asset,
@@ -169,8 +178,34 @@ function denNear(s: GameState, regionId: string, pos: { lat: number; lon: number
   return best ? { bloodline: best.bloodline, denId: best.denId } : null;
 }
 
+/** The one nest a low-tier informant has seen: the lead's own, or one under the den it touches,
+ *  or one under a den nearby. */
+function nestFor(
+  s: GameState,
+  netId: string | undefined,
+  regionId: string,
+  pos: { lat: number; lon: number },
+): { bloodline: string; siteId: string } | null {
+  const f = findNetSite(s, netId);
+  if (f?.site.kind === "nest" && !f.site.raided)
+    return { bloodline: f.bloodline, siteId: f.site.id };
+  const den = denOver(s, netId) ?? denNear(s, regionId, pos);
+  if (!den) return null;
+  const nest = networkOf(s, den.bloodline).sites.find(
+    (x) => x.parentId === den.denId && x.kind === "nest" && !x.known && !x.raided,
+  );
+  return nest ? { bloodline: den.bloodline, siteId: nest.id } : null;
+}
+
 /** "A Perfecti den's periphery, around Lyon". */
 export function accessWords(s: GameState, a: Asset): string {
+  if (a.target) {
+    const f = findNetSite(s, a.target.siteId);
+    const house = bloodlineById(a.target.bloodline)?.short ?? "a house";
+    if (a.told || !f || f.site.raided)
+      return "Nothing more of the houses'; what they saw, they have told";
+    return `One ${house} nest they have seen (${f.site.city})`;
+  }
   if (!a.access) return "Nothing of the houses' that we need";
   const f = findNetSite(s, a.access.denId);
   const house = bloodlineById(a.access.bloodline)?.short ?? "a house";
@@ -198,8 +233,9 @@ export function openFile(s: GameState, leadId: string): Asset | string {
   const r = rng(s);
   const kind: AssetKind = l.asset ?? "informant";
   const op = s.operations.find((o) => o.id === l.opId);
-  const access =
-    kind === "informant" ? (denOver(s, op?.siteId) ?? denNear(s, l.regionId, l.pos)) : null;
+  const high = kind === "informant" && sourceTier({ kind, role: l.who ?? "" }) === "high";
+  const access = high ? (denOver(s, op?.siteId) ?? denNear(s, l.regionId, l.pos)) : null;
+  const target = kind === "informant" && !high ? nestFor(s, op?.siteId, l.regionId, l.pos) : null;
   const volunteer = l.via === "volunteer";
   const a = newPerson(
     s,
@@ -222,6 +258,7 @@ export function openFile(s: GameState, leadId: string): Asset | string {
         : r.pick(["wary", "open", "open"] as const),
     },
   );
+  if (target) a.target = target;
   s.assets.push(a);
   s.leads = s.leads.filter((x) => x !== l);
   dropLeadTasks(s, [l.id]);
@@ -436,8 +473,13 @@ function denTreeIntel(s: GameState, a: Asset): string[] {
   const { bloodline, denId } = a.access;
   const f = findNetSite(s, denId);
   if (!f || f.site.raided || isDestroyed(s, bloodline)) {
-    a.access = null;
-    return ["Their den is gone. They see nothing of the house now"];
+    // Placed as they are, they find the next one.
+    a.access = denNear(s, a.regionId, a.pos);
+    if (!a.access) return ["Their den is gone, and they see nothing of the houses near them now"];
+    const next = findNetSite(s, a.access.denId);
+    return [
+      `Their den is gone, but they have found another: a ${bloodlineById(a.access.bloodline)?.short ?? "house"} den's periphery${next ? ` (${next.site.city})` : ""}`,
+    ];
   }
   const net = networkOf(s, bloodline);
   const nest = net.sites.find(
@@ -449,6 +491,18 @@ function denTreeIntel(s: GameState, a: Asset): string[] {
   }
   if (!f.site.known) return addClues(s, bloodline, 1);
   return ["Comings and goings at the den: it is still there, still busy"];
+}
+
+/** A low-tier informant tells the one nest they have seen: the line for the debrief, or null. */
+function tellTarget(s: GameState, a: Asset): string | null {
+  if (!a.target || a.told) return null;
+  a.told = true;
+  const f = findNetSite(s, a.target.siteId);
+  if (!f || f.site.raided) return null;
+  const house = bloodlineById(a.target.bloodline)?.short ?? "house";
+  if (f.site.known) return `They confirm the ${house} nest in ${f.site.city} we already know of`;
+  revealSite(s, f.site, a.target.bloodline);
+  return `A nest of the ${house} in ${f.site.city}: where it is, and when it is busy`;
 }
 
 const DEMEANOUR: Record<UsStance, string[]> = {
@@ -538,6 +592,11 @@ export function settleSource(
         effects.push(`${a.name} warmer toward us`);
       }
     }
+    const told = tellTarget(s, a);
+    if (told) {
+      lines.push(told);
+      effects.push(told);
+    }
     if (purpose === "develop" && a.kind === "informant" && a.access && r.chance(0.5)) {
       const intel = denTreeIntel(s, a);
       lines.push(...intel);
@@ -574,6 +633,13 @@ export function settleSource(
     a.read.us = warmer;
   }
   const fresh = !a.lastIntel || s.time - a.lastIntel >= INTEL_GAP_DAYS * DAY;
+  const told = tellTarget(s, a);
+  if (told) return { body: `${opening}\n\n${told}.`, effects: [told] };
+  if (a.kind === "informant" && a.target)
+    return {
+      body: `${opening}\n\nNothing new on the houses. What they saw, they have told us; they see nothing more.`,
+      effects: [`${a.name} stays close`],
+    };
   if (a.kind === "informant" && a.access && fresh) {
     const intel = denTreeIntel(s, a);
     a.lastIntel = s.time;
@@ -627,7 +693,8 @@ function settleSpot(
       body: "Weeks of rosters and shift patterns produced no one we could approach: everyone near it is either theirs or too frightened to be useful.",
       effects: ["Nobody found"],
     };
-  const role = r.pick(ASSET_KINDS.informant.roles.slice(0, 8));
+  // Someone placed to see the whole den tree: a high-tier informant.
+  const role = r.pick(HIGH_INFORMANTS);
   const a = newPerson(s, "informant", role, site.regionId, site.city, site.pos, undefined, {
     access: den,
     // A cold approach: they don't know us; a few are already in the house's pocket.
@@ -682,11 +749,13 @@ export function springTrap(s: GameState, assetId: string): string | null {
 // Daily
 // ---------------------------------------------------------------------------
 
-/** Contacts left alone go cold; agents left alone drift; a frightened agent who doesn't trust us may be turned. */
+/** Contacts left alone go cold; agents left alone drift; a frightened agent who doesn't trust us
+ *  may be turned; a high-tier informant reports what the houses plan near them. */
 export function dailySources(s: GameState) {
   const r = rng(s);
   for (const a of [...s.assets]) {
     if (a.bloodline) continue; // turned thralls answer to fear, not to us
+    if (a.stage === "agent" && sourceTier(a) === "high" && !isCaught(a)) reportOperations(s, a, r);
     const busy = s.coverUps.some((c) => c.assetId === a.id && c.kind === "meeting");
     const since = s.time - a.lastMet;
     if (a.stage === "contact") {
@@ -717,6 +786,17 @@ export function dailySources(s: GameState) {
     if (a.vamps === "afraid" && US_STANCES.indexOf(a.us) <= 1 && r.chance(TURN_RATE))
       a.vamps = "theirs";
   }
+}
+
+/** Daily chance a high-tier informant hears of each operation in their region nobody has found. */
+const TIP_CHANCE = 0.08;
+
+/** A high-tier informant hears of an operation being planned near them (a feeding, a recruitment):
+ *  a HUMINT lead, without being asked. */
+function reportOperations(s: GameState, a: Asset, r: Rng) {
+  for (const op of s.operations)
+    if (op.regionId === a.regionId && !op.leadId && op.endsAt > s.time && r.chance(TIP_CHANCE))
+      surfaceLead(s, op, "humint");
 }
 
 /** Our assessment of how far they can be trusted, from what we know (never the truth we haven't seen). */

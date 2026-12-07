@@ -11,5 +11,5 @@ export_one() { # <blend name> <kind>
   "$blender" -b "$dir/$1.blend" --python "$root/scripts/export-geo-model.py" -- "$root/public/assets/models/$2.glb" | grep EXPORTED
 }
 export_one commercial_jet commercial
-export_one leased_jet jet
+export_one charter_jet jet # a business jet (the C-17 is leased_jet.blend, unused)
 export_one HUMINT_icon asset

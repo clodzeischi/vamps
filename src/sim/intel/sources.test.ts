@@ -25,7 +25,12 @@ const QUIET = Object.fromEntries(
 );
 
 /** A quiet campaign with one source lead in Milan, tied to an operation run from a Perfecti nest. */
-function withLead(kind: LeadKind = "source", asset: AssetKind = "informant", seed = 1) {
+function withLead(
+  kind: LeadKind = "source",
+  asset: AssetKind = "informant",
+  seed = 1,
+  who = ASSET_KINDS[asset].roles[0],
+) {
   const s = newCampaign("inquisitor", seed);
   s.nextOperation = { ...QUIET };
   s.story.fallAt = 8.64e15;
@@ -58,7 +63,7 @@ function withLead(kind: LeadKind = "source", asset: AssetKind = "informant", see
     missionId: null,
     via: "humint",
     caseId: openCase(s, true, 0.6).id,
-    who: ASSET_KINDS[asset].roles[0],
+    who,
     asset,
   });
   return { s, nest };
@@ -143,8 +148,8 @@ describe("sources", () => {
     expect(caught).toBeGreaterThan(3);
   });
 
-  it("an informant near a den tree gives up its nests, a debrief at a time", () => {
-    const { s, nest } = withLead("source", "informant", 2);
+  it("a high-tier informant near a den tree gives up its nests, a debrief at a time", () => {
+    const { s, nest } = withLead("source", "informant", 2, "police detective");
     const a = openFile(s, "lead-t");
     if (typeof a === "string") throw new Error(a);
     expect(a.access?.denId).toBe(nest.parentId);
@@ -162,6 +167,62 @@ describe("sources", () => {
     s.time += 11 * DAY;
     meet(s, a.id, "debrief");
     expect(s.sites.length).toBeGreaterThanOrEqual(before + 1);
+  });
+
+  it("a low-tier informant tells their one nest at the first good meeting, and nothing after", () => {
+    const { s, nest } = withLead("source", "informant", 2, "night porter");
+    const a = openFile(s, "lead-t");
+    if (typeof a === "string") throw new Error(a);
+    expect(a.access).toBeNull();
+    expect(a.target?.siteId).toBe(nest.id);
+    a.vamps = "uneasy";
+    a.us = "committed";
+    for (const x of s.agents)
+      for (const k of ["insight", "tradecraft", "faith", "combat"] as const) x.aptitudes[k] = 95;
+    meet(s, a.id, "intro");
+    expect(s.sites.some((x) => x.netId === nest.id)).toBe(true);
+    // Recruited, they have nothing more: no debrief finds anything, and they hear nothing.
+    a.stage = "agent";
+    const before = s.sites.length;
+    s.time += 11 * DAY;
+    meet(s, a.id, "debrief");
+    expect(s.sites.length).toBe(before);
+  });
+
+  it("a high-tier informant finds another den when theirs falls, and reports operations unasked", () => {
+    const { s } = withLead("source", "informant", 2, "police detective");
+    const a = openFile(s, "lead-t");
+    if (typeof a === "string") throw new Error(a);
+    a.stage = "agent";
+    a.vamps = "uneasy";
+    a.us = "committed";
+    for (const x of s.agents)
+      for (const k of ["insight", "tradecraft", "faith", "combat"] as const) x.aptitudes[k] = 95;
+    const net = networkOf(s, "carcassonne");
+    const old = net.sites.find((x) => x.id === a.access!.denId)!;
+    const other = net.sites.find((x) => x.kind === "den" && x !== old)!;
+    Object.assign(other, { regionId: "italy", city: "Milan", pos: { ...MILAN } });
+    old.raided = true;
+    meet(s, a.id, "debrief");
+    expect(a.access?.denId).toBe(other.id);
+
+    s.operations.push({
+      id: "op-u",
+      bloodline: "carcassonne",
+      kind: "feeding",
+      regionId: "italy",
+      pos: MILAN,
+      city: "Milan",
+      startedAt: s.time,
+      endsAt: s.time + 400 * DAY,
+      leadId: null,
+    });
+    for (let d = 0; d < 120 && !s.leads.some((l) => l.opId === "op-u"); d++) {
+      s.time += DAY;
+      dailySources(s);
+      s.events = [];
+    }
+    expect(s.leads.find((l) => l.opId === "op-u")?.via).toBe("humint");
   });
 
   it("contacts left alone go cold; agents left alone drift away", () => {

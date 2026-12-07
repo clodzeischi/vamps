@@ -28,11 +28,22 @@ assessment (value, betrayal risk) uses only what we know.
   the motive is known). How hard: where they stand on us; easier once we
   know their pattern of life. A good meeting may warm them a step; a bad
   one cools them; a hard one gone wrong and they walk (secrecy −1).
-* **What agents do is their occupation's job** (the three below). An
-  **informant** (cop, nurse, paramedic, coroner's clerk...) with a view of a
-  den tree gives up its nests a debrief at a time, then points to the den;
-  each debrief needs ten days since the last to have anything new. The den
-  burned, the access ends. **One source per den tree** is the aim.
+* **What agents do is their occupation's job** (the three below).
+  **Informants come in two tiers** (user), never shown, set by who they are
+  (`sourceTier`):
+  * **Low** (night porter, nurse, paramedic, bartender, taxi dispatcher...):
+    they have seen **one nest** and tell it at the first good meeting. After
+    that they have nothing; recruiting one buys no intel and no HUMINT
+    collection, money spent for nothing.
+  * **High** (police detective, emergency physician, coroner, police
+    dispatcher, city councillor, public prosecutor, hospital administrator):
+    **enduring value**. They see a den tree and give up its nests a debrief
+    at a time, then point to the den (ten days between debriefs). When their
+    den falls they find the next one near them. Recruited, they add HUMINT
+    collection (0.2), and they report operations in their region unasked: a
+    HUMINT lead, 8% a day for each operation nobody has found.
+  **One high-tier source per den tree** is the aim. **Look for a source**
+  around a known site always finds a high-tier one.
 * **Doubles** read like anyone else (they play frightened). The trap
   springs at any meeting after the first (more at the pitch): the handler
   is taken unless a facilitator's ratline gets them out (secrecy −2). A good meeting may
@@ -59,7 +70,7 @@ assessment (value, betrayal risk) uses only what we know.
 |---|---|---|
 | Facilitator (user: access and ratline in one) | Gets us in and out: opens hostile regions, and a European region in Act II; hears operations there (0.1); has an airline team's kit waiting (they fly clean); runs the ratline to our nearest base (dashed green on the globe; a handler out of a double's trap 60%; halves overland escape after the fall); ships bodies and captives home when no jet of ours came. $25k each time they act | $25k |
 | Influence | +0.004 support a day; halves bloodline media damage there | $30k |
-| Informant | HUMINT collection for the section in its region (rate 0.2), and its den tree at debriefs | $25k |
+| Informant | Low tier: its one nest, at the first meeting, then nothing. High tier: HUMINT collection in its region (0.2), its den tree at debriefs (and the next when it falls), and operations reported unasked | $25k |
 
 Fees scale ×0.6–1.6 by region funding, +15% per point of hostility, and by
 motive (money ×1.5, faith ×0.5, grievance ×0.8), fixed at recruitment.

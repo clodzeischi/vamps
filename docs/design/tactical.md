@@ -302,7 +302,7 @@ the others set an ambush. Everyone goes in concealed, however they come.
   full) park on straight town roads and come with blocks. Fire burns them
   out; the wreck keeps its cover.
 * **Lairs**: each house's lair is a drawn block in a town of its terrain
-  ([levels.md](levels.md), Lairs); Agnes's is Montségur.
+  ([levels.md](levels.md), Lairs); Agnes's is her castle.
 
 **The look** (all render-only; see the files):
 

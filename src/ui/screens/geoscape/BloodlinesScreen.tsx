@@ -985,7 +985,7 @@ export function BloodlinesScreen() {
             {ACT_NAMES[g.story.act]} ·{" "}
             {g.story.act === 1 && "Agnes and the Serpenta Sigil are our quarry, and far beyond us."}
             {g.story.act === 2 && "Break the lesser sigils to reopen Europe."}
-            {g.story.act === 3 && "Europe is open. Find Agnes and end it at Montségur."}
+            {g.story.act === 3 && "Europe is open. Find her castle and end it."}
           </span>
         )}
       </header>

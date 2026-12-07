@@ -40,7 +40,7 @@ import { DAY, HOUR } from "../core/time";
 
 /** Load each thing takes against an aircraft's capacity (docs/design/base.md). */
 export const LOAD = { person: 1, remains: 2, captive: 2 };
-/** Our own aircraft carry bodies (a military transport, not an airline). */
+/** Our own aircraft carry bodies (a private jet, not an airline). */
 export const carriesRemains = (kind: keyof typeof AIRCRAFT) => kind in AIRCRAFT;
 /** Items in a load: rounds count by the box (a batch), the rest one each. */
 export const itemCount = (items: Partial<Record<ItemId, number>> | undefined) =>

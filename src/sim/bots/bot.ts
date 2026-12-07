@@ -13,7 +13,7 @@
 //             Europe at once, springs the fall with everyone aboard the jet
 //             once it's ready, arms the new base, puts stations over the
 //             homelands of the bloodline it's closest to finishing, storms
-//             lairs, and in Act III rebuilds in Europe for Montségur.
+//             lairs, and in Act III rebuilds in Europe for her castle.
 //   tycoon    the campaign bot playing for money first: labs and workshops
 //             from day one, the trade goods' research before anything else,
 //             the workshops never idle, goods sold while demand is high, and
@@ -104,6 +104,7 @@ import {
   sellArtifact,
   sellBlocker,
   sellGood,
+  goodSecrecy,
   sellResearch,
   sellAircraft,
   sellItem,
@@ -409,7 +410,8 @@ const PRIORITY = [
 ];
 
 /** The dark web: sell whatever is in stock while its buyers are keen, everything when money is short.
- *  Keeps one set of remains for vampire research until that's done. */
+ *  Keeps one set of remains for vampire research until that's done, and sells remains only when
+ *  money is short and secrecy can bear it (a body costs a lot of it). */
 function trade(s: GameState, st: BotStats) {
   const short = s.funds < reserve(s);
   if (tycoon) {
@@ -423,6 +425,7 @@ function trade(s: GameState, st: BotStats) {
   for (const id of GOOD_IDS) {
     const keep = id === "tissue" && !s.research.done.includes("vampire-physiology") ? 1 : 0;
     if (stockOf(s, id) <= keep || sellBlocker(s, id)) continue;
+    if (id === "tissue" && (!short || s.secrecy - goodSecrecy(s, id) < 55)) continue;
     if ((demandOf(s, id) >= keen || short) && !sellGood(s, id)) bump(st, `sold_${id}`);
   }
   const piece = s.market.artifacts[0];
@@ -760,14 +763,14 @@ function campaignPlan(s: GameState, st: BotStats) {
     );
     if (r && !build(s, "base", r.id, r.label)) bump(st, "built_base_second");
   }
-  // Act III: back into Europe, within reach of Montségur.
-  const montsegur = bloodlineById(AGNES)!.lair!;
+  // Act III: back into Europe, near its middle (her castle could be anywhere in it).
+  const middle = { lat: 47, lon: 8 };
   if (act === 3 && !bases.some((b) => isEurope(b.regionId)) && s.funds >= baseCost + 600_000) {
     const r = bestRegion(
       s,
       "base",
       (id) => isEurope(id),
-      (pos, id) => (s.regions[id]?.support ?? 0) - distanceNm(pos, montsegur) / 1000,
+      (pos, id) => (s.regions[id]?.support ?? 0) - distanceNm(pos, middle) / 1000,
     );
     if (r && !build(s, "base", r.id, r.label)) bump(st, "built_base_europe");
   }

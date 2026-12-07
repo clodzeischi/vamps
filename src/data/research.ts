@@ -1200,9 +1200,9 @@ const WRITTEN: ProjectDef[] = [
     requires: [],
     needs: "free-hangar",
     repeatable: true,
-    outcome: "A transport jet, at half the price of buying one.",
+    outcome: "A business jet, at half the price of buying one.",
     proposal:
-      "Assemble and fit out a transport jet in our own workshops: half the price of buying one.",
+      "Assemble and fit out a business jet in our own workshops: half the price of buying one.",
     findings: "A new jet is ready in its hangar.",
   },
   {

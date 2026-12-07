@@ -46,6 +46,7 @@ import {
   type Place,
 } from "../base/building";
 import { CULTURES, REGION_RECRUITING, type CultureId } from "../../data/names";
+import { ADVISORS } from "../../data/people";
 import { REGIONS, regionById } from "../../data/regions";
 import { distanceNm } from "../core/geo";
 import { aptitude, rollAptitudes } from "./aptitudes";
@@ -60,6 +61,7 @@ import {
   type GameState,
   type Installation,
   type StaffMember,
+  type Advisor,
   isCraftDeployed,
   isDeployed,
   basesOf,
@@ -276,6 +278,7 @@ export function dismiss(s: GameState, personId: string): string | null {
   if (!p) return "No one by that name.";
   if (p.arriveAt) return `${p.name} is still on the way.`;
   s.staff = s.staff.filter((x) => x !== p);
+  dropStaleLeads(s);
   addLog(
     s,
     `${p.name}, ${STAFF[p.role].name.toLowerCase()}, leaves ${readyBase(s, p.baseId)?.name ?? "the Order"}.`,
@@ -365,6 +368,30 @@ export function setStaffLead(
   else holder[key] = staffId;
   return null;
 }
+
+/** Padova's head of research and chief engineer: its first scientist and engineer become the two
+ *  advisors (data/people.ts ADVISORS), at the head of their departments. */
+function appointAdvisors(s: GameState, base: Installation) {
+  for (const [advisor, role] of [
+    ["science", "scientist"],
+    ["engineering", "engineer"],
+  ] as const) {
+    const p = staffOf(s, base.id, role)[0];
+    if (!p) continue;
+    const who = ADVISORS[advisor];
+    Object.assign(p, {
+      advisor,
+      name: who.name.replace(/^Dr\. /, ""),
+      female: who.female,
+      culture: who.culture,
+    });
+    setStaffLead(s, role, p.id, base.id);
+  }
+}
+
+/** The advisor, if they are still with the Order (not let go, walked out or killed). */
+export const advisorOf = (s: GameState, advisor: Advisor): StaffMember | undefined =>
+  s.staff.find((p) => p.advisor === advisor);
 
 /** Sets how many of a kind a base has (founding, tests): adds or removes the newest. */
 export function setStaff(s: GameState, base: Installation, role: StaffRole, n: number) {
@@ -592,11 +619,22 @@ export function hourlyPersonnel(s: GameState) {
   }
 }
 
+/** Leads who are no longer with us (let go, walked out, killed, moved): nobody leads in their place. */
+export function dropStaleLeads(s: GameState) {
+  const has = (id: string | undefined, baseId?: string) =>
+    s.staff.some((p) => p.id === id && (!baseId || p.baseId === baseId));
+  if (s.leadScientist && !has(s.leadScientist)) delete s.leadScientist;
+  if (s.leadAnalyst && !has(s.leadAnalyst)) delete s.leadAnalyst;
+  for (const b of s.installations)
+    if (b.leadEngineer && !has(b.leadEngineer, b.id)) delete b.leadEngineer;
+}
+
 export function dailyPersonnel(s: GameState) {
   // Staff whose base is gone (evicted, raided, fallen) are lost with it.
   const bases = new Set(s.installations.map((b) => b.id));
   if (s.staff?.some((p) => !bases.has(p.baseId)))
     s.staff = s.staff.filter((p) => bases.has(p.baseId));
+  dropStaleLeads(s);
   for (const a of s.agents) {
     if (a.hp < a.vitality)
       a.hp = Math.min(
@@ -712,6 +750,7 @@ export function foundOrder(s: GameState, baseId: string) {
     base.captives ??= [];
     for (const role of ["scientist", "engineer", "analyst"] as const)
       setStaff(s, base, role, STAFF[role].start);
+    appointAdvisors(s, base);
   }
   // The founders on standard issue (plainclothes); the founding armoury holds a strike team's tactical kit.
   for (let i = 0; i < STARTING_AGENTS; i++) enlist(s, baseId, "operator");
