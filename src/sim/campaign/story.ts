@@ -654,7 +654,7 @@ function cardinalsContact(s: GameState) {
   announceLead(
     s,
     lead,
-    `Before this office I ran the Order's intelligence for eleven years, and some of my people still answer when I call. One of them has found us someone who may have seen one of her nests.` +
+    `When I was just a young operative, I ran a small but productive network of sources. Some of them occasionally still reach out. One of them just notified us that they may have found a Perfecti nest here in Europe.` +
       (s.story.guidance
         ? `\n\nOpen a file on them from the lead, then send one operative in civilian clothes to the first meeting. A first meeting is mostly listening: who they are, what they saw, whether they can be trusted.`
         : ""),

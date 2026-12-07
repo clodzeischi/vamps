@@ -67,7 +67,7 @@ export const TEMPLATES: Template[] = [
       "The minister announced the attribution on the evening news. The cell is now the official explanation, and the case is closed.",
     fail: "The official took the money and did not follow through. The incident remains unexplained; no inquiry has turned toward us.",
     backfire:
-      "The official recorded the meeting. Extracts reached a journalist, who is now asking about a foreign religious order.",
+      "The official recorded the meeting. Extracts reached a journalist, who is now asking about a militant religious order.",
   },
   {
     id: "evidence",

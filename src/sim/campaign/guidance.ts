@@ -126,8 +126,8 @@ const STEPS: Step[] = [
     title: "The laboratory",
     body: (s) =>
       `Anna Lehmann, head of research. Welcome to the laboratory.\n\n` +
-      `Research projects can be added to the queue. Each project will typically lean on one or more fields of expertise. Keep that in mind when making hiring decisions, as each scientist will bring different levels of expertise to the team.\n\n` +
-      `I suggest we begin with the Vatican Digital Archives. Eight hundred years of the Order's files, and most of them never read by anyone now alive.` +
+      `Let me give you a quick rundown. Research has been the cornerstone of this war. We focus on four broad categories: Biology, Psychology, Physics and Humanities. Each proposal will list the disciplines it draws on. Keep that in mind when making hiring decisions, as each scientist will bring different levels of expertise to the team.\n\n` +
+      `I suggest we begin with the Vatican Digital Archives. It is a lot of information, but with modern advances in data analysis we may be able to see something our predecessors missed.` +
       (advisorOf(s, "engineering")
         ? `\n\nYou should also talk to our engineer, Matteo Conti. He runs the workshops.`
         : ""),
@@ -142,8 +142,10 @@ const STEPS: Step[] = [
     title: "The workshops",
     body: () =>
       `Matteo Conti. I keep the workshops running.\n\n` +
-      `Each project has expertise, materiel, financial and time requirements. A ballistics expert will help build ammunition and weapons faster. Item upgrades also require the original item: a suppressed H&K 416 requires a normal 416.\n\n` +
-      `One upgrade is worth doing now. Whatever we find will be in a European city: neighbours, cameras, police within minutes. Let me convert two of our H&K 416s to suppressed rifles. A suppressed shot that drops its target leaves the team unseen, and the rest of them asleep.`,
+      `Here we can rapidly prototype new designs, improve our existing weapons and equipment, or build anything else for the mission.\n\n` +
+      `Our projects fall into four broad categories: Ballistics, Avionics, Electronics or Chemistry. A ballistics expert will help build ammunition and weapons faster.\n\n` +
+      `Some projects are to build new things, other projects are to improve existing items. May I suggest that if you intend to deploy an armed team into a European city, you convert some of your HK416 rifles into suppressed variants? ` +
+      `You probably don't want to wake up the whole town.`,
     goals: [GOALS.suppressed!],
   },
   {
@@ -154,10 +156,11 @@ const STEPS: Step[] = [
     actOne: true,
     title: "Intelligence",
     body: () =>
-      `Before I held this office I ran the Order's intelligence, and I will be candid: it is the part of this work I know best, and the part that will decide whether we find her.\n\n` +
+      `Before I took this job, I ran the Order's intelligence branch. It is something I'm very familiar with and will be happy to offer you my advice.\n\n` +
+      `Agnes is an adversary like no other. It is safe to assume that she is the oldest, wisest, and most dangerous creature on Earth. She has tremendous resources and resolve.\n\n` +
       `The intelligence section works on tasks one at a time. You can tell them to work a specific target, or to build a pool of potential sources in a region. Each intelligence task leverages expertise in the appropriate discipline: investigating leads, for example, leans heavily on counterintelligence.\n\n` +
-      `Have the section look for an informant in France: police, hospital staff, anyone placed near her people.\n\n` +
-      `Then look at our SIGINT coverage. Padova's centre hears Italy and nothing else. A station in the British Isles or the Nordic countries would close one of our largest gaps in Europe.`,
+      `To find her you will need to leverage every intelligence tool we have. From high-tech SIGINT to good old human intelligence. Find her before she finds us. Begin by building a network in France and Benelux. ` +
+      `Also look at our SIGINT coverage and consider building another station in Europe.`,
     goals: [GOALS.informant!, GOALS.station!],
   },
   {
@@ -169,7 +172,7 @@ const STEPS: Step[] = [
       const nest = s.sites.find((x) => x.bloodline === AGNES && x.kind === "nest");
       return (
         `A nest of hers${nest ? ` in ${nest.city}` : ""}: the first of her people within our reach in a very long time. Send a small team, four operators in plain clothes with weapons they can hide, and handle it quietly.\n\n` +
-        `Choose the hour. By day they sleep, and only their thralls stand guard; but a city sees a daylight raid, and so does the press. At night no one sees us, and they are awake, every one of them, and will fight. Both are defensible. Neither is free.`
+        `Time your assault carefully. Conducting a strike during daylight may risk exposing the team. But doing it during the night is dangerous. They are awake and hunting.`
       );
     },
   },
@@ -181,8 +184,8 @@ const STEPS: Step[] = [
     body: (s) => {
       const l = firstLead(s);
       return (
-        `The section has its first lead${l ? `, in ${l.city}` : ""}. Read the confidence estimate as a probability, not a verdict: at 60%, four times in ten there is nothing there.\n\n` +
-        `The section can develop a lead before we commit anyone, and each piece of evidence moves the estimate one way or the other. But the longer we watch, the likelier they are to notice and move. A raid on an empty building costs us little in plain clothes. In tactical kit it costs us the region's trust and our secrecy.`
+        `The section has its first lead${l ? `, in ${l.city}` : ""}. Chief analyst will usually brief the assessment confidence.\n\n` +
+        `Every target is time sensitive. But sometimes it's worth spending the extra time developing it more. The analysts may discover that it's a faulty lead and save you the unnecessary exposure.`
       );
     },
   },
@@ -195,9 +198,9 @@ const STEPS: Step[] = [
     title: "Bring one back",
     body: (_s, voice) =>
       (voice === "science"
-        ? `The archives tell us what the inquisitors could not test: whatever she is can be examined in a laboratory. For that I need tissue, and the workshop can now make the kits to take it.\n\n`
-        : `The laboratory reports that the archives tell us what the inquisitors could not test: whatever she is can be examined. For that they need tissue, and the workshop can now make the kits to take it.\n\n`) +
-      `When one of her house goes down, in torpor or destroyed, someone takes a sample before anyone burns the body. Burning makes sure it stays dead. A sample tells us what she is. Make sure every team that might meet the Perfecti has someone carrying a kit.`,
+        ? `This is incredible. The ancient Inquisitors were very close, but they lacked the proper tools to understand their subject's condition. If you can get me a tissue sample, we may yet make a pivotal discovery.\n\n`
+        : `The laboratory reports that the vampire condition appears to have a defined set of biological characteristics that can be studied and understood. They are requesting a tissue sample.\n\n`) +
+      `Equip as many operators as you can with biopsy kits. Next time you meet the Perfecti, take a tissue sample before destroying them.`,
     goals: [GOALS.biopsy!],
   },
   {
@@ -206,15 +209,15 @@ const STEPS: Step[] = [
     title: "The first month's accounts",
     body: () =>
       `The month's accounts are in the Ledger. The Holy See's stipend keeps Padova running and not much more. The rest comes from the regions, and depends on their support: it rises when we protect people, and falls when we fail them or when we are seen.\n\n` +
-      `If the Order ends three months in debt, the Holy See will close it. Spend on what brings us closer to her.`,
+      `If the Order ends three months in debt, the Holy See will close it. Manage your resources wisely.`,
   },
   {
     id: "coverup",
     ready: (s) => s.coverUps.some((c) => !!templateById(c.template)),
     title: "Keeping it quiet",
     body: () =>
-      `Something has been seen that should not have been. A cover-up costs money, sometimes an operative's time, and can go wrong; left alone, the story spreads.\n\n` +
-      `Secrecy is the Order's protection. If it fails completely, everything we do becomes public and the war becomes an open one, on terms we do not choose. Buy it back while it is cheap.`,
+      `Sometimes this war risks spilling out into public view. Sometimes we get lucky and have a chance to change the narrative about the event.\n\n` +
+      `Secrecy is the Order's most important armor. If it fails completely, everything we do becomes public and the war becomes an open one, on terms we do not choose. Protect it as much as you can.`,
   },
 ];
 
