@@ -387,3 +387,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-07: No Armoury screen: right-click an operative anywhere for the kit window (the battle's inventory window: ◀ ▶ through the base's operatives, ✕/Esc closes) (user).
 - 2026-12-07: Saves from main (same version) load on the hangar rules: a base keeps the hangars its jets need, a jet takes out empty seats until its cargo fits, staff leads are dropped (user).
 - 2026-12-07: The hold is laid out by hand: each crate stays on the cell it was dropped or dragged to (kept through loading and refits); a seat back drops the rightmost empty columns and closes up (user).
+- 2026-12-07: Block common sense after the edge and corner rules: one table tile to a room (two draw two tables); posts clear of walls, trunks, cars and drives, a lamp on the wall where there's no room; trees off paths. `scripts/blocks/audit.ts` flags these.

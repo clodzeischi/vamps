@@ -77,6 +77,10 @@ answering everything); `CALIBRATE=1` for the tactical calibration.
   in code (`scripts/blocks/<terrain>.ts`, with `kit.ts`) to `src/data/blocks/`
   and prints the editor's checks; never overwrites a block changed since it
   wrote it unless that block is named with --force ([block-design.md](block-design.md)).
+* `npx vite-node scripts/blocks/audit.ts [ids]`: a common-sense pass over the
+  bank beyond the editor's checks (posts in walls, against trees or cars, on a
+  drive; trees on paving; two tables or baths in a room). Hints to look at,
+  not errors: a street tree in a paved square is meant.
 
 **Pieces**: every model beyond the base kit is a row in
 `tactical/map/pieces.ts` (footprint, cover, skin, menu group, anchor). The

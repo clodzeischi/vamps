@@ -27,7 +27,9 @@ block's south row is the pavement.
    (options, `mirror()`); the editor for touching up.
 5. **Check**: `npm run draft -- <terrain> [ids]` writes each draft and prints
    the editor's checks (the editor shows the same as you paint). Fix until it
-   says no problems; `npm test` also runs them on every block.
+   says no problems; `npm test` also runs them on every block. Then
+   `npx vite-node scripts/blocks/audit.ts <ids>` for the common-sense hints
+   the checks don't catch (posts, trees on paths, two tables in a room).
 6. **Look at it in 3D**, every level, as a player would
    (`npm run shot -- <dir> "name|blocks=<id>&level=0&dist=24&at=8,8"`;
    `level=-1` a basement, `level=1` upstairs, `turn=180` to see what the
@@ -105,7 +107,8 @@ block's south row is the pavement.
   the fridge at the end of the run; a corner stays empty or holds a piece
   whose front is free (a fridge facing a sink is wrong). A table in the
   middle (`low:table`: a table and chairs on boards or tiles, a desk on
-  concrete).
+  concrete). One tile: two side by side draw two tables, each with its
+  chairs (a long table is `dining_long`).
 * **Living room**: the sofa facing the TV with a tile between; chairs and a
   bookcase against the walls.
 * **Bedrooms**: the bed's head to a wall, nothing at its foot; the wardrobe
@@ -155,6 +158,11 @@ block's south row is the pavement.
   (`tactical/map/fences.ts`). Face a fence out to put it on a plot's outline,
   in to hug a court; corners close themselves (a corner piece is added, or a
   tile sticking out past the corner left off).
+* **Posts stand on grid corners** (street lamps, hydrants, mailboxes, washing
+  lines): keep each clear of walls, trunks and cars, and off a drive or a
+  path's middle. A lamp with no room for a post between a building and the
+  block's edge goes on the wall (`wall` set). A tree stands on the lawn, not
+  on the path it lines.
 * **Everything walkable is reached from the front row** (each of its tiles
   is on the road): close the corners where a hedge meets a fence or a
   building, and don't let a vehicle or a stack cut a strip off.

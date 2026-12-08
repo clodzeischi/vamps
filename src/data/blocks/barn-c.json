@@ -342,7 +342,7 @@
   "furniture": [
     {"x":12,"y":9,"z":1,"w":1,"h":1,"kind":"cultivator","dx":0,"dy":1},
     {"x":14,"y":11,"z":1,"w":1,"h":1,"kind":"tyre_stack","dx":0,"dy":-1},
-    {"x":12,"y":8,"z":1,"w":1,"h":2,"kind":"hay_wagon","dx":1,"dy":0},
+    {"x":14,"y":8,"z":1,"w":1,"h":2,"kind":"hay_wagon","dx":1,"dy":0},
     {"x":1,"y":5,"z":1,"w":1,"h":1,"kind":"water_trough","dx":1,"dy":0},
     {"x":1,"y":6,"z":1,"w":1,"h":1,"kind":"hay_feeder","dx":1,"dy":0},
     {"x":1,"y":7,"z":1,"w":1,"h":1,"kind":"water_trough","dx":1,"dy":0},
