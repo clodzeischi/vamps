@@ -200,7 +200,7 @@ const STEPS: Step[] = [
       (voice === "science"
         ? `This is incredible. The ancient Inquisitors were very close, but they lacked the proper tools to understand their subject's condition. If you can get me a tissue sample, we may yet make a pivotal discovery.\n\n`
         : `The laboratory reports that the vampire condition appears to have a defined set of biological characteristics that can be studied and understood. They are requesting a tissue sample.\n\n`) +
-      `Equip as many operators as you can with biopsy kits. Next time you meet the Perfecti, take a tissue sample before destroying them.`,
+      `Bring back a tissue sample using a biopsy kit, or a live specimen.`,
     goals: [GOALS.biopsy!],
   },
   {

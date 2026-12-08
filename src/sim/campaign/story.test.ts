@@ -32,7 +32,8 @@ import { addStock } from "../people/equipment";
 import { projectById } from "../../data/research";
 import { DAY } from "../core/time";
 import { occupantsAt, quartersOf, staffAtWork } from "../people/personnel";
-import { isCraftDeployed, type GameState, type Installation } from "../core/state";
+import { isCraftDeployed, isDeployed, type GameState, type Installation } from "../core/state";
+import { furnish } from "../base/building";
 
 const quiet = (seed = 1) => {
   const s = newCampaign("inquisitor", seed);
@@ -137,11 +138,12 @@ describe("the story", () => {
     const cell = s.installations.find((i) => i.kind === "base")!;
     expect(cell.name).toBe("Cell Douala");
     expect(cell.regionId).toBe("central_africa");
-    // No base abroad: the jet off the roof flies on to Douala, the Perfecti Sample in its hold.
+    // The jet off the roof waits at an airfield by Padova for orders, the Perfecti Sample in its hold.
     const roofJet = s.aircraft.find((a) => a !== heli)!;
-    expect(roofJet.flight?.to).toEqual({ kind: "base", id: cell.id });
+    expect(roofJet.flight).toBeUndefined();
+    expect(roofJet.at).toMatchObject({ kind: "field", city: "Padova", regionId: "italy" });
     expect(roofJet.cargo?.items?.[PERFECTI_SAMPLE]).toBe(1); // her samples are the one Perfecti Sample
-    expect(fall.body).toMatch(/bound for Cell Douala/);
+    expect(fall.body).toMatch(/waits at an airfield near Padova/);
     expect(s.events.some((e) => e.title === "A safe house in Cameroon")).toBe(true);
     expect(cell.armoury?.["sample-vampire-carcassonne"]).toBeUndefined();
     expect(s.projects.find((p) => p.id === "proj-t")!.baseId).toBe(cell.id);
@@ -194,9 +196,14 @@ describe("the story", () => {
     expect(s.agents.filter((a) => team.includes(a.id)).every((a) => a.baseId === cell.id)).toBe(
       true,
     );
-    // The jet off the roof landed long since, and unloaded the sample.
-    expect(isCraftDeployed(s, roofJet)).toBe(false);
+    // The jet off the roof, flown to Douala: the cell's one hangar is the Helsinki jet's now, so it
+    // waits at the airfield by it; the sample and the people aboard go in.
+    expect(flyTo(s, roofJet.id, { kind: "base", id: cell.id })).toBeNull();
+    later(1);
+    expect(roofJet.at).toMatchObject({ kind: "field", by: cell.id });
+    expect(roofJet.aboard).toEqual([]);
     expect(cell.armoury?.[PERFECTI_SAMPLE]).toBe(1);
+    expect(s.agents.some((a) => a.unhoused)).toBe(false);
   });
 
   it("with the work on her strain never far enough, Agnes comes on a random day 60 to 75, set by the seed", () => {
@@ -259,7 +266,7 @@ describe("the story", () => {
     expect(t.story.act).toBe(2);
   });
 
-  it("keeps a base outside Europe and the team in the field; the jet off the roof flies to the nearest base abroad", () => {
+  it("keeps a base outside Europe and the team in the field; the jets wait by Padova, the base abroad their home", () => {
     const s = quiet(2);
     s.installations.push({
       id: "ob-x",
@@ -277,33 +284,47 @@ describe("the story", () => {
     const bases = s.installations.filter((i) => i.kind === "base");
     expect(bases.map((i) => i.name)).toEqual(["Base Cairo"]); // no cell: the Order regroups at Cairo
     expect(s.agents.find((a) => a.id === out.id)?.baseId).toBe("ob-x");
-    const jet = s.aircraft.find((a) => a.flight)!;
-    expect(jet.flight!.to).toEqual({ kind: "base", id: "ob-x" });
-    expect(s.events.find((e) => /fallen/.test(e.title))!.body).toMatch(/bound for Base Cairo/);
+    const jets = s.aircraft.filter((a) => a.kind === "jet");
+    expect(jets).toHaveLength(2); // both of Padova's got out
+    for (const jet of jets) {
+      expect(jet.flight).toBeUndefined();
+      expect(jet.at).toMatchObject({ kind: "field", city: "Padova", regionId: "italy" });
+      expect(jet.baseId).toBe("ob-x");
+    }
+    expect(s.events.find((e) => /fallen/.test(e.title))!.body).toMatch(
+      /wait at an airfield near Padova for orders/,
+    );
     // With a base of our own abroad, the cell never comes up.
     expect(s.events.map((e) => `${e.title} ${e.body}`).join(" ")).not.toMatch(/Douala|Cameroon/);
   });
 
-  it("out of reach of every base abroad, the jet off the roof waits by Padova", () => {
+  it("a base with no beds free: the jet waits by it, its people aboard, until there are", () => {
     const s = quiet(2);
     s.installations.push({
       id: "ob-x",
       kind: "base",
-      name: "Base Sydney",
-      regionId: "australia",
-      pos: { lat: -33.9, lon: 151.2 },
+      name: "Base Cairo",
+      regionId: "nile",
+      pos: { lat: 30, lon: 31 },
       readyAt: s.time,
       evictionWarned: false,
     });
     s.events = [];
     theFall(s);
-    const jet = s.aircraft.find((a) => a.kind === "jet")!;
-    expect(jet.flight).toBeUndefined();
-    expect(jet.at).toMatchObject({ kind: "field", city: "Padova", regionId: "italy" });
-    expect(jet.baseId).toBe("ob-x");
-    expect(s.events.find((e) => /fallen/.test(e.title))!.body).toMatch(
-      /they wait at an airfield near Padova/,
-    );
+    const cairo = s.installations.find((i) => i.id === "ob-x")!;
+    const jet = s.aircraft.find((a) => a.aboard.length)!;
+    const aboard = [...jet.aboard];
+    expect(flyTo(s, jet.id, { kind: "base", id: cairo.id })).toBeNull(); // no beds is no bar
+    const later = (days: number) => playTo(s, (s.time - s.startTime) / DAY + days);
+    later(1);
+    expect(jet.at).toMatchObject({ kind: "field", by: cairo.id });
+    expect(jet.aboard).toEqual(aboard); // nobody can go in
+    expect(s.agents.filter((a) => aboard.includes(a.id)).every((a) => isDeployed(s, a))).toBe(true);
+    // Quarters built: they go in, and the jet takes its hangar.
+    furnish(cairo, { quarters: 8 });
+    later(1);
+    expect(jet.at).toEqual({ kind: "base", id: cairo.id });
+    expect(s.agents.filter((a) => aboard.includes(a.id)).some((a) => isDeployed(s, a))).toBe(false);
   });
 
   it("another base in Europe: its jet takes its people and stores to an airfield nearby, and waits for orders", () => {
@@ -438,7 +459,7 @@ describe("the story", () => {
         dismissEvent(s);
       } else advance(s, end - s.time);
     }
-    const order = ["OPV's Standing Orders", "The cardinal's contact", "The name Agnes"];
+    const order = ["OPV's Standing Orders", "The cardinal's contact", "Out of reach"];
     let at = -1;
     for (const o of order) {
       const i = seen.findIndex((x, k) => k > at && x.includes(o));

@@ -7,7 +7,7 @@
 //          Order. A cell outside Europe fights the five lesser bloodlines.
 //   Act 3  Two sigils broken: Europe reopens, and the road ends at her castle.
 import { defendersOf, foughtResult, holdDefence, settlers, type DefenceOutcome } from "./defence";
-import { evacuationBase, flyOut, jetsHome, loadOut, parkNear, seatsHome } from "./evacuation";
+import { jetsHome, loadOut, parkNear, seatsHome } from "./evacuation";
 import { distanceNm } from "../core/geo";
 import { AGNES, BLOODLINES } from "../../data/bloodlines";
 import { REGIONS, regionById } from "../../data/regions";
@@ -32,7 +32,6 @@ import {
   post,
   type GameState,
   type Agent,
-  type Aircraft,
   isReady,
   type Installation,
   type Operation,
@@ -86,7 +85,7 @@ export const ACT_NAMES: Record<Act, string> = {
 /** The fall is set by her tissue (docs/design/story.md): TISSUE_FALL_DAYS after the first of
  *  the Perfecti's tissue comes home (a biopsy sample, or a vampire of hers taken alive), she
  *  brings the Serpenta Sigil down on Padova to take it back; if it never comes, she comes on a
- *  random day in FALL_DAYS. Either way she strikes only while Padova has a jet on the roof and
+ *  random day in FALL_DAYS. Either way she strikes only while Padova has a jet on its runway and
  *  an operator at home. */
 export const FALL_DAYS: [number, number] = [20, 30];
 export const TISSUE_FALL_DAYS: [number, number] = [3, 7];
@@ -272,7 +271,7 @@ function doualaCell(s: GameState): Installation {
 const padovaOf = (s: GameState) =>
   s.installations.find((i) => i.id === "ob-padova") ??
   s.installations.find((i) => i.kind === "base" && isEurope(i.regionId));
-/** She strikes only while Padova has a jet on the roof and an operator at home. */
+/** She strikes only while Padova has a jet on its runway and an operator at home. */
 export const padovaReady = (s: GameState) => {
   const p = padovaOf(s);
   return (
@@ -300,9 +299,9 @@ export function theFall(
     holdDefence(s, "fall", AGNES, padova, {
       title: `${padova.name}: the Serpenta Sigil`,
       body:
-        `${padova.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while staff evacuate by the roof, then withdraw. The jet on the roof takes ${fallSeats(s)}, operators first. The fusion centre and the SIGINT centre are being destroyed per the drill.` +
+        `${padova.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while the staff evacuate by the roof to the runway, then withdraw. Our jets there take ${fallSeats(s)}, operators first. The fusion centre and the SIGINT centre are being destroyed per the drill.` +
         (sampleAtStake(s, padova)
-          ? `\n\nThe Perfecti Sample is in the laboratory. An operator must carry it onto the helipad: it is what she has come for.`
+          ? `\n\nThe Perfecti Sample is in the laboratory. An operator must carry it out by the roof: it is what she has come for.`
           : ""),
     })
   ) {
@@ -390,25 +389,21 @@ export function theFall(
   for (const p of work) p.baseId = ""; // kept through the razing
   for (const i of lost) razeInstallation(s, i);
 
-  // The refuge: the Church's mission house in Douala if we have no base outside Europe; else
-  // the nearest of those Padova's jet can reach (or the nearest, if it reaches none).
+  // The refuge, the Order's home now: the Church's mission house in Douala if we have no base
+  // outside Europe, else the nearest of those. The jets out wait where they are for orders (user).
   const abroad = s.installations
     .filter((i) => i.kind === "base" && isReady(s, i) && !isEurope(i.regionId))
     .sort((x, y) => (padova ? distanceNm(padova.pos, x.pos) - distanceNm(padova.pos, y.pos) : 0));
   const cell = abroad.length ? null : doualaCell(s);
-  // Where each of Padova's jets goes: the nearest base it can reach with a hangar free for it.
-  const bound = new Map<Aircraft, Installation | null>();
-  for (const a of padovaJets) {
-    const taken = (b: Installation) => [...bound.values()].filter((x) => x === b).length;
-    bound.set(a, evacuationBase(s, a, cell ? [cell] : abroad, cell, taken));
-  }
-  const refuge = cell ?? bound.get(padovaJets[0]!) ?? abroad[0]!;
+  const refuge = cell ?? abroad[0]!;
 
   for (const a of s.agents) if (fallenIds.has(a.baseId)) a.baseId = refuge.id;
-  for (const p of s.staff)
+  // Aboard a waiting jet: the refuge's, but without a bed anywhere until a jet sets them down.
+  for (const p of [...s.agents, ...s.staff])
     if (boarded.has(p.id)) {
       p.baseId = refuge.id;
-      delete p.lostWith;
+      p.unhoused = true;
+      if ("lostWith" in p) delete p.lostWith;
       delete p.arriveAt;
     }
   for (const a of s.aircraft) if (fallenIds.has(a.baseId)) a.baseId = refuge.id;
@@ -420,23 +415,9 @@ export function theFall(
   // Rookies make up what the Order has left, to a cell's worth.
   for (let i = s.agents.length; i < CELL_AGENTS; i++) enlist(s, refuge.id, "operator");
 
-  // Padova's jets fly on; out of reach of every base, they wait by Padova.
-  const flights = new Map<string, string[]>();
-  for (const a of padovaJets) {
-    const to = bound.get(a);
-    const where = to && flyOut(s, a, to) ? to.name : "";
-    flights.set(where, [...(flights.get(where) ?? []), a.name]);
-  }
-  // All bound for one base, with people aboard: said with the roof.
-  const oneDest = flights.size === 1 && roof.length ? [...flights.keys()][0]! : "";
-  const flightWords = [...flights].map(([to, names]) =>
-    oneDest
-      ? ""
-      : to
-        ? ` ${listed(names)} ${names.length === 1 ? "is" : "are"} bound for ${to}.`
-        : ` No base is within reach of ${listed(names)}: ${names.length === 1 ? "it waits" : "they wait"} at an airfield near ${padova!.name.replace(/^Base /, "")} for orders.`,
-  );
   const flown = padovaJets.length ? listed(padovaJets.map((a) => a.name)) : null;
+  const near = padova?.name.replace(/^Base /, "") ?? "Padova";
+  const waits = padovaJets.length === 1 ? "waits" : "wait";
   for (const reg of REGIONS) if (isEurope(reg.id)) changeSupport(s, reg.id, -FALL_SUPPORT_HIT);
 
   st.act = 2;
@@ -450,11 +431,12 @@ export function theFall(
       `The Serpenta Sigil attacked ${padova?.name ?? "the base"} at dusk, in greater strength than any of our estimates. The base burned until morning.` +
       ` ${fallStand(defenders.length, held, saved.length, staff.length)}` +
       (roof.length
-        ? ` ${listed(roof)} evacuated by the roof${flown ? ` aboard ${flown}` : ""}${oneDest ? `, bound for ${oneDest}` : ""}.`
-        : "") +
-      flightWords.join("") +
+        ? ` ${listed(roof)} got out by the roof to the runway${flown ? `, aboard ${flown}, which ${waits} at an airfield near ${near} for orders` : ""}.`
+        : flown
+          ? ` ${flown} got away empty and ${waits} at an airfield near ${near} for orders.`
+          : "") +
       (leftOnRoof > 0
-        ? ` There were not enough seats for everyone: ${leftOnRoof === 1 ? "one of the staff was" : `${leftOnRoof} of the staff were`} left on the helipad.`
+        ? ` There were not enough seats for everyone: ${leftOnRoof === 1 ? "one of the staff was" : `${leftOnRoof} of the staff were`} left behind.`
         : "") +
       (dead.length
         ? ` ${listed(dead)} ${dead.length === 1 ? "was" : "were"} killed on the stairs.`
@@ -525,8 +507,8 @@ export const DISPATCHES: { title: string; body: string }[] = [
   {
     title: "What is left of Padova",
     body:
-      `The carabinieri have attributed Padova to a gas explosion at a former seminary: eleven bodies, unidentified. My request for the names was declined, and I was advised not to repeat it.\n\n` +
-      `I said a requiem Mass for them this morning. The names are on file with me.`,
+      `We have lost all our capabilities in Europe. It was a well-coordinated attack, possibly with some inside information. The CDF is going to get interesting in the near future.\n\n` +
+      `I'll do my best to stay in touch on the reserve channels.`,
   },
   {
     title: "Her people in the Curia",
@@ -767,9 +749,9 @@ const BEATS: Beat[] = [
       post(s, {
         kind: "story",
         speaker: "cardinal",
-        title: "The name Agnes",
+        title: "Out of reach",
         body:
-          `Every line of inquiry in Europe converges: the money, the couriers, the cardinals who stopped returning our calls. All of it leads to Agnes of Toulouse and the Serpenta Sigil.\n\n` +
+          `Every line of inquiry in Europe converges on Agnes and the Serpenta Sigil: the money, the couriers, the cardinals who stopped returning our calls.\n\n` +
           `There the trail ends. Her location is unknown, as is the size of her following. She has operated for eight hundred years and is assumed to know our people by name. For now she is beyond our reach. We should not assume the reverse.`,
       });
     },

@@ -75,7 +75,7 @@ export function objectives(s: GameState): Objective[] {
               }
             : {
                 text: "Bring home a Perfecti tissue sample",
-                tip: "Any of her house will do, in torpor or dead and not yet burned.",
+                tip: "A tissue sample taken with a biopsy kit from any of her house (in torpor, or dead and not yet burned), or one of hers brought home alive to containment.",
               },
         );
       }

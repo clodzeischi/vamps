@@ -90,7 +90,7 @@ describe("transfers", () => {
       null,
     );
     expect(ferry(s, jet.id, vienna.id, [...ids, sci])).toBeNull();
-    expect(occupantsAt(s, vienna.id)).toBe(1); // the scientist's bed is kept; operatives move on landing
+    expect(occupantsAt(s, vienna.id)).toBe(0); // beds are taken on landing, if there are any
     expect(staffAt(s, vienna, "scientist")).toBe(0); // not there yet
     expect(isCraftDeployed(s, jet)).toBe(true);
     expect(loadBlocker(s, jet.id, [], { captives: [] })).toBe("The aircraft is away.");

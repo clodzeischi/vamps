@@ -190,7 +190,7 @@ const WRITTEN: ProjectDef[] = [
     assessment:
       "We assess with high confidence that what the inquisitors recorded at Montségur is the condition we now face, and that it has been passed down without a break. The registers cannot tell us more. Recommend that the next step be taken at the bench, not in the Archive: operatives should be equipped to take tissue from the next body they stand over.",
     outcome:
-      "The workshops can make biopsy kits: an operative next to a vampire's body takes a tissue sample for the laboratories.",
+      "The workshops can make biopsy kits: an operative next to a vampire's body takes a tissue sample for the laboratories. Containment can be built, to hold one alive.",
   },
   {
     id: "archives-2",

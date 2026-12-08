@@ -98,7 +98,8 @@ the order over the catalogue.
 
 ## Captives
 
-* **Containment** (3 cells, $40k a month full or empty). Capture leads
+* **Containment** (3 cells, $40k a month full or empty; built once
+  Vatican Archives I is done, with the biopsy kit). Capture leads
   and won strikes bring thralls or vampires (taken from torpor).
 * Each captive is a **detainee** with a file in Intelligence, Sources
   ([covert.md](covert.md), Detainees): interrogated there, a thrall turned
@@ -175,7 +176,9 @@ sight.
 * An aircraft is loaded at its base and flies anywhere
   ([geoscape.md](geoscape.md), Aircraft); at another base of ours,
   captives, kit and staff get off and operatives stay aboard as crew.
-  The receiving base needs a hangar, beds, cells and storage for them.
+  The receiving base needs cells and storage for them. A jet lands at any
+  base: with no hangar free it waits at an airfield by it and takes one
+  when one frees or is built; people step off only while beds are free.
   **Airline transfers** move people ($3,000 a head). **Courier**: trauma
   kits only.
 * Loot goes into the hold of the aircraft on site where it fits, dearest

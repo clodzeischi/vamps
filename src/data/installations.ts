@@ -238,6 +238,8 @@ export const FACILITIES: Record<BaseUpgradeKind, FacilityDef> = {
     max: ROOM_CAP,
     holds: 3,
     upkeep: 40_000,
+    // Unlocked with the biopsy kit: the archives say why we need one of them (user).
+    research: { atLevel: 0, id: "archives-1", name: "Vatican Digital Archives I" },
     gives: (f) => `${f.holds} cells for captives, ${usd(f.upkeep!)}/mo upkeep`,
   },
   bsl4: researchedRoom(

@@ -161,6 +161,9 @@ describe("staff and facilities", () => {
     expect(hireBlocker(s, b.id, "scientist")).toMatch(/No room/);
     expect(dismiss(s, staffOf(s, b.id, "scientist").at(-1)!.id)).toBeNull();
     expect(staffAt(s, b, "scientist")).toBe(9);
+    // Containment comes with the biopsy kit, after Vatican Digital Archives I.
+    expect(upgradeBlocker(s, b.id, "containment")).toMatch(/Needs Vatican Digital Archives I/);
+    s.research.done.push("archives-1");
     expect(upgradeBase(s, b.id, "containment")).toBeNull();
     expect(upgradeBase(s, b.id, "containment")).toBeNull();
     expect(upgradeBlocker(s, b.id, "containment")).toBeNull(); // the building is the cap now

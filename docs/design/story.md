@@ -33,7 +33,9 @@ Tactical traits per line are in [tactical.md](tactical.md).
 
 ## Campaign arc (from the user's book)
 
-Target length about 12 months: Act I ~1.5, Act II ~9, Act III ~1.5.
+No target length: each act ends on events, not a date (user). Act I walks the
+player through the introductory mechanics (research, workshops, intelligence,
+a raid, a sample) and ends when her tissue comes home and Padova falls.
 Code: `sim/campaign/story.ts`, `GameState.story`.
 
 **Act I: the prelude and the fall.** Padova hunts Agnes. The only objective
@@ -48,7 +50,7 @@ right one to cover first. Scripted beats (`BEATS`, each plays once):
 |---|---|
 | Day 0 | "OPV's Standing Orders", the cardinal's overview: the war, why only her, and the breakthrough that gives us a chance at her. With guidance: speak to Dr. Lehmann and begin the archives |
 | A day after the guidance's word on intelligence (day 5 without guidance) | **The cardinal's contact**: a low-tier source of his own, placed near one of her nests (a random one, anywhere in Europe), a walk-in to meet with one operative. The first good meeting tells the nest |
-| Day 10 | "The name Agnes" |
+| Day 10 | "Out of reach": every line in Europe converges on Agnes and the Serpenta Sigil, and there the trail ends (no "her name is Agnes" reveal) |
 | Her tissue first home | "No small matter": the cardinal's worry that she will notice, and no more |
 
 Nothing in Act I tells of the fall, when it comes, or where the Order would
@@ -90,7 +92,7 @@ default); the story beats above play either way. Code:
 | Intelligence | the cardinal (he ran the Order's intelligence before his office) | The rifles begun (or 3 days on) | An informant in France; a SIGINT station elsewhere in Europe (the British Isles or the Nordic countries) |
 | Handle it quietly | the cardinal | One of her nests found: four operators in plain clothes; by day, thralls on guard but seen; by night, unseen but they're awake | |
 | Reading a lead | the cardinal | The first lead a team could go to: confidence is a probability; develop or commit; a false raid in tactical kit costs | |
-| Bring one back | Dr. Lehmann, or the cardinal | Archives I done: sample before burning | Make a biopsy kit (then the sample objective above) |
+| Bring one back | Dr. Lehmann, or the cardinal | Archives I done: "Bring back a tissue sample using a biopsy kit, or a live specimen." Archives I unlocks the biopsy kit and containment together | Make a biopsy kit (then the sample objective above) |
 | The first month's accounts | the cardinal | The first month-end: stipend, support, three months in debt | |
 | Keeping it quiet | the cardinal | The first cover-up offered: secrecy, and what zero means | |
 
@@ -102,7 +104,7 @@ Sigil down on Padova **3 to 7 days** later (`TISSUE_FALL_DAYS`), aiming
 at about two weeks in, whatever the laboratory does with it: we never
 finish Vampire Physiology at Padova. If her tissue never comes home, she
 attacks anyway on a random day between **20 and 30** (`FALL_DAYS`). She
-strikes only while Padova has a jet on the roof and an operator at home
+strikes only while Padova has a jet on its runway and an operator at home
 (`padovaReady`), and waits for as long as it takes. Until Padova falls no
 tissue can be sold: it is hers (`TISSUE_HELD`).
 
@@ -110,7 +112,7 @@ tissue can be sold: it is hers (`TISSUE_HELD`).
 Perfecti Sample** (one item, `PERFECTI_SAMPLE`), lying in the laboratory:
 an operator must pick it up and carry it onto the helipad (left to the
 defenders, it gets out if anyone reaches the roof). Only Padova's operators
-fight. The jets on the roof take the living off: the operators first, then
+fight. The way out is by the roof to the runway, where the jets wait: they take the living off: the operators first, then
 the staff who made it up, so the longer the stairs hold, the more scientists
 and engineers are kept; then each fills what's left of its hold from
 Padova's stores, the dearest first (`sim/campaign/evacuation.ts`). The seats
@@ -122,16 +124,20 @@ are the jets' own, as their cabins are laid out (`fallSeats`).
   nearby for orders (fuel stations and local refuelling get it the rest of
   the way). With no jet at home, its staff are lost and its operators make
   their own way out.
-* **Padova's jets fly on**: with no base outside Europe, to the Church's
-  mission house in **Douala**, a bare cell made for the purpose, which the
-  cardinal then tells of ("A safe house in Cameroon": temporary, never meant
-  to be a headquarters, work to make it an operations hub); otherwise to
-  the nearest base abroad they can reach with a hangar free (no cell is
-  made). Out of reach of every base, they wait at an airfield by Padova.
-* The Order's home after the fall (the **refuge**) is Douala, or the base
-  abroad Padova's first jet flies to (the nearest abroad if it reaches none).
-  Everyone and every aircraft out of Europe belongs to it; staff aboard a
-  waiting jet do no work until it lands at a base. Research is the Order's,
+* **Padova's jets** (all of them) take whoever reached the escape zone on
+  the roof and wait at an emergency airfield near Padova for orders; they
+  fly nowhere on their own (user).
+* The Order's home after the fall (the **refuge**) is the nearest base
+  abroad, or, with none, the Church's mission house in **Douala**, a bare
+  cell made for the purpose, which the cardinal then tells of ("A safe
+  house in Cameroon": temporary, never meant to be a headquarters, work to
+  make it an operations hub). Everyone and every aircraft out of Europe
+  belongs to it; those aboard a waiting jet have no bed (`unhoused`) and do
+  no work until a jet sets them down at a base with beds free.
+* **Jets land anywhere** (user). At a base with no hangar free a jet waits
+  at an airfield by it (`berthAt`) until a hangar is built or another jet
+  leaves, then takes it; with no beds free, nobody aboard can get off.
+  A waiting jet can be sold once those aboard are set down. Research is the Order's,
   not Padova's: the work and the other houses' samples go to the refuge.
 
 The Perfecti Sample is the Order's for the rest of the war: it
@@ -157,19 +163,18 @@ team escapes. Research progress is the Order's, not Padova's, so it
 survives the fall; Padova's workshop orders and stores do not. Until the
 battle is built it is auto-resolved (`holdPadova`, `sim/campaign/story.ts`):
 the operators at home fight three growing waves in the auto-combat, a share
-of the staff (in the jet's seats left by the operators) gets out for each wave held, the dead
-are mourned and the living leave by the roof. Tuned to be a slaughter: one
+of the staff (in the jets' seats left by the operators) gets out for each wave held, the dead
+are mourned and the living leave by the roof to the runway. Tuned to be a slaughter: one
 wave held at most, now and then none. The random day comes from the seed
 (`fallDay`); the strain's work at 70% sets `fallAt` to now.
 
 Every installation in Europe is lost; operatives in the field and aircraft in
-the air survive. **The survivors always go to Douala** (user): the Church's
-mission house there becomes a cell (a few rooms, 16 beds, one hangar,
-nothing else: no laboratory, workshop or SIGINT; $60k a month), with
-rookies to make the Order up to four operators. Bases already built abroad
-carry on. Stranded teams fly to Douala if in range, else go overland (4
-days + 1 per 600 nm; half with a facilitator's ratline) and the aircraft is
-abandoned.
+the air survive. With no base abroad, the Church's mission house in Douala
+becomes a cell (a few rooms, 16 beds, one hangar, nothing else: no
+laboratory, workshop or SIGINT; $60k a month), with rookies to make the
+Order up to four operators. Bases already built abroad carry on and the
+nearest is the refuge. Jets in the field make their own way there. Captives
+held in Europe are lost without a word.
 
 **Act II: the hostage years.** The Vatican is held hostage. The Order works
 from the Douala cell and whatever the player built abroad. Rules: stipend at 20/35% by lesser

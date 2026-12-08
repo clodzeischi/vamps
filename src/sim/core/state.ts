@@ -137,6 +137,9 @@ interface Member extends Person {
   arriveAt?: number;
   /** By airline: where they flew from (the globe draws the flight). */
   airlineFrom?: LatLon;
+  /** Got out of a fallen base aboard a jet: theirs is the refuge, but they have no bed there
+   *  until the jet sets them down at a base with one free (sim/missions/flight.ts, berthAt). */
+  unhoused?: boolean;
 }
 
 /** A scientist, engineer or analyst: lay staff, paid a salary. */
@@ -178,7 +181,8 @@ export type { Gear } from "../people/inventory";
  *  site), or an airfield where a target was. */
 export type Berth =
   | { kind: "base" | "fuel" | "lead" | "site"; id: string }
-  | { kind: "field"; city: string; regionId: string };
+  /** `by`: waiting at the airfield by one of our bases (no hangar, or no beds, for it yet). */
+  | { kind: "field"; city: string; regionId: string; by?: string };
 
 /** Where an aircraft can be sent: one of our bases or stations, a target, or any point on the map
  *  (it lands at an airfield there). */
@@ -949,7 +953,7 @@ export const isWounded = (s: GameState, a: Agent) => a.woundedUntil > s.time;
 export function isDeployed(s: GameState, a: Agent): boolean {
   return (
     a.arriveAt !== undefined ||
-    s.aircraft.some((c) => c.aboard.includes(a.id) && isCraftDeployed(s, c)) ||
+    s.aircraft.some((c) => c.aboard.includes(a.id) && awayFrom(s, c, a.baseId)) ||
     s.missions.some((m) => m.agentIds.includes(a.id)) ||
     s.coverUps.some((c) => c.agentIds.includes(a.id)) ||
     s.exploits.some((x) => x.agentId === a.id) ||
@@ -966,11 +970,15 @@ export function isCraftDeployed(_s: GameState, c: Aircraft): boolean {
   return !!c.flight || c.at?.kind !== "base" || c.at.id !== c.baseId;
 }
 
-/** Staff not at work: on their way somewhere, or aboard an aircraft away from its hangar (one that
- *  got them out of a fallen base and waits at an airfield). */
+/** An aircraft someone is aboard is away from their base: not in a hangar there. */
+const awayFrom = (s: GameState, c: Aircraft, baseId: string) =>
+  isCraftDeployed(s, c) || c.baseId !== baseId;
+
+/** Staff not at work: on their way somewhere, or aboard an aircraft that isn't in their base's
+ *  hangar (flying, or waiting at an airfield for a bed). */
 export const staffAway = (s: GameState, p: StaffMember) =>
   p.arriveAt !== undefined ||
-  s.aircraft.some((c) => c.aboard.includes(p.id) && isCraftDeployed(s, c));
+  s.aircraft.some((c) => c.aboard.includes(p.id) && awayFrom(s, c, p.baseId));
 
 /** Strikes someone off into the memorial (they are removed from the lists by the caller). */
 export function remember(

@@ -43,7 +43,8 @@ export function BaseJets() {
           continue;
         }
         el.style.visibility = "";
-        el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+        // Whole pixels: crisp, and still once the camera's damping has all but died away.
+        el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px)`;
       }
     };
     attach();

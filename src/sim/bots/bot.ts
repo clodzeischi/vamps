@@ -47,7 +47,7 @@ import { coverUpAgents, coverUpBlocker, startCoverUp } from "../campaign/coverup
 import { primaryStat } from "../intel/judged";
 import { monthlyIncome } from "../economy/economy";
 import { setMedia } from "../campaign/media";
-import { dismissAsset } from "../intel/humint";
+import { accessBlocker, dismissAsset } from "../intel/humint";
 import {
   arrangeMeeting,
   isCaught,
@@ -58,13 +58,15 @@ import {
   type Purpose,
 } from "../intel/sources";
 import { availableAgents } from "../missions/dispatch";
-import { flightPlan, flyHome, flyTo, refuelLocally } from "../missions/flight";
+import { craftPos, flightPlan, flyTo, fuelNow, refuelLocally } from "../missions/flight";
 import { loadAircraft, seatsOf } from "../base/transfers";
 import { decide, decisionOptions, holdMission, startMission } from "../missions/arrival";
 import {
   acquireAircraft,
   acquireBlocker,
   agentsAt,
+  aircraftAt,
+  hangarsOf,
   basesInReach,
   canReach,
   facilityCount,
@@ -167,13 +169,65 @@ export function decideArrivals(s: GameState, st: BotStats, thrifty = false) {
   bump(st, `opt_${best.id}`);
 }
 
-/** Aircraft idle away from home fly back (buying fuel where they stand, if they must). */
-function homeward(s: GameState) {
+/**
+ * Aircraft idle go where they're wanted: away from home, back; homed at a cell (out of a fallen
+ * base), to the nearest base we fight from with a hangar free; waiting by home for a hangar, one is
+ * built if money allows. Out of reach, they buy fuel where they stand, and hop from town to town.
+ */
+function homeward(s: GameState, st: BotStats) {
   for (const a of s.aircraft) {
-    if (a.flight || !isCraftDeployed(s, a) || s.missions.some((m) => m.craftIds.includes(a.id)))
+    if (a.flight || s.missions.some((m) => m.craftIds.includes(a.id))) continue;
+    const home = installationById(s, a.baseId);
+    const pos = craftPos(a, s.time);
+    const roomy = s.installations
+      .filter(
+        (b) =>
+          b.kind === "base" &&
+          isReady(s, b) &&
+          !b.cell &&
+          b.id !== a.baseId &&
+          aircraftAt(s, b.id).length < hangarsOf(b),
+      )
+      .sort((x, y) => distanceNm(pos, x.pos) - distanceNm(pos, y.pos));
+    const waiting = a.at?.kind === "field" && a.at.by === a.baseId && !!home;
+    let to: Installation | undefined;
+    if ((home?.cell || waiting) && roomy[0]) to = roomy[0];
+    else if (waiting) {
+      // No base with room: a hangar if one can be built (when money allows); at the most a base
+      // can have, the jet is sold once empty.
+      const coming = (home.upgrades ?? []).filter((u) => u.kind === "hangar").length;
+      if (facilityCount(home, "hangar") + coming >= FACILITIES.hangar.max) {
+        const inside = s.aircraft.filter((x) => x.at?.kind === "base" && x.at.id === home.id);
+        if (!coming && inside.length >= hangarsOf(home) && !sellAircraft(s, a.id))
+          bump(st, "sold_spare_jet");
+      } else if (s.funds > FACILITIES.hangar.cost + 300_000 && !upgradeBase(s, home.id, "hangar"))
+        bump(st, "built_hangar");
       continue;
-    if (flyHome(s, a.id) && !refuelLocally(s, a.id)) flyHome(s, a.id);
+    } else if (isCraftDeployed(s, a)) to = home ?? roomy[0];
+    if (to) goTo(s, a, to);
   }
+}
+
+/** Flies an aircraft to a base: straight there if it can, after buying fuel if it must, or else
+ *  to the town on the way that brings it nearest, open to us and within its fuel. */
+function goTo(s: GameState, a: GameState["aircraft"][number], to: Installation) {
+  const dest = { kind: "base" as const, id: to.id };
+  if (!flyTo(s, a.id, dest)) return;
+  if (!refuelLocally(s, a.id) && !flyTo(s, a.id, dest)) return;
+  const from = craftPos(a, s.time);
+  const fuel = fuelNow(a, s.time);
+  const left = distanceNm(from, to.pos);
+  let best: { pos: LatLon; regionId: string; d: number } | null = null;
+  for (const r of REGIONS) {
+    if (accessBlocker(s, r.id)) continue;
+    for (const c of r.cities) {
+      const hop = distanceNm(from, c);
+      const d = distanceNm(c, to.pos);
+      if (hop > fuel * 0.95 || hop < 50 || d > left - 100) continue;
+      if (!best || d < best.d) best = { pos: { lat: c.lat, lon: c.lon }, regionId: r.id, d };
+    }
+  }
+  if (best) flyTo(s, a.id, { kind: "point", pos: best.pos, regionId: best.regionId });
 }
 
 /** Keeps a base (the first, by default) at `target` agents while money allows, best candidates first. */
@@ -362,7 +416,7 @@ function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
     if (!flyTo(s, air.id, to)) bump(st, "dispatched");
     else air.aboard = [];
   }
-  homeward(s);
+  homeward(s, st);
   workSources(s, st);
   for (const c of s.coverUps) {
     // Cover-ups only when secrecy needs it; asset calls and disinformation whenever money allows.

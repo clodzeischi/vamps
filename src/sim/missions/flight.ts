@@ -34,6 +34,7 @@ import {
   type Flight,
   type GameState,
   type Berth,
+  type Installation,
 } from "../core/state";
 import { HOUR, type LatLon } from "../core/time";
 import { arrive } from "./arrival";
@@ -41,6 +42,7 @@ import { ceilHour, PREP_HOURS } from "./common";
 import { leaveMission } from "./haul";
 import { planRoute, refuelStations, routeLegs, routeWords, type Leg } from "./routes";
 import { siteTitle } from "./dispatch";
+import { parkNear } from "../campaign/evacuation";
 
 /** Where an aircraft can be sent: a base, a refuelling station, a lead, a site, or anywhere. */
 export type Dest = Flight["to"];
@@ -147,14 +149,12 @@ const samePlace = (a: Berth | null, b: Dest) =>
 export const missionAt = (s: GameState, a: Aircraft) =>
   s.missions.find((m) => m.craftIds.includes(a.id));
 
-/** Whether an aircraft can fly there; `aboard`: with these people aboard instead (a crew still being chosen);
- *  `emergency`: getting out of a fallen base, paid for even into debt. */
+/** Whether an aircraft can fly there; `aboard`: with these people aboard instead (a crew still being chosen). */
 export function flyBlocker(
   s: GameState,
   craftId: string,
   to: Dest,
   aboard?: string[],
-  emergency = false,
 ): string | null {
   if (s.gameOver) return "The campaign is over.";
   const a = craftById(s, craftId);
@@ -167,10 +167,11 @@ export function flyBlocker(
   const ids = aboard ?? a.aboard;
   const people = [...s.agents, ...s.staff].filter((p) => ids.includes(p.id));
   const staff = people.filter((p) => !("aptitudes" in p));
+  // An airfield is a stop on the way, staff aboard or not (getting out of a fallen base, user);
+  // a target is no place for them.
   if (to.kind === "point") {
     const closed = accessBlocker(s, info.regionId);
     if (closed) return closed;
-    if (staff.length) return "Staff aboard: set them down at a base first.";
   }
   if (to.kind === "lead" || to.kind === "site") {
     const l = to.kind === "lead" ? leadById(s, to.id) : undefined;
@@ -183,10 +184,8 @@ export function flyBlocker(
   if (to.kind === "base") {
     const b = readyBase(s, to.id);
     if (!b) return "That base isn't ready.";
+    // No hangar or beds free there is no bar: it waits by the base (berthAt).
     if (b.id !== a.baseId) {
-      if (aircraftAt(s, b.id).length >= hangarsOf(b)) return `${b.name} has no free hangar.`;
-      const moving = people.filter((p) => p.baseId !== b.id).length;
-      if (occupantsAt(s, b.id) + moving > quartersOf(b)) return `${b.name} hasn't the beds.`;
       if ((a.cargo?.captives.length ?? 0) > freeCells(b, s)) return `${b.name} hasn't the cells.`;
       const space = itemsSpace(a.cargo?.items);
       if (space > 0) {
@@ -202,8 +201,7 @@ export function flyBlocker(
   const plan = flightPlan(s, craftId, to);
   if (!plan)
     return `${info.city} is out of reach (${Math.round(distanceNm(craftPos(a, s.time), info.pos)).toLocaleString("en-US")} nm), even by refuelling.`;
-  if (!emergency && s.funds < plan.cost - refundOf(a, s.time))
-    return "Not enough funds for the flight.";
+  if (s.funds < plan.cost - refundOf(a, s.time)) return "Not enough funds for the flight.";
   return null;
 }
 
@@ -220,8 +218,8 @@ function refundOf(a: Aircraft, now: number): number {
 }
 
 /** Orders an aircraft somewhere: it takes off (within the hour, from the ground) or turns in the air. */
-export function flyTo(s: GameState, craftId: string, to: Dest, emergency = false): string | null {
-  const why = flyBlocker(s, craftId, to, undefined, emergency);
+export function flyTo(s: GameState, craftId: string, to: Dest): string | null {
+  const why = flyBlocker(s, craftId, to);
   if (why) return why;
   const a = craftById(s, craftId)!;
   const plan = flightPlan(s, craftId, to)!;
@@ -252,14 +250,6 @@ export function flyTo(s: GameState, craftId: string, to: Dest, emergency = false
     arriveAt: plan.arriveAt,
     cost: plan.cost,
   };
-  // Staff ride to their new base: they stop work now, and their beds there are theirs.
-  if (to.kind === "base")
-    for (const p of s.staff)
-      if (a.aboard.includes(p.id)) {
-        p.baseId = to.id;
-        p.arriveAt = plan.arriveAt;
-        delete p.airlineFrom;
-      }
   const n = a.aboard.length;
   addLog(
     s,
@@ -340,16 +330,7 @@ function land(s: GameState, a: Aircraft) {
       addLog(s, `${a.name} lands where ${installationById(s, to.id)?.name ?? "our base"} was.`);
       return;
     }
-    a.at = { kind: "base", id: b.id };
-    a.fuelNm = reachOf(a);
-    a.baseId = b.id;
-    // Operatives stay aboard as its crew, at home here now; staff step off.
-    for (const p of s.agents) if (a.aboard.includes(p.id)) p.baseId = b.id;
-    const staff = new Set(s.staff.filter((p) => a.aboard.includes(p.id)).map((p) => p.id));
-    for (const p of s.staff) if (staff.has(p.id)) p.baseId = b.id;
-    a.aboard = a.aboard.filter((id) => !staff.has(id));
-    addLog(s, `${a.name} has landed at ${b.name}.`, "good");
-    unloadCargo(s, a, b);
+    berthAt(s, a, b, true);
     return;
   }
   if (to.kind === "point") {
@@ -384,10 +365,79 @@ function land(s: GameState, a: Aircraft) {
   arrive(s, a, to as { kind: "lead" | "site"; id: string });
 }
 
-/** The hourly tick: flights land; vampires sedated too long in a hold die. */
+/**
+ * At one of our bases, landed or waiting by it (user): the newcomers aboard step in while it has
+ * beds for them (the rest stay aboard), the hold is unloaded, and the jet takes a hangar if one is
+ * free for it and nobody is left aboard without a bed. Otherwise it waits at the airfield by the
+ * base, and takes its hangar (hourlyFlights) once there is room.
+ */
+export function berthAt(s: GameState, a: Aircraft, b: Installation, landed: boolean) {
+  const aboard = new Set(a.aboard);
+  const people = [...s.agents, ...s.staff].filter((p) => aboard.has(p.id));
+  let beds = quartersOf(b) - occupantsAt(s, b.id);
+  const left: string[] = [];
+  let stepped = 0;
+  for (const p of people) {
+    if (p.baseId === b.id && !p.unhoused) continue;
+    if (beds <= 0) {
+      left.push(p.id);
+      continue;
+    }
+    beds--;
+    stepped++;
+    p.baseId = b.id;
+    delete p.unhoused;
+    delete p.arriveAt;
+    delete p.airlineFrom;
+  }
+  // A hangar: at home, one not taken by another jet on the ground there; elsewhere, one not
+  // promised to the base's own jets.
+  const room =
+    a.baseId === b.id
+      ? s.aircraft.filter((x) => x !== a && x.at?.kind === "base" && x.at.id === b.id).length <
+        hangarsOf(b)
+      : aircraftAt(s, b.id).length < hangarsOf(b);
+  const inside = room && !left.length;
+  const wasInside = a.at?.kind === "base" && a.at.id === b.id;
+  a.fuelNm = reachOf(a);
+  const staff = new Set(s.staff.map((p) => p.id));
+  if (inside) {
+    a.at = { kind: "base", id: b.id };
+    a.pos = { ...b.pos };
+    a.baseId = b.id;
+    // Operatives stay aboard as its crew, at home here now; staff step off.
+    a.aboard = a.aboard.filter((id) => !staff.has(id));
+  } else {
+    parkNear(a, b);
+    // Those with a bed go in; the rest wait aboard.
+    a.aboard = a.aboard.filter((id) => left.includes(id));
+  }
+  unloadCargo(s, a, b);
+  const why = [
+    !room && "no hangar free",
+    left.length && `no beds for ${left.length} aboard`,
+  ].filter(Boolean);
+  if (landed)
+    addLog(
+      s,
+      inside
+        ? `${a.name} has landed at ${b.name}.`
+        : `${a.name} has landed at ${b.name}, ${why.join(" and ")}: it waits at the airfield by the base.`,
+      inside ? "good" : undefined,
+    );
+  else if (inside && !wasInside) addLog(s, `${a.name} has taken a hangar at ${b.name}.`, "good");
+  else if (stepped) addLog(s, `${stepped} aboard ${a.name} have beds at ${b.name} now.`);
+}
+
+/** The hourly tick: flights land; jets waiting by a base take a hangar when there's room; vampires
+ *  sedated too long in a hold die. */
 export function hourlyFlights(s: GameState) {
   for (const a of s.aircraft) {
     if (a.flight && a.flight.arriveAt <= s.time) land(s, a);
+    else if (!a.flight && a.at?.kind === "field" && a.at.by) {
+      const b = readyBase(s, a.at.by);
+      if (b && (a.aboard.length || a.cargo || a.baseId === b.id)) berthAt(s, a, b, false);
+    }
     // The surgical module: the wounded aboard heal, away from home (at home, the base heals them).
     if (a.surgery && isCraftDeployed(s, a))
       for (const p of s.agents)

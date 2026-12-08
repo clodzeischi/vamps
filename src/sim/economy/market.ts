@@ -33,6 +33,7 @@ import {
   type SiteKind,
   craftById,
   isCraftDeployed,
+  readyBase,
   installationById,
 } from "../core/state";
 
@@ -681,7 +682,10 @@ export function aircraftOffer(
 export function sellAircraftBlocker(s: GameState, aircraftId: string): string | null {
   const a = craftById(s, aircraftId);
   if (!a) return "No such aircraft.";
-  if (isCraftDeployed(s, a)) return `${a.name} is flying.`;
+  // Waiting at the airfield by one of our bases (no hangar for it): sold from there, once empty.
+  const waiting = a.at?.kind === "field" && !!a.at.by && !!readyBase(s, a.at.by);
+  if (isCraftDeployed(s, a) && !waiting) return `${a.name} is away.`;
+  if (waiting && (a.aboard.length || a.cargo)) return `Set down those aboard ${a.name} first.`;
   if (s.story.exposed) return "Nobody will deal with the Order now.";
   return null;
 }

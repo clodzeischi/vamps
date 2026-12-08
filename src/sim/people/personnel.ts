@@ -314,7 +314,8 @@ export const staffAt = (s: GameState, b: Installation, kind: StaffRole): number 
   staffOf(s, b.id, kind).filter((p) => !staffAway(s, p)).length;
 /** Everyone sleeping at a base: agents (even when away on a mission) and staff. */
 export const occupantsAt = (s: GameState, baseId: string): number =>
-  agentsAt(s, baseId).length + staffOf(s, baseId).length;
+  agentsAt(s, baseId).filter((p) => !p.unhoused).length +
+  staffOf(s, baseId).filter((p) => !p.unhoused).length;
 /** Staff of a role at work: not in transit, at a base that stands (at that base, if given). */
 export function staffAtWork(s: GameState, role: StaffRole, baseId?: string): StaffMember[] {
   const ready = new Set(

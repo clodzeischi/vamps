@@ -1,14 +1,11 @@
 // Getting out of a fallen base (docs/design/story.md, the fall): each jet at home takes
 // people in its seats (operators first, then staff) and fills what's left of its hold
 // from the base's stores, the dearest first. It then waits at an airfield nearby for the
-// player's orders, or, out of Padova, flies on to the refuge.
+// player's orders.
 import { AMMO, CALIBRES, isAmmo } from "../../data/ammo";
 import { ITEMS, sampleOf, type ItemId } from "../../data/equipment";
 import { holdFits, pinHold, seatsLeft } from "../base/load";
-import { distanceNm } from "../core/geo";
 import { addStock } from "../people/equipment";
-import { aircraftAt, hangarsOf } from "../people/personnel";
-import { flightPlan, flyTo } from "../missions/flight";
 import { isCraftDeployed, type Aircraft, type GameState, type Installation } from "../core/state";
 
 /** What a piece of kit is worth, for loading the dearest first: rounds by the box. */
@@ -58,41 +55,14 @@ export function loadOut(base: Installation, jets: Aircraft[], people: string[]):
   return jets.flatMap((a) => a.aboard);
 }
 
-/** A jet on the ground at an airfield by a base that is gone, waiting for orders. */
+/** A jet on the ground at the airfield by a base (one that is gone, or has no hangar or beds for
+ *  it yet), waiting for orders. */
 export function parkNear(a: Aircraft, base: Installation) {
   a.pos = { lat: base.pos.lat + 0.08, lon: base.pos.lon + 0.08 };
   a.at = {
     kind: "field",
     city: base.name.replace(/^(Base|Cell) /, ""),
     regionId: base.regionId,
+    by: base.id,
   };
-}
-
-/** Where a jet out of Padova flies: the nearest of these bases it can reach with a hangar free
- *  (`taken`: hangars there already promised to other jets out; the refuge's are always kept
- *  for them), or null. */
-export function evacuationBase(
-  s: GameState,
-  a: Aircraft,
-  bases: Installation[],
-  refuge: Installation | null,
-  taken: (b: Installation) => number = () => 0,
-): Installation | null {
-  const near = [...bases].sort((x, y) => distanceNm(a.pos, x.pos) - distanceNm(a.pos, y.pos));
-  return (
-    near.find(
-      (b) =>
-        (b === refuge || aircraftAt(s, b.id).length + taken(b) < hangarsOf(b)) &&
-        !!flightPlan(s, a.id, { kind: "base", id: b.id }),
-    ) ?? null
-  );
-}
-
-/** Sends a jet off to a base, paid for even into debt. False: it couldn't go. */
-export function flyOut(s: GameState, a: Aircraft, to: Installation): boolean {
-  const home = a.baseId;
-  a.baseId = to.id; // its hangar there now, so the room it needs there is its own
-  if (flyTo(s, a.id, { kind: "base", id: to.id }, true) === null) return true;
-  a.baseId = home;
-  return false;
 }
