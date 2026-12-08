@@ -135,6 +135,10 @@ locally; deploys run the unit tests. When to run which: CLAUDE.md,
 * Any page error, console error, GL warning (a draw that failed) or failed
   request fails the test (`e2e/game.ts`). Bugs found by hand get a journey.
 * Saves are made fresh each run by bots (`e2e/saves.ts`).
+* `small-screen` opens every screen, base view, event and the battle in a
+  1280 × 650 page and fails on what doesn't fit (`e2e/layout.ts`: the page
+  scrolling, things off screen or cut by their box, controls covered,
+  labels cut without a tooltip).
 * Longer hunts: `MONKEY_STEPS=2000 MONKEY_SEED=5 npx playwright test
   monkey`; `BATTLE_MS=150000 npx playwright test battle`.
   `E2E_SOFTWARE=1` renders without the graphics card.

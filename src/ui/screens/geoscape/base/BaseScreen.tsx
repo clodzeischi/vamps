@@ -1,15 +1,13 @@
 // The base view, in the manner of the old XCOM base screen: a base is made of
-// facilities, and each facility holds things. Region › Base › Facility › thing.
-// The left column is the base's facilities; the right shows the one chosen,
+// facilities, and each facility holds things. The title names the base and its
+// region; the left column is the base's facilities; the right shows the one chosen,
 // and inside it a single agent or aircraft.
 import { CloseX } from "../../../components/CloseX";
 import { regionById } from "../../../../data/regions";
 import { facilityCount } from "../../../../sim/people/personnel";
-import { basesOf, agentById, craftById, installationById } from "../../../../sim/core/state";
-import { money } from "../../../format";
-import { globe } from "../../../globe";
-import { agentName } from "../../../status";
+import { basesOf, installationById } from "../../../../sim/core/state";
 import { useGame, useStore, type BaseView } from "../../../store";
+import { bindingsOf, keyLabel } from "../../../keys";
 import { Armoury } from "../../../components/Gear";
 import { Workshop } from "./Workshop";
 import { tiles, VIEW_NAMES, TileNav } from "./TileNav";
@@ -20,89 +18,61 @@ import { Containment } from "./Containment";
 import { Stores } from "./Stores";
 import { Construction } from "./Construction";
 
+/** The previous (-1) or next (1) base, on the same section: the ◀ ▶ buttons and the [ ] keys. */
+export function stepBase(d: number) {
+  const { overlay, game, openBase } = useStore.getState();
+  if (overlay?.kind !== "base" || !game) return;
+  const bases = basesOf(game);
+  const at = bases.findIndex((b) => b.id === overlay.baseId);
+  if (bases.length < 2 || at < 0) return;
+  openBase(bases[(at + d + bases.length) % bases.length]!.id, overlay.view);
+}
+
 export function BaseScreen() {
   const g = useGame();
   const screen = useStore((s) => (s.overlay?.kind === "base" ? s.overlay : null));
-  const openBase = useStore((s) => s.openBase);
+  const keys = useStore((s) => s.settings.keys);
   const close = useStore((s) => s.closeOverlay);
   if (!screen) return null;
   const base = installationById(g, screen.baseId);
   if (!base) return null;
   const bases = basesOf(g);
   const at = bases.indexOf(base);
-  const step = (d: number) =>
-    openBase(bases[(at + d + bases.length) % bases.length]!.id, screen.view);
+  const { geoPrevBase, geoNextBase } = bindingsOf(keys);
   // A view this base doesn't have (containment with no cells) falls back to the overview.
   const view: BaseView =
     tiles(g, base).some((t) => t.view === screen.view) || screen.view === "hiring"
       ? screen.view
       : "overview";
   const item = screen.item;
-  const thing = item && (agentById(g, item) ?? craftById(g, item));
-  const parent: BaseView | null = view === "hiring" ? "personnel" : null;
 
   return (
     <div className="base-view">
       <header className="base-view-head">
-        <nav className="crumbs">
-          <button
-            className="crumb"
-            onClick={() => {
-              close();
-              globe()?.flyTo(base.pos, 2.4);
-              useStore.getState().selectRegion(base.regionId, base.pos);
-            }}
-          >
-            {regionById(base.regionId)?.name}
-          </button>
-          <span className="crumb-sep">›</span>
-          <button className="crumb" onClick={() => openBase(base.id, "overview")}>
-            {base.name}
-          </button>
-          {view !== "overview" && (
-            <>
-              {parent && (
-                <>
-                  <span className="crumb-sep">›</span>
-                  <button className="crumb" onClick={() => openBase(base.id, parent)}>
-                    {VIEW_NAMES[parent]}
-                  </button>
-                </>
-              )}
-              <span className="crumb-sep">›</span>
-              <button className="crumb" onClick={() => openBase(base.id, view)}>
-                {VIEW_NAMES[view]}
-              </button>
-            </>
-          )}
-          {thing && (
-            <>
-              <span className="crumb-sep">›</span>
-              <span className="crumb current">
-                {"female" in thing ? agentName(thing) : thing.name}
-              </span>
-            </>
-          )}
-        </nav>
-        <div className="base-switch">
-          {bases.length > 1 && (
-            <button className="mini" onClick={() => step(-1)} title="Previous base">
+        <h1 className="base-title">
+          {base.name} ({regionById(base.regionId)?.name})
+        </h1>
+        {bases.length > 1 && (
+          <div className="base-switch">
+            <button
+              className="mini"
+              onClick={() => stepBase(-1)}
+              title={`Previous base (${keyLabel(geoPrevBase)})`}
+            >
               ◀
             </button>
-          )}
-          <span className="base-switch-name">
-            {base.name}
-            {bases.length > 1 ? ` · ${at + 1} of ${bases.length}` : ""}
-          </span>
-          {bases.length > 1 && (
-            <button className="mini" onClick={() => step(1)} title="Next base">
+            <span className="base-switch-name">
+              {at + 1} of {bases.length}
+            </span>
+            <button
+              className="mini"
+              onClick={() => stepBase(1)}
+              title={`Next base (${keyLabel(geoNextBase)})`}
+            >
               ▶
             </button>
-          )}
-        </div>
-        <span className="base-funds">
-          Funds <b>{money(g.funds)}</b>
-        </span>
+          </div>
+        )}
         <CloseX onClick={close} />
       </header>
       <div className="base-view-body">

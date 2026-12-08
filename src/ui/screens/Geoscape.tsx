@@ -17,7 +17,7 @@ import { ControlScreen } from "./geoscape/ControlScreen";
 import { EventModal } from "./geoscape/EventModal";
 import { PauseMenu } from "./geoscape/PauseMenu";
 import { RegionPanel } from "./geoscape/RegionPanel";
-import { BaseScreen } from "./geoscape/base/BaseScreen";
+import { BaseScreen, stepBase } from "./geoscape/base/BaseScreen";
 import { FlightScreen } from "./geoscape/FlightScreen";
 import { BuildDialog, PlacementBanner } from "./geoscape/BuildDialog";
 import { FocusModal } from "./geoscape/focus/FocusPanel";
@@ -28,6 +28,7 @@ import { formatDate } from "../../sim/core/time";
 import { craftById, missionById } from "../../sim/core/state";
 import { AircraftCard, AircraftRoster } from "./geoscape/focus/AircraftPanel";
 import { MarkerPicker } from "./geoscape/MarkerPicker";
+import { BuildMenu } from "./geoscape/BuildMenu";
 import { holdMission } from "../../sim/missions/arrival";
 import { HoverLabel } from "./geoscape/SidePanels";
 
@@ -74,6 +75,7 @@ export function Geoscape() {
       <HoverLabel />
       <PlacementBanner />
       <MarkerPicker />
+      <BuildMenu />
       {overlay && free && (
         <div className="screen-backdrop" onClick={() => useStore.getState().closeOverlay()} />
       )}
@@ -125,6 +127,7 @@ function escape(menuOpen: boolean, setMenuOpen: (f: (open: boolean) => boolean) 
   const st = useStore.getState();
   if (st.placing || st.buildDraft) return st.cancelPlacing();
   if (st.picker) return st.closePicker();
+  if (st.buildMenu) return st.closeBuildMenu();
   if (st.dispatch) return st.closeDispatch();
   if (st.overlay) return st.closeOverlay();
   if (st.focus && st.focusOpen && !menuOpen) return st.closeFocus();
@@ -140,7 +143,8 @@ function escape(menuOpen: boolean, setMenuOpen: (f: (open: boolean) => boolean) 
 /**
  * Keys (ui/keys.ts, rebound in the main menu's Settings). Esc is fixed: it
  * closes what's open. 1–7 open Control's tabs, from the globe or inside it
- * (the open tab's own number closes it); the rest work on the globe only.
+ * (the open tab's own number closes it); [ and ] step through the bases in a
+ * base's screen; the rest work on the globe only.
  */
 function useGeoscapeKeys(menuOpen: boolean, setMenuOpen: (f: (open: boolean) => boolean) => void) {
   const keys = useBindings();
@@ -160,6 +164,8 @@ function useGeoscapeKeys(menuOpen: boolean, setMenuOpen: (f: (open: boolean) => 
         const t = CONTROL_TABS[tab]!.id;
         return st.overlay?.kind === t ? st.closeOverlay() : openControl(t);
       }
+      if (id === "geoPrevBase" || id === "geoNextBase")
+        return st.overlay?.kind === "base" ? stepBase(id === "geoNextBase" ? 1 : -1) : undefined;
       if (st.overlay) return;
       if (id === "geoPause") {
         e.preventDefault();

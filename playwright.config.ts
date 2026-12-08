@@ -35,7 +35,7 @@ export default defineConfig({
     {
       name: "webkit",
       use: { browserName: "webkit" },
-      testMatch: /(menu|geoscape|events|inventory)\.spec/,
+      testMatch: /(menu|geoscape|events|inventory|small-screen)\.spec/,
     },
   ],
   webServer: {

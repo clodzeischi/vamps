@@ -261,6 +261,11 @@ interface Store {
   command(fn: (g: GameState) => string | null, ok?: string): boolean;
   startPlacing(kind: InstallationKind): void;
   cancelPlacing(): void;
+  /** The build menu a right click on empty land opens, when no aircraft is selected. */
+  buildMenu: { x: number; y: number; pos: LatLon; regionId: string } | null;
+  closeBuildMenu(): void;
+  /** Builds `kind` at `pos`: the naming dialog opens, or a toast says why not. */
+  draftBuild(kind: InstallationKind, pos: LatLon, regionId: string): void;
   confirmBuild(name: string): void;
   save(slot: SlotId): void;
   setMapOverlay(id: MapOverlay): void;
@@ -320,6 +325,7 @@ export const useStore = create<Store>((set, get) => {
     detailsTab: "funds",
     dispatch: null,
     picker: null,
+    buildMenu: null,
     hoverMarkers: [],
     hoverRegion: null,
     placing: null,
@@ -350,6 +356,7 @@ export const useStore = create<Store>((set, get) => {
         placing: null,
         buildDraft: null,
         picker: null,
+        buildMenu: null,
         dispatchCraft: null,
         rev: get().rev + 1,
       });
@@ -465,6 +472,7 @@ export const useStore = create<Store>((set, get) => {
         placing: null,
         buildDraft: null,
         picker: null,
+        buildMenu: null,
         dispatchCraft: null,
       });
     },
@@ -483,6 +491,7 @@ export const useStore = create<Store>((set, get) => {
         placing: null,
         buildDraft: null,
         picker: null,
+        buildMenu: null,
         dispatchCraft: null,
       });
     },
@@ -513,20 +522,7 @@ export const useStore = create<Store>((set, get) => {
       if (game && placing) {
         const regionId = regionByIndex(regionIndex)?.id ?? null;
         if (!regionId) return get().notify("Open water: there's nowhere to build there.", "bad");
-        const why = buildBlocker(game, placing, regionId);
-        if (why) return get().notify(why, "bad");
-        set({
-          placing: null,
-          buildDraft: {
-            kind: placing,
-            regionId,
-            pos,
-            name: suggestName(game, placing, regionId, pos),
-          },
-          selection: { pos, regionId },
-          focus: null,
-        });
-        return;
+        return get().draftBuild(placing, pos, regionId);
       }
       set({ selection: { pos, regionId: regionByIndex(regionIndex)?.id ?? null }, focus: null });
     },
@@ -667,8 +663,13 @@ export const useStore = create<Store>((set, get) => {
       const { game, focus } = get();
       if (!game) return;
       set({ picker: null });
+      set({ buildMenu: null });
       const craft = focus?.kind === "aircraft" ? focus.id : null;
-      if (!craft) return;
+      // No aircraft to order: empty land offers what can be built there.
+      if (!craft) {
+        if (!ids.length && land) set({ buildMenu: { x, y, ...land } });
+        return;
+      }
       const dests = ids.filter((id) => destOf(game, id));
       if (dests.length > 1) return set({ picker: { x, y, order: true, ids: dests } });
       const to = dests[0] ? destOf(game, dests[0]) : null;
@@ -734,6 +735,23 @@ export const useStore = create<Store>((set, get) => {
     },
     cancelPlacing() {
       set({ placing: null, buildDraft: null });
+    },
+    closeBuildMenu() {
+      set({ buildMenu: null });
+    },
+    draftBuild(kind, pos, regionId) {
+      const { game } = get();
+      if (!game) return;
+      const why = buildBlocker(game, kind, regionId);
+      if (why) return get().notify(why, "bad");
+      set({
+        placing: null,
+        buildMenu: null,
+        buildDraft: { kind, regionId, pos, name: suggestName(game, kind, regionId, pos) },
+        selection: { pos, regionId },
+        focus: null,
+        paused: true,
+      });
     },
     confirmBuild(name) {
       const { game, buildDraft } = get();

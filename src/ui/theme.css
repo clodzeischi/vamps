@@ -145,6 +145,7 @@ button { font: inherit; color: inherit; }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .dot-base { background: var(--gold-bright); box-shadow: 0 0 8px var(--gold); }
 .dot-sigint { background: var(--sigint); box-shadow: 0 0 8px var(--sigint); }
+.dot-fuel { background: #f0a050; box-shadow: 0 0 8px #f0a050; }
 
 .modal-backdrop {
   position: absolute; inset: 0; background: rgba(6, 6, 7, 0.5); display: grid; place-items: center;
@@ -294,15 +295,6 @@ label.menu-button { user-select: none; }
 .build-actions.two { flex-direction: row; }
 .build-actions.two .action { flex: 1; }
 
-.network { margin: 4px 0 14px; }
-.network-label { font-family: var(--font); font-size: 12px; letter-spacing: 0.05em; color: var(--gold); }
-.network-bar { display: flex; height: 8px; margin: 6px 0; gap: 2px; }
-.network-bar .seg { flex-basis: 0; }
-.network-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--dim); }
-.network-legend i { display: inline-block; width: 8px; height: 8px; margin-right: 6px; }
-.seg-0 { background: #e8c987; } .seg-1 { background: #7fc4d8; } .seg-2 { background: #b07fd8; }
-.seg-3 { background: #7fb37a; } .seg-4 { background: #d9a441; } .seg-5 { background: #d87f9a; }
-.seg-rest { background: rgba(255, 255, 255, 0.15); }
 
 /* ----- Field: teams and sites ----- */
 .dot-team { background: #fff1d0; box-shadow: 0 0 8px #fff1d0; }
@@ -336,6 +328,10 @@ label.menu-button { user-select: none; }
 .pick:disabled { opacity: 0.45; cursor: default; }
 .pick-box { width: 16px; height: 16px; flex: none; display: grid; place-items: center; border: 1px solid var(--line-strong); font-size: 12px; color: var(--gold-bright); }
 .pick-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The name whole; the kit icons after it give way first (each says what it is in its tooltip). */
+.pick-name:has(> .pick-who) { display: flex; align-items: center; gap: 8px; text-overflow: clip; }
+.pick-who { flex: none; }
+.pick-name > .gear-icons { min-width: 0; overflow: hidden; }
 .pick-note { font-size: 13px; color: var(--dim); }
 .pick-stats { display: flex; gap: 8px; font-variant-numeric: tabular-nums; font-size: 13px; }
 .pick-stats span { width: 46px; }
@@ -474,6 +470,8 @@ label.menu-button { user-select: none; }
 .portrait-md.portrait-blank span { font-size: 42px; }
 .portrait-sm.portrait-blank span { font-size: 22px; }
 .modal.event.has-speaker { width: 740px; }
+/* The arrival orders list the team with their aptitudes: room for the names. */
+.modal.event-arrival.has-speaker { width: min(860px, calc(100vw - 32px)); }
 .speaker-row { display: flex; gap: 22px; align-items: flex-start; }
 .speaker { display: flex; flex-direction: column; gap: 8px; width: 168px; flex: none; }
 .speaker-caption { display: flex; flex-direction: column; gap: 2px; }
@@ -491,7 +489,7 @@ label.menu-button { user-select: none; }
 }
 
 /* ----- Readability: small labels in the UI face  ----- */
-.section-title, .th, .stat-label, .field-label, .network-label, .improved-head, .event-region,
+.section-title, .th, .stat-label, .field-label, .improved-head, .event-region,
 .speaker-title, .warning-mark, .odds {
   font-family: var(--font); font-weight: 600; letter-spacing: 0.1em;
 }
@@ -518,19 +516,12 @@ label.menu-button { user-select: none; }
   animation: fade-in 0.25s var(--ease);
 }
 .base-view-head { display: flex; align-items: center; gap: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-.crumbs { flex: 1; display: flex; align-items: baseline; gap: 8px; min-width: 0; flex-wrap: wrap; }
-.crumb {
-  background: none; border: 0; padding: 2px 0; cursor: pointer; font-family: var(--font); font-size: 17px;
-  letter-spacing: 0.05em; color: var(--dim); transition: color 0.2s;
+.base-title {
+  flex: 1; min-width: 0; margin: 0; font-family: var(--font); font-size: 17px; font-weight: 400;
+  letter-spacing: 0.05em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.crumb:hover { color: var(--gold-bright); }
-.crumbs > .crumb:last-of-type, .crumb.current { color: var(--text); cursor: default; }
-.crumb.current { font-family: var(--font); font-size: 17px; letter-spacing: 0.05em; }
-.crumb-sep { color: var(--gold); }
 .base-switch { display: flex; align-items: center; gap: 8px; }
 .base-switch-name { font-size: 13px; color: var(--dim); }
-.base-funds { font-size: 13px; color: var(--dim); }
-.base-funds b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .base-view-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 250px 1fr; gap: 16px; }
 
 .facility-nav { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
@@ -1132,7 +1123,7 @@ button.bay.empty:hover { border-color: var(--line-strong); }
 .odds, .improved-head, .installations-group { font-size: var(--fs-micro); }
 input, textarea, .text-input { font-size: var(--fs-body); }
 /* Tracked capitals run very wide in mono: less tracking on small UI labels. */
-.section-title, .th, .stat-label, .field-label, .network-label, .improved-head, .event-region, .installations-group, .odds {
+.section-title, .th, .stat-label, .field-label, .improved-head, .event-region, .installations-group, .odds {
   letter-spacing: 0.06em;
 }
 
@@ -1341,8 +1332,7 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .installations-list .list-row { flex-wrap: wrap; column-gap: 10px; row-gap: 0; }
 .installations-list .list-row .grow { white-space: nowrap; }
 /* Screen headers: the title never goes under the tabs; a long note gives way. */
-.base-view-head .crumbs { flex: 1 0 auto; }
-.base-view-head .crumb.current, .rtab, .rtab .tab-count { white-space: nowrap; }
+.rtab, .rtab .tab-count { white-space: nowrap; }
 .rtabs { flex: none; }
 .base-view-head > .td-dim { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Panels taller than the column: what can be done stays in sight at the bottom. */
@@ -1360,9 +1350,8 @@ button.row-button.kv.small { font-size: var(--fs-small); }
   .facility-note { display: none; }
   .facility-tile .facility-count { font-size: var(--fs-small); }
 }
-.base-funds { white-space: nowrap; flex: none; }
 @media (max-width: 1360px) {
-  .base-view-head .crumb, .base-view-head .crumb.current { font-size: 15px; }
+  .base-title { font-size: 15px; }
   .base-view-head .rtab { padding: 7px 10px; font-size: 13px; gap: 6px; }
   .base-view-head > .td-dim { font-size: var(--fs-small); }
 }
@@ -1638,6 +1627,32 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .marker-pick-body { display: flex; flex-direction: column; min-width: 0; }
 .marker-pick-kind { font-size: var(--fs-small); color: var(--dim); }
 .marker-pick-label { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The build menu: a right click on empty land with no aircraft selected. */
+.build-menu { position: fixed; z-index: 70; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.build-menu-head {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  padding: 2px 8px 6px; margin-bottom: 2px; border-bottom: 1px solid var(--line-soft);
+}
+.build-menu-place { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.build-menu-region {
+  flex: none; font-size: var(--fs-micro); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold);
+}
+.build-option {
+  display: flex; align-items: center; gap: 10px; padding: 7px 8px; text-align: left; cursor: pointer;
+  background: transparent; border: 1px solid transparent; color: var(--text); font: inherit; font-size: 13px;
+}
+.build-option:hover { border-color: var(--line); background: rgba(156, 146, 179, 0.1); }
+.build-option[aria-disabled="true"] { cursor: default; color: var(--dim); }
+.build-option[aria-disabled="true"]:hover { border-color: transparent; background: transparent; }
+.build-option[aria-disabled="true"] .dot { opacity: 0.4; box-shadow: none; }
+.build-option-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.build-option-label { white-space: nowrap; }
+.build-option-why { font-size: var(--fs-small); color: var(--bad); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.build-option-cost { flex: none; font-variant-numeric: tabular-nums; color: var(--gold-bright); }
+.build-option[aria-disabled="true"] .build-option-cost { color: var(--dim); }
+.build-menu-closed { padding: 8px; font-size: 13px; color: var(--text); display: flex; flex-direction: column; gap: 4px; }
+.build-menu-closed b { color: var(--bad); font-weight: 600; }
+.build-menu-why { font-size: var(--fs-small); color: var(--dim); line-height: 1.4; }
 .hover-label { flex-wrap: wrap; max-width: 560px; }
 .hover-markers { flex-basis: 100%; display: flex; flex-direction: column; gap: 3px; }
 .hover-label .hover-name + .hover-meta ~ .hover-markers, .hover-label > .hover-meta + .hover-markers { margin-top: 2px; padding-top: 5px; border-top: 1px solid var(--line-soft); }
@@ -1695,4 +1710,3 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .asset-who { min-width: 0; overflow-wrap: anywhere; }
 .asset-who .row-note { display: block; white-space: normal; }
 .bases-col-head .facility-title { white-space: nowrap; font-size: 18px; }
-.bases-col-head .build-button, .bases-col-head button { flex: none; white-space: nowrap; }

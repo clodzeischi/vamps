@@ -1,5 +1,6 @@
-// Building: choose the kind, click the globe, then name it (a suggestion from
-// the nearest city is filled in) and confirm.
+// Building: a right click on the globe picks the kind (BuildMenu), then it is
+// named (a suggestion from the nearest town is filled in) and confirmed; Move
+// picks another spot with a click.
 import { useState } from "react";
 import { INSTALLATIONS, type InstallationKind } from "../../../data/installations";
 import { regionById } from "../../../data/regions";
@@ -13,31 +14,6 @@ import { runningCostMultiplier } from "../../../sim/economy/economy";
 import { Panel } from "../../components/Panel";
 import { money } from "../../format";
 import { useGame, useStore } from "../../store";
-import { ActionButton } from "../../components/ActionButton";
-
-/** "Build new base" / "Build new SIGINT station": starts placing on the globe. */
-/** Build one kind of installation: closes Control and waits for a click on the globe. */
-export function BuildButton({ kind }: { kind: InstallationKind }) {
-  const g = useGame();
-  const startPlacing = useStore((s) => s.startPlacing);
-  const def = INSTALLATIONS[kind];
-  const name = kind === "base" ? "base" : kind === "fuel" ? "refuelling station" : "SIGINT station";
-  return (
-    <ActionButton
-      mini
-      primary
-      icon="build"
-      label="Build"
-      blocker={g.funds < def.buildCost ? "Not enough funds." : null}
-      tip={[
-        `A new ${name}: ${money(def.buildCost)} · ${def.buildDays} days · ${money(def.monthlyCost)}/mo`,
-        def.description,
-        "Then click the globe where it goes.",
-      ]}
-      onClick={() => startPlacing(kind)}
-    />
-  );
-}
 
 /** Across the top of the globe while placing. */
 export function PlacementBanner() {

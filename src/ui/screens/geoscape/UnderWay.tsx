@@ -302,7 +302,9 @@ export function UnderWayPanel() {
               <button className="list-row underway-row" onClick={it.onClick}>
                 <span className={`dot ${it.dot}`} />
                 <span className="underway-body">
-                  <span className="underway-title">{it.title}</span>
+                  <span className="underway-title" data-tip={it.title}>
+                    {it.title}
+                  </span>
                   <span className="underway-note">{it.note}</span>
                   {it.progress !== null && (
                     <span className="progress">

@@ -163,7 +163,7 @@
 .rlist-row.on { border-left: 1px solid var(--gold-bright); }
 
 /* ----- Wells: gauges, inputs, quoted boxes ----- */
-.meter, .progress, .stat-bar, .intel-bar, .hp-bar, .loadbar-track, .network-bar {
+.meter, .progress, .stat-bar, .intel-bar, .hp-bar, .loadbar-track {
   background: #0c0b10; border: 1px solid #000; box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(156, 146, 179, 0.15);
 }
 .progress { height: 4px; }
@@ -187,7 +187,7 @@
 
 /* ----- One face for every button (user, 2026-11-16): the plain UI face of
    the Details button, easy to read. ----- */
-.action, .action-title, .mini, .nav-btn, .tab, .rtab, .menu-button, .menu-button-label, .chip, button.crumb {
+.action, .action-title, .mini, .nav-btn, .tab, .rtab, .menu-button, .menu-button-label, .chip {
   font-family: var(--font); font-weight: 500; font-size: 13px; letter-spacing: 0.02em; text-transform: none; font-variant: normal;
 }
 .action-title { font-weight: 600; }
@@ -251,6 +251,9 @@
 .bases-list { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .bases-row { display: flex; align-items: center; gap: 6px; }
 .bases-row .list-row { flex: 1; min-width: 0; }
+.bases-who { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.bases-name, .bases-region { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bases-region { font-size: var(--fs-small); color: var(--dim); }
 /* The top bar's screen buttons: plaques like the Menu button, all one size; the open one lit, its
    key in the corner, a dot when it wants attention. Icons only where there's room for them. */
 .mini.hud-tab {

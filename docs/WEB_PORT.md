@@ -53,7 +53,7 @@ code they point to.
 
 | Topic | Decision |
 |---|---|
-| Platform | Static site on GitHub Pages, **desktop only** (mouse and keyboard, 1280px+) |
+| Platform | Static site on GitHub Pages, **desktop only** (mouse and keyboard, 1280 × 720 and up; ui.md) |
 | Stack | Vite + TypeScript, Three.js, React; game rules in plain TS with no DOM |
 | Time | Real time with pause on the geoscape (events pause it); tactical is turn-based |
 | Detection | No radar. The intelligence section finds **leads**, true or false with honest confidence; stations and agents are collection |

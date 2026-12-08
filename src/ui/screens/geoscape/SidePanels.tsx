@@ -5,7 +5,7 @@ import { isReady } from "../../../sim/core/state";
 import { globe } from "../../globe";
 import { overlayDef } from "../../overlays";
 import { useGame, useStore } from "../../store";
-import { BuildButton, placementNote } from "./BuildDialog";
+import { placementNote } from "./BuildDialog";
 
 const GROUPS: { kind: InstallationKind; title: string }[] = [
   { kind: "base", title: "Bases" },
@@ -15,7 +15,7 @@ const GROUPS: { kind: InstallationKind; title: string }[] = [
 
 /** Control's Bases tab: every installation, bases first, then SIGINT, then refuelling.
  *  Picking one closes Control, flies the globe there and selects it; a base can also
- *  be opened straight away. Building starts here too. */
+ *  be opened straight away. Building is a right click on the globe (BuildMenu). */
 export function BasesSection() {
   const g = useGame();
   const focusOn = useStore((s) => s.focusOn);
@@ -39,7 +39,6 @@ export function BasesSection() {
                 <h2 className="facility-title">
                   {gr.title} <span className="tab-count">{items.length}</span>
                 </h2>
-                <BuildButton kind={gr.kind} />
               </header>
               {!items.length && <p className="small dim">None yet.</p>}
               <ul className="list bases-list">
@@ -52,8 +51,10 @@ export function BasesSection() {
                       data-tip="Fly there"
                     >
                       <span className={`dot dot-${i.kind}${isReady(g, i) ? "" : " dot-pending"}`} />
-                      <span className="grow">{i.name}</span>
-                      <span className="row-note td-dim">{regionById(i.regionId)?.name}</span>
+                      <span className="grow bases-who">
+                        <span className="bases-name">{i.name}</span>
+                        <span className="bases-region">{regionById(i.regionId)?.name}</span>
+                      </span>
                       {i.evictionWarned && <span className="row-note bad">eviction</span>}
                       {!isReady(g, i) && <span className="row-note">building</span>}
                     </button>

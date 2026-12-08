@@ -1,7 +1,6 @@
 // Personnel: who is at a base (Current) and who could join it (Hiring).
 import { RECRUIT_COST } from "../../../../data/agents";
 import { STAFF } from "../../../../data/installations";
-import { regionById } from "../../../../data/regions";
 import {
   agentsAt,
   facilityCount,
@@ -9,7 +8,6 @@ import {
   occupantsAt,
   quartersOf,
   staffOf,
-  recruitingWeights,
   staffAt,
   staffRoom,
   candidatesOf,
@@ -179,45 +177,8 @@ export function Hiring({ base }: { base: Installation }) {
   const command = useStore((s) => s.command);
   const blocker = hireBlocker(g, base.id, "operator");
   const operators = candidatesOf(g, "operator");
-  const weights = recruitingWeights(g).sort((a, b) => b.weight - a.weight);
-  const total = weights.reduce((a, w) => a + w.weight, 0);
-  const top = weights.slice(0, 6);
-  const rest = 1 - top.reduce((a, w) => a + w.weight, 0) / (total || 1);
   return (
     <>
-      <p className="prose dim">
-        The Church puts candidates forward from where the Order is trusted and present: operatives
-        who take the three vows, and lay scientists, engineers and analysts who work for a salary.
-        New candidates each month. Everyone hired takes a bed here.
-      </p>
-      <div className="network">
-        <span className="network-label">Recruiting network</span>
-        <div className="network-bar">
-          {top.map((w, i) => (
-            <span
-              key={w.regionId}
-              className={`seg seg-${i}`}
-              style={{ flexGrow: w.weight }}
-              title={`${regionById(w.regionId)?.name}: ${Math.round((100 * w.weight) / total)}%`}
-            />
-          ))}
-          {rest > 0.005 && (
-            <span
-              className="seg seg-rest"
-              style={{ flexGrow: rest * total }}
-              title={`Elsewhere: ${Math.round(rest * 100)}%`}
-            />
-          )}
-        </div>
-        <div className="network-legend">
-          {top.map((w, i) => (
-            <span key={w.regionId}>
-              <i className={`seg-${i}`} />
-              {regionById(w.regionId)?.name} {Math.round((100 * w.weight) / total)}%
-            </span>
-          ))}
-        </div>
-      </div>
       <h4 className="section-title">
         Operatives <span className="tab-count">{money(RECRUIT_COST)} to train</span>
       </h4>
@@ -238,7 +199,6 @@ export function Hiring({ base }: { base: Installation }) {
               <PayCell p={c} />
               <ActionButton
                 mini
-                primary
                 label="Recruit"
                 blocker={blocker}
                 tip={[`${money(RECRUIT_COST)} to train, then ${money(monthlyPay(c))} a month`]}
@@ -297,7 +257,6 @@ function StaffCandidates({ base, kind }: { base: Installation; kind: StaffRole }
               <PayCell p={p} />
               <ActionButton
                 mini
-                primary
                 icon="hire"
                 label="Hire"
                 blocker={why}

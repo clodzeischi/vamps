@@ -25,6 +25,13 @@
 * Equipment lists (workshop, dark web) are grouped by shelf: Weapons,
   Ammunition, Armour, Grenades, Medical, Equipment, Samples.
 * No browser menu on right click, except in text fields.
+* **Screen sizes** (user): the smallest promised is a **1280 × 720**
+  screen, which in a browser window leaves the page about 1280 × 650 (a
+  1080p laptop at 150%). There everything fits: nothing off the screen or
+  cut by its box, no controls on top of each other, no label cut without
+  its whole text in a tooltip; panels may scroll inside, the page never.
+  Designed for 1440 × 900. Below 1280 wide things should give way
+  sensibly (a strip stacks, a column drops under another), not promised.
 
 ## Structure
 
@@ -62,10 +69,24 @@
   lead, a site, a base, a station or any land to fly there; the flight plan
   confirms. Esc or a click on empty globe deselects. Loading is on its
   sheet in Hangars (base.md).
+* **Build menu** (user): with no jet selected, a right click on empty
+  land opens a menu at the pointer: the nearest town and the region, then
+  New base, New SIGINT station and New refuelling station with their costs
+  (a dot in the marker's colour; one that can't be built greyed, why
+  beneath: one there already, or not enough funds). A region closed to us
+  (support too low, Europe shut) says "Restricted region. Cannot build."
+  and why. A pick opens the naming dialog for that spot. Esc or a click
+  away closes it.
+  It is the only way to build an installation: the Bases screen just
+  lists them.
 * **Crowded places**: the hover label lists everything under the pointer
   (kind and name; with a jet selected, which can be flown to); a click on
   several opens a small list at the pointer to pick one (or, right-clicked,
   where to fly).
+* **Base screen header** (user): the title is the base and its region,
+  "Base Padova (Italy and Malta)", then ◀ n of N ▶ with more than one
+  base ([ and ] do the same, staying on the section), and ✕. No crumb trail (the base's buttons on the left are the
+  way round) and no funds (always in the top bar).
 * **Work screens look and work alike** (user): Research, a base's
   Workshops and the Intelligence Section (`geoscape/work.tsx`). The
   **team strip** tops the right-hand panel: on Research and the Section
@@ -95,7 +116,8 @@ Inquisition's purple and gold, and 1994 X-COM's bevelled consoles.
 gunmetal with a hint of aubergine, scan lines, two corners cut; bad news a
 blood-red edge), *key* (raised buttons and tabs), *lit* (the chosen tab),
 *gold* (the primary action), *pressed*, *card*, *well*. **Gold is for
-headings, icons, what's chosen and the main button, never frames.** The
+headings, icons, what's chosen and the main button, never frames.** A
+button repeated down a list (Recruit, Hire) is plain, not gold. The
 main menu is a tabbed console (New, Load, Skirmish, Settings, Credits).
 
 * **Font**: system monospace everywhere, no web fonts; type scale at the
@@ -136,7 +158,8 @@ Sources outside the repo; export in [tooling.md](tooling.md).
 `ui/keys.ts`, rebindable in Settings, one set per screen (3 is Research on
 the globe and the third operative in battle); taking a key in use swaps
 the two; Esc is fixed. Geoscape: Space pause, + − the interval, 1–6
-the screens, M the next overlay. Battle keys: [tactical.md](tactical.md).
+the screens, M the next overlay, [ ] the previous and next base (in a
+base's screen, on the same section). Battle keys: [tactical.md](tactical.md).
 
 ## Files
 

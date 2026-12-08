@@ -148,7 +148,8 @@ ignored real ones complete and cost support.
 
 * Recruits come from a monthly pool of 6. Origin is weighted by support² ×
   Catholic presence × OPV presence, names from ~25 Catholic name cultures
-  (`data/names.ts`). Brothers and sisters both serve.
+  (`data/names.ts`). Brothers and sisters both serve. The Hiring tab
+  shows only the candidates: the weighting stays inside (user).
 * **Founding team is 4** so the player fills it to their own style.
 * **People are one model** (`sim/people/personnel.ts`, `data/aptitudes.ts`): every
   role (operators, scientists, engineers, analysts) has four aptitudes,

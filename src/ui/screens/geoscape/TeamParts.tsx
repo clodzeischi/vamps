@@ -87,7 +87,8 @@ export function TeamPicker({
             >
               <span className="pick-box">{on ? "✓" : ""}</span>
               <span className="pick-name">
-                {agentName(a)} {!away && <GearIcons a={a} />}
+                <span className="pick-who">{agentName(a)}</span>
+                {!away && <GearIcons a={a} />}
                 {!away && isWounded(g, a) && (
                   <span
                     className="pick-wounded"

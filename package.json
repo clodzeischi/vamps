@@ -16,7 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "e2e:quick": "playwright test menu geoscape events inventory",
+    "e2e:quick": "playwright test menu geoscape events inventory small-screen",
     "batch": "node scripts/batch.mjs",
     "format": "prettier --write src e2e scripts \"*.ts\"",
     "format:check": "prettier --check src e2e scripts \"*.ts\""

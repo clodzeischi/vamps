@@ -16,21 +16,28 @@ import { furnish, NEW_BASE } from "../base/building";
 import { EUROPE_CLOSED, europeClosed, isEurope } from "../campaign/story";
 import { DAY, type LatLon } from "./time";
 
+/** Why nothing at all can be built in a region (closed to us, or support too low), or null. */
+export function regionBuildBlocker(s: GameState, regionId: string): string | null {
+  if (s.gameOver) return "The campaign is over.";
+  const region = regionById(regionId);
+  const st = s.regions[regionId];
+  if (!region || !st) return "No region there.";
+  if (europeClosed(s) && isEurope(regionId)) return EUROPE_CLOSED;
+  if (supportLevel(st.support) < BUILD_MIN_SUPPORT)
+    return `${region.name} won't tolerate a new installation (support must be +${BUILD_MIN_SUPPORT} or better).`;
+  return null;
+}
+
 export function buildBlocker(
   s: GameState,
   kind: InstallationKind,
   regionId: string,
 ): string | null {
-  if (s.gameOver) return "The campaign is over.";
-  const region = regionById(regionId);
-  const st = s.regions[regionId];
-  if (!region || !st) return "No region there.";
+  const closed = regionBuildBlocker(s, regionId);
+  if (closed) return closed;
   const def = INSTALLATIONS[kind];
-  if (europeClosed(s) && isEurope(regionId)) return EUROPE_CLOSED;
   if (s.installations.some((i) => i.regionId === regionId && i.kind === kind))
-    return `There is already a ${def.name} in ${region.name}.`;
-  if (supportLevel(st.support) < BUILD_MIN_SUPPORT)
-    return `${region.name} won't tolerate a new installation (support must be +${BUILD_MIN_SUPPORT} or better).`;
+    return `There is already a ${def.name} in ${regionById(regionId)!.name}.`;
   if (s.funds < def.buildCost) return "Not enough funds.";
   return null;
 }

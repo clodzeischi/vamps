@@ -374,3 +374,9 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-07: Battle moves 1.5x brisker: MOVE_RATE 1.25 -> 1.875 (user).
 - 2026-12-07: Research, Workshops and the intelligence Section look and work alike (user): team strip on top (headcount, average per aptitude, Hire), what can be started left, the queue (one row component) then detail right, each job's aptitudes against the team, one verb Queue; Investigate on the open-leads list; the section's aptitude legend folded into tooltips.
 - 2026-12-08: Work screens show the team's total per aptitude, no bar (work goes at the sum; no ceiling), as tight chips on a darker ground; the team strip tops the right-hand panel (the queue's on Research and the Section, which share a 360px left column; the whole panel in Workshops, beside the base's buttons); narrow, the aptitudes stack 2 × 2 with Hire beside, and the workshop goes to one column (user).
+- 2026-12-08: The Hiring tab loses its blurb and recruiting-network bar; candidates' origins are still weighted the same way inside (user).
+- 2026-12-08: Smallest screen promised: 1280 × 720 (a 1280 × 650 page in a browser window); designed for 1440 × 900; the small-screen journeys check every screen there (user).
+- 2026-12-08: The base screen's header is just its title, "Base X (Region)", with the base switch and ✕: no crumb trail, no funds (the top bar has them) (user).
+- 2026-12-08: [ and ] step to the previous and next base in a base's screen, keeping the section; rebindable (user).
+- 2026-12-08: Right click on empty land with no jet selected opens a build menu (base, SIGINT, refuelling, with costs); a region we can't build in says "Restricted region. Cannot build." (user).
+- 2026-12-08: The Bases screen loses its Build buttons (the globe's right-click menu is the one way to build); Recruit and Hire are plain buttons, not gold (user).

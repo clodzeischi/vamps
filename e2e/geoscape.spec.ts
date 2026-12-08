@@ -155,43 +155,6 @@ test("time: pause, speeds, and a month at full speed through whatever comes up",
   expect((await game.read((s) => s.game!.time)) - start).toBeGreaterThan(20 * 86400000);
 });
 
-test("a new installation is placed, named and built", async ({ game, page }) => {
-  await game.load("day-0");
-  await game.clearEvents();
-  await page.evaluate(
-    "window.vamps.getState().game.funds = 50e6; window.vamps.setState({ rev: 1e6 })",
-  );
-  await page.keyboard.press("1");
-  await page
-    .locator(".bases-col", { hasText: "SIGINT stations" })
-    .getByRole("button", { name: "Build" })
-    .click();
-  await expect(page.getByText("Click where to build")).toBeVisible();
-  const before = await game.read((s) => s.game!.installations.length);
-  // Round the middle of the globe until land that will have it is hit.
-  await page.waitForTimeout(2000);
-  for (const [dx, dy] of [
-    [0, 0],
-    [60, 40],
-    [-60, 40],
-    [90, -30],
-    [-90, -40],
-    [0, 90],
-    [0, -90],
-    [140, 60],
-    [-140, 80],
-    [180, 0],
-    [-180, 0],
-    [160, 140],
-    [-100, 170],
-  ]) {
-    await page.mouse.click(720 + dx!, 450 + dy!);
-    if (await game.read((s) => !!s.buildDraft)) break;
-  }
-  await page.getByRole("button", { name: "Build", exact: true }).click();
-  expect(await game.read((s) => s.game!.installations.length)).toBe(before + 1);
-});
-
 test("a team is sent on a lead, flies, and gets its orders", async ({ game, page }) => {
   test.setTimeout(150_000);
   await game.load("with-lead");
@@ -246,6 +209,62 @@ test("a jet: picked in the roster, a right click gives it a destination; loaded 
   expect(await held()).toBeGreaterThan(0);
   await page.locator(".inv-hold .inv-place").first().dblclick();
   expect(await held()).toBe(0);
+});
+
+test("a right click on empty land offers what can be built there, and builds it", async ({
+  game,
+  page,
+}) => {
+  await game.load("day-0");
+  await game.clearEvents();
+  await page.evaluate("window.vamps.getState().focusOn(null)");
+  await page.waitForTimeout(1200);
+  // Round Padova until empty land is hit (Italy has its base: the menu still opens, the base greyed).
+  const menu = page.locator(".build-menu");
+  const openMenu = async () => {
+    for (const [dx, dy] of [
+      [80, -40],
+      [40, 60],
+      [-60, 40],
+      [0, 120],
+      [-120, -60],
+      [150, 80],
+    ]) {
+      await page.mouse.click(720 + dx!, 450 + dy!, { button: "right" });
+      if (await menu.isVisible()) break;
+    }
+    await expect(menu).toBeVisible();
+  };
+  await openMenu();
+  await expect(menu.locator(".build-option")).toHaveText([
+    /New base\s*\$1,500,000/,
+    /New SIGINT station\s*\$300,000/,
+    /New refuelling station\s*\$200,000/,
+  ]);
+  const region = await game.read((s) => s.buildMenu!.regionId);
+  await menu.getByRole("menuitem", { name: /New SIGINT station/ }).click();
+  await expect(menu).toHaveCount(0);
+  expect(await game.read((s) => [s.buildDraft?.kind, s.buildDraft?.regionId])).toEqual([
+    "sigint",
+    region,
+  ]);
+  const before = await game.read((s) => s.game!.installations.length);
+  await page.locator(".build-dialog").getByRole("button", { name: "Build", exact: true }).click();
+  await expect(page.locator(".build-dialog")).toHaveCount(0);
+  expect(await game.read((s) => s.game!.installations.length)).toBe(before + 1);
+  // A region that won't have us says so.
+  await page.evaluate(
+    "{ const s = window.vamps.getState(); for (const r of Object.values(s.game.regions)) r.support = -3; }",
+  );
+  await page.evaluate("window.vamps.getState().focusOn(null)");
+  await page.waitForTimeout(1200);
+  await openMenu();
+  await expect(menu.locator(".build-menu-closed")).toContainText(
+    "Restricted region. Cannot build.",
+  );
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  game.ok("building from the globe's menu");
 });
 
 test("the dark web: into the cart, out, and bought", async ({ game, page }) => {
@@ -311,6 +330,26 @@ test("the globe keys stay quiet while an event waits", async ({ game, page }) =>
   await expect(page.locator(".modal.event")).toBeVisible();
   for (const k of ["1", "2", "3", "m"]) await page.keyboard.press(k);
   expect(await game.read((s) => [s.overlay, s.mapOverlay])).toEqual([null, "none"]);
+});
+
+test("[ and ] step through the bases, on the same section", async ({ game, page }) => {
+  await game.load("day-100-1");
+  await game.clearEvents();
+  const bases = await game.read((s) =>
+    s.game!.installations.filter((i) => i.kind === "base").map((i) => i.id),
+  );
+  expect(bases.length).toBeGreaterThan(1);
+  await page.evaluate(`window.vamps.getState().openBase("${bases[0]}", "personnel")`);
+  const at = () =>
+    game.read((s) => (s.overlay?.kind === "base" ? [s.overlay.baseId, s.overlay.view] : null));
+  await page.keyboard.press("]");
+  expect(await at()).toEqual([bases[1], "personnel"]);
+  await page.keyboard.press("[");
+  await page.keyboard.press("[");
+  expect(await at()).toEqual([bases.at(-1), "personnel"]);
+  await page.getByRole("button", { name: "▶" }).click();
+  expect(await at()).toEqual([bases[0], "personnel"]);
+  game.ok("stepping through the bases");
 });
 
 test("the research queue is reordered by dragging", async ({ game, page }) => {

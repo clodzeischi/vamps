@@ -37,6 +37,8 @@ type GeoBindingId =
   | "geoFaster"
   | "geoSlower"
   | "geoOverlay"
+  | "geoPrevBase"
+  | "geoNextBase"
   | "geoTab1"
   | "geoTab2"
   | "geoTab3"
@@ -103,6 +105,18 @@ export const GEO_GROUPS: BindingGroup[] = [
         label: "Next map overlay",
         note: "Support, SIGINT, HUMINT, access, IO, vampire activity, none",
       },
+    ],
+  },
+  {
+    scope: "geo",
+    title: "Bases",
+    items: [
+      {
+        id: "geoPrevBase",
+        label: "Previous base",
+        note: "In a base's screen, on the same section",
+      },
+      { id: "geoNextBase", label: "Next base" },
     ],
   },
 ];
@@ -195,6 +209,8 @@ export const DEFAULT_KEYS: KeyBindings = {
   geoFaster: "Equal",
   geoSlower: "Minus",
   geoOverlay: "KeyM",
+  geoPrevBase: "BracketLeft",
+  geoNextBase: "BracketRight",
   geoTab1: "Digit1",
   geoTab2: "Digit2",
   geoTab3: "Digit3",
