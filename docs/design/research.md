@@ -39,14 +39,15 @@ productive or turns up leads ([intelligence.md](intelligence.md)).
 | Biocontainment | Physiology II | The **BSL-4 suite** |
 | The Provirus | Biocontainment [BSL-4] | The viral genome: opens Strains, Lineages, Antisense, Metalloporphyrins |
 | Lineage: *house* (×6) | Provirus, that house's elder sample [BSL-4] | Where the house split from the root (a chronicle page) |
-| The Family Tree | Any two Lineages (three on Grand) | One infection in 1244, Agnes its root; every discipline +5% |
+| The Family Tree | Jade's Lineage and one other (two on Inquisitor, three on Grand) | One infection in 1244, Agnes its root; every discipline +5% |
 | The Root Strain | Family Tree, the Perfecti strain, a Perfecti sample [BSL-4] | The **Montségur silencer** (each uses up a Perfecti sample) |
 
 Through the acts ([story.md](story.md)): Act I (Padova) Archives,
 Physiology and the Perfecti strain, whose work brings the fall. Act II:
 Biocontainment and the Provirus; each lesser house's lair destroyed brings
-home the elder sample its Lineage needs (always, kit or none). Act III:
-the Root Strain, from the tree, her strain and her house's blood. Without the Montségur silencer, Agnes heals 15 a turn, rises after
+home the elder sample its Lineage needs (always, kit or none); it ends with
+the Root Strain, from the tree, her strain and her house's blood (the
+Perfecti Sample carried out of Padova). Act III: the bolts used on her. Without the Montségur silencer, Agnes heals 15 a turn, rises after
 one turn of torpor and can't be finished; an auto-resolved strike on her
 lair fails without one.
 

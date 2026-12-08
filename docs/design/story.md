@@ -149,12 +149,13 @@ blood again, from Europe, in Act III.
 **The other elders.** When the Perfecti strain is finished (after the
 fall), the cardinal: "We have learned a great deal about the Perfecti, the
 original strain, but some of the genetic data is incomplete... we will
-need to supplement it with genetic material from at least two other
-elders" (three on Grand). That sets Act II's hunt: the same number of
-lesser houses destroyed reopens Europe, and their elders' samples (a won
-lair always brings its elder's home) give the Lineages the Family Tree
-needs, then the Root Strain and the Montségur silencer
-([research.md](research.md)).
+need to supplement it with genetic material from other elders." The tree
+needs **Jade's elder**, the oldest split from the root (about 1255, with
+the Perfectus of the Silk Road), and **one other** on Novice, **two** on
+Inquisitor, **three** on Grand (user; to build: `requiresAny` in
+`data/research.ts` still asks any two, three on Grand). A won lair always
+brings its elder's sample home. Their Lineages give the Family Tree, then
+the Root Strain and the Montségur silencer ([research.md](research.md)).
 
 **The battle for Padova** is a doomed horde battle against Agnes's elites
 ([levels.md](levels.md), Defence), not one that can be won: the extraction
@@ -177,18 +178,32 @@ nearest is the refuge. Jets in the field make their own way there. Captives
 held in Europe are lost without a word.
 
 **Act II: the hostage years.** The Vatican is held hostage. The Order works
-from the Douala cell and whatever the player built abroad. Rules: stipend at 20/35% by lesser
-sigils broken; Europe pays nothing and is closed except through access
-agents; Agnes runs no operations. **Secrecy 0 = Agnes exposes the Order**:
-open war, stipend gone for good.
+from the Douala cell and whatever the player built abroad. It opens on
+the cardinal's **standing orders** (user, draft): "We have been dealt a
+major setback. We lost Europe. For now. There are still five lesser
+houses who are using people as food, and multiplying in numbers. We are
+still duty-bound to protect the people from this ancient adversary. It is
+imperative that you continue the OPV operations. We still have access to
+some parts of Africa, North and South America, and Australia." No house is
+named first: the player rebuilds and works whatever network they can
+reach. Africa is at hand but has few regions with support; the Americas
+have support to spare; Asia is closed, and Jade's elder (required) means
+learning to get in: facilitators, media campaigns, vetting out doubles.
+**Act II ends with the bolt**: the Montségur silencer researched, from
+Jade's, the Perfecti's and the other elders' samples (user). Rules: stipend
+at 20/35% by lesser sigils broken; Europe pays nothing and stays closed;
+Agnes runs no operations. **Secrecy 0 = Agnes exposes the Order**: open
+war, stipend gone for good. How Europe is kept closed to a player who
+holds contacts there is open.
 
-**Act III: the return.** Two of the five lesser bloodlines destroyed (three on Grand)
-reopens Europe (+1 support, stipend 75%, Agnes active again) and unlocks
-her network again: her lair, a castle somewhere in Europe, is found by climbing the Perfecti
-like any other house's (den clues and lair intel from Act I are kept). **Victory: Agnes's
-lair destroyed.** Agnes can't be kept down without
-the **Montségur silencer**, the end of the research spine (the Root Strain,
-from a Perfecti elder sample: [research.md](research.md)).
+**Act III: the return.** Opens when the silencer is researched (user).
+Europe stays denied: the Order gets in and out through facilitators. Agnes
+is on the ropes and fights dirty: her people are heavily armed, tough,
+quick to use explosives, and raid our bases while the hunt goes on. Her
+lair, a castle somewhere in Europe, is found by climbing the Perfecti like
+any other house's (den clues and lair intel from Act I are kept).
+**Victory: Agnes's lair destroyed.** Agnes can't be kept down without the
+Montségur silencer.
 
 Bloodlines are destroyed by climbing their network to the lair and striking it ([intelligence.md](intelligence.md)). A
 destroyed line's operations stop, its homelands gain support, and the
