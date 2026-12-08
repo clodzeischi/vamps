@@ -15,8 +15,6 @@ it("the objectives follow the acts, and what we know", () => {
     "Find and destroy Agnes of Toulouse",
     "Bring home a Perfecti tissue sample",
   ]);
-  s.story.beats.push("where-would-we-go");
-  expect(texts(s)).toContain("Build an Operational Base outside Europe");
 
   const den = networkOf(s, AGNES).sites.find((x) => x.kind === "den")!;
   revealSite(s, den, AGNES);

@@ -60,14 +60,7 @@ function playTo(s: GameState, day: number, kind?: string) {
 describe("the story", () => {
   it("her tissue home brings the fall in 3 to 7 days, struck while the team is home; the Douala cell takes the jet's twelve, the Perfecti Sample and the work", () => {
     const s = quiet();
-    s.story.beats = [
-      "briefing",
-      "sao-paulo",
-      "boston-volunteer",
-      "boston-nest",
-      "agnes",
-      "where-would-we-go",
-    ]; // tested below
+    s.story.beats = ["briefing", "sao-paulo", "boston-volunteer", "boston-nest", "agnes"]; // tested below
     // Six at Padova, so four stay home while two are out.
     s.agents.push(
       ...s.agents.slice(0, 2).map((a, i) => ({ ...a, id: `agent-x${i}`, name: `Extra ${i}` })),
@@ -122,7 +115,6 @@ describe("the story", () => {
       progress: projectById("perfecti-strain")!.points * 0.5,
       startedAt: s.time,
     });
-    s.story.beats.push("where-would-we-go"); // the warning, already heard
     hourlyStory(s);
     expect(s.story.fallAt).toBeGreaterThanOrEqual(s.startTime + FALL_DAYS[0] * DAY); // the work alone: not yet
     tissueHome(s, "sahel"); // another house's: nothing
@@ -131,7 +123,8 @@ describe("the story", () => {
     expect(s.story.tissueAt).toBe(s.time);
     expect(s.story.fallAt).toBeGreaterThanOrEqual(s.time + TISSUE_FALL_DAYS[0] * DAY);
     expect(s.story.fallAt).toBeLessThanOrEqual(s.time + TISSUE_FALL_DAYS[1] * DAY);
-    expect(s.events.at(-1)!.title).toBe("She will not let this go");
+    expect(s.events.at(-1)!.title).toBe("No small matter");
+    expect(s.events.at(-1)!.body).not.toMatch(/days|jet|seats|Padova/); // a worry, not a forecast
     s.events = [];
     s.story.fallAt = s.time; // struck now, with the team still in Helsinki
     const fall = playTo(s, 20, "story")!;
@@ -149,6 +142,7 @@ describe("the story", () => {
     expect(roofJet.flight?.to).toEqual({ kind: "base", id: cell.id });
     expect(roofJet.cargo?.items?.[PERFECTI_SAMPLE]).toBe(1); // her samples are the one Perfecti Sample
     expect(fall.body).toMatch(/bound for Cell Douala/);
+    expect(s.events.some((e) => e.title === "A safe house in Cameroon")).toBe(true);
     expect(cell.armoury?.["sample-vampire-carcassonne"]).toBeUndefined();
     expect(s.projects.find((p) => p.id === "proj-t")!.baseId).toBe(cell.id);
     expect(s.installations.some((i) => i.kind === "sigint")).toBe(false); // no SIGINT
@@ -165,7 +159,10 @@ describe("the story", () => {
     expect(stipendShare(s)).toBe(HOSTAGE_STIPEND[0]);
     expect(buildBlocker(s, "sigint", "iberia")).toMatch(/Europe is closed/);
     expect(deserialize(serialize(s)).story.act).toBe(2);
-    // The cardinal, on the reserve channel.
+    // No base abroad: the cardinal tells of the safe house in Cameroon; then the reserve channel.
+    dismissEvent(s);
+    expect(s.events[0]!.title).toBe("A safe house in Cameroon");
+    expect(s.events[0]!.body).toMatch(/never meant to be a headquarters/);
     dismissEvent(s);
     expect(s.events[0]!.title).toBe("The reserve channel");
     expect(s.events[0]!.speaker).toBe("cardinal");
@@ -283,6 +280,8 @@ describe("the story", () => {
     const jet = s.aircraft.find((a) => a.flight)!;
     expect(jet.flight!.to).toEqual({ kind: "base", id: "ob-x" });
     expect(s.events.find((e) => /fallen/.test(e.title))!.body).toMatch(/bound for Base Cairo/);
+    // With a base of our own abroad, the cell never comes up.
+    expect(s.events.map((e) => `${e.title} ${e.body}`).join(" ")).not.toMatch(/Douala|Cameroon/);
   });
 
   it("out of reach of every base abroad, the jet off the roof waits by Padova", () => {
@@ -421,7 +420,7 @@ describe("the story", () => {
     expect(s.gameOver).toMatch(/Montségur/);
   });
 
-  it("Act I: the briefing, the cardinal's contact near one of her nests, Agnes out of reach, and the Prefect's question", () => {
+  it("Act I: the briefing, the cardinal's contact near one of her nests, Agnes out of reach, and nothing that tells of the fall", () => {
     const s = quiet();
     s.story.fallAt = 8.64e15;
     const seen: string[] = [];
@@ -439,18 +438,15 @@ describe("the story", () => {
         dismissEvent(s);
       } else advance(s, end - s.time);
     }
-    const order = [
-      "OPV's Standing Orders",
-      "The cardinal's contact",
-      "The name Agnes",
-      "Where would we go?",
-    ];
+    const order = ["OPV's Standing Orders", "The cardinal's contact", "The name Agnes"];
     let at = -1;
     for (const o of order) {
       const i = seen.findIndex((x, k) => k > at && x.includes(o));
       expect(i, o).toBeGreaterThan(at);
       at = i;
     }
+    // Nothing says where we'd go if Padova fell, or that it might.
+    expect(seen.join(" ")).not.toMatch(/Where would we go|Douala|Cameroon/);
     // The contact is a person to meet, placed near one of her nests (anywhere in Europe).
     const nest = s.networks.carcassonne!.sites.find((x) => x.id === nestId);
     expect(nest?.kind).toBe("nest");
@@ -459,43 +455,12 @@ describe("the story", () => {
       false,
     );
   });
-
-  it("the Prefect doesn't ask where we'd go when we already have a base abroad", () => {
-    const s = quiet();
-    s.story.fallAt = 8.64e15;
-    s.installations.push({
-      id: "ob-x",
-      kind: "base",
-      name: "Base Boston",
-      regionId: "us_northeast",
-      pos: { lat: 42.36, lon: -71.06 },
-      readyAt: s.time,
-      evictionWarned: false,
-    });
-    const seen: string[] = [];
-    const end = s.startTime + 40 * DAY;
-    while (s.time < end) {
-      const e = s.events[0];
-      if (e) {
-        seen.push(e.title);
-        dismissEvent(s);
-      } else advance(s, end - s.time);
-    }
-    expect(seen).not.toContain("Where would we go?");
-  });
 });
 
 describe("the cardinal and the elders", () => {
   it("sends every lead with a word of his own, and dispatches from Europe through Act II", () => {
     const s = quiet();
-    s.story.beats = [
-      "briefing",
-      "sao-paulo",
-      "boston-volunteer",
-      "boston-nest",
-      "agnes",
-      "where-would-we-go",
-    ];
+    s.story.beats = ["briefing", "sao-paulo", "boston-volunteer", "boston-nest", "agnes"];
     const op = {
       id: "op-x",
       bloodline: "ashgrove",

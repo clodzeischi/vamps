@@ -49,8 +49,10 @@ right one to cover first. Scripted beats (`BEATS`, each plays once):
 | Day 0 | "OPV's Standing Orders", the cardinal's overview: the war, why only her, and the breakthrough that gives us a chance at her. With guidance: speak to Dr. Lehmann and begin the archives |
 | A day after the guidance's word on intelligence (day 5 without guidance) | **The cardinal's contact**: a low-tier source of his own, placed near one of her nests (a random one, anywhere in Europe), a walk-in to meet with one operative. The first good meeting tells the nest |
 | Day 10 | "The name Agnes" |
-| Her tissue first home | "She will not let this go": she comes within days; the jet takes its seats; the sample must leave with us |
-| Day 14, or her tissue home | "Where would we go?" (only with no base outside Europe): the Church's mission house in Douala, and why a base abroad is better |
+| Her tissue first home | "No small matter": the cardinal's worry that she will notice, and no more |
+
+Nothing in Act I tells of the fall, when it comes, or where the Order would
+go (user): the attack and Douala are a surprise.
 
 **The advisors** (user). Padova's founding staff include its head of
 research, **Dr. Anna Lehmann** (German), and its chief engineer, **Matteo
@@ -121,7 +123,9 @@ are the jets' own, as their cabins are laid out (`fallSeats`).
   the way). With no jet at home, its staff are lost and its operators make
   their own way out.
 * **Padova's jets fly on**: with no base outside Europe, to the Church's
-  mission house in **Douala**, a bare cell made for the purpose; otherwise to
+  mission house in **Douala**, a bare cell made for the purpose, which the
+  cardinal then tells of ("A safe house in Cameroon": temporary, never meant
+  to be a headquarters, work to make it an operations hub); otherwise to
   the nearest base abroad they can reach with a hangar free (no cell is
   made). Out of reach of every base, they wait at an airfield by Padova.
 * The Order's home after the fall (the **refuge**) is Douala, or the base

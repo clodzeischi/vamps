@@ -141,13 +141,12 @@ describe("the guidance", () => {
     expect(playTo(s, 3)).toContain("cardinal:Handle it quietly");
   });
 
-  it("her tissue home: she will come, and where would we go", () => {
+  it("her tissue home: the cardinal's worry, and nothing about where we'd go", () => {
     const s = quiet(false);
     tissueHome(s, "carcassonne");
     const said = playTo(s, 3);
-    expect(said).toEqual(
-      expect.arrayContaining(["cardinal:She will not let this go", "cardinal:Where would we go?"]),
-    );
+    expect(said).toContain("cardinal:No small matter");
+    expect(said.join(" ")).not.toMatch(/Where would we go/);
   });
 
   it("survives a save", () => {

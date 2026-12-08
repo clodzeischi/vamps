@@ -210,10 +210,9 @@ export function tissueHome(s: GameState, bloodline: string) {
   post(s, {
     kind: "story",
     speaker: "cardinal",
-    title: "She will not let this go",
-    body:
-      `The team is home with her blood. For eight hundred years nobody has taken anything from the Perfecti and kept it. She will know by now, and she will come for it: not in weeks, in days.\n\n` +
-      `Padova cannot be held against the Sigil at full strength. Keep the team at home and the jet ready on the roof. It takes ${fallSeats(s)}: the operators first, then as many of the staff as there are seats. Whatever else is lost, the sample must leave with us.`,
+    title: "No small matter",
+    // A warning, not a forecast: nothing here tells the player she is coming, or when (user).
+    body: `Retrieving a tissue sample from Agnes's bloodline is no small matter. But I'm worried it won't go unnoticed by her.`,
   });
 }
 
@@ -486,6 +485,19 @@ export function theFall(
       .filter(Boolean)
       .join(" · "),
   });
+  // Douala only when there was nowhere else to go: the Order learns of it now, not before (user).
+  if (cell)
+    post(s, {
+      kind: "story",
+      speaker: "cardinal",
+      title: "A safe house in Cameroon",
+      body:
+        `There is a safe house in Cameroon where we can move temporarily: the Church's mission house in ${REFUGE_CITY.name}. ` +
+        `It was never meant to be a headquarters. It will take some work to build it into an operations hub.`,
+      regionId: cell.regionId,
+      pos: cell.pos,
+      refId: cell.id,
+    });
   // A voice from inside the Vatican.
   post(s, {
     kind: "story",
@@ -636,8 +648,6 @@ export function exposeOrder(s: GameState) {
 // the guidance (guidance.ts).
 // ---------------------------------------------------------------------------
 
-/** The day "Where would we go?" is asked, if the strain's work hasn't asked it first. */
-const WHERE_WOULD_WE_GO_DAY = 14;
 /** The cardinal's contact comes this many days after the guidance's word on intelligence, or on
  *  this day with the guidance off; and the case stays open this long. */
 const CONTACT_AFTER_DAYS = 1;
@@ -720,10 +730,6 @@ function cardinalsContact(s: GameState) {
   );
 }
 
-/** The Perfecti strain under way at the laboratory. */
-const hasBaseAbroad = (s: GameState) =>
-  s.installations.some((i) => i.kind === "base" && !isEurope(i.regionId));
-
 const BEATS: Beat[] = [
   {
     id: "briefing",
@@ -765,24 +771,6 @@ const BEATS: Beat[] = [
         body:
           `Every line of inquiry in Europe converges: the money, the couriers, the cardinals who stopped returning our calls. All of it leads to Agnes of Toulouse and the Serpenta Sigil.\n\n` +
           `There the trail ends. Her location is unknown, as is the size of her following. She has operated for eight hundred years and is assumed to know our people by name. For now she is beyond our reach. We should not assume the reverse.`,
-      });
-    },
-  },
-  {
-    // Asked at day 14, or as soon as her tissue is home (it brings her).
-    id: "where-would-we-go",
-    day: 0,
-    when: (s) =>
-      !hasBaseAbroad(s) &&
-      (s.story.tissueAt !== null || s.time - s.startTime >= WHERE_WOULD_WE_GO_DAY * DAY),
-    play(s) {
-      post(s, {
-        kind: "story",
-        speaker: "cardinal",
-        title: "Where would we go?",
-        body:
-          `A contingency question: if Padova were lost, where would the Order go? All our assets are in Europe, and Europe is her ground. The Church keeps a mission house in ${REFUGE_CITY.name} for the purpose: a few rooms, beds, a hangar. Nothing to fight a war from.\n\n` +
-          `A base outside Europe would preserve far more of the Order in that event. So would agents abroad, or at minimum a listening station.`,
       });
     },
   },

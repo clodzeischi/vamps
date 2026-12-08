@@ -5,7 +5,7 @@ import { isDestroyed } from "./bloodlines";
 import { lairPinpointed, networkOf } from "../intel/networks";
 import { regionById } from "../../data/regions";
 import { isCraftDeployed, type GameState } from "../core/state";
-import { inEurope, isEurope, lesserBroken, sigilsToReturn } from "./story";
+import { inEurope, lesserBroken, sigilsToReturn } from "./story";
 import { researched } from "../base/research";
 import { holdsHouseSample } from "../base/science";
 import { guidanceObjectives } from "./guidance";
@@ -84,15 +84,6 @@ export function objectives(s: GameState): Objective[] {
 
   // The cardinal's guidance: what he has asked of us lately.
   out.push(...guidanceObjectives(s));
-
-  const abroad = s.installations.some((i) => i.kind === "base" && !isEurope(i.regionId));
-  if (st.act === 1 && st.beats.includes("where-would-we-go"))
-    out.push({
-      text: "Build an Operational Base outside Europe",
-      state: abroad ? "done" : undefined,
-      optional: true,
-      tip: "So that the Order has somewhere to go if anything happens to Padova.",
-    });
 
   // Every other house whose lair we have found.
   for (const b of BLOODLINES) {
