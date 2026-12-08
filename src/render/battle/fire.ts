@@ -11,9 +11,14 @@ import { GLSL_LIB } from "../shaders/noise";
 /** A fire: where its base sits, and its size (1 = a burning tile; a torch ~0.25). */
 export type FireAnchor = { at: THREE.Vector3; size: number };
 
-/** Particles a burning tile has; smaller fires have fewer (but never too few to read as fire). */
+/** An incendiary's flame (tactical/battle.ts Flame): one big fire, not a burning tile. */
+export const FLAME_SIZE = 1.8;
+
+/** Particles a burning tile has; smaller fires have fewer (but never too few to read as fire), and
+ *  an incendiary's big flame more. */
 const PER_TILE = 160;
-const fireCount = (size: number) => Math.round(Math.min(PER_TILE, Math.max(24, PER_TILE * size)));
+const fireCount = (size: number) =>
+  Math.round(Math.min(PER_TILE * 1.8, Math.max(24, PER_TILE * size)));
 
 const VS = /* glsl */ `
 uniform float uTime;

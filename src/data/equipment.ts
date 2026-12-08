@@ -401,7 +401,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     use: "throw",
     consumable: true,
     description:
-      "Thermite grenade. Sets a 3 × 3 area alight for two turns; vampires take double damage from the fire.",
+      "Thermite grenade. One fierce flame where it comes to rest, for two turns: it burns anyone within 2 tiles, the nearer the worse. Vampires take double damage from the fire.",
   },
   frag: {
     id: "frag",

@@ -357,15 +357,15 @@ export class UnitLayer {
     g.rotation.y = -facing;
   }
 
-  /** Burning tiles (index → turns left). */
-  setFire(tiles: Pt3[]) {
-    const key = (ts: Pt3[]) =>
+  /** Burning tiles, and incendiaries' flames (with a `size`). */
+  setFire(tiles: (Pt3 & { size?: number })[]) {
+    const key = (ts: (Pt3 & { size?: number })[]) =>
       ts
-        .map((p) => `${p.x},${p.y},${p.z}`)
+        .map((p) => `${p.x},${p.y},${p.z},${p.size ?? 1}`)
         .sort()
         .join(";");
     if (key(tiles) !== key(this.view.fires)) this.view.lightDirty = true;
-    this.view.fires = tiles.map((p) => ({ x: p.x, y: p.y, z: p.z }));
+    this.view.fires = tiles.map((p) => ({ x: p.x, y: p.y, z: p.z, size: p.size }));
     this.view.fx.setFire(this.view.fires);
   }
 
@@ -406,7 +406,7 @@ export class UnitLayer {
   }
 
   /** The tiles burning now (as setFire was last given them). */
-  fireTiles(): Pt3[] {
+  fireTiles(): (Pt3 & { size?: number })[] {
     return this.view.fires;
   }
 

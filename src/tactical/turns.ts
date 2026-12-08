@@ -6,7 +6,7 @@ import {
   isDown,
   enemies,
   onMap,
-  burning,
+  heatAt,
   RISE_HEALTH,
   seenByAgents,
   agents,
@@ -59,7 +59,8 @@ export function checkEnd(b: Battle): BattleEvent[] {
 function startOfTurn(b: Battle, side: "agent" | "enemy"): BattleEvent[] {
   const events: BattleEvent[] = [];
   for (const u of b.units.filter((x) => x.side === side && onMap(x))) {
-    if (burning(b, u)) events.push(...burn(b, u, "fire"));
+    const heat = heatAt(b, u);
+    if (heat > 0) events.push(...burn(b, u, "fire", heat));
     if (!onMap(u)) continue;
     if (inSun(b, u)) events.push(...burn(b, u, "sun"));
     if (!onMap(u)) continue;
@@ -92,6 +93,10 @@ function startOfTurn(b: Battle, side: "agent" | "enemy"): BattleEvent[] {
       if (n <= 1) delete b.fire[+i];
       else b.fire[+i] = n - 1;
     }
+  if (side === "agent" && b.flames) {
+    for (const f of b.flames) f.turns--;
+    b.flames = b.flames.filter((f) => f.turns > 0);
+  }
   events.push(...checkEnd(b));
   return events;
 }

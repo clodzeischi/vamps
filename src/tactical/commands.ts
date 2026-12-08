@@ -1,17 +1,9 @@
 // Commands, the player's and the AI's: each checks what blocks it, then returns the events it caused for the view to play back.
 import { startWaves } from "./waves";
 import { T, tileAt, type Pt3 } from "./map/map";
-import {
-  adjacent,
-  distance,
-  fireOf,
-  lineOfSight,
-  sightPoint,
-  throwLine,
-  weaponReach,
-  WEAPONS,
-} from "./rules";
-import { aimPoint, pointAim, type ShotMode } from "./ballistics";
+import { adjacent, distance, fireOf, lineOfSight, weaponReach, WEAPONS } from "./rules";
+import { aimPoint, pointAim, type M3, type ShotMode } from "./ballistics";
+import { throwFlight } from "./throwing";
 import {
   ITEMS,
   MEDKIT_HEAL,
@@ -311,18 +303,6 @@ export function commandInject(
   return [...sedate(b, t, ITEMS[plan.kit.item].sedates ?? "thrall"), ...checkEnd(b)];
 }
 
-/** The tiles an incendiary at `p` sets alight: it and the eight round it, where there's ground to burn. */
-export function blastTiles(b: Battle, p: Pt3): Pt3[] {
-  const out: Pt3[] = [];
-  for (let dy = -1; dy <= 1; dy++)
-    for (let dx = -1; dx <= 1; dx++) {
-      const q = { x: p.x + dx, y: p.y + dy, z: p.z };
-      const t = tileAt(b.map, q.x, q.y, q.z);
-      if (t !== T.VOID && t !== T.WALL && lineOfSight(b.map, p, q)) out.push(q);
-    }
-  return out;
-}
-
 /** What can be thrown from the pockets and the backpack. */
 export type Throwable = "incendiary" | "uv-flare" | "flashbang" | "strobe" | "sparkle" | "frag";
 const THROW_WORDS: Record<Throwable, string> = {
@@ -362,7 +342,6 @@ export function throwBlocker(
   if (t === T.VOID || t === T.WALL)
     return plan.grenade.item === "incendiary" ? "Nothing to burn there" : "Nowhere to land";
   if (distance(u, p) > INCENDIARY.range) return "Too far to throw";
-  if (!sightPoint(b.map, u, p, throwLine)) return "No clear throw";
   return null;
 }
 
@@ -379,7 +358,33 @@ export function flareTiles(b: Battle, p: Pt3, r = UV_FLARE.radius): Pt3[] {
   return out;
 }
 
-/** Throws a grenade: an incendiary sets fire to the tiles round where it lands; a UV flare lights them for good. */
+/** What a grenade landing at `p` reaches (the tiles, and how far that is, in tiles), for the view. */
+export function throwReach(b: Battle, item: Throwable, p: Pt3): { tiles: Pt3[]; radius: number } {
+  switch (item) {
+    case "uv-flare":
+      return { tiles: flareTiles(b, p), radius: UV_FLARE.radius };
+    case "flashbang":
+      return { tiles: flareTiles(b, p, FLASHBANG.radius), radius: FLASHBANG.radius };
+    case "strobe":
+      return { tiles: flareTiles(b, p, STROBE.range), radius: STROBE.range };
+    case "sparkle":
+      return { tiles: flareTiles(b, p, SPARKLE.radius), radius: SPARKLE.radius };
+    case "frag":
+      return { tiles: blastArea(b, p, FRAG.radius).map((x) => x.q), radius: FRAG.radius };
+    case "incendiary":
+      return {
+        tiles: blastArea(b, p, INCENDIARY.radius).map((x) => x.q),
+        radius: INCENDIARY.radius,
+      };
+  }
+}
+
+/** Where a grenade thrown at `p` will fly and come to rest (throwing.ts), from where `u` throws it. */
+export const throwPreview = (b: Battle, u: Unit, p: Pt3) =>
+  throwFlight(b.map, leanFor(b, u, p) ?? u, p);
+
+/** Throws a grenade: it flies (throwing.ts) and goes off where it comes to rest. An incendiary lights a
+ *  flame there; a UV flare lights the ground round it for good. */
 export function commandThrow(
   b: Battle,
   u: Unit,
@@ -392,11 +397,27 @@ export function commandThrow(
   u.tu -= plan.cost;
   u.gear.stowed = u.gear.stowed.filter((x) => x !== plan.grenade);
   face(u, p);
-  if (plan.grenade.item === "uv-flare") {
+  // It flies (throwing.ts): where it comes to rest is where it goes off, the glass it went through broken.
+  const lean = leanFor(b, u, p);
+  const flight = throwPreview(b, u, p);
+  const t: Thrown = { ...(lean ? { lean } : {}), path: thinPath(flight.path) };
+  const glass = breakEdges(b, flight.broke, lean ?? u);
+  return [...glass, ...goesOff(b, u, flight.land, plan.grenade.item, t)];
+}
+
+/** How a grenade got there, for the throw event: where the thrower leaned out, and its flight. */
+type Thrown = { lean?: Pt3; path: M3[] };
+
+/** Every few points of a flight, for the view (and its last). */
+const thinPath = (path: M3[]) => path.filter((_, i) => i % 3 === 0 || i === path.length - 1);
+
+/** Where the grenade has come to rest, it goes off. */
+function goesOff(b: Battle, u: Unit, p: Pt3, item: ItemId, t: Thrown): BattleEvent[] {
+  if (item === "uv-flare") {
     const tiles = flareTiles(b, p);
     for (const q of tiles) (b.uv ??= {})[tileIndex(b, q)] = 1;
     const events: BattleEvent[] = [
-      { kind: "throw", unit: u.id, at: p, tiles, lean: leanFor(b, u, p), item: "uv-flare" },
+      { kind: "throw", unit: u.id, at: p, tiles, ...t, item: "uv-flare" },
       // Quiet: only who sees the thrower, or stands in the glare, learns of it.
       ...expose(
         b,
@@ -415,20 +436,27 @@ export function commandThrow(
     }
     return events;
   }
-  if (plan.grenade.item === "flashbang") return flashbang(b, u, p);
-  if (plan.grenade.item === "strobe") return strobe(b, u, p);
-  if (plan.grenade.item === "sparkle") return sparkle(b, u, p);
-  if (plan.grenade.item === "frag") return frag(b, u, p);
-  const tiles = blastTiles(b, p);
-  for (const q of tiles) b.fire[tileIndex(b, q)] = INCENDIARY.turns;
-  wreckVehicles(b.map, tiles);
+  if (item === "flashbang") return flashbang(b, u, p, t);
+  if (item === "strobe") return strobe(b, u, p, t);
+  if (item === "sparkle") return sparkle(b, u, p, t);
+  if (item === "frag") return frag(b, u, p, t);
+  // An incendiary: one big flame where it lies, burning whoever is near by how near, for a few turns.
+  const reach = blastArea(b, p, INCENDIARY.radius);
+  const tiles = reach.map((x) => x.q);
+  (b.flames ??= []).push({
+    ...p,
+    turns: INCENDIARY.turns,
+    reach: reach.map((x) => [tileIndex(b, x.q), x.d]),
+  });
+  const close = reach.filter((x) => x.d <= 1).map((x) => x.q);
+  wreckVehicles(b.map, close);
   const events: BattleEvent[] = [
-    { kind: "throw", unit: u.id, at: p, tiles, lean: leanFor(b, u, p) },
-    ...breakEdges(b, brittleAround(b, tiles, "hit"), p),
+    { kind: "throw", unit: u.id, at: p, tiles, ...t },
+    ...breakEdges(b, brittleAround(b, close, "hit"), p),
   ];
-  for (const q of tiles) {
+  for (const { q, d } of reach) {
     const v = unitAt(b, q);
-    if (v) events.push(...burn(b, v, "fire"));
+    if (v) events.push(...burn(b, v, "fire", INCENDIARY.falloff[d] ?? 0));
   }
   events.push(
     ...expose(
@@ -447,10 +475,10 @@ export function commandThrow(
 }
 
 /** A flashbang: thralls round it lose a turn, an acoustic house's vampires two. Loud. */
-function flashbang(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
+function flashbang(b: Battle, u: Unit, p: Pt3, t: Thrown): BattleEvent[] {
   const tiles = flareTiles(b, p, FLASHBANG.radius);
   const events: BattleEvent[] = [
-    { kind: "throw", unit: u.id, at: p, tiles, lean: leanFor(b, u, p), item: "flashbang" },
+    { kind: "throw", unit: u.id, at: p, tiles, ...t, item: "flashbang" },
   ];
   for (const q of tiles) {
     const v = unitAt(b, q);
@@ -476,9 +504,9 @@ function flashbang(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
 }
 
 /** A strobe: vampires within range that see it lose half their next turn; a photic house's seize. Silent. */
-function strobe(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
+function strobe(b: Battle, u: Unit, p: Pt3, t: Thrown): BattleEvent[] {
   const events: BattleEvent[] = [
-    { kind: "throw", unit: u.id, at: p, tiles: [], lean: leanFor(b, u, p), item: "strobe" },
+    { kind: "throw", unit: u.id, at: p, tiles: [], ...t, item: "strobe" },
   ];
   for (const v of enemies(b)) {
     if (v.kind !== "vampire" || v.torpor > 0 || !onMap(v)) continue;
@@ -508,10 +536,10 @@ function strobe(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
 
 /** The Sparkle: a pulsed-xenon flash. Vampires round it burn (for good), bodies in torpor turn to ash;
  *  people don't feel it. Silent. */
-function sparkle(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
+function sparkle(b: Battle, u: Unit, p: Pt3, t: Thrown): BattleEvent[] {
   const tiles = flareTiles(b, p, SPARKLE.radius);
   const events: BattleEvent[] = [
-    { kind: "throw", unit: u.id, at: p, tiles, lean: leanFor(b, u, p), item: "sparkle" },
+    { kind: "throw", unit: u.id, at: p, tiles, ...t, item: "sparkle" },
   ];
   const r = battleRng(b);
   for (const q of tiles) {
@@ -531,7 +559,7 @@ function sparkle(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
   return events;
 }
 /** An M67: fragments round where it lands, less further out; glass and doors in reach go. Loud. */
-function frag(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
+function frag(b: Battle, u: Unit, p: Pt3, t: Thrown): BattleEvent[] {
   const area = blastArea(b, p, FRAG.radius);
   const tiles = area.map((x) => x.q);
   const r = battleRng(b);
@@ -554,7 +582,7 @@ function frag(b: Battle, u: Unit, p: Pt3): BattleEvent[] {
     struck.push(v);
   }
   const events: BattleEvent[] = [
-    { kind: "throw", unit: u.id, at: p, tiles, lean: leanFor(b, u, p), item: "frag", hits },
+    { kind: "throw", unit: u.id, at: p, tiles, ...t, item: "frag", hits },
     ...breakEdges(b, brittleAround(b, tiles, "blast"), p),
     ...smash(b, doorsAround(b, tiles), p),
     ...after,

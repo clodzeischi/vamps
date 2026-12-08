@@ -56,6 +56,8 @@ export interface Unit extends Pt3 {
   name: string;
   /** Agents and staff: a woman (the figure drawn; a sister's title). */
   female?: boolean;
+  /** Campaign agents: their rank (data/ranks.ts), shown on their card. */
+  rank?: number;
   hp: number;
   maxHp: number;
   aim: number;
@@ -208,6 +210,8 @@ export type BattleEvent =
       at: Pt3;
       tiles: Pt3[];
       lean?: Pt3;
+      /** Its flight from the hand to where it came to rest (throwing.ts), in metres. */
+      path?: M3[];
       item?: "uv-flare" | "flashbang" | "strobe" | "sparkle" | "frag";
       /** A frag grenade's harm, unit by unit. */
       hits?: ShotHit[];
@@ -246,8 +250,10 @@ export interface Battle {
   /** Where the team heard someone it can't see since the enemy's turn began: unit id → tile (shown, not who). */
   heard?: Record<string, Pt3>;
   bloodline: string;
-  /** Burning tiles: index → turns left. */
+  /** Burning tiles (a rocket's ground, a round that ignites): index → turns left. Full fire damage. */
   fire: Record<number, number>;
+  /** Incendiaries' flames (Paradise Cracked): one big fire each, burning whoever is near it by how near. */
+  flames?: Flame[];
   /** Tiles a UV flare lights for the rest of the fight (index → 1): vampires won't enter them. */
   uv?: Record<number, 1>;
   /** Research: damage to vampires (UV rounds), how much worse they hit (pheromone blockers), and the mind. */
@@ -338,6 +344,7 @@ export interface SquadMember {
   id: string;
   name: string;
   female?: boolean;
+  rank?: number;
   aim: number;
   hp: number;
   maxHp: number;
@@ -428,8 +435,15 @@ export const civiliansAbout = (o: { night: boolean; town: boolean; dud?: boolean
 export const RISE_HEALTH = 0.4;
 /** A vampire's will, before its line's bonus. */
 export const VAMPIRE_WILL = 55;
-/** Incendiary: range in tiles, burn damage (a vampire takes double), turns the ground burns. */
-export const INCENDIARY = { range: 10, damage: [12, 18] as const, turns: 2 };
+/** Incendiary: range in tiles; burn damage (a vampire takes double) at the flame, and the share of it
+ *  a tile further out takes each turn (Chebyshev tiles, in its sight, out to `radius`); turns it burns. */
+export const INCENDIARY = {
+  range: 10,
+  damage: [12, 18] as const,
+  turns: 2,
+  radius: 2,
+  falloff: [1, 0.6, 0.3] as const,
+};
 /** A UV flare: thrown as far as an incendiary; it lights the tiles within `radius` it can see. */
 export const UV_FLARE = { range: 10, radius: 2 };
 /** A flashbang: thralls within `radius` that see it lose a turn (an acoustic house's vampires two). */
@@ -646,7 +660,24 @@ export const hostile = (a: Unit, c: Unit) =>
   // A feeding (the horde): the people of the town are its prey.
   (a.side === "enemy" && !!c.prey);
 export const tileIndex = (b: Battle, p: Pt3) => idx(b.map, p.x, p.y, p.z);
-export const burning = (b: Battle, p: Pt3) => (b.fire[tileIndex(b, p)] ?? 0) > 0;
+/** An incendiary's flame: where it stands, the turns it has left, and the tiles it reaches
+ *  ([tile index, tiles away], fixed when lit). */
+export interface Flame extends Pt3 {
+  turns: number;
+  reach: [number, number][];
+}
+
+/** How hot it is on a tile: 1 on burning ground or at a flame, a flame's falloff further out, else 0. */
+export function heatAt(b: Battle, p: Pt3): number {
+  const i = tileIndex(b, p);
+  if ((b.fire[i] ?? 0) > 0) return 1;
+  let h = 0;
+  for (const f of b.flames ?? [])
+    for (const [j, d] of f.reach) if (j === i) h = Math.max(h, INCENDIARY.falloff[d] ?? 0);
+  return h;
+}
+/** Is a tile burning, or near enough a flame to burn whoever stands there? */
+export const burning = (b: Battle, p: Pt3) => heatAt(b, p) > 0;
 
 /**
  * Who looks: a unit, or one at another point (with what it wears on its head,

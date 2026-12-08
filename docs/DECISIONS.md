@@ -388,3 +388,7 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-07: Saves from main (same version) load on the hangar rules: a base keeps the hangars its jets need, a jet takes out empty seats until its cargo fits, staff leads are dropped (user).
 - 2026-12-07: The hold is laid out by hand: each crate stays on the cell it was dropped or dragged to (kept through loading and refits); a seat back drops the rightmost empty columns and closes up (user).
 - 2026-12-07: Block common sense after the edge and corner rules: one table tile to a room (two draw two tables); posts clear of walls, trunks, cars and drives, a lamp on the wall where there's no room; trees off paths. `scripts/blocks/audit.ts` flags these.
+- 2026-12-08: Operatives' ranks, cosmetic: aptitude gained since joining earns them, Novice to Seneschal after the Templars' Rule (Knight/Dame), steps widening (+8 … +135) from a 30-month bot simulation (user).
+- 2026-12-08: The memorial: Personnel's third tab, every base; operatives killed or missing and staff killed or lost with a base, by year under the emblem (user).
+- 2026-12-08: Grenades fly a real arc and bounce (walls, doors, ceilings, floors; down stairwells), deterministic, so the arc and blast bubble shown while aiming are what happens; a throw needn't see its spot (user).
+- 2026-12-08: The incendiary after Paradise Cracked: one big flame where it lies for 2 turns, burning within 2 tiles by distance (1, 0.6, 0.3), instead of a 3 × 3 of burning tiles (user).

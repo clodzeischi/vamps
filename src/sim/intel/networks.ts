@@ -46,6 +46,7 @@ import {
   agentName,
   agentById,
   missionById,
+  remember,
 } from "../core/state";
 import {
   armDefenders,
@@ -621,7 +622,7 @@ export function afterDefence(
   const improved: string[] = [];
   for (const a of defenders) {
     if (res.dead.includes(a.id)) {
-      s.fallen.push({ name: a.name, female: a.female, died: s.time, where });
+      remember(s, a, where);
       continue;
     }
     const line = improvementLine(a, {

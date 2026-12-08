@@ -12,7 +12,7 @@ import { REGIONS, regionById } from "../../data/regions";
 import { isDestroyed } from "./bloodlines";
 import { changeSupport } from "../economy/economy";
 import { AIRCRAFT, reachOf } from "../../data/aircraft";
-import { enlist } from "../people/personnel";
+import { enlist, markLost } from "../people/personnel";
 import { furnish } from "../base/building";
 import { ASSET_KINDS, LOW_INFORMANTS, withArticle } from "../intel/humint";
 import { openCase } from "../intel/intel";
@@ -230,6 +230,7 @@ export function stipendShare(s: GameState): number {
 
 /** Removes an installation and everything at it. Agents and aircraft in the field are rehomed by their missions. */
 function razeInstallation(s: GameState, inst: Installation) {
+  markLost(s, inst);
   s.installations = s.installations.filter((i) => i !== inst);
   s.projects = s.projects.filter((p) => p.baseId !== inst.id);
 }

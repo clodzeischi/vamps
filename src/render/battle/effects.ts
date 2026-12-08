@@ -919,7 +919,7 @@ export class Effects {
    * rising; the tile scorched the first time it burns. Only tiles on the
    * levels shown are drawn (they all light the map: Atmosphere).
    */
-  setFire(tiles: { x: number; y: number; z: number }[]) {
+  setFire(tiles: { x: number; y: number; z: number; size?: number }[]) {
     for (const c of [...this.fireGroup.children]) {
       this.fireGroup.remove(c);
       ((c as THREE.Sprite).material as THREE.Material).dispose();
@@ -930,13 +930,14 @@ export class Effects {
       const key = `${p.x},${p.y},${p.z}`;
       const floor = p.z * LEVEL_H + SLAB - this.view.drop(p);
       const at = v3(wc(p.x), floor, wc(p.y));
+      const size = p.size ?? 1;
       if (!this.scorched.has(key)) {
         this.scorched.add(key);
-        this.marks.scorch.add(at, v3(0, 1, 0), TILE * rnd(1.1, 1.4), p.z, this.view.level);
+        this.marks.scorch.add(at, v3(0, 1, 0), TILE * size * rnd(1.1, 1.4), p.z, this.view.level);
       }
       if (p.z > this.view.level) continue;
       this.burning.set(key, { at, ember: Math.random() * 0.3, smoke: Math.random() * 0.4 });
-      this.tileFlames.push({ at, size: 1 });
+      this.tileFlames.push({ at, size });
       const glow = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: this.tex.soft,
@@ -947,8 +948,8 @@ export class Effects {
           blending: THREE.AdditiveBlending,
         }),
       );
-      glow.position.copy(at).setY(floor + 0.35);
-      glow.scale.setScalar(TILE * 1.3);
+      glow.position.copy(at).setY(floor + 0.35 * size);
+      glow.scale.setScalar(TILE * 1.3 * size);
       glow.userData = { phase: Math.random() * 6 };
       this.fireGroup.add(glow);
     }

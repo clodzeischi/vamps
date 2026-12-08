@@ -15,6 +15,8 @@ import {
   type SkirmishOptions,
   type Unit,
   SUN_DAMAGE,
+  INCENDIARY,
+  heatAt,
 } from "./battle";
 import { commandFinish, commandIncendiary, commandMove, commandShoot } from "./commands";
 import { endTurn } from "./turns";
@@ -127,7 +129,30 @@ describe("vampires", () => {
     v.torpor = 2;
     expect(commandIncendiary(b, a, P(8, 5))).not.toBeTypeOf("string");
     expect(v.alive).toBe(false);
-    expect(Object.keys(b.fire)).toHaveLength(9);
+    // One flame where it landed, reaching two tiles round it on open ground.
+    expect(b.flames).toHaveLength(1);
+    expect(b.flames![0]).toMatchObject({ x: 8, y: 5, z: 0 });
+    expect(b.flames![0]!.reach).toHaveLength(25);
+  });
+
+  it("an incendiary's flame burns by how near: hardest where it lands, less further out, none past its reach", () => {
+    const b = setup(
+      field(),
+      [P(2, 5)],
+      [0, 1, 2, 3].map((d) => ({ p: P(8 + d, 9), side: "thrall" as const })),
+    );
+    const a = agents(b)[0]!;
+    const ts = enemies(b);
+    for (const t of ts) t.hp = t.maxHp = 60;
+    expect(commandIncendiary(b, a, P(8, 9))).not.toBeTypeOf("string");
+    const lost = ts.map((t) => 60 - t.hp);
+    expect(lost[0]).toBeGreaterThanOrEqual(INCENDIARY.damage[0]);
+    expect(lost[1]).toBeLessThan(lost[0]!);
+    expect(lost[2]).toBeLessThan(lost[1]!);
+    expect(lost[2]).toBeGreaterThan(0);
+    expect(lost[3]).toBe(0);
+    expect(heatAt(b, P(8, 9))).toBe(1);
+    expect(heatAt(b, P(11, 9))).toBe(0);
   });
 
   it("climb onto a roof over the parapet; thralls take the stairs or nothing", () => {

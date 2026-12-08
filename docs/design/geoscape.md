@@ -150,8 +150,8 @@ ignored real ones complete and cost support.
 
 * Recruits come from a monthly pool of 6. Origin is weighted by support² ×
   Catholic presence × OPV presence, names from ~25 Catholic name cultures
-  (`data/names.ts`). Brothers and sisters both serve. The Hiring tab
-  shows only the candidates: the weighting stays inside (user).
+  (`data/names.ts`). Brothers and sisters both serve. Personnel's tabs:
+  Current, Hiring, Memorial. The Hiring tab shows only the candidates: the weighting stays inside (user).
 * **Founding team is 4** so the player fills it to their own style.
 * **People are one model** (`sim/people/personnel.ts`, `data/aptitudes.ts`): every
   role (operators, scientists, engineers, analysts) has four aptitudes,
@@ -167,6 +167,23 @@ ignored real ones complete and cost support.
   pick only the fit.
 * Upkeep, not salary (vows of poverty), by aptitude like everyone's pay
   ([base.md](base.md)).
+* **Ranks** (user, 2026-12-08; `data/ranks.ts`): recognition, no rules
+  hang on them. An operative's aptitudes when they joined are kept
+  (`enlisted`); the sum of what they've gained since earns the rank, after
+  the Templars' Rule: Novice, Squire (+8), Sergeant (+18), Knight or Dame
+  (+30), Gonfanonier (+44), Under-Marshal (+60), Commander (+80), Marshal
+  (+105), Seneschal (+135). The steps widen: headless campaigns (bots, 30
+  months) put a surviving operative near +42 after a year (a knight), one
+  in ten near +95, the best near +170. Shown before the name on Personnel
+  and the squad cards, with what's next in the tooltip; a debrief says
+  "now a Knight". Saves from before ranks guess what they joined with as
+  50 (or less where they're still below it).
+* **The memorial** (user, 2026-12-08): Personnel's third tab, after Hiring;
+  the Order's, every base. Everyone lost is remembered (`Fallen`, through
+  `remember` in state.ts): operatives killed (with rank, missions, kills)
+  or missing (a handler taken in a setup), and staff killed in an attack
+  on a base or lost with one that falls or is raided (`markLost`, struck
+  off by the next day). Plaques by year under the emblem, the latest first.
 
 ## Secrecy and open war
 

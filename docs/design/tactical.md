@@ -89,9 +89,20 @@ and `tactical/battle.ts` (units, TU).
   | Barbed wire (1.2 m) | seen through | none | through | stops low | a blast → open |
 
   "Any hit": a round (9 mm or 84 mm), a blast reaching it, a fire beside
-  it. None is walked through until broken. A grenade is thrown where the
-  thrower sees, but not through chain-link (over head height); lower
-  fences it's lobbed over (until throws get an arc). Props fill tiles.
+  it. None is walked through until broken. Props fill tiles.
+* **Throwing** (`tactical/throwing.ts`, user 2026-12-08): a grenade flies a
+  real arc from the hand (from the lean spot, if leaning), followed through
+  the map with the rounds' tracer as a rocket: it stops at chain-link, goes
+  through glass (breaking it), and bounces off walls, closed doors, props,
+  ceilings and floors, losing speed each time, until it lies on a floor;
+  where a floor is open (a stairwell) it drops to the one below. No dice:
+  the thrower tries lobs from high to flat (and, at a spot below, tosses
+  into an opening in the floors above it) and takes the highest that lands
+  on the spot without bouncing off anything, else the one that comes to
+  rest nearest. The spot needn't be seen: a throw round a corner or down a
+  dark stairwell is the point. Up to 10 tiles. While aiming, the view
+  shows the flight (faint through walls) and a holographic bubble the size
+  of what it reaches where it will lie, with the tiles it reaches tinted.
 * **Doors**: a closed door blocks sight and is full cover. Opening costs 4
   TU, walking through or from beside it (either side, or posted up on the
   next tile along the wall); it stays open. Exterior doors and doors in
@@ -198,8 +209,14 @@ vampires and dazzles people (blind a turn).
   over them takes them. They, or a vampire taken alive there, are what tells
   us where the lair is ([intelligence.md](intelligence.md), Climbing); the
   auto-combat brings them out 60% of the time.
-* **Fire**: an incendiary burns 3 × 3 for 2 turns, double to vampires
-  through armour.
+* **Fire** (user, 2026-12-08, after Paradise Cracked): an incendiary lights
+  one big flame where it comes to rest, for 2 turns (`INCENDIARY`,
+  battle.ts `Flame`). It burns whoever is within 2 tiles of it, in its
+  sight, by how near (1, 0.6, 0.3 of a roll at 0, 1, 2 Chebyshev tiles), when it
+  lands and at the start of each of their turns. Double to vampires,
+  through armour. Enemies keep out of its reach; it lights round it.
+  Rockets and igniting rounds still set the ground they reach alight, a
+  tile at a time (`fire`).
 * **The M67** (user, 2026-12-05: fire is too cruel for thralls, UV does
   nothing to them): fragments out to 2 tiles, in full on its tile and less
   each ring out (`FRAG`, battle.ts); blast harm, armour counts, vampires
@@ -428,8 +445,7 @@ after human playtesting.
 * Smoke grenade; more stealth (daytime raids, stacking on a door);
   encumbrance (against Vitality); finishing a body from
   range.
-* Later: destructible terrain beyond doors, glass and fences; grenades
-  thrown in an arc, shown;
+* Later: destructible terrain beyond doors, glass and fences;
   infiltration missions for cover-ups.
 
 **Rejected**: morale, panic and berserk; spreading fire; Molotovs and

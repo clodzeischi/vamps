@@ -28,6 +28,7 @@ import {
   leadById,
   missionById,
   siteById,
+  remember,
 } from "../core/state";
 import { DAY } from "../core/time";
 import { type Result, type Play, type Ctx, tactical, BattleNeeded } from "./plays";
@@ -347,7 +348,7 @@ function settlePeople(s: GameState, c: Ctx, result: Result, dead: Set<string>) {
   for (const a of c.agents) {
     if (dead.has(a.id)) {
       out.dead.push(agentName(a));
-      s.fallen.push({ name: a.name, female: a.female, died: s.time, where: m.city });
+      remember(s, a, m.city);
       continue;
     }
     a.missions++;

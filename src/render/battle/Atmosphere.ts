@@ -268,14 +268,15 @@ export class Atmosphere {
           power: 1.2,
           range: 1.5 * TILE,
         });
+      // A burning tile; an incendiary's flame (bigger) lights further.
       for (const f of this.view.fires)
         addLight(m, v, {
           x: wc(f.x),
-          y: f.z * LEVEL_H + SLAB + 0.5,
+          y: f.z * LEVEL_H + SLAB + 0.5 * (f.size ?? 1),
           z: wc(f.y),
           colour: LAMP_LIGHT.fire,
-          power: 5,
-          range: 2.5 * TILE,
+          power: 5 * (f.size ?? 1),
+          range: (2.5 + 1.5 * ((f.size ?? 1) - 1)) * TILE,
           flicker: true,
         });
     }

@@ -1,4 +1,5 @@
 // A squad card, top left: name, HP and TU; the selected agent's grown.
+import { RANKS } from "../../../data/ranks";
 import { WEAPONS } from "../../../tactical/rules";
 import { healthColor } from "../../../render/battle/health";
 import { type Unit } from "../../../tactical/battle";
@@ -49,7 +50,10 @@ export function SquadCard({
       {on ? (
         <span className="squad-body">
           <span className="squad-head">
-            <span className="squad-name">{u.name}</span>
+            <span className="squad-name">
+              {u.rank !== undefined && <span className="squad-rank">{RANKS[u.rank]?.short}</span>}
+              {u.name}
+            </span>
             <span className="squad-weapon">
               <Icon name={u.weapon} size={14} />
               {WEAPONS[u.weapon].clip ? (
@@ -65,7 +69,10 @@ export function SquadCard({
         </span>
       ) : (
         <span className="squad-body squad-small">
-          <span className="squad-name">{u.name}</span>
+          <span className="squad-name">
+            {u.rank !== undefined && <span className="squad-rank">{RANKS[u.rank]?.short}</span>}
+            {u.name}
+          </span>
           <span className="squad-nums">
             <span style={{ color: u.alive ? healthColor(hp, u.maxHp) : undefined }}>
               HP {Math.max(0, hp)}

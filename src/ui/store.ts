@@ -129,6 +129,7 @@ export type BaseView =
   | "overview"
   | "personnel"
   | "hiring"
+  | "memorial"
   | "hangars"
   | "workshops"
   | "containment"

@@ -11,11 +11,15 @@ import { bindingsOf, keyLabel } from "../../../keys";
 import { Workshop } from "./Workshop";
 import { tiles, VIEW_NAMES, TileNav } from "./TileNav";
 import { PersonnelTabs, Personnel, Hiring } from "./Personnel";
+import { Memorial } from "./Memorial";
 import { Overview } from "./Overview";
 import { Hangars } from "./Hangars";
 import { Containment } from "./Containment";
 import { Stores } from "./Stores";
 import { Construction } from "./Construction";
+
+/** The Personnel facility's tabs. */
+const PERSONNEL_TABS: BaseView[] = ["personnel", "hiring", "memorial"];
 
 /** The previous (-1) or next (1) base, on the same section: the ◀ ▶ buttons and the [ ] keys. */
 export function stepBase(d: number) {
@@ -40,7 +44,7 @@ export function BaseScreen() {
   const { geoPrevBase, geoNextBase } = bindingsOf(keys);
   // A view this base doesn't have (containment with no cells) falls back to the overview.
   const view: BaseView =
-    tiles(g, base).some((t) => t.view === screen.view) || screen.view === "hiring"
+    tiles(g, base).some((t) => t.view === screen.view) || PERSONNEL_TABS.includes(screen.view)
       ? screen.view
       : "overview";
   const item = screen.item;
@@ -77,11 +81,14 @@ export function BaseScreen() {
       <div className="base-view-body">
         <TileNav base={base} view={view} />
         <section className="base-view-main panel">
-          <h2 className="facility-title">{view === "hiring" ? "Personnel" : VIEW_NAMES[view]}</h2>
-          {(view === "personnel" || view === "hiring") && <PersonnelTabs base={base} view={view} />}
+          <h2 className="facility-title">
+            {PERSONNEL_TABS.includes(view) ? "Personnel" : VIEW_NAMES[view]}
+          </h2>
+          {PERSONNEL_TABS.includes(view) && <PersonnelTabs base={base} view={view} />}
           {view === "overview" && <Overview base={base} />}
           {view === "personnel" && <Personnel base={base} />}
           {view === "hiring" && <Hiring base={base} />}
+          {view === "memorial" && <Memorial />}
           {view === "hangars" && <Hangars base={base} item={item} />}
           {view === "workshops" &&
             (facilityCount(base, "workshop") ? (

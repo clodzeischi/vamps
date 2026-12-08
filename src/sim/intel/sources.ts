@@ -33,6 +33,7 @@ import {
   type CovertResult,
   type GameState,
   type Lead,
+  remember,
 } from "../core/state";
 import { DAY } from "../core/time";
 import { skillChance, teamSkill } from "../people/skill";
@@ -672,7 +673,7 @@ function sprung(
     };
   }
   s.agents = s.agents.filter((x) => x !== handler);
-  s.fallen.push({ name: handler.name, female: handler.female, died: s.time, where: a.city });
+  remember(s, handler, a.city, "missing");
   return {
     body: `It was a setup. ${a.name} had been the house's from the start, and they were waiting. ${who} was unarmed and has not been seen since.`,
     effects: [...effects, `${who} lost`],

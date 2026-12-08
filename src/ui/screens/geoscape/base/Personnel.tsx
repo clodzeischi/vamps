@@ -1,4 +1,4 @@
-// Personnel: who is at a base (Current) and who could join it (Hiring).
+// Personnel: who is at a base (Current), who could join it (Hiring), and the Order's dead (Memorial.tsx).
 import { RECRUIT_COST } from "../../../../data/agents";
 import { STAFF } from "../../../../data/installations";
 import {
@@ -24,9 +24,18 @@ import { money } from "../../../format";
 import { agentName, agentStatus } from "../../../status";
 import { useGame, useStore, type BaseView } from "../../../store";
 import { TransferPanel } from "../../../components/Transfer";
-import { AptHeader, AptPad, PayHeader, AptCells, PayCell, StatusTag, staffLine } from "./shared";
+import {
+  AptHeader,
+  AptPad,
+  PayHeader,
+  AptCells,
+  PayCell,
+  RankTag,
+  StatusTag,
+  staffLine,
+} from "./shared";
 
-/** Personnel: who is here (Current) and who could join (Hiring). */
+/** Personnel: who is here (Current), who could join (Hiring), and who was lost (Memorial). */
 export function PersonnelTabs({ base, view }: { base: Installation; view: BaseView }) {
   const openBase = useStore((s) => s.openBase);
   return (
@@ -43,6 +52,12 @@ export function PersonnelTabs({ base, view }: { base: Installation; view: BaseVi
       >
         Hiring
       </button>
+      <button
+        className={`tab${view === "memorial" ? " on" : ""}`}
+        onClick={() => openBase(base.id, "memorial")}
+      >
+        Memorial
+      </button>
     </nav>
   );
 }
@@ -52,7 +67,6 @@ export function Personnel({ base }: { base: Installation }) {
   const command = useStore((s) => s.command);
   const openKit = useStore((s) => s.openKit);
   const agents = agentsAt(g, base.id);
-  const fallen = [...g.fallen].reverse();
   const here = [...agents, ...g.staff.filter((p) => p.baseId === base.id)].reduce(
     (t, p) => t + monthlyPay(p),
     0,
@@ -89,6 +103,7 @@ export function Personnel({ base }: { base: Installation }) {
                 }}
               >
                 <span className="td-name" data-tip="Right-click: kit">
+                  <RankTag a={a} />
                   {agentName(a)}
                 </span>
                 <AptCells p={a} />
@@ -110,16 +125,6 @@ export function Personnel({ base }: { base: Installation }) {
         <StaffList base={base} kind="scientist" />
         <StaffList base={base} kind="engineer" />
         <StaffList base={base} kind="analyst" />
-        {fallen.length > 0 && (
-          <div className="fallen">
-            <h4 className="section-title">The fallen</h4>
-            {fallen.map((f, k) => (
-              <div key={k} className="td-dim">
-                {agentName(f)}, {f.where}, {formatDate(f.died)}
-              </div>
-            ))}
-          </div>
-        )}
         <h4 className="section-title">Send to another base by airline</h4>
         <TransferPanel base={base} />
       </div>

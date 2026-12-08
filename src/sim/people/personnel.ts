@@ -68,6 +68,7 @@ import {
   agentById,
   installationById,
   readyBase,
+  remember,
 } from "../core/state";
 import { DAY, type LatLon } from "../core/time";
 
@@ -193,6 +194,7 @@ function join(s: GameState, c: Candidate, baseId: string): Agent | StaffMember {
     ...p,
     role: "operator",
     aptitudes: p.aptitudes as Agent["aptitudes"],
+    enlisted: { ...(p.aptitudes as Agent["aptitudes"]) },
     id: `agent-${s.nextId++}`,
     vitality,
     hp: vitality,
@@ -587,8 +589,11 @@ export function hourlyPersonnel(s: GameState) {
 export function dailyPersonnel(s: GameState) {
   // Staff whose base is gone (evicted, raided, fallen) are lost with it.
   const bases = new Set(s.installations.map((b) => b.id));
-  if (s.staff?.some((p) => !bases.has(p.baseId)))
+  if (s.staff?.some((p) => !bases.has(p.baseId))) {
+    for (const p of s.staff)
+      if (!bases.has(p.baseId)) remember(s, p, p.lostWith ?? "a lost base", "lost");
     s.staff = s.staff.filter((p) => bases.has(p.baseId));
+  }
   for (const a of s.agents) {
     // Aboard an aircraft away from home, only a surgical module heals them (sim/missions/flight.ts).
     const aboardAway = isDeployed(s, a) && s.aircraft.some((c) => c.aboard.includes(a.id));
@@ -670,6 +675,7 @@ export function loseBase(s: GameState, base: Installation): Installation | null 
     .filter((i) => i.kind === "base" && i.id !== base.id)
     .sort((a, b) => distanceNm(a.pos, base.pos) - distanceNm(b.pos, base.pos));
   const refuge = others.find((i) => isReady(s, i)) ?? others[0] ?? null;
+  markLost(s, base);
   s.installations = s.installations.filter((i) => i !== base);
   s.projects = s.projects.filter((p) => p.baseId !== base.id);
   s.aircraft = s.aircraft.filter((a) => a.baseId !== base.id || isCraftDeployed(s, a));
@@ -678,6 +684,12 @@ export function loseBase(s: GameState, base: Installation): Installation | null 
     for (const a of s.aircraft) if (a.baseId === base.id) a.baseId = refuge.id;
   }
   return refuge;
+}
+
+/** A base is going: its staff who don't get out (settleStaff, the fall of Padova) are struck off
+ *  with it by the next day, and remembered as lost there (dailyPersonnel). */
+export function markLost(s: GameState, base: Installation) {
+  for (const p of s.staff) if (p.baseId === base.id) p.lostWith = base.name;
 }
 
 /** A new campaign: the founding team at Padova, and its science wing (a lab, a workshop, a few staff). */

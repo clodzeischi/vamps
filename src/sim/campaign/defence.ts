@@ -14,7 +14,7 @@ import {
   type Installation,
   type PendingDefence,
 } from "../core/state";
-import { isDeployed } from "../core/state";
+import { isDeployed, remember } from "../core/state";
 import type { FightResult } from "../missions/combat";
 import { tactical } from "../missions/tactical";
 
@@ -108,8 +108,12 @@ export function settleStaff(
   const gone = new Set(o.staffDead);
   if (lost)
     for (const p of there)
-      if (o.staffOut.includes(p.id) && refuge) p.baseId = refuge.id;
-      else gone.add(p.id);
+      if (o.staffOut.includes(p.id) && refuge) {
+        p.baseId = refuge.id;
+        delete p.lostWith;
+      } else gone.add(p.id);
+  for (const p of s.staff)
+    if (gone.has(p.id)) remember(s, p, base.name, o.staffDead.includes(p.id) ? "killed" : "lost");
   s.staff = s.staff.filter((p) => !gone.has(p.id));
   return { out: there.filter((p) => o.staffOut.includes(p.id)).length, of: there.length };
 }

@@ -43,13 +43,10 @@ import {
   type Battle,
   type BattleEvent,
   type Unit,
-  FLASHBANG,
-  STROBE,
-  SPARKLE,
-  FRAG,
 } from "../../../tactical/battle";
+import { LEVEL_H, SLAB, TILE } from "../../../tactical/map/geometry";
+import { FLAME_SIZE } from "../../../render/battle/fire";
 import {
-  blastTiles,
   bleederInReach,
   commandFree,
   commandStabilize,
@@ -59,8 +56,9 @@ import {
   commandThrow,
   commandDevice,
   type Device,
-  flareTiles,
   type Throwable,
+  throwPreview,
+  throwReach,
   commandMove,
   commandFace,
   commandShoot,
@@ -76,7 +74,6 @@ import { endTurn } from "../../../tactical/turns";
 import { fromIdx, pathTo, reach, tilesAlong } from "../../../tactical/movement";
 import { setMode } from "../../../tactical/inventory";
 import { doorsInReach } from "../../../tactical/doors";
-import { blastArea } from "../../../tactical/harm";
 import { ITEMS } from "../../../data/equipment";
 import { countOf } from "../../../sim/people/inventory";
 import type { ItemId } from "../../../data/equipment";
@@ -286,7 +283,10 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     if (!v || busy) return;
     v.setLevel(level);
     v.setUnits(specs());
-    v.setFire(Object.keys(b.fire).map((i) => fromIdx(map, +i)));
+    v.setFire([
+      ...Object.keys(b.fire).map((i) => fromIdx(map, +i)),
+      ...(b.flames ?? []).map((f) => ({ x: f.x, y: f.y, z: f.z, size: FLAME_SIZE })),
+    ]);
     v.setUv(Object.keys(b.uv ?? {}).map((i) => fromIdx(map, +i)));
     // Where someone unseen was heard (not once they're in view).
     v.setHeard(
@@ -320,21 +320,14 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
   const aimed = throwing ? hover : null;
   useEffect(() => {
     const v = view.current;
-    if (!v || busy) return;
+    if (!v) return;
+    // The arc goes as the throw plays out.
+    if (busy) return void v.setThrow(null);
     if (throwing && me && aimed && !throwBlocker(b, me, aimed, activeItem as Throwable)) {
-      // What it reaches: a UV flare's or a flashbang's ring, an incendiary's fire, a strobe's sight.
-      const area =
-        activeItem === "uv-flare"
-          ? flareTiles(b, aimed)
-          : activeItem === "flashbang"
-            ? flareTiles(b, aimed, FLASHBANG.radius)
-            : activeItem === "strobe"
-              ? flareTiles(b, aimed, STROBE.range)
-              : activeItem === "sparkle"
-                ? flareTiles(b, aimed, SPARKLE.radius)
-                : activeItem === "frag"
-                  ? blastArea(b, aimed, FRAG.radius).map((x) => x.q)
-                  : blastTiles(b, aimed);
+      // Its flight (bounces and all) and, where it comes to rest, what it reaches: a UV flare's or
+      // a flashbang's ring, an incendiary's flame, a strobe's sight, as tiles and as a bubble.
+      const flight = throwPreview(b, me, aimed);
+      const reach = throwReach(b, activeItem as Throwable, flight.land);
       const colour =
         activeItem === "uv-flare" || activeItem === "sparkle"
           ? 0x8a4dff
@@ -342,15 +335,24 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
             ? 0xff6a30
             : 0xf4f0d8;
       v.setMoveRange(
-        area.map((p) => ({ ...p, dash: false })),
+        reach.tiles.map((p) => ({ ...p, dash: false })),
         colour,
       );
+      const end = flight.path[flight.path.length - 1]!;
+      v.setThrow({
+        path: flight.path,
+        at: { x: end.x, y: flight.land.z * LEVEL_H + SLAB, z: end.z },
+        radius: (reach.radius + 0.5) * TILE,
+        colour,
+      });
+      return;
     } else if (r && me) {
       // Yellow: everywhere the TU reach. Blue: where there's still time for an attack.
       const keep = me.tu - attackCost(me);
       const tiles = [...r.cost].map(([i, c]) => ({ ...fromIdx(map, i), dash: c > keep + 1e-6 }));
       v.setMoveRange(tiles);
     } else v.setMoveRange([]);
+    v.setThrow(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b, map, busy, level, rev, me, r, throwing, aimed]);
 

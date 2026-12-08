@@ -354,7 +354,49 @@ label.menu-button { user-select: none; }
 .effects { margin: 10px 0 0; font-size: 13px; color: var(--gold-bright); font-variant-numeric: tabular-nums; }
 .casualties { margin-top: 8px; border-top: 1px solid var(--line); padding-top: 6px; }
 .modal.event-arrival, .modal.event-debrief { width: 560px; }
-.fallen { margin-top: 18px; font-family: var(--font); font-size: 15px; }
+
+/* An operative's rank: a brass tag before the name, brighter as it climbs. */
+.rank-tag { display: inline-block; min-width: 34px; margin-right: 6px; padding: 0 4px; font-size: 11px; line-height: 16px; text-align: center;
+  letter-spacing: 0.04em; color: var(--dim); border: 1px solid var(--line-soft); vertical-align: 1px; }
+.rank-tag.rank-1, .rank-tag.rank-2 { color: #cdb27a; border-color: rgba(210, 174, 102, 0.3); }
+.rank-tag.rank-3, .rank-tag.rank-4, .rank-tag.rank-5 { color: var(--gold); border-color: rgba(210, 174, 102, 0.55); }
+.rank-tag.rank-6, .rank-tag.rank-7, .rank-tag.rank-8 { color: #17141a; background: linear-gradient(180deg, var(--gold-bright), var(--gold)); border-color: #8f6c34; font-weight: 600; }
+
+.squad-rank { margin-right: 5px; font-size: 11px; color: var(--gold); letter-spacing: 0.04em; }
+
+/* ----- The memorial (Personnel, Memorial): dark stone, brass, the emblem lit as by a candle ----- */
+.memorial { margin-top: 10px; padding: 0 0 24px; background:
+  radial-gradient(ellipse 60% 220px at 50% 70px, rgba(210, 174, 102, 0.13), transparent 70%),
+  repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px),
+  linear-gradient(180deg, #17151b, #0f0e12); border: 1px solid var(--line-soft); }
+.memorial-head { display: flex; flex-direction: column; align-items: center; padding: 22px 0 14px; }
+.memorial-emblem { animation: memorial-candle 5.5s ease-in-out infinite; }
+@keyframes memorial-candle {
+  0%, 100% { filter: drop-shadow(0 0 10px rgba(210, 174, 102, 0.25)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8)); }
+  42% { filter: drop-shadow(0 0 22px rgba(240, 190, 110, 0.5)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8)); }
+  55% { filter: drop-shadow(0 0 15px rgba(240, 190, 110, 0.36)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8)); }
+}
+@media (prefers-reduced-motion: reduce) { .memorial-emblem { animation: none; } }
+.memorial-motto { margin-top: 12px; font-size: 13px; letter-spacing: 0.42em; text-transform: uppercase; color: var(--gold);
+  text-shadow: 0 -1px 0 #000, 0 1px 0 rgba(240, 216, 158, 0.15); padding-left: 0.42em; }
+.memorial-count { margin-top: 6px; font-size: 13px; color: var(--dim); }
+.memorial-year { padding: 0 18px; }
+.memorial-year-title { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; font-size: 13px; font-weight: 600;
+  letter-spacing: 0.3em; color: var(--gold); }
+.memorial-year-title::before, .memorial-year-title::after { content: ""; flex: 1; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(210, 174, 102, 0.5), transparent); }
+.memorial-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.plaque { padding: 9px 12px 10px; text-align: center; background: linear-gradient(180deg, #221f26, #18161b);
+  border: 1px solid #000; box-shadow: inset 0 1px 0 rgba(240, 216, 158, 0.16), inset 0 0 0 1px rgba(210, 174, 102, 0.14), 0 1px 0 rgba(255, 255, 255, 0.03);
+  border-top: 2px solid #8f6c34; }
+.plaque-staff { border-top-color: #4d4858; }
+.plaque-rank { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); }
+.plaque-staff .plaque-rank { color: var(--dim); }
+.plaque-name { margin-top: 3px; font-size: 15px; font-weight: 600; color: var(--gold-bright);
+  text-shadow: 0 -1px 0 #000, 0 1px 0 rgba(240, 216, 158, 0.12); }
+.plaque-staff .plaque-name { color: var(--text); }
+.plaque-fate { margin-top: 3px; font-size: 12px; color: var(--dim); }
+.plaque-record { margin-top: 2px; font-size: 12px; color: var(--dim); opacity: 0.8; font-variant-numeric: tabular-nums; }
 
 /* ----- Settings: sliders; credits links ----- */
 .setting-range { margin-top: 12px; }
@@ -1117,7 +1159,7 @@ button.bay.empty:hover { border-color: var(--line-strong); }
 }
 .prose, .event-body, .lead-text, .rdetail-text, .chronicle-entry .prose { font-size: var(--fs-read); line-height: var(--lh-read); }
 .prose.small, .small { font-size: var(--fs-small); line-height: var(--lh-body); }
-.kv, .project-text, .choice-meta, .pick-note, .asset-who, .asset-who.link, .status, .stepper-value, .setting-value, .fallen, .tooltip, .market-base, .stat-num { font-size: var(--fs-body); line-height: var(--lh-body); }
+.kv, .project-text, .choice-meta, .pick-note, .asset-who, .asset-who.link, .status, .stepper-value, .setting-value, .tooltip, .market-base, .stat-num { font-size: var(--fs-body); line-height: var(--lh-body); }
 .row-note, .underway-note, .facility-note, .detail-stat-desc, .status-note, .rlist-note, .tag, .ops-note, .loadbar-num, .speaker-title, .squad-meta, .battle-level { font-size: var(--fs-small); }
 .td-dim { font-size: var(--fs-body); }
 .odds, .improved-head, .installations-group { font-size: var(--fs-micro); }

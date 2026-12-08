@@ -114,6 +114,16 @@ export function unpackBattle(raw: unknown): Battle {
   if (!isNum(p.moon)) throw new Error("battle: no moon");
   if (!p.fire || typeof p.fire !== "object") p.fire = {};
   if (!p.uv || typeof p.uv !== "object") p.uv = {};
+  if (
+    p.flames !== undefined &&
+    !(
+      Array.isArray(p.flames) &&
+      p.flames.every(
+        (f) => isInt(f.x) && isInt(f.y) && isInt(f.z) && isInt(f.turns) && Array.isArray(f.reach),
+      )
+    )
+  )
+    delete p.flames;
   if (!p.heard || typeof p.heard !== "object") p.heard = {};
   if (!Array.isArray(p.loot)) p.loot = [];
   if (!Array.isArray(p.floor)) p.floor = [];

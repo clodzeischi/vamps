@@ -1,4 +1,5 @@
 // Playing battle events back: walking, shooting (tracers, muzzle flash, what each round struck, sound), blows, deaths, throws, blasts, glass and doors breaking, the numbers that pop up. The sparks, blood and smoke are the effects layer's (effects.ts).
+import { FLAME_SIZE } from "./fire";
 import * as THREE from "three";
 import { sfx, type SoundId } from "../../audio/sfx";
 import {
@@ -20,6 +21,9 @@ import { MOVE_RATE } from "./figures";
 const THROW_RELEASE = 700;
 
 /** Playing battle events back: walking, shooting (tracers, muzzle flash, what each round struck, sound), blows, deaths, throws, blasts, glass and doors breaking, the numbers that pop up. */
+/** Seconds between the points of a thrown grenade's path (throwing.ts steps 0.01 s; every third is kept). */
+const PATH_STEP = 0.03;
+
 export class Playback {
   constructor(readonly view: BattleView) {}
 
@@ -70,7 +74,7 @@ export class Playback {
           );
         await this.wait(450);
       } else if (e.kind === "throw")
-        await this.animateThrow(e.unit, e.at, e.tiles, e.lean, e.item, e.hits);
+        await this.animateThrow(e.unit, e.at, e.tiles, e.lean, e.item, e.hits, e.path);
       else if (e.kind === "door") {
         this.view.geometry.showEdges([e.at, ...(e.more ?? [])], E.DOOR);
         if (e.seen) await this.wait(250);
@@ -584,10 +588,14 @@ export class Playback {
     lean?: Pt3,
     item?: "uv-flare" | "flashbang" | "strobe" | "sparkle" | "frag",
     hits: { unit: string; damage: number }[] = [],
+    path?: { x: number; y: number; z: number }[],
   ) {
     const v = this.view.units.get(id);
     const back = v ? await this.leanOut(v, lean) : () => Promise.resolve();
-    const to = new THREE.Vector3(wc(at.x), at.z * LEVEL_H + SLAB + 0.3, wc(at.y));
+    const end = path?.[path.length - 1];
+    const to = end
+      ? new THREE.Vector3(end.x, end.y + 0.15, end.z)
+      : new THREE.Vector3(wc(at.x), at.z * LEVEL_H + SLAB + 0.3, wc(at.y));
     if (v?.figure) {
       // Turn to the spot, wind up; the throw leaves the hand partway through the clip.
       v.group.rotation.y = -Math.atan2(to.z - v.group.position.z, to.x - v.group.position.x);
@@ -599,12 +607,28 @@ export class Playback {
     ball.scale.setScalar(0.2);
     this.view.scene.add(ball);
     let t = 0;
-    await this.animate((dt) => {
-      t = Math.min(1, t + dt * 1.6);
-      ball.position.lerpVectors(from, to, t);
-      ball.position.y += Math.sin(t * Math.PI) * 3.75;
-      return t >= 1;
-    });
+    if (path && path.length > 1) {
+      // Its own flight (tactical/throwing.ts), in real time: a point every PATH_STEP seconds,
+      // bounces and all, tumbling as it goes.
+      const last = path.length - 1;
+      await this.animate((dt) => {
+        t = Math.min(last, t + dt / PATH_STEP);
+        const i = Math.min(last - 1, Math.floor(t));
+        const a = path[i]!,
+          z = path[i + 1]!,
+          f = t - i;
+        ball.position.set(a.x + (z.x - a.x) * f, a.y + (z.y - a.y) * f, a.z + (z.z - a.z) * f);
+        ball.rotation.x += dt * 9;
+        ball.rotation.z += dt * 6;
+        return t >= last;
+      });
+    } else
+      await this.animate((dt) => {
+        t = Math.min(1, t + dt * 1.6);
+        ball.position.lerpVectors(from, to, t);
+        ball.position.y += Math.sin(t * Math.PI) * 3.75;
+        return t >= 1;
+      });
     this.view.scene.remove(ball);
     if (item === "uv-flare") {
       // A UV flare: no bang, a violet glow where it lands.
@@ -642,8 +666,9 @@ export class Playback {
     }
     // It goes off: the bang heard wherever the camera is, a little further than gunfire carries.
     this.soundAt("explosion-grenade", to, { gain: 1.3, rate: 1 + (Math.random() - 0.5) * 0.06 });
+    // An incendiary: one big flame where it lies (tactical/battle.ts Flame).
     this.view.fx.explosion(to, 1.3, false);
-    this.view.figures.setFire([...this.view.figures.fireTiles(), ...tiles]);
+    this.view.figures.setFire([...this.view.figures.fireTiles(), { ...at, size: FLAME_SIZE }]);
     this.view.figures.redrawWrecks(tiles);
     await Promise.all([this.wait(400), back()]);
   }

@@ -11,7 +11,14 @@ import {
   monthlyPay,
 } from "../../../../sim/people/personnel";
 import { type Role, type StaffRole } from "../../../../data/aptitudes";
-import { type GameState, type Installation, Person, missionById } from "../../../../sim/core/state";
+import {
+  type Agent,
+  type GameState,
+  type Installation,
+  Person,
+  missionById,
+} from "../../../../sim/core/state";
+import { gainSince, nextRank, rankName, rankOf } from "../../../../data/ranks";
 import { formatDate } from "../../../../sim/core/time";
 import { Icon } from "../../../components/Icon";
 import { ActionButton } from "../../../components/ActionButton";
@@ -148,4 +155,23 @@ export function staffLine(g: GameState, base: Installation, kind: StaffRole): st
         ? "in the intelligence section"
         : "on the research queue";
   return `${n} ${work}`;
+}
+
+/** An operative's rank, short, with what it means and what's next in its tooltip (data/ranks.ts). */
+export function RankTag({ a }: { a: Agent }) {
+  const r = rankOf(a);
+  const next = nextRank(a);
+  const gain = gainSince(a.aptitudes, a.enlisted);
+  const tip = [
+    `${rankName(r, a.female)}: ${r.about}`,
+    `+${gain} in aptitudes since joining`,
+    next
+      ? `${rankName(next.rank, a.female)} at +${next.rank.at} (${next.need} more)`
+      : "The highest rank",
+  ];
+  return (
+    <span className={`rank-tag rank-${r.index}`} data-tip={tip.join("\n")}>
+      {r.short}
+    </span>
+  );
 }

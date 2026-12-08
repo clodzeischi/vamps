@@ -31,8 +31,12 @@
 //   look=1.2  tilt=0.2  fov=8  camera: aimed that high, that steep, that narrow (close-ups)
 //   cover=2,1,0,1              a move's end marker at the tile looked at, with the cover shields
 //                              on its +x, −x, +y, −y sides (0 none, 1 half, 2 full)
+//   throw=4,6,0&tz=0&item=frag a grenade's throw from that tile (x, y, level) at the tile looked
+//                              at (on level tz; default the street): its flight and blast bubble
 //
 // window.sceneReady is set once the view has drawn with the props in.
+import { throwFlight } from "../tactical/throwing";
+import { FLAME_SIZE } from "../render/battle/fire";
 import { BattleView, type UnitSpec } from "../render/battle/BattleView";
 import type { Pose } from "../render/battle/figures";
 import { loadProps } from "../render/battle/props";
@@ -208,6 +212,28 @@ async function main() {
     const end = { x: tx!, y: ty!, z: m.ground };
     view.overlays.setPath([{ ...end, x: end.x - 3 }, end], false, cover);
   }
+  if (q.has("throw")) {
+    const [fx0, fy0, fz0] = q.get("throw")!.split(",").map(Number);
+    const to = { x: tx!, y: ty!, z: num("tz", m.ground) };
+    const f = throwFlight(m, { x: fx0!, y: fy0!, z: fz0 ?? m.ground }, to);
+    const end = f.path[f.path.length - 1]!;
+    const item = q.get("item") ?? "incendiary";
+    const radius =
+      { incendiary: 2, frag: 2, flashbang: 2, "uv-flare": 2, sparkle: 2, strobe: 5 }[item] ?? 2;
+    const colour =
+      item === "uv-flare" || item === "sparkle"
+        ? 0x8a4dff
+        : item === "frag" || item === "incendiary"
+          ? 0xff6a30
+          : 0xf4f0d8;
+    view.setThrow({
+      path: f.path,
+      at: { x: end.x, y: f.land.z * LEVEL_H + SLAB, z: end.z },
+      radius: (radius + 0.5) * TILE,
+      colour,
+    });
+    label.textContent += `   lands ${f.land.x},${f.land.y},${f.land.z} after ${f.bounces} bounces`;
+  }
   const fx = (q.get("fx") ?? "").split(",").filter(Boolean);
   if (fx.length) {
     await new Promise((r) => setTimeout(r, 600)); // the level drawn first
@@ -241,8 +267,8 @@ function setOff(view: BattleView, kinds: string[], p: { x: number; y: number; z:
       );
     else if (k === "glass") view.fx.shatter(up(0.9), up(2.6), along, east);
     else if (k === "door" || k === "steel") view.fx.splinter(mid, along, east, 2.2, k === "steel");
-    else if (k === "blast" || k === "incendiary") {
-      view.fx.explosion(up(0.5), k === "blast" ? 2 : 1.3, k === "blast");
+    else if (k === "blast") {
+      view.fx.explosion(up(0.5), 2, true);
       view.setFire([
         p,
         { ...p, x: p.x + 1 },
@@ -250,6 +276,10 @@ function setOff(view: BattleView, kinds: string[], p: { x: number; y: number; z:
         { ...p, x: p.x - 1 },
         { ...p, y: p.y - 1 },
       ]);
+    } else if (k === "incendiary") {
+      // One big flame (tactical/battle.ts Flame).
+      view.fx.explosion(up(0.5), 1.3, false);
+      view.setFire([{ ...p, size: FLAME_SIZE }]);
     } else if (k === "fire") view.setFire([p, { ...p, x: p.x + 1 }, { ...p, y: p.y + 1 }]);
     else if (k === "inferno") {
       // Twenty tiles burning (a stress test for the fire's cost: bench).

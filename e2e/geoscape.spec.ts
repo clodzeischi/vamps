@@ -455,3 +455,36 @@ test("the section's tasks are added, reordered by dragging, and removed", async 
   game.ok("the section's queue");
   await page.keyboard.press("Escape");
 });
+
+test("the memorial remembers the Order's dead on Personnel's third tab", async ({ game, page }) => {
+  await game.load("day-100-1");
+  await game.clearEvents();
+  await page.evaluate(`{
+    const st = window.vamps.getState();
+    const base = st.game.installations.find((i) => i.kind === "base");
+    st.command((g) => {
+      const t = g.time;
+      g.fallen.push(
+        { name: "Marco Rossi", female: false, died: t - 9e8, where: "Lyon", role: "operator", how: "killed", rank: 3, missions: 7, kills: 4, joined: t - 9e9 },
+        { name: "Ana Kowalska", female: true, died: t - 4e8, where: "Kraków", role: "operator", how: "missing", rank: 4, missions: 12, kills: 9 },
+        { name: "Dr. Lena Vogel", female: true, died: t - 1e8, where: "Base Lisbon", role: "scientist", how: "lost" },
+      );
+      return null;
+    });
+    st.openBase(base.id, "personnel");
+  }`);
+  await page.getByRole("button", { name: "Memorial", exact: true }).click();
+  await expect(page.locator(".memorial-motto")).toHaveText(/Requiescant in pace/i);
+  await expect(page.locator(".plaque")).toHaveCount(await game.read((s) => s.game!.fallen.length));
+  await expect(page.locator(".plaque", { hasText: "Ana Kowalska" })).toContainText("Gonfanonier");
+  await expect(page.locator(".plaque", { hasText: "Marco Rossi" })).toContainText("Knight");
+  await expect(page.locator(".plaque", { hasText: "Lena Vogel" })).toContainText(
+    "Lost with Base Lisbon",
+  );
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/memorial.png` });
+  await page.getByRole("button", { name: "Current", exact: true }).click();
+  await expect(page.locator(".rank-tag").first()).toBeVisible();
+  if (process.env.SHOT_DIR)
+    await page.screenshot({ path: `${process.env.SHOT_DIR}/personnel.png` });
+  game.ok("the memorial");
+});

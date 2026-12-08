@@ -24,6 +24,7 @@
 // and CameraControl (camera and input). BattleView holds what they share (the
 // renderer, scene, camera, map and level shown), runs the frame loop, and is
 // what the UI talks to.
+import type { ThrowPreviewSpec } from "./throwArc";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { pixelRatioFor, settledResize, watchContext } from "../gpu";
@@ -175,7 +176,8 @@ export class BattleView {
   lightDirty = false;
 
   /** Every burning tile, on any level (lights the map even where it isn't drawn). */
-  fires: Pt3[] = [];
+  /** What's burning: tiles, and incendiaries' flames (`size`: FLAME_SIZE). */
+  fires: (Pt3 & { size?: number })[] = [];
   /** Every tile a UV flare lights, on any level. */
   uvTiles: Pt3[] = [];
   readonly moon: THREE.DirectionalLight;
@@ -329,6 +331,7 @@ export class BattleView {
       this.aboveGroup,
       this.overlays.aimGroup,
       this.overlays.cepGroup,
+      this.overlays.throwPreview.group,
       this.overlays.heardGroup,
     );
 
@@ -592,6 +595,11 @@ export class BattleView {
    * to face the camera every frame, so they read as circles from above. Red
    * over an enemy; amber for force fire at a spot. Null clears it.
    */
+  /** A grenade's flight before it's thrown, and the bubble of what it reaches where it lands (null: none). */
+  setThrow(spec: ThrowPreviewSpec | null) {
+    return this.overlays.throwPreview.set(spec);
+  }
+
   setCep(c: { at: M3; radius: number; from: M3; force?: boolean } | null) {
     return this.overlays.setCep(c);
   }
@@ -602,7 +610,7 @@ export class BattleView {
   }
 
   /** Burning tiles (index → turns left). */
-  setFire(tiles: Pt3[]) {
+  setFire(tiles: (Pt3 & { size?: number })[]) {
     return this.figures.setFire(tiles);
   }
 

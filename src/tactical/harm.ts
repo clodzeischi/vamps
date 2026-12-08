@@ -149,14 +149,16 @@ export function dropItem(b: Battle, at: Pt3, item: ItemId, load: Load = {}, ours
   });
 }
 
-/** Fire or sun: no armour, double to a vampire, and it finishes one for good. */
-export function burn(b: Battle, t: Unit, why: "fire" | "sun"): BattleEvent[] {
+/** Fire or sun: no armour, double to a vampire, and it finishes one for good. `heat` scales a fire's
+ *  harm (an incendiary's flame, further off: heatAt). */
+export function burn(b: Battle, t: Unit, why: "fire" | "sun", heat = 1): BattleEvent[] {
   const r = battleRng(b);
   const vampire = t.kind === "vampire";
   const seen = t.side === "agent" || seenByAgents(b, t);
   if (t.torpor > 0) {
     // A fire chars the body (ash once it's had enough); the sun takes it at once.
-    if (why === "fire") return charBody(b, t, r.int(...INCENDIARY.damage));
+    if (why === "fire")
+      return charBody(b, t, Math.max(1, Math.round(r.int(...INCENDIARY.damage) * heat)));
     if (unstoppable(t))
       return [{ kind: "status", unit: t.id, text: "The fire won't take her", seen }];
     t.alive = false;
@@ -168,7 +170,10 @@ export function burn(b: Battle, t: Unit, why: "fire" | "sun"): BattleEvent[] {
     why === "sun"
       ? Math.max(1, Math.round(SUN_DAMAGE * traits(b).sun))
       : Math.round(
-          r.int(...INCENDIARY.damage) * (1 - resistanceOf(b, t, "fire")) * (straw ? THIN_SKIN : 1),
+          r.int(...INCENDIARY.damage) *
+            heat *
+            (1 - resistanceOf(b, t, "fire")) *
+            (straw ? THIN_SKIN : 1),
         );
   damage = Math.min(damage, t.hp);
   t.hp -= damage;

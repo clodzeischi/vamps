@@ -16,6 +16,7 @@ import {
   yellowRuns,
 } from "./overlayShapes";
 import { BattleView, type M3 } from "./BattleView";
+import { ThrowPreview } from "./throwArc";
 
 /** The heard marker's size, metres. */
 const HEARD_SIZE = 2.4;
@@ -23,6 +24,9 @@ const HEARD_SIZE = 2.4;
 /** What the player is shown on the map: the move range (blue: time for a shot; yellow: the TU run out), the path and the cover at its end, aim lines, the CEP circle, the landing zone. */
 export class Overlays {
   constructor(readonly view: BattleView) {}
+
+  /** A grenade's flight and blast bubble before it's thrown (BattleView.setThrow). */
+  readonly throwPreview = new ThrowPreview();
 
   /** The aim lines (setAimLines): red glow ribbons with pulses running to the target, seen through walls. */
   readonly aimGroup = new THREE.Group();
@@ -413,6 +417,7 @@ export class Overlays {
       this.aimMat,
     ];
     for (const m of ribbons) m.uniforms.time!.value = now / 1000;
+    this.throwPreview.update(now);
     // The heard markers breathe.
     const k = HEARD_SIZE * (1 + 0.1 * Math.sin(now / 260));
     for (const s of this.heardGroup.children) s.scale.setScalar(k);
@@ -430,6 +435,7 @@ export class Overlays {
     this.setCep(null);
     this.setSight([]);
     this.setHeard([]);
+    this.throwPreview.dispose();
     this.heardMat.map?.dispose();
     this.heardMat.dispose();
     this.sightMat.dispose();

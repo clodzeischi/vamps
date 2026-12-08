@@ -7,6 +7,7 @@
 // out); a jet or a hired flight means arriving by road. Everyone starts
 // concealed.
 // The same mission always gets the same map.
+import { rankOf } from "../data/ranks";
 import { PERFECTI_SAMPLE, SAMPLE_HOUSES, sampleId, type SampleHouse } from "../data/equipment";
 import { carriedOut } from "./defence";
 import { carried } from "../sim/people/equipment";
@@ -97,6 +98,8 @@ export function battleForDefence(s: GameState): { battle: Battle; title: string;
     return {
       id: a.id,
       name: agentName(a),
+      female: a.female,
+      rank: rankOf(a).index,
       aim: agentAim(a.aptitudes.combat),
       maxHp: a.vitality,
       hp: Math.max(1, Math.min(a.vitality, Math.round(a.hp))),
@@ -252,6 +255,7 @@ export function battleForMission(
       id: a.id,
       name: `${agentName(a)}`,
       female: a.female,
+      rank: rankOf(a).index,
       aim: agentAim(a.aptitudes.combat),
       maxHp,
       hp: Math.max(1, Math.min(maxHp, Math.round(a.hp))),

@@ -25,6 +25,7 @@ export const VIEW_NAMES: Record<BaseView, string> = {
   overview: "Overview",
   personnel: "Personnel",
   hiring: "Hiring",
+  memorial: "Memorial",
   hangars: "Hangars",
   workshops: "Workshops",
   containment: "Containment",
@@ -150,7 +151,7 @@ export function tiles(g: GameState, base: Installation): Tile[] {
 export function TileNav({ base, view }: { base: Installation; view: BaseView }) {
   const g = useGame();
   const openBase = useStore((s) => s.openBase);
-  const current = view === "hiring" ? "personnel" : view;
+  const current = view === "hiring" || view === "memorial" ? "personnel" : view;
   return (
     <nav className="facility-nav">
       {tiles(g, base).map((t) => (

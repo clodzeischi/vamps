@@ -213,8 +213,12 @@ export interface RayEnd {
 }
 
 /** Where a round ended, what (if anyone) it hit, the edges it broke (glass on the way, a fence it struck), and the closed door that stopped it, if one did. */
-interface Impact extends RayEnd {
+export interface Impact extends RayEnd {
   at: M3;
+  /** Followed as far as asked (`range`) and met nothing. */
+  clear?: boolean;
+  /** Left the map. */
+  out?: boolean;
   unit: string | null;
   broke: Crossing[];
   door?: Crossing;
@@ -270,6 +274,9 @@ export function trace(
   figures: Figure[],
   skip: string,
   rocket = false,
+  /** Follow only this far (metres), checking the end point too (a thrown grenade's flight, a
+   *  short step at a time); the result is `clear` if nothing was met by then. */
+  range?: number,
 ): Impact {
   const panes: Crossing[] = [];
   const level = (y: number) => Math.floor(y / LEVEL_H);
@@ -346,14 +353,15 @@ export function trace(
         : edgeSkinAt(m, x, y, z, dx, dy),
       { x: 0 - dx, y: 0, z: 0 - dy }, // (0 − 0 is +0, where −0 would be −0),
     );
-  for (let t = STEP; t <= RANGE; t += STEP) {
+  /** The round at `t`: what it met there, or null to fly on. */
+  const at = (t: number): Impact | null => {
     const p = here(t);
     if (p.y < 0) return stop(t, skinAt(m, Math.floor(p.x / TILE), Math.floor(p.z / TILE), 0));
     const x = Math.floor(p.x / TILE),
       y = Math.floor(p.z / TILE),
       z = level(p.y);
     if (!inBounds(m, x, y, Math.max(0, Math.min(m.levels - 1, z))) || z >= m.levels + 1)
-      return stop(t);
+      return { ...stop(t), out: true };
     const h = p.y - z * LEVEL_H - SLAB;
     // Walls, windows and doorways on the edges crossed since the last step.
     if (x !== px || y !== py) {
@@ -376,7 +384,7 @@ export function trace(
       px = x;
       py = y;
     }
-    if (z < 0 || z >= m.levels) continue;
+    if (z < 0 || z >= m.levels) return null;
     const tile = tileAt(m, x, y, z);
     // A floor or a ceiling: the slab of a level that has a floor here (not a stairwell's).
     if (h < 0 && tile !== T.VOID && tileAt(m, x, y, z - 1) !== T.STAIRS)
@@ -393,6 +401,13 @@ export function trace(
       if ((p.x - fx) ** 2 + (p.z - fz) ** 2 <= f.r * f.r)
         return stop(t, "unit", { x: -dir.x, y: -dir.y, z: -dir.z }, f.id);
     }
+    return null;
+  };
+  const far = range ?? RANGE;
+  for (let t = STEP; t <= far; t += STEP) {
+    const hit = at(t);
+    if (hit) return hit;
   }
-  return stop(RANGE);
+  if (range === undefined) return stop(RANGE);
+  return at(range) ?? { ...stop(range), clear: true };
 }

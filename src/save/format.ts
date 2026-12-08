@@ -592,6 +592,12 @@ function settle(s: GameState) {
       b.hangars = Math.max(cap, aircraftAt(s, b.id).length + aircraftOnOrder(s, b.id));
   for (const c of s.aircraft)
     while (!holdFits(c, c.cargo?.items) && seatsLeft(c) > 0) c.cargoSeats = cargoSeatsOf(c) + 1;
+  // Saves from before ranks: what they joined with is guessed as the middle of the roll (50), or
+  // less where they're still below it, so a veteran keeps the rank their record shows.
+  for (const a of s.agents)
+    a.enlisted ??= Object.fromEntries(
+      Object.entries(a.aptitudes).map(([k, v]) => [k, Math.min(v, 50)]),
+    ) as typeof a.aptitudes;
   // Retired: staff leads.
   const old = s as GameState & { leadScientist?: string; leadAnalyst?: string };
   delete old.leadScientist;

@@ -84,10 +84,10 @@ export function ActionPanel(p: Props) {
 }
 
 function usableTip(x: Usable): string {
-  const where = `${ITEMS[x.item].name}: ${x.n} carried (${x.pockets} in pockets, ${x.n - x.pockets} in the backpack). Pockets first; from the backpack +${INV_TU.pack} TU.`;
+  const where = `${ITEMS[x.item].name}: ${x.n} carried (${x.pockets} in pockets, ${x.n - x.pockets} in the backpack). Pockets first; from the backpack +${INV_TU.pack} TU.${ITEMS[x.item].use === "throw" ? " The arc shows where it will fly and come to rest, bounces and all." : ""}`;
   const how =
     x.item === "incendiary"
-      ? `Click where to throw, up to ${INCENDIARY.range} tiles: a 3 × 3 fire, ${INCENDIARY.damage[0]}–${INCENDIARY.damage[1]} burns, double to a vampire, for ${INCENDIARY.turns} turns. A vampire in torpor burns to ash.`
+      ? `Click where to throw, up to ${INCENDIARY.range} tiles: one big flame where it comes to rest, for ${INCENDIARY.turns} turns. ${INCENDIARY.damage[0]}–${INCENDIARY.damage[1]} burns beside it, less out to ${INCENDIARY.radius} tiles; double to a vampire. A vampire in torpor burns to ash.`
       : x.item === "uv-flare"
         ? `Click where to throw, up to ${INCENDIARY.range} tiles: ultraviolet light ${UV_FLARE.radius} tiles round it for the rest of the fight. Vampires won't walk into it; people don't notice it.`
         : x.item === "flashbang"

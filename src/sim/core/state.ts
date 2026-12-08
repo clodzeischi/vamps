@@ -3,6 +3,7 @@
 import type { Strain, WeaknessId } from "../../data/strains";
 import type { AircraftKind } from "../../data/aircraft";
 import type { DifficultyId } from "../../data/difficulty";
+import { gainSince, rankFor, rankName, rankOf } from "../../data/ranks";
 import type { KitId } from "../../data/kit";
 import {
   APTITUDE_CAP,
@@ -141,6 +142,8 @@ interface Member extends Person {
 /** A scientist, engineer or analyst: lay staff, paid a salary. */
 export interface StaffMember extends Member {
   role: StaffRole;
+  /** Their base fell or was raided and they didn't get out: struck off, and remembered, by the next day. */
+  lostWith?: string;
   /** One of Padova's two advisors, who coach the prelude and speak for their department (data/people.ts). */
   advisor?: Advisor;
 }
@@ -152,6 +155,8 @@ export type Advisor = "science" | "engineering";
 export interface Agent extends Member {
   role: "operator";
   aptitudes: Record<OperatorAptitude, number>;
+  /** Their aptitudes the day they joined: what they've learned since earns their rank (data/ranks.ts). */
+  enlisted?: Record<OperatorAptitude, number>;
   /** How much punishment the body takes: full health. */
   vitality: number;
   /** Current health; at most vitality. */
@@ -617,11 +622,22 @@ interface ProjectTrack {
   done: string[];
 }
 
+/** Someone the Order lost, for the memorial (Personnel, Memorial). Older entries have only the first four. */
 export interface Fallen {
   name: string;
   female: boolean;
   died: number;
   where: string;
+  /** Operator unless said. */
+  role?: Role;
+  /** Killed (in action, or in an attack on a base), lost with a base that fell or was raided, or
+   *  taken (a handler who walked into a trap and was never seen again). */
+  how?: "killed" | "lost" | "missing";
+  /** An operator's rank (data/ranks.ts) and record. */
+  rank?: number;
+  missions?: number;
+  kills?: number;
+  joined?: number;
 }
 
 /** A place something happened, for offers that follow an incident. */
@@ -950,6 +966,23 @@ export function isCraftDeployed(_s: GameState, c: Aircraft): boolean {
   return !!c.flight || c.at?.kind !== "base" || c.at.id !== c.baseId;
 }
 
+/** Strikes someone off into the memorial (they are removed from the lists by the caller). */
+export function remember(
+  s: GameState,
+  p: Agent | StaffMember,
+  where: string,
+  how: NonNullable<Fallen["how"]> = "killed",
+) {
+  const f: Fallen = { name: p.name, female: p.female, died: s.time, where, role: p.role, how };
+  f.joined = p.joinedAt;
+  if (p.role === "operator") {
+    f.rank = rankOf(p).index;
+    f.missions = p.missions;
+    f.kills = p.kills;
+  }
+  s.fallen.push(f);
+}
+
 /** Raises an operator's aptitude by up to `gain` (to the cap); returns what it actually rose. */
 export function train(a: Agent, apt: OperatorAptitude, gain: number): number {
   const before = a.aptitudes[apt];
@@ -957,13 +990,22 @@ export function train(a: Agent, apt: OperatorAptitude, gain: number): number {
   return a.aptitudes[apt] - before;
 }
 
-/** "Br. Marco Rossi: Tradecraft +2, Insight +1" for a debrief, or null if nothing rose. */
+/** "Br. Marco Rossi: Tradecraft +2, Insight +1" for a debrief (with "now a Knight" when that
+ *  earned a rank), or null if nothing rose. Call after the gains are applied. */
 export function improvementLine(
   a: Agent,
   gains: Partial<Record<OperatorAptitude, number>>,
 ): string | null {
-  const parts = Object.entries(gains)
-    .filter(([, g]) => g && g > 0)
-    .map(([id, g]) => `${APTITUDES.operator.find((x) => x.id === id)!.name} +${g}`);
-  return parts.length ? `${agentName(a)}: ${parts.join(", ")}` : null;
+  const risen = Object.entries(gains).filter(([, g]) => g && g > 0) as [string, number][];
+  const parts = risen.map(
+    ([id, g]) => `${APTITUDES.operator.find((x) => x.id === id)!.name} +${g}`,
+  );
+  if (!parts.length) return null;
+  const now = gainSince(a.aptitudes, a.enlisted);
+  const before = rankFor(now - risen.reduce((t, [, g]) => t + g, 0));
+  const after = rankFor(now);
+  const promoted = after.index > before.index ? `; now ${article(rankName(after, a.female))}` : "";
+  return `${agentName(a)}: ${parts.join(", ")}${promoted}`;
 }
+
+const article = (name: string) => `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`;
