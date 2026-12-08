@@ -177,7 +177,34 @@ test("a team is sent on a lead, flies, and gets its orders", async ({ game, page
   } else await page.keyboard.press("Escape");
 });
 
-test("a jet: picked in the roster, a right click gives it a destination; loaded on its sheet", async ({
+test("a base with jets wears them; clicked, it opens out into the base and its jets", async ({
+  game,
+  page,
+}) => {
+  await game.load("day-0");
+  await game.clearEvents();
+  await page.evaluate("window.vamps.getState().focusOn(null)");
+  // Padova, in the middle of the globe at the start, has both jets in its hangar.
+  await expect(page.locator(".base-jets-badges .icon")).toHaveCount(2);
+  await page.waitForTimeout(1200);
+  await page.mouse.click(720, 450);
+  const fan = page.locator(".base-fan");
+  await expect(fan.locator(".base-fan-base")).toBeVisible();
+  await expect(fan.locator(".base-fan-jet")).toHaveCount(2);
+  // The base opens its screen.
+  await fan.locator(".base-fan-base").click();
+  await expect(page.locator(".base-view")).toBeVisible();
+  await page.keyboard.press("Escape");
+  // A jet is selected: its card, and no dialog.
+  await page.mouse.click(720, 450);
+  await fan.locator(".base-fan-jet").first().click();
+  await expect(fan).toHaveCount(0);
+  await expect(page.locator(".aircraft-card")).toBeVisible();
+  expect(await game.read((s) => s.focus?.kind)).toBe("aircraft");
+  game.ok("a base opened out");
+});
+
+test("a jet: picked in the roster, a right click says where it can go; loaded on its sheet", async ({
   game,
   page,
 }) => {
@@ -186,8 +213,9 @@ test("a jet: picked in the roster, a right click gives it a destination; loaded 
   await page.locator(".aircraft-roster .craft-row").first().click();
   await expect(page.locator(".aircraft-card")).toBeVisible();
   await expect(page.locator(".focus-modal")).toHaveCount(0);
-  // Right-click on land near the home base (the globe turns to the jet).
+  // Right-click on land near the home base (the globe turns to the jet): a menu, "Go to".
   await page.waitForTimeout(1200);
+  const menu = page.locator(".order-menu");
   for (const [dx, dy] of [
     [40, 60],
     [-60, 40],
@@ -195,9 +223,11 @@ test("a jet: picked in the roster, a right click gives it a destination; loaded 
     [0, 120],
   ]) {
     await page.mouse.click(720 + dx!, 450 + dy!, { button: "right" });
-    if (await game.read((s) => !!s.dispatch || !!s.picker)) break;
+    if (await menu.isVisible()) break;
   }
-  expect(await game.read((s) => !!s.dispatch || !!s.picker)).toBe(true);
+  await expect(menu.getByRole("menuitem").first()).toContainText("Go to");
+  await menu.getByRole("menuitem").first().click();
+  expect(await game.read((s) => !!s.dispatch)).toBe(true);
   await page.keyboard.press("Escape");
   // Its sheet: someone boards, kit goes into the hold and back out.
   await page.locator(".aircraft-card").getByRole("button", { name: "Load" }).click();
@@ -236,7 +266,7 @@ test("a right click on empty land offers what can be built there, and builds it"
     await expect(menu).toBeVisible();
   };
   await openMenu();
-  await expect(menu.locator(".build-option")).toHaveText([
+  await expect(menu.locator(".globe-option")).toHaveText([
     /New base\s*\$1,500,000/,
     /New SIGINT station\s*\$300,000/,
     /New refuelling station\s*\$200,000/,
@@ -259,7 +289,7 @@ test("a right click on empty land offers what can be built there, and builds it"
   await page.evaluate("window.vamps.getState().focusOn(null)");
   await page.waitForTimeout(1200);
   await openMenu();
-  await expect(menu.locator(".build-menu-closed")).toContainText(
+  await expect(menu.locator(".globe-menu-closed")).toContainText(
     "Restricted region. Cannot build.",
   );
   await page.keyboard.press("Escape");

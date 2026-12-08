@@ -1627,32 +1627,63 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .marker-pick-body { display: flex; flex-direction: column; min-width: 0; }
 .marker-pick-kind { font-size: var(--fs-small); color: var(--dim); }
 .marker-pick-label { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The build menu: a right click on empty land with no aircraft selected. */
-.build-menu { position: fixed; z-index: 70; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
-.build-menu-head {
+/* Jets on the ground at a base, over the globe (BaseJets): badges, and the base opened out. */
+.base-jets { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+.base-jets-anchor { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.base-jets-badges {
+  position: absolute; left: 9px; bottom: 7px; display: flex; gap: 1px; padding: 1px 3px;
+  color: var(--gold-bright); background: rgba(5, 4, 10, 0.72); border: 1px solid rgba(232, 201, 135, 0.45);
+  filter: drop-shadow(0 0 3px #000);
+}
+.base-fan { position: absolute; left: 0; top: 0; animation: fade-in 0.15s var(--ease); }
+.base-fan-lines { position: absolute; left: 0; top: 0; overflow: visible; }
+.base-fan-lines line { stroke: #f0d08a; stroke-width: 2; }
+.base-fan-lines line.under { stroke: rgba(0, 0, 0, 0.8); stroke-width: 5; }
+.base-fan-node {
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; padding: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #2c2735, #0d0b12); color: var(--gold-bright);
+  border: 1.5px solid var(--gold); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.7);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.base-fan-node:hover { border-color: var(--gold-bright); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 0 12px rgba(232, 201, 135, 0.55); }
+.base-fan-base { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+.base-fan-jet { width: 36px; height: 36px; margin: -18px 0 0 -18px; color: var(--text); }
+.base-fan-label {
+  position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font-size: var(--fs-micro); letter-spacing: 0.04em; color: var(--text); text-shadow: 0 1px 2px #000, 0 0 6px #000;
+  pointer-events: none;
+}
+.base-fan-base-label { top: 26px; color: var(--gold-bright); }
+/* Menus at the pointer on the globe, on a right click: BuildMenu (no jet selected), OrderMenu (a jet). */
+.globe-menu { position: fixed; z-index: 70; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.globe-menu-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
   padding: 2px 8px 6px; margin-bottom: 2px; border-bottom: 1px solid var(--line-soft);
 }
-.build-menu-place { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.build-menu-region {
+.globe-menu-place { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.globe-menu-region {
   flex: none; font-size: var(--fs-micro); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold);
 }
-.build-option {
+.globe-option {
   display: flex; align-items: center; gap: 10px; padding: 7px 8px; text-align: left; cursor: pointer;
   background: transparent; border: 1px solid transparent; color: var(--text); font: inherit; font-size: 13px;
 }
-.build-option:hover { border-color: var(--line); background: rgba(156, 146, 179, 0.1); }
-.build-option[aria-disabled="true"] { cursor: default; color: var(--dim); }
-.build-option[aria-disabled="true"]:hover { border-color: transparent; background: transparent; }
-.build-option[aria-disabled="true"] .dot { opacity: 0.4; box-shadow: none; }
-.build-option-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.build-option-label { white-space: nowrap; }
-.build-option-why { font-size: var(--fs-small); color: var(--bad); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.build-option-cost { flex: none; font-variant-numeric: tabular-nums; color: var(--gold-bright); }
-.build-option[aria-disabled="true"] .build-option-cost { color: var(--dim); }
-.build-menu-closed { padding: 8px; font-size: 13px; color: var(--text); display: flex; flex-direction: column; gap: 4px; }
-.build-menu-closed b { color: var(--bad); font-weight: 600; }
-.build-menu-why { font-size: var(--fs-small); color: var(--dim); line-height: 1.4; }
+.globe-option:hover { border-color: var(--line); background: rgba(156, 146, 179, 0.1); }
+.globe-option[aria-disabled="true"] { cursor: default; color: var(--dim); }
+.globe-option[aria-disabled="true"]:hover { border-color: transparent; background: transparent; }
+.globe-option[aria-disabled="true"] .dot { opacity: 0.4; box-shadow: none; }
+.globe-option-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.globe-option-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.globe-option-label b { color: var(--gold-bright); font-weight: 600; }
+.globe-option-sub { font-size: var(--fs-small); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.globe-menu-place .icon { vertical-align: -2px; color: var(--gold); }
+.globe-option-why { font-size: var(--fs-small); color: var(--bad); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.globe-option-note { flex: none; font-variant-numeric: tabular-nums; color: var(--gold-bright); }
+.globe-option[aria-disabled="true"] .globe-option-note { color: var(--dim); }
+.globe-menu-closed { padding: 8px; font-size: 13px; color: var(--text); display: flex; flex-direction: column; gap: 4px; }
+.globe-menu-closed b { color: var(--bad); font-weight: 600; }
+.globe-menu-why { font-size: var(--fs-small); color: var(--dim); line-height: 1.4; }
 .hover-label { flex-wrap: wrap; max-width: 560px; }
 .hover-markers { flex-basis: 100%; display: flex; flex-direction: column; gap: 3px; }
 .hover-label .hover-name + .hover-meta ~ .hover-markers, .hover-label > .hover-meta + .hover-markers { margin-top: 2px; padding-top: 5px; border-top: 1px solid var(--line-soft); }

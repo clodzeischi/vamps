@@ -62,13 +62,19 @@
   the dialog, then the mark. **Under way** bottom right. **Messages** bottom centre: the last three, "All
   messages" opens them.
 * **Aircraft** (after Phoenix Point and X-COM; user, 2026-12-06): an
-  **Aircraft** roster tops the left column, every jet always there (at home
-  too, where no model is drawn). Picking one (or the jet on the globe)
-  selects it: its rings show and its **card** sits in the left column, not
-  in a dialog, so the globe stays live. **Right-click** (or Ctrl-click) a
-  lead, a site, a base, a station or any land to fly there; the flight plan
-  confirms. Esc or a click on empty globe deselects. Loading is on its
-  sheet in Hangars (base.md).
+  **Aircraft** roster tops the left column, every jet always there. A base
+  with jets on the ground wears a small jet icon per jet at its top right
+  (user). Clicking that base **opens it out**: the base in the middle and
+  a circle per jet, each joined to it by a line, names beneath; the base
+  opens its screen, a jet selects it (a click away folds it back; a base
+  without jets opens its dialog as before). Picking a jet (fan, roster,
+  or the jet on the globe) selects it: its rings show and its **card**
+  sits in the left column, not in a dialog, so the globe stays live.
+  **Right-click** (or Ctrl-click) with it selected opens a small menu at
+  the pointer: **Go to** each destination there (a lead, a site, a base,
+  a station), or "Go to near (town)" on bare land (an airfield); the
+  flight plan confirms. Esc or a click on empty globe deselects. Loading
+  is on its sheet in Hangars (base.md).
 * **Build menu** (user): with no jet selected, a right click on empty
   land opens a menu at the pointer: the nearest town and the region, then
   New base, New SIGINT station and New refuelling station with their costs
@@ -81,8 +87,8 @@
   lists them.
 * **Crowded places**: the hover label lists everything under the pointer
   (kind and name; with a jet selected, which can be flown to); a click on
-  several opens a small list at the pointer to pick one (or, right-clicked,
-  where to fly).
+  several opens a small list at the pointer to pick one (right-clicked
+  with a jet selected, the Go to menu lists each).
 * **Base screen header** (user): the title is the base and its region,
   "Base Padova (Italy and Malta)", then ◀ n of N ▶ with more than one
   base ([ and ] do the same, staying on the section), and ✕. No crumb trail (the base's buttons on the left are the

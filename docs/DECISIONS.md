@@ -380,3 +380,5 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-08: [ and ] step to the previous and next base in a base's screen, keeping the section; rebindable (user).
 - 2026-12-08: Right click on empty land with no jet selected opens a build menu (base, SIGINT, refuelling, with costs); a region we can't build in says "Restricted region. Cannot build." (user).
 - 2026-12-08: The Bases screen loses its Build buttons (the globe's right-click menu is the one way to build); Recruit and Hire are plain buttons, not gold (user).
+- 2026-12-08: The battle camera starts a quarter closer again (0.8 × 0.8 × 0.75 of the first framing; half was too close) (user).
+- 2026-12-08: Jets at a base show as small icons by it; clicking the base opens it out (base + a circle per jet, lines to the middle): the base opens its screen, a jet selects it; with a jet selected, right-click gives a Go to menu (user).

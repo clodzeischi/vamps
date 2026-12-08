@@ -403,6 +403,8 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   (Shift: turns),
   right-drag pans, middle-drag turns, the wheel steps the level (no zoom).
   The level follows the actor in focus, not shots.
+* **Camera** starts close, south-west of the landing zone looking in: about
+  0.45 of the map's width back (user: closer, 2026-12-08); no zoom.
 * **Keys**: 1–8 operatives, Tab next, Enter end turn, T shoot, M fire mode,
   L reload, U backpack, G incendiary, C sneak, I inventory, X evacuate,
   WASD pan, Q/E rotate, R/F levels.

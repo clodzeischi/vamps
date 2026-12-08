@@ -416,6 +416,8 @@ export class GlobeView {
     ((ids: string[], p: LatLon | null, region: number, x: number, y: number) => void) | null = null;
   /** The markers under the pointer changed (nearest first). */
   onMarkerHover: ((ids: string[]) => void) | null = null;
+  /** Called after each drawn frame: HTML laid over the globe follows it from here (project). */
+  private readonly frameListeners = new Set<() => void>();
   private hoverIds = "";
   regionMap: RegionMap | null = null;
 
@@ -929,6 +931,29 @@ export class GlobeView {
     this.camera.updateProjectionMatrix();
   }
 
+  /** Runs `fn` after every drawn frame, until the returned function is called. */
+  onFrame(fn: () => void): () => void {
+    this.frameListeners.add(fn);
+    return () => this.frameListeners.delete(fn);
+  }
+
+  /** Where a point on the surface is on the screen (client pixels), and whether it faces us
+   *  (false on the far side, while hidden, or on the title screen). */
+  project(pos: LatLon): { x: number; y: number; front: boolean } {
+    const v = latLonToVector3(pos, 1.002);
+    const front =
+      !this.hidden &&
+      this.mode === "geoscape" &&
+      v.clone().normalize().dot(this.camera.position.clone().normalize()) > 0.15;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const p = v.project(this.camera);
+    return {
+      x: rect.left + ((p.x + 1) / 2) * rect.width,
+      y: rect.top + ((1 - p.y) / 2) * rect.height,
+      front,
+    };
+  }
+
   /** Stop drawing while another view (the battlescape) has the screen. */
   setHidden(hidden: boolean) {
     this.hidden = hidden;
@@ -983,6 +1008,7 @@ export class GlobeView {
     for (const m of this.markers.values()) m.update(t);
     for (const f of this.flights.values()) f.update(this.gameTime, t);
     this.composer.render(dt);
+    for (const fn of this.frameListeners) fn();
   };
 
   private onPointerDown = (e: PointerEvent) => {

@@ -452,8 +452,8 @@ export class BattleView {
     const span = m.w * TILE;
     // (A small map, a block in the editor: from as far as a battle's, so it all shows.)
     const view = Math.max(span, 45);
-    // Twice 20% closer in than it first was (0.8 × 0.8).
-    const near = 0.8 * 0.8;
+    // Twice 20% closer in than it first was (0.8 × 0.8), then a quarter closer again (user, 2026-12-08).
+    const near = 0.8 * 0.8 * 0.75;
     this.camera.position
       .copy(target)
       .add(back.multiplyScalar(view * 0.55 * near))

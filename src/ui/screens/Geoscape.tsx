@@ -29,6 +29,8 @@ import { craftById, missionById } from "../../sim/core/state";
 import { AircraftCard, AircraftRoster } from "./geoscape/focus/AircraftPanel";
 import { MarkerPicker } from "./geoscape/MarkerPicker";
 import { BuildMenu } from "./geoscape/BuildMenu";
+import { OrderMenu } from "./geoscape/OrderMenu";
+import { BaseJets } from "./geoscape/BaseJets";
 import { holdMission } from "../../sim/missions/arrival";
 import { HoverLabel } from "./geoscape/SidePanels";
 
@@ -50,6 +52,7 @@ export function Geoscape() {
 
   return (
     <div className="screen geoscape">
+      <BaseJets />
       <TopBar openMenu={openMenu} />
       <OverlayLegend />
       <div className="hud-objectives">
@@ -76,6 +79,7 @@ export function Geoscape() {
       <PlacementBanner />
       <MarkerPicker />
       <BuildMenu />
+      <OrderMenu />
       {overlay && free && (
         <div className="screen-backdrop" onClick={() => useStore.getState().closeOverlay()} />
       )}
@@ -128,6 +132,8 @@ function escape(menuOpen: boolean, setMenuOpen: (f: (open: boolean) => boolean) 
   if (st.placing || st.buildDraft) return st.cancelPlacing();
   if (st.picker) return st.closePicker();
   if (st.buildMenu) return st.closeBuildMenu();
+  if (st.orderMenu) return st.closeOrderMenu();
+  if (st.baseFan) return st.closeBaseFan();
   if (st.dispatch) return st.closeDispatch();
   if (st.overlay) return st.closeOverlay();
   if (st.focus && st.focusOpen && !menuOpen) return st.closeFocus();

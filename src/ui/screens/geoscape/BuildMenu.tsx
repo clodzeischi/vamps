@@ -40,17 +40,17 @@ export function BuildMenu() {
   const top = Math.max(8, Math.min(menu.y + 8, window.innerHeight - (closed ? 110 : 170)));
 
   return (
-    <div className="build-menu panel" style={{ left, top, width: WIDTH }} role="menu">
-      <div className="build-menu-head">
-        <span className="build-menu-place">{nearestPlace(menu.regionId, menu.pos)}</span>
-        <span className="build-menu-region">{region.name}</span>
+    <div className="globe-menu build-menu panel" style={{ left, top, width: WIDTH }} role="menu">
+      <div className="globe-menu-head">
+        <span className="globe-menu-place">{nearestPlace(menu.regionId, menu.pos)}</span>
+        <span className="globe-menu-region">{region.name}</span>
       </div>
       {closed ? (
-        <div className="build-menu-closed">
+        <div className="globe-menu-closed">
           <span>
             <b>Restricted region.</b> Cannot build.
           </span>
-          <span className="build-menu-why">{closed}</span>
+          <span className="globe-menu-why">{closed}</span>
         </div>
       ) : (
         OPTIONS.map(({ kind, label, dot }) => {
@@ -64,7 +64,7 @@ export function BuildMenu() {
           return (
             <button
               key={kind}
-              className="build-option"
+              className="globe-option"
               role="menuitem"
               aria-disabled={!!why}
               data-tip={[
@@ -75,11 +75,11 @@ export function BuildMenu() {
               onClick={() => !why && draftBuild(kind, menu.pos, menu.regionId)}
             >
               <span className={`dot ${dot}`} />
-              <span className="build-option-body">
-                <span className="build-option-label">{label}</span>
-                {why && <span className="build-option-why">{why}</span>}
+              <span className="globe-option-body">
+                <span className="globe-option-label">{label}</span>
+                {why && <span className="globe-option-why">{why}</span>}
               </span>
-              <span className="build-option-cost">{money(def.buildCost)}</span>
+              <span className="globe-option-note">{money(def.buildCost)}</span>
             </button>
           );
         })

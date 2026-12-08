@@ -930,6 +930,10 @@ export function isDeployed(s: GameState, a: Agent): boolean {
 }
 
 /** Away from its hangar: in the air, or on the ground anywhere but its own base. */
+/** Our jets on the ground at a base, in roster order. */
+export const jetsAt = (s: GameState, baseId: string): Aircraft[] =>
+  s.aircraft.filter((c) => !c.flight && c.at?.kind === "base" && c.at.id === baseId);
+
 export function isCraftDeployed(_s: GameState, c: Aircraft): boolean {
   return !!c.flight || c.at?.kind !== "base" || c.at.id !== c.baseId;
 }

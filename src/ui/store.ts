@@ -4,7 +4,14 @@ import { globe } from "./globe";
 import { MAX_QUANTITY, type WorkLine } from "../sim/base/research";
 import type { ControlTab } from "./control";
 import type { MapOverlay } from "./overlays";
-import { craftById, installationById, leadById, missionById, siteById } from "../sim/core/state";
+import {
+  craftById,
+  installationById,
+  jetsAt,
+  leadById,
+  missionById,
+  siteById,
+} from "../sim/core/state";
 import { create } from "zustand";
 import type { Battle } from "../tactical/battle";
 import {
@@ -233,9 +240,9 @@ interface Store {
   /** A left click on the globe that landed on these markers (nearest first): one is selected; with
    *  several, a pick list opens at the pointer (x, y). */
   pickMarkers(ids: string[], x: number, y: number): void;
-  /** A right click (Phoenix Point style orders): the selected aircraft flies to the destination under
-   *  the pointer (a lead, a site, a base, a station), or to the land clicked (an airfield). Several
-   *  destinations there: a pick list. */
+  /** A right click (Phoenix Point style orders). With a jet selected, a menu at the pointer offers
+   *  "Go to" each destination there (a lead, a site, a base, a station), or the land clicked (an
+   *  airfield). With none, empty land offers what can be built (buildMenu). */
   orderAt(
     ids: string[],
     land: { pos: LatLon; regionId: string } | null,
@@ -246,7 +253,6 @@ interface Store {
   picker: {
     x: number;
     y: number;
-    order: boolean;
     ids: string[];
   } | null;
   closePicker(): void;
@@ -264,6 +270,18 @@ interface Store {
   /** The build menu a right click on empty land opens, when no aircraft is selected. */
   buildMenu: { x: number; y: number; pos: LatLon; regionId: string } | null;
   closeBuildMenu(): void;
+  /** A right click with a jet selected: "Go to" what's there (the destinations under the pointer,
+   *  else the land clicked). */
+  orderMenu: {
+    x: number;
+    y: number;
+    ids: string[];
+    land: { pos: LatLon; regionId: string } | null;
+  } | null;
+  closeOrderMenu(): void;
+  /** A base with jets on the ground, clicked: it opens into the base and a circle per jet. */
+  baseFan: string | null;
+  closeBaseFan(): void;
   /** Builds `kind` at `pos`: the naming dialog opens, or a toast says why not. */
   draftBuild(kind: InstallationKind, pos: LatLon, regionId: string): void;
   confirmBuild(name: string): void;
@@ -326,6 +344,8 @@ export const useStore = create<Store>((set, get) => {
     dispatch: null,
     picker: null,
     buildMenu: null,
+    orderMenu: null,
+    baseFan: null,
     hoverMarkers: [],
     hoverRegion: null,
     placing: null,
@@ -357,6 +377,8 @@ export const useStore = create<Store>((set, get) => {
         buildDraft: null,
         picker: null,
         buildMenu: null,
+        orderMenu: null,
+        baseFan: null,
         dispatchCraft: null,
         rev: get().rev + 1,
       });
@@ -473,6 +495,8 @@ export const useStore = create<Store>((set, get) => {
         buildDraft: null,
         picker: null,
         buildMenu: null,
+        orderMenu: null,
+        baseFan: null,
         dispatchCraft: null,
       });
     },
@@ -492,6 +516,8 @@ export const useStore = create<Store>((set, get) => {
         buildDraft: null,
         picker: null,
         buildMenu: null,
+        orderMenu: null,
+        baseFan: null,
         dispatchCraft: null,
       });
     },
@@ -524,7 +550,11 @@ export const useStore = create<Store>((set, get) => {
         if (!regionId) return get().notify("Open water: there's nowhere to build there.", "bad");
         return get().draftBuild(placing, pos, regionId);
       }
-      set({ selection: { pos, regionId: regionByIndex(regionIndex)?.id ?? null }, focus: null });
+      set({
+        selection: { pos, regionId: regionByIndex(regionIndex)?.id ?? null },
+        focus: null,
+        baseFan: null,
+      });
     },
     focusOn(focus) {
       const g = get().game;
@@ -538,6 +568,7 @@ export const useStore = create<Store>((set, get) => {
         // An aircraft is a card beside the globe, which stays live for its orders; the rest a dialog.
         focusOpen: focus.kind !== "aircraft",
         picker: null,
+        baseFan: null,
         selection: { pos: thing.pos, regionId: regionById(thing.regionId) ? thing.regionId : null },
       });
     },
@@ -648,34 +679,39 @@ export const useStore = create<Store>((set, get) => {
       });
     },
     openDispatch(target, aircraftId) {
-      set({ dispatch: target, dispatchCraft: aircraftId ?? null, paused: true, picker: null });
+      set({
+        dispatch: target,
+        dispatchCraft: aircraftId ?? null,
+        paused: true,
+        picker: null,
+        orderMenu: null,
+      });
     },
     pickMarkers(ids, x, y) {
       const g = get().game;
       if (!g) return;
       const known = ids.filter((id) => focusFor(g, id));
-      if (known.length > 1) return set({ picker: { x, y, order: false, ids: known } });
+      if (known.length > 1) return set({ picker: { x, y, ids: known } });
       const f = known[0] ? focusFor(g, known[0]) : null;
-      set({ picker: null });
+      set({ picker: null, orderMenu: null });
+      if (f?.kind === "installation" && jetsAt(g, f.id).length) return set({ baseFan: f.id });
+      set({ baseFan: null });
       if (f) get().focusOn(f);
     },
     orderAt(ids, land, x, y) {
       const { game, focus } = get();
       if (!game) return;
       set({ picker: null });
-      set({ buildMenu: null });
+      set({ buildMenu: null, orderMenu: null, baseFan: null });
       const craft = focus?.kind === "aircraft" ? focus.id : null;
       // No aircraft to order: empty land offers what can be built there.
       if (!craft) {
         if (!ids.length && land) set({ buildMenu: { x, y, ...land } });
         return;
       }
-      const dests = ids.filter((id) => destOf(game, id));
-      if (dests.length > 1) return set({ picker: { x, y, order: true, ids: dests } });
-      const to = dests[0] ? destOf(game, dests[0]) : null;
-      if (to) return get().openDispatch(to, craft);
-      if (!land) return get().notify("Choose somewhere on land.", "bad");
-      get().openDispatch({ kind: "point", pos: land.pos, regionId: land.regionId }, craft);
+      const dests = ids.filter((id) => destOf(game, id) && id !== craft);
+      if (!dests.length && !land) return get().notify("Choose somewhere on land.", "bad");
+      set({ orderMenu: { x, y, ids: dests, land: dests.length ? null : land } });
     },
     closePicker() {
       set({ picker: null });
@@ -738,6 +774,12 @@ export const useStore = create<Store>((set, get) => {
     },
     closeBuildMenu() {
       set({ buildMenu: null });
+    },
+    closeOrderMenu() {
+      set({ orderMenu: null });
+    },
+    closeBaseFan() {
+      set({ baseFan: null });
     },
     draftBuild(kind, pos, regionId) {
       const { game } = get();

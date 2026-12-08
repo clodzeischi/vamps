@@ -61,8 +61,9 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
 * **Business jet** (the business-jet model; the C-17 went, user: an airlifter for 100 is not subtle): $1.5M, $80k a month, 12
   seats, reach 2,600 nm (3,600 with tanks), noise 0.5 (the old helicopter's, user).
 * **Giving orders** (Phoenix Point; ui.md, Aircraft): select a jet (the
-  roster on the globe, or the jet itself), then **right-click** (or
-  Ctrl-click) a destination; the flight plan confirms it.
+  roster on the globe, its base opened out, or the jet itself), then
+  **right-click** (or Ctrl-click) a destination and pick **Go to**; the
+  flight plan confirms it.
 * **Aircraft are units** (after Phoenix Point; `sim/missions/flight.ts`). Each
   has a home base, a place (a base, a fuel station, a target, or a civil
   airfield), fuel in nm, and people and cargo **aboard**. Its order is
