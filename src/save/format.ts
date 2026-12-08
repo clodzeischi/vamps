@@ -5,17 +5,19 @@ import { ROLES } from "../data/aptitudes";
 import { BLOODLINES } from "../data/bloodlines";
 import { isDifficultyId } from "../data/difficulty";
 import { isItemId } from "../data/equipment";
-import { INSTALLATIONS, STAFF_KINDS } from "../data/installations";
+import { FACILITIES, INSTALLATIONS, STAFF_KINDS } from "../data/installations";
 import { isKitId } from "../data/kit";
 import { CULTURES } from "../data/names";
 import { isRegionId, REGIONS } from "../data/regions";
 import { isProjectId, projectById } from "../data/research";
 import { areAptitudes } from "../sim/people/aptitudes";
 import { ROOM_KINDS } from "../sim/base/building";
+import { cargoSeatsOf, holdFits, seatsLeft } from "../sim/base/load";
 import { isCoverUpTemplate } from "../sim/campaign/coverups";
 import { isAssetKind, US_STANCES } from "../sim/intel/humint";
 import { PRIOR } from "../sim/intel/intel";
 import { isGear } from "../sim/people/inventory";
+import { aircraftAt, aircraftOnOrder } from "../sim/people/personnel";
 import { TIER_DIFFICULTY } from "../sim/intel/judged";
 import { isGoodId } from "../sim/economy/market";
 import { isMediaLevel } from "../sim/campaign/media";
@@ -576,4 +578,18 @@ function settle(s: GameState) {
     } catch {
       delete s.defence.live;
     }
+
+  // Saves from before two hangars a base and seats that turn into hold space: a base keeps the
+  // hangars its jets need, and a jet takes out empty seats until its cargo fits the hold.
+  const cap = FACILITIES.hangar.max;
+  for (const b of s.installations)
+    if ((b.hangars ?? 0) > cap)
+      b.hangars = Math.max(cap, aircraftAt(s, b.id).length + aircraftOnOrder(s, b.id));
+  for (const c of s.aircraft)
+    while (!holdFits(c, c.cargo?.items) && seatsLeft(c) > 0) c.cargoSeats = cargoSeatsOf(c) + 1;
+  // Retired: staff leads.
+  const old = s as GameState & { leadScientist?: string; leadAnalyst?: string };
+  delete old.leadScientist;
+  delete old.leadAnalyst;
+  for (const b of s.installations) delete (b as { leadEngineer?: string }).leadEngineer;
 }

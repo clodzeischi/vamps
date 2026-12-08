@@ -60,7 +60,7 @@ code they point to.
 | Operatives | Named, permadeath, stats grow with use. Catholic religious under vows; no backgrounds |
 | Losing | The last base lost, half the regions hostile, or three month-ends in debt |
 | Open war | Secrecy 0 forces it; one-way |
-| Saves | Browser storage plus export/import; **no migrations until 1.0** (an older save is refused) |
+| Saves | Browser storage plus export/import; **no migrations until 1.0** (an older save is refused); a rule change within a version is fitted on load (`settle` in src/save/format.ts) |
 
 ## Architecture
 
