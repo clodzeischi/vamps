@@ -274,7 +274,12 @@ function checkPeopleAndAircraft(s: GameState) {
       !c.cargo ||
         (Array.isArray(c.cargo.captives) &&
           c.cargo.captives.every(isCaptive) &&
-          (c.cargo.items === undefined || areItems(c.cargo.items))),
+          (c.cargo.items === undefined || areItems(c.cargo.items)) &&
+          (c.cargo.laid === undefined ||
+            (Array.isArray(c.cargo.laid) &&
+              c.cargo.laid.every(
+                (p) => isObject(p) && isItemId(p.item) && isCount(p.x) && isCount(p.y),
+              )))),
       `cargo of ${c.name}`,
     );
     need(

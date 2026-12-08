@@ -35,7 +35,13 @@ const WORN: WornSlot[] = ["helmet", "armour", "weapon"];
 export function isSameRef(from: Ref, to: Ref): boolean {
   if ("floor" in from || "floor" in to) return "floor" in from && "floor" in to;
   if ("store" in from || "store" in to)
-    return "store" in from && "store" in to && from.store === to.store;
+    return (
+      "store" in from &&
+      "store" in to &&
+      from.store === to.store &&
+      from.x === to.x &&
+      from.y === to.y
+    );
   return samePlace(from, to);
 }
 
@@ -72,12 +78,22 @@ export function useItemDrag(
     if (!el || !root.current?.contains(el)) return null;
     const id = el.dataset.drop!;
     if (id === "floor") return { floor: "" };
-    if (id.startsWith("store:")) return { store: id.slice(6), item: held.item };
-    if ((WORN as string[]).includes(id)) return { slot: id as WornSlot };
-    const c = id as Container,
-      r = el.getBoundingClientRect(),
+    const r = el.getBoundingClientRect(),
       [w, h] = sizeOf(held.item);
     const cell = (at: number, room: number) => Math.max(0, Math.min(room, Math.round(at / CELL)));
+    if (id.startsWith("store:")) {
+      const store = id.slice(6);
+      // A hold's grid: the cell under the held item's top-left.
+      if (!el.dataset.cols) return { store, item: held.item };
+      return {
+        store,
+        item: held.item,
+        x: cell(x - held.gx - r.left, Number(el.dataset.cols) - w),
+        y: cell(y - held.gy - r.top, Number(el.dataset.rows) - h),
+      };
+    }
+    if ((WORN as string[]).includes(id)) return { slot: id as WornSlot };
+    const c = id as Container;
     return {
       in: c,
       x: cell(x - held.gx - r.left, CONTAINERS[c].w - w),

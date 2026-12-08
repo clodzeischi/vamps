@@ -42,7 +42,23 @@ export {
   holdCells,
   packHold,
 } from "./load";
-import { LOAD, cargoSeatsOf, emptyColumns, itemCount, seatsOf, seatsTaken, holdFits } from "./load";
+import {
+  LOAD,
+  cargoSeatsOf,
+  emptyColumns,
+  itemCount,
+  seatsOf,
+  seatsTaken,
+  holdFits,
+  holdOf,
+  inHold,
+  packHold,
+  pinHold,
+  spotClear,
+  spotsOf,
+} from "./load";
+import type { HoldSpot } from "../core/state";
+import { sizeOf } from "../people/inventory";
 /** Airline: a fee a head, and a day's travel plus the flight. */
 export const AIRLINE_FEE = 3_000;
 
@@ -133,6 +149,7 @@ export function loadAircraft(
   if (why) return why;
   const c = craftById(s, aircraftId)!;
   const base = readyBase(s, c.baseId)!;
+  const laid = c.cargo?.laid;
   // Back to the base, then aboard again.
   if (c.cargo) {
     for (const [x, n] of Object.entries(c.cargo.items ?? {}) as [ItemId, number][])
@@ -152,7 +169,12 @@ export function loadAircraft(
   const going = (base.captives ?? []).filter((x) => pick.captives.includes(x.id));
   base.captives = (base.captives ?? []).filter((x) => !pick.captives.includes(x.id));
   if (going.length || Object.keys(items).length)
-    c.cargo = { captives: going, ...(Object.keys(items).length ? { items } : {}) };
+    c.cargo = {
+      captives: going,
+      ...(Object.keys(items).length ? { items } : {}),
+      ...(laid ? { laid } : {}),
+    };
+  pinHold(c);
   return null;
 }
 
@@ -204,21 +226,74 @@ export function toggleCaptive(s: GameState, aircraftId: string, captiveId: strin
 }
 
 /** `n` of an item from the base's armoury into the hold (negative: from the hold back to the armoury). */
-export function stowBlocker(s: GameState, aircraftId: string, item: ItemId, n: number) {
+/** A cell of the hold: where a piece lies, or where one is dropped. */
+export type HoldCell = { x: number; y: number };
+/** The hold's places with a piece added at `at` (into it), or the piece at `at` taken away (out). */
+function spotsWith(c: Aircraft, item: ItemId, n: number, at: HoldCell): HoldSpot[] {
+  const spots = spotsOf(packHold(c, c.cargo?.items).laid);
+  if (n > 0) return [{ item, ...at }, ...spots];
+  const i = spots.findIndex((p) => p.item === item && p.x === at.x && p.y === at.y);
+  return i < 0 ? spots : spots.filter((_, k) => k !== i);
+}
+
+/** Into the hold (`n` > 0) or out of it: why not, or null. `at`: the cell it's dropped on, or lifted from. */
+export function stowBlocker(
+  s: GameState,
+  aircraftId: string,
+  item: ItemId,
+  n: number,
+  at?: HoldCell,
+) {
   const c = craftById(s, aircraftId);
   if (!c) return "No such aircraft.";
   const { ids, pick } = loadNow(c);
   const k = (pick.items[item] ?? 0) + n;
   if (k < 0) return "Not that many aboard.";
+  if (at && n > 0 && inHold(item)) {
+    if (!spotClear(c, packHold(c, c.cargo?.items).laid, item, at.x, at.y)) return "No room there.";
+    if (packHold(c, { ...pick.items, [item]: k }, spotsWith(c, item, n, at)).left.length)
+      return "It doesn't fit in the hold.";
+  }
   return loadBlocker(s, aircraftId, ids, { ...pick, items: { ...pick.items, [item]: k } });
 }
-export function stow(s: GameState, aircraftId: string, item: ItemId, n: number) {
-  const why = stowBlocker(s, aircraftId, item, n);
+export function stow(s: GameState, aircraftId: string, item: ItemId, n: number, at?: HoldCell) {
+  const why = stowBlocker(s, aircraftId, item, n, at);
   if (why) return why;
-  const { ids, pick } = loadNow(craftById(s, aircraftId)!);
+  const c = craftById(s, aircraftId)!;
+  const spots = at ? spotsWith(c, item, n, at) : null;
+  const { ids, pick } = loadNow(c);
   const items = { ...pick.items, [item]: (pick.items[item] ?? 0) + n };
   if (!items[item]) delete items[item];
-  return loadAircraft(s, aircraftId, ids, { ...pick, items });
+  if (spots && c.cargo) c.cargo.laid = spots;
+  const err = loadAircraft(s, aircraftId, ids, { ...pick, items });
+  if (!err && spots && c.cargo) {
+    c.cargo.laid = spots;
+    pinHold(c);
+  }
+  return err;
+}
+
+/** Moving a crate within the hold, from where it lies to another cell: why not, or null. */
+export function holdMoveBlocker(s: GameState, aircraftId: string, from: HoldCell, to: HoldCell) {
+  const c = craftById(s, aircraftId);
+  if (!c) return "No such aircraft.";
+  if (isCraftDeployed(s, c)) return "Only at its base is the hold loaded.";
+  const laid = packHold(c, c.cargo?.items).laid;
+  const piece = laid.find((l) => l.x === from.x && l.y === from.y);
+  if (!piece) return "Nothing there.";
+  const others = laid.filter((l) => l !== piece);
+  return spotClear(c, others, piece.p.item, to.x, to.y) ? null : "No room there.";
+}
+export function moveInHold(s: GameState, aircraftId: string, from: HoldCell, to: HoldCell) {
+  const why = holdMoveBlocker(s, aircraftId, from, to);
+  if (why) return why;
+  const c = craftById(s, aircraftId)!;
+  const laid = packHold(c, c.cargo?.items).laid;
+  c.cargo!.laid = spotsOf(laid).map((p) =>
+    p.x === from.x && p.y === from.y ? { ...p, x: to.x, y: to.y } : p,
+  );
+  pinHold(c);
+  return null;
 }
 /** As many of an item as the hold takes, up to `n` (by the stack for rounds): how many that is. */
 export function stowMost(s: GameState, aircraftId: string, item: ItemId, n: number): number {
@@ -250,18 +325,35 @@ export function refitBlocker(s: GameState, aircraftId: string, cargoSeats: numbe
   const next = { kind: c.kind, cargoSeats };
   if (seatsTaken(c) > seatsOf(next)) return "Every seat is taken.";
   const fewer = cargoSeatsOf(c) - cargoSeats;
-  if (
-    fewer > 0 &&
-    (emptyColumns(c, c.cargo?.items) < fewer * AIRCRAFT[c.kind].seatCells[0] ||
-      !holdFits(next, c.cargo?.items))
-  )
+  if (fewer > 0 && emptyColumns(c, c.cargo?.items) < fewer * AIRCRAFT[c.kind].seatCells[0])
     return `The hold needs ${AIRCRAFT[c.kind].seatCells[0]} empty columns.`;
   return null;
 }
+/** Takes seats out (the hold grows on the right) or puts them back: the hold loses empty columns,
+ *  the rightmost first, and what lies beyond them closes up, as it was arranged. */
 export function refitSeats(s: GameState, aircraftId: string, cargoSeats: number): string | null {
   const why = refitBlocker(s, aircraftId, cargoSeats);
   if (why) return why;
-  craftById(s, aircraftId)!.cargoSeats = cargoSeats;
+  const c = craftById(s, aircraftId)!;
+  const fewer = cargoSeatsOf(c) - cargoSeats;
+  if (fewer > 0 && c.cargo) {
+    const laid = packHold(c, c.cargo.items).laid;
+    const used = new Set<number>();
+    for (const l of laid) for (let x = l.x; x < l.x + sizeOf(l.p.item)[0]; x++) used.add(x);
+    const gone: number[] = [];
+    for (
+      let x = holdOf(c)[0] - 1;
+      x >= 0 && gone.length < fewer * AIRCRAFT[c.kind].seatCells[0];
+      x--
+    )
+      if (!used.has(x)) gone.push(x);
+    c.cargo.laid = spotsOf(laid).map((p) => ({
+      ...p,
+      x: p.x - gone.filter((g) => g < p.x).length,
+    }));
+  }
+  c.cargoSeats = cargoSeats;
+  pinHold(c);
   return null;
 }
 

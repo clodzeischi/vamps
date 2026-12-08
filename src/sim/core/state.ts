@@ -221,10 +221,20 @@ export interface Aircraft {
 }
 
 /** What an aircraft carries besides people. Tissue samples weigh nothing. */
+/** A piece's place in a hold: its top-left cell. */
+export interface HoldSpot {
+  item: ItemId;
+  x: number;
+  y: number;
+}
+
 export interface Cargo {
   captives: Captive[];
   /** Armoury items in crates. */
   items?: Partial<Record<ItemId, number>>;
+  /** Where the crates lie in the hold, as the player put them: a place a piece, matched to the
+   *  pieces of its item in order (sim/base/load.ts, packHold). Pieces without one fill the gaps. */
+  laid?: HoldSpot[];
   /** Phones and laptops seized at a den, for DOMEX. */
   devices?: Devices[];
 }

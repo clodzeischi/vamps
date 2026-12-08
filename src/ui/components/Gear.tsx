@@ -19,7 +19,14 @@ import {
   toArmouryBlocker,
   type Stock,
 } from "../../sim/people/equipment";
-import { holdOf, stow, stowBlocker } from "../../sim/base/transfers";
+import {
+  holdMoveBlocker,
+  holdOf,
+  moveInHold,
+  packHold,
+  stow,
+  stowBlocker,
+} from "../../sim/base/transfers";
 import { placeName } from "../../sim/missions/flight";
 import { canPut, cloneGear, moveWithin, slotTakes, stackCap } from "../../sim/people/inventory";
 import { isReady, type Agent, type Installation } from "../../sim/core/state";
@@ -31,7 +38,15 @@ import { useGame, useStore } from "../store";
 import { Stepper } from "./Stepper";
 import { ActionButton } from "./ActionButton";
 import { Icon, itemGlyph } from "./Icon";
-import { Inventory, InventoryWindow, StatSheet, type Ref, type StoreView } from "./Inventory";
+import {
+  holdCell,
+  holdMove,
+  Inventory,
+  InventoryWindow,
+  StatSheet,
+  type Ref,
+  type StoreView,
+} from "./Inventory";
 import { traitsOf, traitValue } from "../status";
 
 /** An operative's profile as a segmented bar: green while it passes for plainclothes, red beyond. */
@@ -70,9 +85,11 @@ function useStoreMoves(a: Agent, stores: Stock[]) {
   const blocker = (from: Ref, to: Ref, split = false): string | null => {
     if ("floor" in from || "floor" in to) return "Not here";
     if ("store" in from && "store" in to) {
+      const within = holdMove(from.store, from, to);
+      if (within) return holdMoveBlocker(g, from.store, within.from, within.to);
       if (from.store === to.store) return "";
       const x = across(from, to);
-      return stowBlocker(g, x.craft, from.item, x.n);
+      return stowBlocker(g, x.craft, from.item, x.n, holdCell(x.craft, from, to));
     }
     if ("store" in to) return "store" in from ? "" : toArmouryBlocker(g, a.id, from, to.store);
     if ("store" in from) {
@@ -88,8 +105,10 @@ function useStoreMoves(a: Agent, stores: Stock[]) {
     if ("floor" in from || "floor" in to) return;
     if ("store" in from) {
       if ("store" in to) {
+        const within = holdMove(from.store, from, to);
+        if (within) return command((s) => moveInHold(s, from.store, within.from, within.to));
         const x = across(from, to);
-        command((s) => stow(s, x.craft, from.item, x.n));
+        command((s) => stow(s, x.craft, from.item, x.n, holdCell(x.craft, from, to)));
       } else command((s) => fromArmoury(s, a.id, from.item, to, from.store));
     } else if ("store" in to) command((s) => toArmoury(s, a.id, from, to.store));
     else command((s) => moveGear(s, a.id, from, to, split));
@@ -108,7 +127,17 @@ export function storeView(st: Stock, note = true): StoreView {
       count: st.count(x),
       ...(note ? { note: `profile ${profileOf(x)}` } : {}),
     })),
-    ...(st.craft ? { grid: holdOf(st.craft) } : {}),
+    ...(st.craft
+      ? {
+          grid: holdOf(st.craft),
+          laid: packHold(st.craft, st.craft.cargo?.items).laid.map(({ p, x, y }) => ({
+            item: p.item,
+            count: p.count,
+            x,
+            y,
+          })),
+        }
+      : {}),
   };
 }
 

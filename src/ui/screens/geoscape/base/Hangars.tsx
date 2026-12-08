@@ -14,8 +14,11 @@ import {
   captiveBlocker,
   cargoSeatsOf,
   holdCells,
+  holdMoveBlocker,
   holdOf,
   movablePeople,
+  moveInHold,
+  packHold,
   refitBlocker,
   refitSeats,
   seatsOf,
@@ -42,7 +45,14 @@ import { money } from "../../../format";
 import { agentName, aircraftStatus } from "../../../status";
 import { useGame, useStore } from "../../../store";
 import { Icon } from "../../../components/Icon";
-import { StoreBox, type DragState, type Ref, type StoreView } from "../../../components/Inventory";
+import {
+  holdCell,
+  holdMove,
+  StoreBox,
+  type DragState,
+  type Ref,
+  type StoreView,
+} from "../../../components/Inventory";
 import { CELL, ItemBox } from "../../../components/ItemBox";
 import { useItemDrag } from "../../../components/useItemDrag";
 import { useShowOnMap } from "./shared";
@@ -185,12 +195,16 @@ function JetSheet({ base, c }: { base: Installation; c: Aircraft }) {
   };
   const blocker = (from: Ref, to: Ref) => {
     if (!home) return "Only at its base is the hold loaded.";
+    const within = holdMove(c.id, from, to);
+    if (within) return holdMoveBlocker(g, c.id, within.from, within.to);
     const x = delta(from, to);
-    return x ? stowBlocker(g, c.id, x.item, x.n) : "";
+    return x ? stowBlocker(g, c.id, x.item, x.n, holdCell(c.id, from, to)) : "";
   };
   const onMove = (from: Ref, to: Ref) => {
+    const within = holdMove(c.id, from, to);
+    if (within) return command((s) => moveInHold(s, c.id, within.from, within.to));
     const x = delta(from, to);
-    if (x) command((s) => stow(s, c.id, x.item, x.n));
+    if (x) command((s) => stow(s, c.id, x.item, x.n, holdCell(c.id, from, to)));
   };
   const { held, target, mouse, lift } = useItemDrag(root, (f, t) => !blocker(f, t), onMove);
   const why = held && target ? blocker(held.from, target) : null;
@@ -444,7 +458,8 @@ function Refit({ c }: { c: Aircraft }) {
   );
 }
 
-/** The hold: a fixed grid, as packed. Double-click a kind to send it all back to the armoury. */
+/** The hold: a fixed grid, each crate where it was put (drag it to move it). Double-click a kind to
+ *  send it all back to the armoury. */
 function Hold({ c, home, drag }: { c: Aircraft; home: boolean; drag: DragState }) {
   const command = useStore((s) => s.command);
   const items = c.cargo?.items ?? {};
@@ -455,6 +470,7 @@ function Hold({ c, home, drag }: { c: Aircraft; home: boolean; drag: DragState }
       .filter(([x, n]) => n > 0 && !sampleOf(x))
       .map(([item, count]) => ({ item, count })),
     grid: holdOf(c),
+    laid: packHold(c, items).laid.map(({ p, x, y }) => ({ item: p.item, count: p.count, x, y })),
   };
   const cells = holdCells(c, items);
   const samples = useMemo(

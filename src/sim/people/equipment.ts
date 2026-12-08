@@ -11,7 +11,7 @@ import {
   STANDARD_ISSUE,
   type ItemId,
 } from "../../data/equipment";
-import { holdFits } from "../base/load";
+import { holdFits, pinHold } from "../base/load";
 import type { KitId } from "../../data/kit";
 import {
   allItems,
@@ -183,6 +183,7 @@ function holdStock(c: Aircraft): Stock {
       else delete cargo.items[x];
       if (!cargo.captives.length && !Object.keys(cargo.items).length && !cargo.devices?.length)
         delete c.cargo;
+      pinHold(c);
     },
     fits: (more) => {
       const next = { ...items() };

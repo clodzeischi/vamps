@@ -24,8 +24,27 @@ import { useItemDrag, type Held } from "./useItemDrag";
 export { InventoryWindow, StatSheet } from "./InventoryWindow";
 
 /** Where a lifted item comes from, or goes: the agent's inventory, the ground, a store (by its id:
- *  "armoury", or an aircraft's for its hold; `count`, a stack lifted from a hold). */
-export type Ref = Place | { floor: string } | { store: string; item: ItemId; count?: number };
+ *  "armoury", or an aircraft's for its hold; `count`, a stack lifted from a hold; `x`, `y`, the hold's
+ *  cell it lies at or is dropped on). */
+export type Ref =
+  | Place
+  | { floor: string }
+  | { store: string; item: ItemId; count?: number; x?: number; y?: number };
+
+/** A drag from one cell of a jet's hold to another. */
+export function holdMove(craftId: string, from: Ref, to: Ref) {
+  if (!("store" in from) || !("store" in to)) return null;
+  if (from.store !== craftId || to.store !== craftId) return null;
+  if (from.x === undefined || to.x === undefined) return null;
+  return { from: { x: from.x, y: from.y! }, to: { x: to.x, y: to.y! } };
+}
+/** Into a jet's hold, the cell it's dropped on; out of it, the cell it's lifted from. */
+export function holdCell(craftId: string, from: Ref, to: Ref) {
+  const end = "store" in to && to.store === craftId ? to : from;
+  return "store" in end && end.store === craftId && end.x !== undefined
+    ? { x: end.x, y: end.y! }
+    : undefined;
+}
 
 /** A store drawn below the paperdoll, or on the jet's sheet. */
 export interface StoreView {
@@ -36,6 +55,8 @@ export interface StoreView {
   /** A fixed grid (an aircraft's hold): its width and height. What's in it lies as packed, rounds by
    *  the stack, the empty cells drawn: the room left shows. */
   grid?: [number, number];
+  /** A grid's pieces where they lie (else packed here): rounds by the stack. */
+  laid?: { item: ItemId; count?: number; x: number; y: number }[];
 }
 
 interface InventoryProps {
@@ -350,6 +371,7 @@ export function StoreBox({
   const { held, target, why, lift } = drag;
   const grid = store.grid;
   const laid = useMemo(() => {
+    if (grid && store.laid) return store.laid.map((l) => ({ id: `${l.item}@${l.x},${l.y}`, ...l }));
     if (grid)
       return packGrid(
         store.items.flatMap((r) =>
@@ -362,10 +384,12 @@ export function StoreBox({
       store.items.map((r) => ({ id: r.item, item: r.item })),
       cols,
     ).laid.map(({ p, x, y }) => ({ id: p.id!, item: p.item, count: undefined, x, y }));
-  }, [store.items, grid, cols]);
+  }, [store.items, store.laid, grid, cols]);
   const byItem = new Map(store.items.map((r) => [r.item, r]));
   const fromHere = !!held && "store" in held.from && held.from.store === store.id;
   const over = !!target && "store" in target && target.store === store.id;
+  const ghost = over && grid && target.x !== undefined ? target : null;
+  const [gw, gh] = held ? sizeOf(held.item) : [0, 0];
   let title = "";
   if (held && !fromHere) title = grid ? ": drop it in" : ": drop it here to put it back";
   else if (!store.items.length) title = ": empty";
@@ -382,6 +406,7 @@ export function StoreBox({
           className={`inv-grid inv-ground${dropClass(over, why)}`}
           style={{ width: w * CELL, height: rows * CELL }}
           data-drop={`store:${store.id}`}
+          {...(grid ? { "data-cols": grid[0], "data-rows": grid[1] } : {})}
         >
           {laid.map((l) => {
             const r = byItem.get(l.item)!;
@@ -390,7 +415,7 @@ export function StoreBox({
               fromHere &&
               held!.item === l.item &&
               (grid
-                ? "store" in held!.from && held!.from.count === l.count && l.id.endsWith("#0")
+                ? "store" in held!.from && held!.from.x === l.x && held!.from.y === l.y
                 : r.count <= 1);
             return (
               <div
@@ -401,7 +426,11 @@ export function StoreBox({
                   !r.off &&
                   lift(
                     e,
-                    { store: store.id, item: l.item, ...(grid ? { count: l.count } : {}) },
+                    {
+                      store: store.id,
+                      item: l.item,
+                      ...(grid ? { count: l.count, x: l.x, y: l.y } : {}),
+                    },
                     l.item,
                   )
                 }
@@ -415,6 +444,17 @@ export function StoreBox({
               </div>
             );
           })}
+          {ghost && (
+            <div
+              className={`inv-ghost${why ? " bad" : ""}`}
+              style={{
+                left: ghost.x! * CELL,
+                top: ghost.y! * CELL,
+                width: gw * CELL,
+                height: gh * CELL,
+              }}
+            />
+          )}
         </div>
       </div>
     </div>

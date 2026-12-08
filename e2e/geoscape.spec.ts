@@ -239,6 +239,27 @@ test("a jet: picked in the roster, a right click says where it can go; loaded on
   expect(await held()).toBeGreaterThan(0);
   await page.locator(".inv-hold .inv-place").first().dblclick();
   expect(await held()).toBe(0);
+  // A crate dropped on a cell of the hold lies there, and moves when dragged.
+  const grid = page.locator(".inv-hold [data-cols]");
+  const gb = (await grid.boundingBox())!;
+  const cell = gb.width / Number(await grid.getAttribute("data-cols"));
+  const drag = async (from: { x: number; y: number }, x: number, y: number) => {
+    await page.mouse.move(from.x + 5, from.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(gb.x + x * cell + 5, gb.y + y * cell + 5, { steps: 6 });
+    await page.mouse.up();
+  };
+  const spot = () => game.read((s) => s.game!.aircraft[0]!.cargo?.laid?.[0]);
+  await drag(
+    (await page.locator('[data-drop="store:armoury"] .inv-place').first().boundingBox())!,
+    10,
+    0,
+  );
+  expect(await spot()).toMatchObject({ x: 10, y: 0 });
+  await drag((await page.locator(".inv-hold .inv-place").first().boundingBox())!, 2, 1);
+  expect(await spot()).toMatchObject({ x: 2, y: 1 });
+  await page.locator(".inv-hold .inv-place").first().dblclick();
+  expect(await held()).toBe(0);
   // A seat out for cargo space, and back; a new callsign.
   const jet = () => game.read((s) => s.game!.aircraft[0]!);
   await page.getByRole("button", { name: "Seat to cargo" }).click();

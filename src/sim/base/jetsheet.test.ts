@@ -5,8 +5,11 @@ import { newCampaign } from "../campaign/campaign";
 import { fromArmoury, gearOf, kitStores, stockAt, toArmoury } from "../people/equipment";
 import {
   holdCells,
+  holdMoveBlocker,
   holdOf,
   movablePeople,
+  moveInHold,
+  packHold,
   refitBlocker,
   refitSeats,
   seatsOf,
@@ -47,6 +50,33 @@ describe("the jet's sheet", () => {
     expect(stow(s, jet.id, "9mm-ball", -500)).toBeNull();
     expect(stockAt(base, "9mm-ball")).toBe(500);
     expect(jet.cargo!.items!["9mm-ball"]).toBeUndefined();
+  });
+
+  it("keeps each crate where it was put: dropped on a cell, moved, taken out, through a refit", () => {
+    const { s, jet, base } = home();
+    base.armoury = { ...base.armoury, rifle: 10 };
+    const at = () =>
+      packHold(jet, jet.cargo?.items)
+        .laid.map((l) => `${l.x},${l.y}`)
+        .sort();
+    // Rifles are 2 x 4: one dropped at (12, 2), one where it lands, none on top of another.
+    expect(stow(s, jet.id, "rifle", 1, { x: 12, y: 2 })).toBeNull();
+    expect(stow(s, jet.id, "rifle", 1, { x: 13, y: 0 })).toBe("No room there.");
+    expect(stow(s, jet.id, "rifle", 1)).toBeNull();
+    expect(at()).toEqual(["0,0", "12,2"]);
+    // Moved within the hold; not onto the other.
+    expect(holdMoveBlocker(s, jet.id, { x: 12, y: 2 }, { x: 1, y: 1 })).toBe("No room there.");
+    expect(moveInHold(s, jet.id, { x: 12, y: 2 }, { x: 14, y: 0 })).toBeNull();
+    expect(at()).toEqual(["0,0", "14,0"]);
+    // Someone boarding leaves the hold as it is; the one taken out leaves the other in place.
+    const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;
+    expect(toggleAboard(s, jet.id, a.id)).toBeNull();
+    expect(stow(s, jet.id, "rifle", -1, { x: 0, y: 0 })).toBeNull();
+    expect(at()).toEqual(["14,0"]);
+    // A seat back: the rightmost empty columns go, and the rifle closes up with them.
+    expect(refitSeats(s, jet.id, 3)).toBeNull();
+    expect(holdOf(jet)).toEqual([12, 6]);
+    expect(at()).toEqual(["10,0"]);
   });
 
   it("trades seats for hold space, a 4 x 6 block a seat, only in the hangar", () => {

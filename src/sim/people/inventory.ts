@@ -395,16 +395,23 @@ export interface Piece {
 }
 
 /** Packs pieces into a grid `cols` wide, the tallest first, each at the first cell it fits, row by row.
- *  With `rows`, what finds no room is `left` (in packing order). Deterministic: what's shown is what's checked. */
+ *  With `rows`, what finds no room is `left` (in packing order); `fixed`, pieces already in place
+ *  (not returned), whose cells are taken. Deterministic: what's shown is what's checked. */
 export function packGrid<P extends Piece>(
   pieces: readonly P[],
   cols: number,
   rows = Infinity,
+  fixed: readonly { p: Piece; x: number; y: number }[] = [],
 ): { laid: { p: P; x: number; y: number }[]; left: P[] } {
   const laid: { p: P; x: number; y: number }[] = [];
   const left: P[] = [];
   const taken = new Set<number>();
   const key = (x: number, y: number) => y * 1000 + x;
+  for (const f of fixed) {
+    const [w, h] = sizeOf(f.p.item);
+    for (let dy = 0; dy < h; dy++)
+      for (let dx = 0; dx < w; dx++) taken.add(key(f.x + dx, f.y + dy));
+  }
   const free = (x: number, y: number, w: number, h: number) => {
     if (x + w > cols || y + h > rows) return false;
     for (let dy = 0; dy < h; dy++)

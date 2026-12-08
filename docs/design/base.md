@@ -155,8 +155,11 @@ sight.
   16 × 6 hold. Seats come out or go back only **in its hangar**: a free
   seat out, or a seat back where the hold has 4 empty columns. Kit lies in the hold at its
   inventory size, rounds by the stack (500 rounds of 9 mm are four cells);
-  tissue samples ride in their cold box and take no room. The hold is
-  packed for you (tallest first): what's shown is what's checked.
+  tissue samples ride in their cold box and take no room. **Each crate
+  lies where the player put it** (user, 2026-12-07): dropped on a cell,
+  dragged within the hold, kept through loading and refits; what comes
+  aboard without a place (loot, an armoury double-click) fills the first
+  gap. What's shown is what's checked.
 * **Hangars** (user, 2026-12-07): a **tab a jet**, its callsign over its
   state (green in the hangar, blue in the air, amber on the ground
   elsewhere). The tab holds all of the jet: callsign (Rename), Sell; its
@@ -164,8 +167,9 @@ sight.
   cargo); then the **cabin** (two columns of seats, as tall as the hold;
   seats taken out show as cargo) and the **hold** level with it, and between
   them **Seat → cargo** and **← Cargo to seat**. Seat to cargo needs a free
-  seat; cargo to seat needs 4 empty columns in the hold as packed (no
-  repacking). Under the tabs, apart, **At (base)**: people and captives to
+  seat; cargo to seat needs 4 empty columns anywhere in the hold, as the
+  player laid it: the rightmost empty ones go and what lies beyond them
+  closes up. Under the tabs, apart, **At (base)**: people and captives to
   click aboard, and the armoury, dragged to and from the hold (double-click:
   all of a kind). Each change is checked and made at once; no Load button.
 * An aircraft is loaded at its base and flies anywhere
