@@ -38,7 +38,6 @@ import { tipLines } from "../../../components/Tooltip";
 import { money } from "../../../format";
 import { useGame, useStore } from "../../../store";
 import {
-  averageOf,
   eta,
   iconOf,
   JobSkills,
@@ -46,6 +45,7 @@ import {
   runEta,
   soloDays,
   TeamStrip,
+  totalOf,
   useQueueDrag,
   WorkQueue,
   type Score,
@@ -423,12 +423,10 @@ export function Workshop({ base }: { base: Installation; item?: string }) {
   const g = useGame();
   const lines = useStore((s) => s.workOrders[base.id]) ?? EMPTY;
   const people = staffAtWork(g, "engineer", base.id);
-  const score = averageOf(people);
+  const score = totalOf(people);
   return (
     <div className="workshop-view">
-      <div className="work-top">
-        <TeamStrip role="engineer" people={people} where={`at ${base.name}`} hireAt={base} />
-      </div>
+      <TeamStrip role="engineer" people={people} where={`at ${base.name}`} hireAt={base} />
       <div className="research-grid market-buy workshop">
         <Catalogue base={base} lines={lines} score={score} />
         <div className="research-col work-side">

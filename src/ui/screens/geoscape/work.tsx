@@ -1,5 +1,5 @@
 // What the three work screens share (research, a base's workshops, the intelligence section), so
-// they look and work alike: the team's aptitudes at the top, a job's disciplines against the team,
+// they look and work alike: the team's aptitudes atop the queue, a job's disciplines against the team,
 // the queue's rows and their dragging, and the days a job takes.
 import { type CSSProperties, type ReactNode, useState } from "react";
 import {
@@ -92,12 +92,15 @@ export function soloDays(g: GameState, p: ProjectDef, base?: Installation): numb
 // The team
 // ---------------------------------------------------------------------------
 
-/** A team's score on one aptitude: its people's average. */
+/**
+ * A team's score on one aptitude: its people's total. Work goes at the sum of everyone's skill, so
+ * every hire adds to it and it has no ceiling.
+ */
 export type Score = (id: Aptitude) => number;
-export const averageOf =
+export const totalOf =
   (people: StaffMember[]): Score =>
   (id) =>
-    people.length ? people.reduce((t, p) => t + aptitude(p, id), 0) / people.length : 0;
+    people.reduce((t, p) => t + aptitude(p, id), 0);
 
 const PLURAL: Record<StaffRole, string> = {
   scientist: "scientists",
@@ -106,15 +109,16 @@ const PLURAL: Record<StaffRole, string> = {
 };
 
 /**
- * The team a screen works with, at its top: how many, and their average on each of the role's
- * aptitudes (what each covers, and the best of them, in the tooltip), with the way to hire more.
+ * The team a screen works with, at the top of its queue's panel: how many, and their total on each
+ * of the role's aptitudes (what each covers, the average and the best, in the tooltip), with the
+ * way to hire more. Narrow, the four aptitudes stack two by two.
  */
 export function TeamStrip({
   role,
   people,
   where,
   hireAt,
-  score = averageOf(people),
+  score = totalOf(people),
   notes,
 }: {
   role: StaffRole;
@@ -123,7 +127,7 @@ export function TeamStrip({
   where: string;
   /** The base whose hiring the button opens. */
   hireAt?: Installation;
-  /** The team's score on an aptitude, if not the plain average (research can lift the section's). */
+  /** The team's total on an aptitude, if not the plain sum (research can lift the section's). */
   score?: Score;
   /** What each aptitude does here, for its tooltip. */
   notes?: Partial<Record<Aptitude, string>>;
@@ -134,31 +138,34 @@ export function TeamStrip({
   return (
     <div className={`team-strip${n ? "" : " empty"}`}>
       <span className="team-head">
-        <b>{n}</b> {word} <span className="dim">{where}</span>
+        <span>
+          <b>{n}</b> {word}
+        </span>
+        <span className="dim">{where}</span>
       </span>
       {n ? (
-        APTITUDES[role].map((a) => {
-          const v = Math.floor(score(a.id));
-          const best = Math.floor(Math.max(...people.map((p) => aptitude(p, a.id))));
-          return (
-            <span
-              key={a.id}
-              className="team-apt"
-              style={{ "--apt": aptColor(a.id) } as CSSProperties}
-              data-tip={tipLines(
-                `${a.name}: ${a.covers.replace(/^./, (c) => c.toUpperCase())}`,
-                notes?.[a.id],
-                `Team average ${v}; the best of them ${best}`,
-              )}
-            >
-              <span className="team-apt-name">{a.short}</span>
-              <span className="stat-bar">
-                <span style={{ width: `${Math.min(100, v)}%` }} />
+        <span className="team-apts">
+          {APTITUDES[role].map((a) => {
+            const v = Math.floor(score(a.id));
+            const best = Math.floor(Math.max(...people.map((p) => aptitude(p, a.id))));
+            return (
+              <span
+                key={a.id}
+                className="team-apt"
+                style={{ "--apt": aptColor(a.id) } as CSSProperties}
+                data-tip={tipLines(
+                  `${a.name}: ${a.covers.replace(/^./, (c) => c.toUpperCase())}`,
+                  notes?.[a.id],
+                  `The team's total ${v}: the more of it, the faster the work`,
+                  `Average ${Math.floor(v / n)}; the best of them ${best}`,
+                )}
+              >
+                <span className="team-apt-name">{a.short}</span>
+                <span className="stat-num">{v}</span>
               </span>
-              <span className="stat-num">{v}</span>
-            </span>
-          );
-        })
+            );
+          })}
+        </span>
       ) : (
         <span className="warn-text">No {PLURAL[role]} at work: nothing moves until there are.</span>
       )}
@@ -219,7 +226,7 @@ export function JobSkills({
       data-tip={tipLines(
         `Leans on ${ws.map(([id, w]) => `${nameOf(id)} ${Math.round(w * 100)}%`).join(", ")}`,
         score
-          ? `The team: ${ws.map(([id]) => `${nameOf(id)} ${Math.floor(score(id))}`).join(", ")}`
+          ? `The team's total: ${ws.map(([id]) => `${nameOf(id)} ${Math.floor(score(id))}`).join(", ")}`
           : null,
       )}
     >

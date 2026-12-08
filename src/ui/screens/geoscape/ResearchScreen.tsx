@@ -1,6 +1,6 @@
 // Research, the Order's: laid out like the workshops and the intelligence section (work.tsx).
-// The team's aptitudes on top; on the left what can be started (available, complete), each with
-// its days at today's staff and what it leans on; on the right the queue, then the chosen
+// On the left what can be started (available, complete), each with
+// its days at today's staff and what it leans on; on the right the team, the queue, then the chosen
 // project: what it takes and how to start it, over its report (a research proposal, findings
 // once done).
 // Projects whose prerequisites aren't met, or whose material (a sample, a captive) no base holds,
@@ -35,7 +35,6 @@ import { Icon } from "../../components/Icon";
 import { tipLines } from "../../components/Tooltip";
 import { useGame, useStore } from "../../store";
 import {
-  averageOf,
   eta,
   iconOf,
   JobSkills,
@@ -45,12 +44,13 @@ import {
   runEta,
   soloDays,
   TeamStrip,
+  totalOf,
   useQueueDrag,
   WorkQueue,
 } from "./work";
 
 const short = (name: string) => name.replace(/^Base /, "");
-const scientistScore = (g: GameState) => averageOf(staffAtWork(g, "scientist"));
+const scientistScore = (g: GameState) => totalOf(staffAtWork(g, "scientist"));
 
 // ---------------------------------------------------------------------------
 // What can be started
@@ -432,15 +432,7 @@ export function ResearchScreen() {
   const go = show;
   return (
     <div className="control-section research-view">
-      <header className="control-sub work-top">
-        <TeamStrip
-          role="scientist"
-          people={staffAtWork(g, "scientist")}
-          where="across the Order"
-          hireAt={readyBases(g)[0]}
-        />
-      </header>
-      <div className="work-body work-research">
+      <div className="work-body">
         <div className="panel rlist-panel">
           <p className="small dim held" data-tip="Material for research, held at the bases">
             Held: {vampires} vampire{vampires === 1 ? "" : "s"}, {thralls} thrall
@@ -449,6 +441,12 @@ export function ResearchScreen() {
           <Catalogue selected={chosen?.id ?? null} show={go} />
         </div>
         <div className="panel rdetail-panel work-side">
+          <TeamStrip
+            role="scientist"
+            people={staffAtWork(g, "scientist")}
+            where="across the Order"
+            hireAt={readyBases(g)[0]}
+          />
           <Queue selected={chosen?.id ?? null} show={go} />
           {chosen ? (
             <Detail key={chosen.id} p={chosen} show={go} />

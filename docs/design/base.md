@@ -64,22 +64,22 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
 ## The workshop screen
 
 `base/Workshop.tsx`, laid out like the other work screens (ui.md,
-Structure): the base's engineers on top; the catalogue on the left, by
-shelf (the item groups of `data/itemGroups.ts`, then Aircraft, Goods,
+Structure): the base's engineers across the top; the catalogue on the left, by shelf (the item groups of `data/itemGroups.ts`, then Aircraft, Goods,
 Upgrades), each job with what it leans on and its specification in its
 tooltip; on the right the queue (drag to reprioritise, change how many,
 abandon), then the **work order**, worked like the dark web's cart (how
 many of each; materials at today's team, feeders, storage space, days
 after the queue) and **Queue the order**, which queues it all or none
-(`queueWorkOrder`).
+(`queueWorkOrder`). Narrow (a smaller screen), one column: the queue and
+the order over the catalogue.
 
 ## The research screen
 
 `ResearchScreen.tsx`: the Order's research.
 
-* **Laid out like the other work screens** (ui.md, Structure): the
-  scientists on top; on the left Available (days at today's staff, what it
-  leans on) and Complete; on the right the queue (top first, drag to
+* **Laid out like the other work screens** (ui.md, Structure): on
+  the left Available (days at today's staff, what it
+  leans on) and Complete; on the right the scientists, the queue (top first, drag to
   reprioritise; days left or what holds it up), then the chosen project.
   No arrow buttons anywhere.
 * **The detail is a report**, one sheet: file line, name, material,

@@ -129,8 +129,8 @@ A house takes about 6 raids; Act III needs two lesser houses destroyed,
 three on Grand (about 12 or 18 raids), then her castle, with feedings and rescues between.
 
 **UI**: the Intelligence screen's Section tab, laid out like the other work screens (ui.md,
-Structure): the analysts on top (what each aptitude does in the tooltip); on the left a new
-task and the open leads by confidence, each with **Investigate**; on the right the queue,
+Structure): on the left a new task and the open leads by confidence, each with
+**Investigate**; on the right the analysts (what each aptitude does in the tooltip), the queue,
 numbered and draggable, each task's status, progress and what it leans on against the team) and Houses tab (the climb
 as segmented bars, what its dens gave up with an operator to put on it,
 what we know). The 3 → 2 → 1 of nests, dens and the lair is masked (user):

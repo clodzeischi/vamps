@@ -535,10 +535,10 @@ const TASK_ICON: Record<SectionTaskKind, "findings" | "asset" | "lead"> = {
   lead: "lead",
 };
 const leans = (kind: SectionTaskKind) => leansOn(TASK_SKILLS[kind]);
-/** The section's score on an aptitude: its analysts' average, lifted by research. */
+/** The section's total on an aptitude: its analysts' sum, lifted by research. */
 const analystScore = (g: GameState) => {
-  const { on } = sectionPace(g);
-  return (id: Aptitude) => on(id as AnalystAptitude);
+  const { on, analysts } = sectionPace(g);
+  return (id: Aptitude) => on(id as AnalystAptitude) * analysts;
 };
 
 /** The section's queue, top first, alike the research and workshop queues: drag a row to reprioritise. */
@@ -857,22 +857,20 @@ export function BloodlinesScreen() {
         <SourcesTab />
       ) : tab === "section" ? (
         <>
-          <div className="work-top">
-            <TeamStrip
-              role="analyst"
-              people={staffAtWork(g, "analyst")}
-              where="in the section"
-              hireAt={readyBases(g)[0]}
-              score={analystScore(g)}
-              notes={APT_ROLES}
-            />
-          </div>
-          <div className="work-body work-split">
+          <div className="work-body">
             <div className="panel rlist-panel">
               <NewTask />
               <LeadList />
             </div>
             <div className="panel rdetail-panel work-side">
+              <TeamStrip
+                role="analyst"
+                people={staffAtWork(g, "analyst")}
+                where="in the section"
+                hireAt={readyBases(g)[0]}
+                score={analystScore(g)}
+                notes={APT_ROLES}
+              />
               <TaskQueue />
             </div>
           </div>

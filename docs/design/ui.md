@@ -67,15 +67,23 @@
   several opens a small list at the pointer to pick one (or, right-clicked,
   where to fly).
 * **Work screens look and work alike** (user): Research, a base's
-  Workshops and the Intelligence Section (`geoscape/work.tsx`). On top, the
-  **team strip**: how many (the Order's scientists, the base's engineers,
-  the section's analysts), their average on each aptitude in its colour
-  (what it covers and the best of them in the tooltip), and Hire. Left,
-  what can be started; right, the **queue** (one row everywhere: place,
+  Workshops and the Intelligence Section (`geoscape/work.tsx`). The
+  **team strip** tops the right-hand panel: on Research and the Section
+  the queue's panel (beside a 360px column of what can be started); in
+  Workshops, whose left column is the base's buttons, the whole workshop
+  panel. It shows how
+  many (the Order's scientists, the base's engineers, the section's
+  analysts), their **total** on each aptitude in its colour, as a number
+  with no bar (work goes at the sum, so it has no ceiling; what it covers,
+  the average and the best in the tooltip), each name and number close
+  together as a chip edged in its colour, the four grouped on a darker
+  ground, and Hire on the right. Where the panel is narrow (a smaller
+  screen) the count goes above and the four stack 2 × 2, Hire beside them,
+  centred. Then what can be started and the **queue** (one row everywhere: place,
   job, how many, time left, remove; how it stands, what it leans on and
   the bar under; drag to reprioritise), then the chosen research project
   or the work order. Every job shows what it leans on (each aptitude's
-  share and the team's score on it, `JobSkills`). One verb: **Queue**.
+  share and the team's total on it, `JobSkills`). One verb: **Queue**.
 * **Loading screen** before each battle: the emblem pulsing until the view
   has compiled and drawn.
 
