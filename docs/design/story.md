@@ -49,7 +49,7 @@ right one to cover first. Scripted beats (`BEATS`, each plays once):
 | Day 0 | "OPV's Standing Orders", the cardinal's overview: the war, why only her, and the breakthrough that gives us a chance at her. With guidance: speak to Dr. Lehmann and begin the archives |
 | A day after the guidance's word on intelligence (day 5 without guidance) | **The cardinal's contact**: a low-tier source of his own, placed near one of her nests (a random one, anywhere in Europe), a walk-in to meet with one operative. The first good meeting tells the nest |
 | Day 10 | "The name Agnes" |
-| Her tissue first home | "She will not let this go": she comes within days; the jet takes 16; the sample must leave with us |
+| Her tissue first home | "She will not let this go": she comes within days; the jet takes its seats; the sample must leave with us |
 | Day 14, or her tissue home | "Where would we go?" (only with no base outside Europe): the Church's mission house in Douala, and why a base abroad is better |
 
 **The advisors** (user). Padova's founding staff include its head of
@@ -107,17 +107,34 @@ tissue can be sold: it is hers (`TISSUE_HELD`).
 **The escape** is the battle (user). Her tissue at Padova becomes **the
 Perfecti Sample** (one item, `PERFECTI_SAMPLE`), lying in the laboratory:
 an operator must pick it up and carry it onto the helipad (left to the
-defenders, it gets out if anyone reaches the roof). **One jet** takes them
-off the roof, **16 seats** (`FALL_SEATS`: every seat, whatever the cabin's layout; the
-crates go out), operators first, then the staff
-who made it up, so the longer the stairs hold, the more scientists and
-engineers are kept; the jet flies on to Douala, and any other at home
-burns. The Perfecti Sample is the Order's for the rest of the war: it
+defenders, it gets out if anyone reaches the roof). Only Padova's operators
+fight. The jets on the roof take the living off: the operators first, then
+the staff who made it up, so the longer the stairs hold, the more scientists
+and engineers are kept; then each fills what's left of its hold from
+Padova's stores, the dearest first (`sim/campaign/evacuation.ts`). The seats
+are the jets' own, as their cabins are laid out (`fallSeats`).
+
+**Getting out** (user). Every installation in Europe falls that night.
+* **Every other base in Europe**: each jet at home takes its operators, then
+  its staff, fills its hold from the base's stores, and waits at an airfield
+  nearby for orders (fuel stations and local refuelling get it the rest of
+  the way). With no jet at home, its staff are lost and its operators make
+  their own way out.
+* **Padova's jets fly on**: with no base outside Europe, to the Church's
+  mission house in **Douala**, a bare cell made for the purpose; otherwise to
+  the nearest base abroad they can reach with a hangar free (no cell is
+  made). Out of reach of every base, they wait at an airfield by Padova.
+* The Order's home after the fall (the **refuge**) is Douala, or the base
+  abroad Padova's first jet flies to (the nearest abroad if it reaches none).
+  Everyone and every aircraft out of Europe belongs to it; staff aboard a
+  waiting jet do no work until it lands at a base. Research is the Order's,
+  not Padova's: the work and the other houses' samples go to the refuge.
+
+The Perfecti Sample is the Order's for the rest of the war: it
 studies as a Perfecti sample (the Perfecti strain), no workshop uses it
 up, and it sells on the dark web once, for $3M at twice a body's secrecy.
 Lost or sold, the game goes on, but the Perfecti strain then needs her
-blood again, from Europe, in Act III. Research is the Order's, not
-Padova's, and goes with the survivors.
+blood again, from Europe, in Act III.
 
 **The other elders.** When the Perfecti strain is finished (after the
 fall), the cardinal: "We have learned a great deal about the Perfecti, the

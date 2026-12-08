@@ -23,6 +23,7 @@ import {
   type StaffMember,
   isCraftDeployed,
   isDeployed,
+  staffAway,
   craftById,
   installationById,
   readyBase,
@@ -71,7 +72,7 @@ export function movablePeople(s: GameState, baseId: string): Person[] {
     .filter((a) => a.baseId === baseId && !isDeployed(s, a) && !busy.has(a.id))
     .map((p) => ({ kind: "agent", p }));
   const staff: Person[] = s.staff
-    .filter((p) => p.baseId === baseId && !p.arriveAt)
+    .filter((p) => p.baseId === baseId && !staffAway(s, p))
     .map((p) => ({ kind: "staff", p }));
   return [...agents, ...staff];
 }

@@ -147,12 +147,14 @@ const samePlace = (a: Berth | null, b: Dest) =>
 export const missionAt = (s: GameState, a: Aircraft) =>
   s.missions.find((m) => m.craftIds.includes(a.id));
 
-/** Whether an aircraft can fly there; `aboard`: with these people aboard instead (a crew still being chosen). */
+/** Whether an aircraft can fly there; `aboard`: with these people aboard instead (a crew still being chosen);
+ *  `emergency`: getting out of a fallen base, paid for even into debt. */
 export function flyBlocker(
   s: GameState,
   craftId: string,
   to: Dest,
   aboard?: string[],
+  emergency = false,
 ): string | null {
   if (s.gameOver) return "The campaign is over.";
   const a = craftById(s, craftId);
@@ -200,7 +202,8 @@ export function flyBlocker(
   const plan = flightPlan(s, craftId, to);
   if (!plan)
     return `${info.city} is out of reach (${Math.round(distanceNm(craftPos(a, s.time), info.pos)).toLocaleString("en-US")} nm), even by refuelling.`;
-  if (s.funds < plan.cost - refundOf(a, s.time)) return "Not enough funds for the flight.";
+  if (!emergency && s.funds < plan.cost - refundOf(a, s.time))
+    return "Not enough funds for the flight.";
   return null;
 }
 
@@ -217,8 +220,8 @@ function refundOf(a: Aircraft, now: number): number {
 }
 
 /** Orders an aircraft somewhere: it takes off (within the hour, from the ground) or turns in the air. */
-export function flyTo(s: GameState, craftId: string, to: Dest): string | null {
-  const why = flyBlocker(s, craftId, to);
+export function flyTo(s: GameState, craftId: string, to: Dest, emergency = false): string | null {
+  const why = flyBlocker(s, craftId, to, undefined, emergency);
   if (why) return why;
   const a = craftById(s, craftId)!;
   const plan = flightPlan(s, craftId, to)!;

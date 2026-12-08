@@ -17,7 +17,7 @@ import {
   monthlyPersonnelCost,
 } from "../../../../sim/people/personnel";
 import { type StaffRole } from "../../../../data/aptitudes";
-import { type Installation, isDeployed } from "../../../../sim/core/state";
+import { type Installation, isCraftDeployed, isDeployed } from "../../../../sim/core/state";
 import { formatDate } from "../../../../sim/core/time";
 import { ActionButton } from "../../../components/ActionButton";
 import { money } from "../../../format";
@@ -160,6 +160,8 @@ function StaffList({ base, kind }: { base: Installation; kind: StaffRole }) {
             <span className="th" />
           </div>
           {people.map((p) => {
+            // Aboard a jet waiting at an airfield (out of a fallen base): theirs, but not here yet.
+            const craft = g.aircraft.find((c) => c.aboard.includes(p.id) && isCraftDeployed(g, c));
             return (
               <div key={p.id} className="tr">
                 <span className="td-name">{p.name}</span>
@@ -168,13 +170,15 @@ function StaffList({ base, kind }: { base: Installation; kind: StaffRole }) {
                 <span className="td-dim">
                   {p.arriveAt
                     ? `arriving ${formatDate(p.arriveAt)}`
-                    : `since ${formatDate(p.joinedAt)}`}
+                    : craft
+                      ? `aboard ${craft.name}`
+                      : `since ${formatDate(p.joinedAt)}`}
                 </span>
                 <PayCell p={p} />
                 <ActionButton
                   mini
                   label="Let go"
-                  blocker={p.arriveAt ? "Still in transit." : null}
+                  blocker={p.arriveAt || craft ? "Still in transit." : null}
                   tip={["They leave the Order's service; the hiring fee is lost"]}
                   onClick={() => command((s) => dismiss(s, p.id), `${p.name} leaves.`)}
                 />

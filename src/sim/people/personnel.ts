@@ -64,6 +64,7 @@ import {
   type Advisor,
   isCraftDeployed,
   isDeployed,
+  staffAway,
   basesOf,
   agentById,
   installationById,
@@ -310,7 +311,7 @@ export const staffOf = (s: GameState, baseId: string, kind?: StaffRole): StaffMe
   s.staff.filter((p) => p.baseId === baseId && (!kind || p.role === kind));
 /** How many scientists or engineers a base has. */
 export const staffAt = (s: GameState, b: Installation, kind: StaffRole): number =>
-  staffOf(s, b.id, kind).filter((p) => !p.arriveAt).length;
+  staffOf(s, b.id, kind).filter((p) => !staffAway(s, p)).length;
 /** Everyone sleeping at a base: agents (even when away on a mission) and staff. */
 export const occupantsAt = (s: GameState, baseId: string): number =>
   agentsAt(s, baseId).length + staffOf(s, baseId).length;
@@ -321,7 +322,7 @@ export function staffAtWork(s: GameState, role: StaffRole, baseId?: string): Sta
       .filter((b) => b.kind === "base" && isReady(s, b) && (!baseId || b.id === baseId))
       .map((b) => b.id),
   );
-  return s.staff.filter((p) => p.role === role && !p.arriveAt && ready.has(p.baseId));
+  return s.staff.filter((p) => p.role === role && !staffAway(s, p) && ready.has(p.baseId));
 }
 
 /** Padova's head of research and chief engineer: its first scientist and engineer become the two

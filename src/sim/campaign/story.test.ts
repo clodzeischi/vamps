@@ -25,14 +25,14 @@ import {
   padovaReady,
   tissueHome,
   TISSUE_FALL_DAYS,
-  FALL_SEATS,
+  fallSeats,
 } from "./story";
 import { PERFECTI_SAMPLE } from "../../data/equipment";
 import { addStock } from "../people/equipment";
 import { projectById } from "../../data/research";
 import { DAY } from "../core/time";
-import { occupantsAt, quartersOf } from "../people/personnel";
-import { isCraftDeployed, type GameState } from "../core/state";
+import { occupantsAt, quartersOf, staffAtWork } from "../people/personnel";
+import { isCraftDeployed, type GameState, type Installation } from "../core/state";
 
 const quiet = (seed = 1) => {
   const s = newCampaign("inquisitor", seed);
@@ -144,11 +144,15 @@ describe("the story", () => {
     const cell = s.installations.find((i) => i.kind === "base")!;
     expect(cell.name).toBe("Cell Douala");
     expect(cell.regionId).toBe("central_africa");
-    expect(cell.armoury?.[PERFECTI_SAMPLE]).toBe(1); // her samples are the one Perfecti Sample
+    // No base abroad: the jet off the roof flies on to Douala, the Perfecti Sample in its hold.
+    const roofJet = s.aircraft.find((a) => a !== heli)!;
+    expect(roofJet.flight?.to).toEqual({ kind: "base", id: cell.id });
+    expect(roofJet.cargo?.items?.[PERFECTI_SAMPLE]).toBe(1); // her samples are the one Perfecti Sample
+    expect(fall.body).toMatch(/bound for Cell Douala/);
     expect(cell.armoury?.["sample-vampire-carcassonne"]).toBeUndefined();
     expect(s.projects.find((p) => p.id === "proj-t")!.baseId).toBe(cell.id);
     expect(s.installations.some((i) => i.kind === "sigint")).toBe(false); // no SIGINT
-    expect(s.aircraft).toHaveLength(2); // the one in the air, and the one off the roof
+    expect(s.aircraft).toHaveLength(2); // the one in Helsinki, and the one off the roof
     expect(s.aircraft.every((a) => a.baseId === cell.id)).toBe(true);
     // Those at Padova held the stairs (the horde, auto-resolved): the fallen are remembered, the rest got out.
     expect(s.fallen.length).toBeGreaterThan(0);
@@ -168,7 +172,7 @@ describe("the story", () => {
     expect(s.events[0]!.body).toMatch(/the war continues/);
     // The jet in Helsinki must get out of Europe on its own: it waits there for orders, its hangar Douala's.
     dismissEvent(s);
-    const jet = s.aircraft.find((a) => isCraftDeployed(s, a))!;
+    const jet = heli;
     expect(jet.baseId).toBe(cell.id);
     for (let i = 0; i < 40 && (jet.flight || !jet.at || jet.at.kind === "lead"); i++) {
       const e = s.events[0];
@@ -193,6 +197,9 @@ describe("the story", () => {
     expect(s.agents.filter((a) => team.includes(a.id)).every((a) => a.baseId === cell.id)).toBe(
       true,
     );
+    // The jet off the roof landed long since, and unloaded the sample.
+    expect(isCraftDeployed(s, roofJet)).toBe(false);
+    expect(cell.armoury?.[PERFECTI_SAMPLE]).toBe(1);
   });
 
   it("with the work on her strain never far enough, Agnes comes on a random day 60 to 75, set by the seed", () => {
@@ -221,7 +228,7 @@ describe("the story", () => {
       const cell = s.installations.find((i) => i.kind === "base")!;
       expect(out).toBeLessThanOrEqual(staff);
       expect(occupantsAt(s, cell.id)).toBeLessThanOrEqual(quartersOf(cell));
-      expect(out).toBeLessThanOrEqual(FALL_SEATS);
+      expect(out).toBeLessThanOrEqual(fallSeats(s));
       if (/held the stairs against/.test(fall.body)) heldAny++;
       else expect(out).toBe(0);
       expect(fall.body).not.toMatch(/every wave/);
@@ -255,7 +262,7 @@ describe("the story", () => {
     expect(t.story.act).toBe(2);
   });
 
-  it("keeps a base outside Europe and the team in the field; the survivors go to Douala", () => {
+  it("keeps a base outside Europe and the team in the field; the jet off the roof flies to the nearest base abroad", () => {
     const s = quiet(2);
     s.installations.push({
       id: "ob-x",
@@ -268,10 +275,91 @@ describe("the story", () => {
     });
     const out = s.agents[0]!;
     out.arriveAt = 9e15; // away
+    s.events = [];
     theFall(s);
     const bases = s.installations.filter((i) => i.kind === "base");
-    expect(bases.map((i) => i.name)).toEqual(["Base Cairo", "Cell Douala"]);
-    expect(s.agents.find((a) => a.id === out.id)?.baseId).toBe(bases[1]!.id);
+    expect(bases.map((i) => i.name)).toEqual(["Base Cairo"]); // no cell: the Order regroups at Cairo
+    expect(s.agents.find((a) => a.id === out.id)?.baseId).toBe("ob-x");
+    const jet = s.aircraft.find((a) => a.flight)!;
+    expect(jet.flight!.to).toEqual({ kind: "base", id: "ob-x" });
+    expect(s.events.find((e) => /fallen/.test(e.title))!.body).toMatch(/bound for Base Cairo/);
+  });
+
+  it("out of reach of every base abroad, the jet off the roof waits by Padova", () => {
+    const s = quiet(2);
+    s.installations.push({
+      id: "ob-x",
+      kind: "base",
+      name: "Base Sydney",
+      regionId: "australia",
+      pos: { lat: -33.9, lon: 151.2 },
+      readyAt: s.time,
+      evictionWarned: false,
+    });
+    s.events = [];
+    theFall(s);
+    const jet = s.aircraft.find((a) => a.kind === "jet")!;
+    expect(jet.flight).toBeUndefined();
+    expect(jet.at).toMatchObject({ kind: "field", city: "Padova", regionId: "italy" });
+    expect(jet.baseId).toBe("ob-x");
+    expect(s.events.find((e) => /fallen/.test(e.title))!.body).toMatch(
+      /they wait at an airfield near Padova/,
+    );
+  });
+
+  it("another base in Europe: its jet takes its people and stores to an airfield nearby, and waits for orders", () => {
+    const s = quiet(3);
+    const padova = s.installations.find((i) => i.id === "ob-padova")!;
+    const lyon: Installation = {
+      ...structuredClone(padova),
+      id: "ob-lyon",
+      name: "Base Lyon",
+      regionId: "france_benelux",
+      pos: { lat: 45.76, lon: 4.84 },
+      armoury: { "rifle-sd": 6, "sample-vampire-sahel": 1 },
+    };
+    s.installations.push(lyon);
+    const jet = { ...structuredClone(s.aircraft[0]!), id: "craft-lyon", name: "TEST-2" };
+    Object.assign(jet, { baseId: lyon.id, at: { kind: "base", id: lyon.id }, pos: lyon.pos });
+    delete jet.flight;
+    delete jet.cargo;
+    jet.aboard = [];
+    s.aircraft.push(jet);
+    const op = {
+      ...structuredClone(s.agents[0]!),
+      id: "agent-lyon",
+      name: "Lyon",
+      baseId: lyon.id,
+    };
+    s.agents.push(op);
+    const sci = { ...structuredClone(s.staff[0]!), id: "staff-lyon", baseId: lyon.id };
+    delete sci.advisor;
+    s.staff.push(sci);
+    s.events = [];
+    theFall(s);
+    const cell = s.installations.find((i) => i.kind === "base")!;
+    expect(cell.name).toBe("Cell Douala");
+    expect(jet.at).toMatchObject({ kind: "field", city: "Lyon", regionId: "france_benelux" });
+    expect(jet.flight).toBeUndefined();
+    expect(jet.baseId).toBe(cell.id);
+    expect(jet.aboard).toEqual([op.id, sci.id]); // operators first, then staff
+    expect(s.aircraft.find((a) => a.id === jet.id)!.cargo?.items?.["rifle-sd"]).toBe(6); // the stores, in the hold
+    expect(cell.armoury?.["sample-vampire-sahel"]).toBe(1); // samples go with the work
+    // The Lyon operator never fought at Padova, and took no seat there.
+    expect(s.fallen.every((f) => f.where === "Base Padova")).toBe(true);
+    expect(s.events.find((e) => /fallen/.test(e.title))!.body).toMatch(
+      /At Base Lyon, TEST-2 got out with 2 aboard \(1 of 1 staff\)/,
+    );
+    // The scientist aboard is the Order's, at no work, until the jet lands at a base.
+    expect(s.staff.find((p) => p.id === sci.id)?.baseId).toBe(cell.id);
+    expect(staffAtWork(s, sci.role).some((p) => p.id === sci.id)).toBe(false);
+    playTo(s, (s.time - s.startTime) / DAY + 2);
+    expect(s.staff.some((p) => p.id === sci.id)).toBe(true); // not lost with the base
+    expect(flyTo(s, jet.id, { kind: "base", id: cell.id })).toBeNull();
+    playTo(s, (s.time - s.startTime) / DAY + 1);
+    expect(isCraftDeployed(s, jet)).toBe(false);
+    expect(cell.armoury?.["rifle-sd"]).toBe(6);
+    expect(staffAtWork(s, sci.role).some((p) => p.id === sci.id)).toBe(true);
   });
 
   it("secrecy 0 while hostage: Agnes exposes the Order and the stipend stops", () => {

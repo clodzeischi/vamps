@@ -966,6 +966,12 @@ export function isCraftDeployed(_s: GameState, c: Aircraft): boolean {
   return !!c.flight || c.at?.kind !== "base" || c.at.id !== c.baseId;
 }
 
+/** Staff not at work: on their way somewhere, or aboard an aircraft away from its hangar (one that
+ *  got them out of a fallen base and waits at an airfield). */
+export const staffAway = (s: GameState, p: StaffMember) =>
+  p.arriveAt !== undefined ||
+  s.aircraft.some((c) => c.aboard.includes(p.id) && isCraftDeployed(s, c));
+
 /** Strikes someone off into the memorial (they are removed from the lists by the caller). */
 export function remember(
   s: GameState,

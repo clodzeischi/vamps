@@ -6,14 +6,16 @@
 //          stipend, Europe closed, and if secrecy breaks Agnes exposes the
 //          Order. A cell outside Europe fights the five lesser bloodlines.
 //   Act 3  Two sigils broken: Europe reopens, and the road ends at her castle.
-import { foughtResult, holdDefence, settlers, type DefenceOutcome } from "./defence";
+import { defendersOf, foughtResult, holdDefence, settlers, type DefenceOutcome } from "./defence";
+import { evacuationBase, flyOut, jetsHome, loadOut, parkNear, seatsHome } from "./evacuation";
+import { distanceNm } from "../core/geo";
 import { AGNES, BLOODLINES } from "../../data/bloodlines";
 import { REGIONS, regionById } from "../../data/regions";
 import { isDestroyed } from "./bloodlines";
 import { changeSupport } from "../economy/economy";
-import { AIRCRAFT, reachOf } from "../../data/aircraft";
 import { enlist, markLost } from "../people/personnel";
 import { furnish } from "../base/building";
+import { seatsOf } from "../base/load";
 import { ASSET_KINDS, LOW_INFORMANTS, withArticle } from "../intel/humint";
 import { openCase } from "../intel/intel";
 import { rng } from "../core/rng";
@@ -22,11 +24,16 @@ import { PERFECTI_SAMPLE, sampleOf, type ItemId } from "../../data/equipment";
 import { issueBest, addStock } from "../people/equipment";
 
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+/** "A", "A and B", "A, B and C". */
+const listed = (xs: string[]) =>
+  xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
 import {
   addLog,
   post,
   type GameState,
   type Agent,
+  type Aircraft,
+  isReady,
   type Installation,
   type Operation,
   isCraftDeployed,
@@ -83,8 +90,12 @@ export const ACT_NAMES: Record<Act, string> = {
  *  an operator at home. */
 export const FALL_DAYS: [number, number] = [20, 30];
 export const TISSUE_FALL_DAYS: [number, number] = [3, 7];
-/** Seats out of Padova: one jet off the roof, operators first, then the staff. */
-export const FALL_SEATS = AIRCRAFT.jet.seats;
+/** Seats out of Padova: its jets at home, as their cabins are laid out (a new jet's if none is home);
+ *  operators first, then the staff. */
+export const fallSeats = (s: GameState) => {
+  const p = padovaOf(s);
+  return (p && seatsHome(s, p)) || seatsOf({ kind: "jet" });
+};
 /** The fall day has a random stream of its own, so rolling it doesn't move the campaign's. */
 const FALL_SALT = 0x6c8e9cf5;
 /** The operators the Order keeps at least, after the fall: the Douala cell's rookies make up the rest. */
@@ -202,7 +213,7 @@ export function tissueHome(s: GameState, bloodline: string) {
     title: "She will not let this go",
     body:
       `The team is home with her blood. For eight hundred years nobody has taken anything from the Perfecti and kept it. She will know by now, and she will come for it: not in weeks, in days.\n\n` +
-      `Padova cannot be held against the Sigil at full strength. Keep the team at home and the jet ready on the roof. It takes ${FALL_SEATS}: the operators first, then as many of the staff as there are seats. Whatever else is lost, the sample must leave with us.`,
+      `Padova cannot be held against the Sigil at full strength. Keep the team at home and the jet ready on the roof. It takes ${fallSeats(s)}: the operators first, then as many of the staff as there are seats. Whatever else is lost, the sample must leave with us.`,
   });
 }
 
@@ -238,7 +249,7 @@ function razeInstallation(s: GameState, inst: Installation) {
 /**
  * Where the survivors go: the Church's mission house in Douala (user), meant to hurt. A
  * cell: a few rooms, beds for those the jet brings, room for one aircraft, and nothing else
- * (no laboratory, no workshop, no SIGINT). Bases already built abroad carry on as they were.
+ * (no laboratory, no workshop, no SIGINT). Made only when the Order has no base outside Europe.
  */
 function doualaCell(s: GameState): Installation {
   const cell: Installation = {
@@ -290,7 +301,7 @@ export function theFall(
     holdDefence(s, "fall", AGNES, padova, {
       title: `${padova.name}: the Serpenta Sigil`,
       body:
-        `${padova.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while staff evacuate by the roof, then withdraw. The jet on the roof takes ${FALL_SEATS}, operators first. The fusion centre and the SIGINT centre are being destroyed per the drill.` +
+        `${padova.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while staff evacuate by the roof, then withdraw. The jet on the roof takes ${fallSeats(s)}, operators first. The fusion centre and the SIGINT centre are being destroyed per the drill.` +
         (sampleAtStake(s, padova)
           ? `\n\nThe Perfecti Sample is in the laboratory. An operator must carry it onto the helipad: it is what she has come for.`
           : ""),
@@ -302,15 +313,15 @@ export function theFall(
   const fallenBases = s.installations.filter((i) => i.kind === "base" && isEurope(i.regionId));
   const fallenIds = new Set(fallenBases.map((b) => b.id));
   const lost = s.installations.filter((i) => isEurope(i.regionId));
-  const refuge = doualaCell(s);
   const atStake = sampleAtStake(s, padova);
+  // Already out in Europe when it fell: they must get out on their own.
+  const stranded = s.aircraft
+    .filter((a) => fallenIds.has(a.baseId) && isCraftDeployed(s, a) && inEurope(s, a))
+    .map((a) => `${a.name} in ${placeName(s, a)}`);
 
-  // Those in the field live, and find their way to the refuge. The operators at the
-  // base hold the stairs (the horde, auto-resolved: holdPadova); each wave held gets a
-  // share of the staff out, and the living go by the roof. Research is the Order's and is kept.
-  const defenders = s.agents.filter(
-    (a) => fallenIds.has(a.baseId) && !isDeployed(s, a) && a.hp > 0,
-  );
+  // The operators at Padova hold the stairs (fought, or the horde auto-resolved: holdPadova);
+  // each wave held gets a share of the staff to the roof, and the living go with them.
+  const defenders = padova ? defendersOf(s, padova) : [];
   const { held, res } = fought
     ? { held: Math.min(FALL_WAVES.length, fought.waves), res: foughtResult(s, fought) }
     : holdPadova(s, defenders);
@@ -321,68 +332,112 @@ export function theFall(
     res,
     padova?.name ?? "Base Padova",
   );
-  const roof = defenders.filter((a) => !res.dead.includes(a.id)).map((a) => agentName(a));
-  for (const a of s.agents) if (fallenIds.has(a.baseId)) a.baseId = refuge.id;
-  // The staff got out ahead of the fighting, a share for every wave held, in the seats the
-  // operators on the roof leave on the jet.
-  const staff = s.staff.filter((p) => fallenIds.has(p.baseId));
-  const seats = Math.max(0, FALL_SEATS - roof.length);
-  // Fought: those who made it to the roof.
-  const saved = fought
-    ? staff.filter((p) => fought.staffOut.includes(p.id)).slice(0, seats)
+  const living = defenders.filter((a) => !res.dead.includes(a.id));
+  const roof = living.map((a) => agentName(a));
+  const staff = padova ? s.staff.filter((p) => p.baseId === padova.id && !p.arriveAt) : [];
+  const padovaJets = padova ? jetsHome(s, padova) : [];
+  const staffSeats = Math.max(0, (padova ? seatsHome(s, padova) : 0) - living.length);
+  // Fought: those who made it to the roof; left to the defenders, a share for every wave held.
+  const onRoof = fought
+    ? staff.filter((p) => fought.staffOut.includes(p.id))
     : rng(s)
         .shuffle(staff)
-        .slice(0, Math.min(seats, Math.round((staff.length * held) / FALL_WAVES.length)));
-  const leftOnRoof = fought
-    ? staff.filter((p) => fought.staffOut.includes(p.id)).length - saved.length
-    : 0;
-  for (const p of saved) {
-    p.baseId = refuge.id;
-    delete p.arriveAt;
-  }
-  // One jet at home takes them off the roof; the others burn with the base.
-  const burned: string[] = [];
-  let flown: string | null = null;
-  const jetsFirst = [...s.aircraft].sort(
-    (a, b) => Number(b.kind === "jet") - Number(a.kind === "jet"),
+        .slice(0, Math.min(staffSeats, Math.round((staff.length * held) / FALL_WAVES.length)));
+  const boarded = new Set(
+    padova
+      ? loadOut(padova, padovaJets, [...living.map((a) => a.id), ...onRoof.map((p) => p.id)])
+      : [],
   );
-  for (const a of jetsFirst) {
-    if (!fallenIds.has(a.baseId)) continue;
-    if (isCraftDeployed(s, a)) a.baseId = refuge.id;
-    else if (!flown && (roof.length || saved.length)) {
-      a.baseId = refuge.id;
-      a.pos = { ...refuge.pos };
-      a.at = { kind: "base", id: refuge.id };
-      a.fuelNm = reachOf(a);
-      a.aboard = [];
-      delete a.cargo;
-      flown = a.name;
-    } else {
-      s.aircraft = s.aircraft.filter((x) => x !== a);
-      burned.push(a.name);
-    }
-  }
-  // What we know is the Order's, not Padova's: the work in its laboratories, and its tissue samples,
-  // go out with the staff.
+  const saved = onRoof.filter((p) => boarded.has(p.id));
+  const leftOnRoof = onRoof.length - saved.length;
   // Her tissue is what she came for: it becomes the Perfecti Sample, and gets out only in an
   // operator's hands (fought: carried onto the helipad; left to the defenders: anyone reached the roof).
-  for (const p of s.projects)
-    if (fallenIds.has(p.baseId) && projectById(p.projectId)?.kind === "research") {
+  const carried = atStake && (fought ? !!fought.sampleOut : living.length > 0);
+  if (carried && padovaJets[0]) {
+    const cargo = (padovaJets[0].cargo ??= { captives: [] });
+    (cargo.items ??= {})[PERFECTI_SAMPLE] = 1;
+  }
+  for (const a of padovaJets) parkNear(a, padova!);
+
+  // Every other base in Europe: its jets at home take who they can and wait at an airfield nearby.
+  const elsewhere: string[] = [];
+  for (const b of fallenBases) {
+    if (b === padova) continue;
+    const jets = jetsHome(s, b);
+    const ops = s.agents.filter((a) => a.baseId === b.id && !isDeployed(s, a)).map((a) => a.id);
+    const theirs = s.staff.filter((p) => p.baseId === b.id && !p.arriveAt).map((p) => p.id);
+    const out = new Set(loadOut(b, jets, [...ops, ...theirs]));
+    for (const id of out) boarded.add(id);
+    for (const a of jets) parkNear(a, b);
+    const staffOut = theirs.filter((id) => out.has(id)).length;
+    const name = b.name;
+    elsewhere.push(
+      jets.length
+        ? `At ${name}, ${listed(jets.map((a) => a.name))} got out with ${out.size} aboard${theirs.length ? ` (${staffOut} of ${theirs.length} staff)` : ""} and ${jets.length === 1 ? "waits" : "wait"} at an airfield nearby for orders.`
+        : `${name} had no jet at home: ${theirs.length ? "its staff were lost, and " : ""}its operators are making their own way out.`,
+    );
+  }
+
+  // What we know is the Order's, not a base's: the work in the laboratories and the tissue
+  // samples go with the survivors. Then Europe burns.
+  const work = s.projects.filter(
+    (p) => fallenIds.has(p.baseId) && projectById(p.projectId)?.kind === "research",
+  );
+  const samples = fallenBases.flatMap((b) =>
+    (Object.entries(b.armoury ?? {}) as [ItemId, number][]).filter(
+      ([id, n]) => n && sampleOf(id) && sampleOf(id)!.house !== AGNES,
+    ),
+  );
+  for (const p of work) p.baseId = ""; // kept through the razing
+  for (const i of lost) razeInstallation(s, i);
+
+  // The refuge: the Church's mission house in Douala if we have no base outside Europe; else
+  // the nearest of those Padova's jet can reach (or the nearest, if it reaches none).
+  const abroad = s.installations
+    .filter((i) => i.kind === "base" && isReady(s, i) && !isEurope(i.regionId))
+    .sort((x, y) => (padova ? distanceNm(padova.pos, x.pos) - distanceNm(padova.pos, y.pos) : 0));
+  const cell = abroad.length ? null : doualaCell(s);
+  // Where each of Padova's jets goes: the nearest base it can reach with a hangar free for it.
+  const bound = new Map<Aircraft, Installation | null>();
+  for (const a of padovaJets) {
+    const taken = (b: Installation) => [...bound.values()].filter((x) => x === b).length;
+    bound.set(a, evacuationBase(s, a, cell ? [cell] : abroad, cell, taken));
+  }
+  const refuge = cell ?? bound.get(padovaJets[0]!) ?? abroad[0]!;
+
+  for (const a of s.agents) if (fallenIds.has(a.baseId)) a.baseId = refuge.id;
+  for (const p of s.staff)
+    if (boarded.has(p.id)) {
       p.baseId = refuge.id;
-      delete p.captiveId;
+      delete p.lostWith;
+      delete p.arriveAt;
     }
-  for (const b of fallenBases)
-    for (const [id, n] of Object.entries(b.armoury ?? {}))
-      if (n && sampleOf(id) && sampleOf(id)!.house !== AGNES) addStock(refuge, id as ItemId, n);
-  const carried = atStake && (fought ? !!fought.sampleOut : roof.length > 0);
-  if (carried) addStock(refuge, PERFECTI_SAMPLE, 1);
+  for (const a of s.aircraft) if (fallenIds.has(a.baseId)) a.baseId = refuge.id;
+  for (const p of work) {
+    p.baseId = refuge.id;
+    delete p.captiveId;
+  }
+  for (const [id, n] of samples) addStock(refuge, id, n);
   // Rookies make up what the Order has left, to a cell's worth.
   for (let i = s.agents.length; i < CELL_AGENTS; i++) enlist(s, refuge.id, "operator");
-  for (const i of lost) razeInstallation(s, i);
-  // Aircraft out of Padova: those in Europe must get out on their own.
-  const stranded = s.aircraft
-    .filter((a) => a.baseId === refuge.id && isCraftDeployed(s, a) && inEurope(s, a))
-    .map((a) => `${a.name} in ${placeName(s, a)}`);
+
+  // Padova's jets fly on; out of reach of every base, they wait by Padova.
+  const flights = new Map<string, string[]>();
+  for (const a of padovaJets) {
+    const to = bound.get(a);
+    const where = to && flyOut(s, a, to) ? to.name : "";
+    flights.set(where, [...(flights.get(where) ?? []), a.name]);
+  }
+  // All bound for one base, with people aboard: said with the roof.
+  const oneDest = flights.size === 1 && roof.length ? [...flights.keys()][0]! : "";
+  const flightWords = [...flights].map(([to, names]) =>
+    oneDest
+      ? ""
+      : to
+        ? ` ${listed(names)} ${names.length === 1 ? "is" : "are"} bound for ${to}.`
+        : ` No base is within reach of ${listed(names)}: ${names.length === 1 ? "it waits" : "they wait"} at an airfield near ${padova!.name.replace(/^Base /, "")} for orders.`,
+  );
+  const flown = padovaJets.length ? listed(padovaJets.map((a) => a.name)) : null;
   for (const reg of REGIONS) if (isEurope(reg.id)) changeSupport(s, reg.id, -FALL_SUPPORT_HIT);
 
   st.act = 2;
@@ -396,15 +451,19 @@ export function theFall(
       `The Serpenta Sigil attacked ${padova?.name ?? "the base"} at dusk, in greater strength than any of our estimates. The base burned until morning.` +
       ` ${fallStand(defenders.length, held, saved.length, staff.length)}` +
       (roof.length
-        ? ` ${roof.join(", ")} evacuated by the roof${flown ? ` aboard ${flown}` : ""}.`
+        ? ` ${listed(roof)} evacuated by the roof${flown ? ` aboard ${flown}` : ""}${oneDest ? `, bound for ${oneDest}` : ""}.`
         : "") +
+      flightWords.join("") +
       (leftOnRoof > 0
         ? ` There were not enough seats for everyone: ${leftOnRoof === 1 ? "one of the staff was" : `${leftOnRoof} of the staff were`} left on the helipad.`
         : "") +
-      (dead.length ? ` ${dead.join(", ")} killed on the stairs.` : "") +
+      (dead.length
+        ? ` ${listed(dead)} ${dead.length === 1 ? "was" : "were"} killed on the stairs.`
+        : "") +
       (stations
         ? ` Our ${stations === 1 ? "station" : `${stations} stations`} in Europe went off the air the same night.`
         : "") +
+      (elsewhere.length ? `\n\n${elsewhere.join(" ")}` : "") +
       `\n\nAgnes has since written to the Holy Father. She holds documentation of the Order's operations and will publish it if the Vatican moves against her. The Holy See has complied: the stipend is cut to a fraction and Europe is closed to us.` +
       (stranded.length
         ? `\n\n${stranded.join(" and ")} ${stranded.length === 1 ? "was" : "were"} in the field and unharmed. With Europe closed, ${stranded.length === 1 ? "it" : "they"} must make ${stranded.length === 1 ? "its" : "their"} own way to ${refuge.name}.`
@@ -421,7 +480,6 @@ export function theFall(
     casualties: { dead, wounded },
     improved,
     effects: [
-      burned.length ? `Lost: ${burned.join(", ")}` : null,
       `Support in Europe −${FALL_SUPPORT_HIT}`,
       `Stipend ${Math.round(stipendShare(s) * 100)}%`,
     ]
