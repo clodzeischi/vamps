@@ -108,7 +108,8 @@ tissue can be sold: it is hers (`TISSUE_HELD`).
 Perfecti Sample** (one item, `PERFECTI_SAMPLE`), lying in the laboratory:
 an operator must pick it up and carry it onto the helipad (left to the
 defenders, it gets out if anyone reaches the roof). **One jet** takes them
-off the roof, **12 seats** (`FALL_SEATS`), operators first, then the staff
+off the roof, **16 seats** (`FALL_SEATS`: every seat, whatever the cabin's layout; the
+crates go out), operators first, then the staff
 who made it up, so the longer the stairs hold, the more scientists and
 engineers are kept; the jet flies on to Douala, and any other at home
 burns. The Perfecti Sample is the Order's for the rest of the war: it

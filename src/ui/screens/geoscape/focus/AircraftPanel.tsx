@@ -101,6 +101,7 @@ const craftTone = (g: GameState, c: Aircraft) =>
 export function AircraftCard({ c }: { c: Aircraft }) {
   const g = useGame();
   const openBase = useStore((s) => s.openBase);
+  const openKit = useStore((s) => s.openKit);
   const focusOn = useStore((s) => s.focusOn);
   const command = useStore((s) => s.command);
   const d = AIRCRAFT[c.kind];
@@ -114,7 +115,7 @@ export function AircraftCard({ c }: { c: Aircraft }) {
   const stuck = !c.flight && !home && fuelNm(g, craftPos(c, g.time)) > fuel;
   const crew = c.aboard.map((id) => agentById(g, id)).filter((a) => !!a);
   const homeBlocker = flyBlocker(g, c.id, { kind: "base", id: c.baseId });
-  const cells = holdCells(c.kind, c.cargo?.items);
+  const cells = holdCells(c, c.cargo?.items);
   return (
     <Panel className="aircraft-card">
       <div className="card-head">
@@ -139,7 +140,7 @@ export function AircraftCard({ c }: { c: Aircraft }) {
       <div className="kv">
         <span>Seats</span>
       </div>
-      <LoadBar items={seatItems(g, c)} capacity={seatsOf(c.kind)} />
+      <LoadBar items={seatItems(g, c)} capacity={seatsOf(c)} />
       <div
         className="kv"
         data-tip="Its hold is a grid of cells, as in a backpack: kit takes its size."
@@ -158,7 +159,15 @@ export function AircraftCard({ c }: { c: Aircraft }) {
       {crew.length > 0 && (
         <div className="card-crew">
           {crew.map((p) => (
-            <div key={p.id} className={`kv${p.hp < p.vitality ? " warn" : ""}`}>
+            <div
+              key={p.id}
+              className={`kv${p.hp < p.vitality ? " warn" : ""}`}
+              data-tip="Right-click: kit"
+              onContextMenu={(e) => {
+                e.preventDefault();
+                openKit(p.id);
+              }}
+            >
               <span>{agentName(p)}</span>
               <span>
                 {Math.round(p.hp)}/{p.vitality}

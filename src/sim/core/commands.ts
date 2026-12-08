@@ -11,6 +11,7 @@ import {
   type GameState,
   type Installation,
   installationById,
+  craftById,
 } from "./state";
 import { furnish, NEW_BASE } from "../base/building";
 import { EUROPE_CLOSED, europeClosed, isEurope } from "../campaign/story";
@@ -93,6 +94,27 @@ export function renameInstallation(s: GameState, id: string, name: string): stri
   const old = inst.name;
   inst.name = name.trim();
   if (old !== inst.name) addLog(s, `${old} is renamed ${inst.name}.`);
+  return null;
+}
+
+/** Why a jet can't take this callsign, or null: none other of ours has it. */
+export function callsignBlocker(s: GameState, name: string, except?: string): string | null {
+  const n = name.trim();
+  if (!n) return "Give it a callsign.";
+  if (n.length > MAX_NAME_LENGTH) return `Callsigns can be at most ${MAX_NAME_LENGTH} characters.`;
+  if (s.aircraft.some((c) => c.id !== except && c.name.toLowerCase() === n.toLowerCase()))
+    return "Another aircraft already has that callsign.";
+  return null;
+}
+
+export function renameAircraft(s: GameState, id: string, name: string): string | null {
+  const c = craftById(s, id);
+  if (!c) return "That aircraft is gone.";
+  const why = callsignBlocker(s, name, id);
+  if (why) return why;
+  const old = c.name;
+  c.name = name.trim();
+  if (old !== c.name) addLog(s, `${old} now flies as ${c.name}.`);
   return null;
 }
 

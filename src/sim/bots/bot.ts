@@ -59,7 +59,7 @@ import {
 } from "../intel/sources";
 import { availableAgents } from "../missions/dispatch";
 import { flightPlan, flyHome, flyTo, refuelLocally } from "../missions/flight";
-import { loadAircraft } from "../base/transfers";
+import { loadAircraft, seatsOf } from "../base/transfers";
 import { decide, decisionOptions, holdMission, startMission } from "../missions/arrival";
 import {
   acquireAircraft,
@@ -342,13 +342,13 @@ function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
           !a.cargo &&
           canReach(s, b.base.pos, t.pos, a),
       )
-      .sort((a, c) => (all ? AIRCRAFT[c.kind].seats - AIRCRAFT[a.kind].seats : 0))[0];
+      .sort((a, c) => (all ? seatsOf(c) - seatsOf(a) : 0))[0];
     if (!air || !agents.length) continue;
     const strike = t.kind === "site" || t.lk === "rescue" || t.lk === "feeding";
     const lair = "lair" in t && t.lair;
     // A lair takes everyone: wait until there are at least 8 fit agents.
     if (lair && agents.length < 8) continue;
-    const n = Math.min(lair || all ? AIRCRAFT[air.kind].seats : strike ? 5 : 2, agents.length);
+    const n = Math.min(lair || all ? seatsOf(air) : strike ? 5 : 2, agents.length);
     const crew = agents.slice(0, n).map((a) => a.id);
     const to = { kind: t.kind, id: t.id };
     if (loadAircraft(s, air.id, crew, { captives: [] })) continue;

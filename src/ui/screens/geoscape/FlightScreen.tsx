@@ -69,7 +69,7 @@ function defaultCrew(g: GameState, a: Aircraft | undefined, to: Dest): string[] 
   const info = targetInfo(g, to);
   const strike = to.kind === "site" || info?.leadKind === "rescue" || info?.leadKind === "feeding";
   const lair = to.kind === "site" && siteById(g, to.id)?.kind === "lair";
-  const room = seatsOf(a.kind) - (a.cargo?.captives.length ?? 0) * LOAD.captive;
+  const room = seatsOf(a) - (a.cargo?.captives.length ?? 0) * LOAD.captive;
   return g.agents
     .filter((x) => x.baseId === a.baseId && !isDeployed(g, x) && !isWounded(g, x))
     .sort((x, y) => (strike ? y.aptitudes.combat - x.aptitudes.combat : rank(y) - rank(x)))
@@ -117,7 +117,7 @@ export function FlightScreen() {
       : g.agents.filter((x) => a.aboard.includes(x.id))
     : [];
   const team = g.agents.filter((x) => crew.includes(x.id));
-  const room = a ? seatsOf(a.kind) - (a.cargo?.captives.length ?? 0) * LOAD.captive : 0;
+  const room = a ? seatsOf(a) - (a.cargo?.captives.length ?? 0) * LOAD.captive : 0;
   const staffAboard = a ? a.aboard.filter((id) => !g.agents.some((x) => x.id === id)).length : 0;
   const toggle = (id: string) =>
     setCrew((p) =>

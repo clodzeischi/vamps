@@ -116,7 +116,8 @@ sight.
 * 3 × 3 × 3: a basement and two floors, the core (lift, stairs) in the
   middle, so each floor is a ring of 8; the ground-floor front middle is
   the fixed lobby: **23 buildable rooms**. Unbuilt rooms are ordinary
-  offices. **Hangars** stand beside it, one aircraft each.
+  offices. **Hangars** stand beside it, one aircraft each, **two at most** a base
+  (user, 2026-12-07).
 * **Synergy**: same-kind rooms in a line of 3 (along a side or stacked)
   +20% each, a pair +10%; the best grouping solved exactly. It speeds
   labs, workshops, fusion centres, containment and quarters.
@@ -146,17 +147,27 @@ sight.
 
 `sim/base/transfers.ts`, `sim/base/load.ts`, Phoenix Point style.
 
-* **Seats and a hold**, apart (user, 2026-12-06: the hold signals its room
-  the way a backpack does): a jet has 12 seats (a person 1, a captive 2, on
-  a stretcher) and a **hold**, a 12 × 6 grid. Kit lies in the hold at its
+* **Seats and a hold** (user, 2026-12-06: the hold signals its room the way
+  a backpack does; 2026-12-07: seats convert): a jet has **16 seats**, one a
+  person, captives too. Any seat can be taken out for cargo space, a 4 × 6
+  block of the **hold** each, which is one grid 4 cells a seat wide: 16 seats
+  and no hold, or 6 seats and a 40 × 6 hold. A new jet has 12 seats and a
+  16 × 6 hold. Seats come out or go back only **in its hangar**: a free
+  seat out, or a seat back where the hold has 4 empty columns. Kit lies in the hold at its
   inventory size, rounds by the stack (500 rounds of 9 mm are four cells);
   tissue samples ride in their cold box and take no room. The hold is
   packed for you (tallest first): what's shown is what's checked.
-* **The jet's sheet** (Hangars: the bays as a strip, the chosen jet below):
-  the cabin, a tile a seat (click someone at the base to board, a seat to
-  get off); the hold over the base's armoury, dragged like the inventory
-  (double-click: all of a kind, as much as fits). Each change is checked
-  and made at once; no Load button.
+* **Hangars** (user, 2026-12-07): a **tab a jet**, its callsign over its
+  state (green in the hangar, blue in the air, amber on the ground
+  elsewhere). The tab holds all of the jet: callsign (Rename), Sell; its
+  facts as labels over values (type, fuel, speed, upkeep, passengers,
+  cargo); then the **cabin** (two columns of seats, as tall as the hold;
+  seats taken out show as cargo) and the **hold** level with it, and between
+  them **Seat → cargo** and **← Cargo to seat**. Seat to cargo needs a free
+  seat; cargo to seat needs 4 empty columns in the hold as packed (no
+  repacking). Under the tabs, apart, **At (base)**: people and captives to
+  click aboard, and the armoury, dragged to and from the hold (double-click:
+  all of a kind). Each change is checked and made at once; no Load button.
 * An aircraft is loaded at its base and flies anywhere
   ([geoscape.md](geoscape.md), Aircraft); at another base of ours,
   captives, kit and staff get off and operatives stay aboard as crew.
@@ -180,9 +191,13 @@ researched items are made.
   pockets, backpack; [inventory.md](inventory.md)), and takes all of it.
   What they carry sets their **profile** and the team's posture
   ([inventory.md](inventory.md), Profile).
-* Edited in the base's **Armoury**: operatives on the left, the loadout
+* Edited in the **kit window** (user, 2026-12-07: no Armoury screen):
+  right-click an operative anywhere (Personnel, a jet's cabin or the people
+  at the base in Hangars, a team being picked, a jet's crew on its card)
+  and the battle's inventory window opens over what's open: the loadout
   over the stock (drawn like the ground in battle, a stack a kind), the
   profile as a segmented bar (green to 3, red beyond), each stock item's
-  profile in its note.
+  profile in its note. ◀ ▶ step through the operatives of their base; ✕ or
+  Esc closes it. Every operative's tooltip ends "Right-click: kit".
 * A recruit's standard issue: a pistol (loaded), 80 rounds of 9 mm ball, a soft vest. Gear
   travels and dies with the operative; consumables are used up.

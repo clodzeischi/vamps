@@ -103,7 +103,7 @@ test("the inventory: dragging things about, and letting go outside", async ({ ga
   await expect(win).toHaveCount(0);
 });
 
-test("the base's armoury: from the stock to the pack and back; the profile shows", async ({
+test("an operative's kit, by a right click in Personnel: from the stock to the pack and back", async ({
   game,
   page,
 }) => {
@@ -113,12 +113,14 @@ test("the base's armoury: from the stock to the pack and back; the profile shows
     "{ const s = window.vamps.getState(); s.openBase(s.game.installations.find((i) => i.kind === 'base').id) }",
   );
   await page.evaluate(
-    "{ const s = window.vamps.getState(), g = s.game, a = g.agents.find((x) => x.baseId === s.overlay.baseId && !g.coverUps.some((c) => c.agentIds.includes(x.id)) && !g.missions.some((m) => m.agentIds.includes(x.id)) && !g.aircraft.some((c) => c.aboard.includes(x.id) && (c.flight || c.at?.id !== c.baseId))); a.gear = { stowed: [] }; s.openBase(a.baseId, 'armoury', a.id); window.vamps.setState({ rev: s.rev + 1 }) }",
+    "{ const s = window.vamps.getState(), g = s.game, a = g.agents.find((x) => x.baseId === s.overlay.baseId && !g.coverUps.some((c) => c.agentIds.includes(x.id)) && !g.missions.some((m) => m.agentIds.includes(x.id)) && !g.aircraft.some((c) => c.aboard.includes(x.id) && (c.flight || c.at?.id !== c.baseId))); a.gear = { stowed: [] }; window.__kitName = a.name; s.openBase(a.baseId, 'personnel'); window.vamps.setState({ rev: s.rev + 1 }) }",
   );
-  await expect(page.locator(".armoury-equip .inventory")).toBeVisible();
+  const name = (await page.evaluate("window.__kitName")) as string;
+  await page.locator(".table.people .tr", { hasText: name }).first().click({ button: "right" });
+  await expect(page.locator(".inv-window .inventory")).toBeVisible();
   const carried = () =>
     page.evaluate(
-      "(() => { const s = window.vamps.getState(); return s.game.agents.find((x) => x.id === s.overlay.item).gear.stowed.length })()",
+      "(() => { const s = window.vamps.getState(); return s.game.agents.find((x) => x.id === s.kit).gear.stowed.length })()",
     );
   const stock = (await page
       .locator('[data-drop="store:armoury"] .inv-item:not(.off)')
@@ -140,4 +142,11 @@ test("the base's armoury: from the stock to the pack and back; the profile shows
   // One loadout: what they carry sets their profile, shown over it.
   await expect(page.locator(".loadout-profile .profile-bar")).toBeVisible();
   if (process.env.SHOT2) await page.screenshot({ path: process.env.SHOT2 });
+  // ▶ steps to the next operative at the base; Esc closes the window, and the base stays open.
+  const first = await page.evaluate("window.vamps.getState().kit");
+  await page.getByRole("button", { name: "Next operative" }).click();
+  expect(await page.evaluate("window.vamps.getState().kit")).not.toBe(first);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".inv-window")).toHaveCount(0);
+  await expect(page.locator(".base-view")).toBeVisible();
 });

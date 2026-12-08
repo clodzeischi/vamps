@@ -187,7 +187,7 @@ function holdStock(c: Aircraft): Stock {
     fits: (more) => {
       const next = { ...items() };
       for (const [x, n] of more) next[x] = (next[x] ?? 0) + n;
-      return holdFits(c.kind, next);
+      return holdFits(c, next);
     },
   };
 }

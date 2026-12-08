@@ -3,17 +3,20 @@
 //
 // One kind: a long-range business jet (the globe's business-jet model): low-key,
 // not a military airlifter. It carries a team in any posture, waits at an airfield, and carries what the
-// team took: captives in its seats, kit in its hold (docs/design/geoscape.md, Aircraft).
+// team took: people and captives in its seats, kit in its hold (seats taken out for it) (docs/design/geoscape.md, Aircraft).
 export type AircraftKind = "jet";
 
 interface AircraftDef {
   kind: AircraftKind;
   name: string;
   callsign: string;
-  /** People aboard: one seat each; a captive takes two (a stretcher). */
+  /** Seats in the cabin: one a person, captives too. Any of them can be taken out for cargo space. */
   seats: number;
-  /** The hold: a grid of cells, like a backpack's (width, height). Kit takes its inventory size. */
-  hold: [number, number];
+  /** Seats taken out for cargo space on a new jet (changed in its hangar). */
+  cargoSeats: number;
+  /** The hold cells one seat taken out gives (width, height): the hold is a grid like a backpack's,
+   *  as wide as the seats taken out. Kit takes its inventory size. */
+  seatCells: [number, number];
   speedKn: number;
   reachNm: number;
   /** Reach with auxiliary fuel tanks fitted (research: Vatican Digital Archives II). */
@@ -44,8 +47,9 @@ export const AIRCRAFT: Record<AircraftKind, AircraftDef> = {
     kind: "jet",
     name: "Business jet",
     callsign: "SERAPH",
-    seats: 12,
-    hold: [12, 6],
+    seats: 16,
+    cargoSeats: 4,
+    seatCells: [4, 6],
     speedKn: 450,
     reachNm: 2600,
     tankReachNm: 3600,

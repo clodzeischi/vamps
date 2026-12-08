@@ -140,7 +140,7 @@ export const FACILITIES: Record<BaseUpgradeKind, FacilityDef> = {
     start: 2,
     startNew: 2,
     step: 1,
-    max: 6,
+    max: 2,
     gives: () => "room for one more aircraft",
   },
   quarters: {

@@ -26,7 +26,7 @@ export function stowHaul(s: GameState, m: Mission, items: ItemId[]): ItemId[] {
   const left: ItemId[] = [];
   for (const x of [...items].sort((a, b) => (ITEMS[b]?.cost ?? 0) - (ITEMS[a]?.cost ?? 0))) {
     const into = craft.find((a) =>
-      holdFits(a.kind, { ...a.cargo?.items, [x]: (a.cargo?.items?.[x] ?? 0) + 1 }),
+      holdFits(a, { ...a.cargo?.items, [x]: (a.cargo?.items?.[x] ?? 0) + 1 }),
     );
     if (!into) {
       left.push(x);

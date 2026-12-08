@@ -217,7 +217,7 @@ function HaulOrders({ missionId }: { missionId: string }) {
                 </span>
                 <span className="td-dim">{AIRCRAFT[a.kind].name}</span>
               </div>
-              <LoadBar items={items} capacity={seatsOf(a.kind)} />
+              <LoadBar items={items} capacity={seatsOf(a)} />
               {(a.cargo?.captives ?? []).map((x) => (
                 <div key={x.id} className="kv small">
                   <span>Captive {x.kind}</span>

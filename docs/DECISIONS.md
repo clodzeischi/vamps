@@ -382,3 +382,6 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-08: The Bases screen loses its Build buttons (the globe's right-click menu is the one way to build); Recruit and Hire are plain buttons, not gold (user).
 - 2026-12-08: The battle camera starts a quarter closer again (0.8 × 0.8 × 0.75 of the first framing; half was too close) (user).
 - 2026-12-08: Jets at a base show as small icons by it; clicking the base opens it out (base + a circle per jet, lines to the middle): the base opens its screen, a jet selects it; with a jet selected, right-click gives a Go to menu (user).
+- 2026-12-07: Jets have 16 seats; any can come out in the hangar for a 4 × 6 block of hold (new jet: 12 seats, 16 × 6); captives take one seat. Two hangars a base at most. Jets renamed in Hangars.
+- 2026-12-07: Hangars as a tab a jet (callsign over a coloured state) holding all of it: facts, cabin and hold level, the seat/cargo switch between them (cargo to seat needs 4 empty hold columns); what's at the base sits apart below (user).
+- 2026-12-07: No Armoury screen: right-click an operative anywhere for the kit window (the battle's inventory window: ◀ ▶ through the base's operatives, ✕/Esc closes) (user).

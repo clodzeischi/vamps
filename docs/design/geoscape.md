@@ -79,8 +79,9 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   reach a refuel point. A jet past the inner ring can **refuel locally**
   ($50,000, −1 secrecy).
 * **Seats and hold** are loaded at the aircraft's base, on its sheet in
-  Hangars ([base.md](base.md)): people 1 seat, captives 2 (12 seats); kit
-  in the **hold**, a 12 × 6 grid of cells where each item takes its
+  Hangars ([base.md](base.md)): people and captives 1 seat each, of 16;
+  seats taken out in the hangar give the **hold**, 4 × 6 cells a seat
+  (a new jet: 12 seats, 16 × 6), where each item takes its
   inventory size and rounds go by the stack. Staff ride only to bases. A sedated **vampire captive dies 24 h after being taken**
   if not yet in a cell; a human keeps.
 * **Airline** travel is admin only: staff and transfers between bases, and

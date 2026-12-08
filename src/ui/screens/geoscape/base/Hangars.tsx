@@ -1,7 +1,8 @@
-// Hangars: the bays on the left, the chosen jet's sheet beside them (like the armoury: a roster, then
-// the sheet). The sheet is loaded the way an operative is kitted (docs/design/base.md, cargo): people
-// take seats, kit lies in the hold's grid, dragged to and from the armoury below it.
-import { useMemo, useRef } from "react";
+// Hangars: a tab a jet (its callsign, its state), the chosen jet's panel under the tabs (what it is,
+// then its cabin and hold side by side, with the seats-to-cargo switch between them), and below,
+// apart, what's at the base to load from: people, captives and the armoury (docs/design/base.md,
+// cargo). Kit is dragged between the hold and the armoury, as an operative is kitted.
+import { useMemo, useRef, useState } from "react";
 import { AIRCRAFT, reachOf } from "../../../../data/aircraft";
 import { STAFF } from "../../../../data/installations";
 import { ITEMS, sampleOf, type ItemId } from "../../../../data/equipment";
@@ -11,9 +12,12 @@ import { questioning } from "../../../../sim/base/research";
 import {
   boardBlocker,
   captiveBlocker,
+  cargoSeatsOf,
   holdCells,
   holdOf,
   movablePeople,
+  refitBlocker,
+  refitSeats,
   seatsOf,
   stow,
   stowBlocker,
@@ -23,7 +27,7 @@ import {
 } from "../../../../sim/base/transfers";
 import { stockAt } from "../../../../sim/people/equipment";
 import { stackCap } from "../../../../sim/people/inventory";
-import { fuelNow, placeName } from "../../../../sim/missions/flight";
+import { fuelNow } from "../../../../sim/missions/flight";
 import { isAmmo } from "../../../../data/ammo";
 import {
   type Aircraft,
@@ -33,14 +37,19 @@ import {
   agentById,
 } from "../../../../sim/core/state";
 import { formatDate } from "../../../../sim/core/time";
+import { callsignBlocker, MAX_NAME_LENGTH, renameAircraft } from "../../../../sim/core/commands";
 import { money } from "../../../format";
 import { agentName, aircraftStatus } from "../../../status";
 import { useGame, useStore } from "../../../store";
 import { Icon } from "../../../components/Icon";
 import { StoreBox, type DragState, type Ref, type StoreView } from "../../../components/Inventory";
-import { ItemBox } from "../../../components/ItemBox";
+import { CELL, ItemBox } from "../../../components/ItemBox";
 import { useItemDrag } from "../../../components/useItemDrag";
-import { StatusTag, useShowOnMap } from "./shared";
+import { useShowOnMap } from "./shared";
+
+/** A jet's state as a colour: in its hangar, in the air, or on the ground somewhere else. */
+const toneOf = (g: GameState, c: Aircraft) =>
+  !isCraftDeployed(g, c) ? "good" : c.flight ? "air" : "away";
 
 export function Hangars({ base, item }: { base: Installation; item?: string }) {
   const g = useGame();
@@ -48,18 +57,20 @@ export function Hangars({ base, item }: { base: Installation; item?: string }) {
   const chosen = craft.find((c) => c.id === item) ?? craft[0];
   return (
     <div className="hangar-view">
-      <BayRoster base={base} chosen={chosen} />
+      <JetTabs base={base} chosen={chosen} />
       {chosen ? (
         <JetSheet key={chosen.id} base={base} c={chosen} />
       ) : (
-        <p className="prose dim">No aircraft here. Aircraft are bought on the dark web.</p>
+        <div className="jet-panel">
+          <p className="prose dim">No aircraft here. Aircraft are bought on the dark web.</p>
+        </div>
       )}
     </div>
   );
 }
 
-/** The bays: each jet (its state), the empty ones (to the dark web), those on order and being built. */
-function BayRoster({ base, chosen }: { base: Installation; chosen?: Aircraft }) {
+/** A tab a bay: each jet (callsign, state), then the empty bays, those on order and being built. */
+function JetTabs({ base, chosen }: { base: Installation; chosen?: Aircraft }) {
   const g = useGame();
   const openBase = useStore((s) => s.openBase);
   const openMarket = useStore((s) => s.openMarket);
@@ -68,66 +79,59 @@ function BayRoster({ base, chosen }: { base: Installation; chosen?: Aircraft }) 
   const coming = aircraftOnOrder(g, base.id);
   const building = (base.upgrades ?? []).filter((u) => u.kind === "hangar");
   return (
-    <nav className="bay-strip" aria-label="Bays">
-      <ul className="bay-tabs">
-        {Array.from({ length: bays }, (_, i) => {
-          const c = craft[i];
-          if (!c)
-            return (
-              <li key={`empty-${i}`}>
-                {i < craft.length + coming ? (
-                  <div className="rlist-row bay-row empty" data-tip="Flying in from the dark web.">
-                    <span className="rlist-body">
-                      <span className="rlist-name">Bay {i + 1}: on order</span>
-                    </span>
-                  </div>
-                ) : (
-                  <button
-                    className="rlist-row bay-row empty"
-                    data-tip="Aircraft are bought on the dark web. Every bay holds one jet; more are built in Construction."
-                    onClick={() => openMarket(base.id)}
-                  >
-                    <span className="rlist-body">
-                      <span className="rlist-name">Bay {i + 1}: empty</span>
-                    </span>
-                  </button>
-                )}
-              </li>
-            );
-          const st = aircraftStatus(g, c);
-          return (
-            <li key={c.id}>
-              <button
-                className={`rlist-row${chosen?.id === c.id ? " on" : ""}`}
-                onClick={() => openBase(base.id, "hangars", c.id)}
-              >
-                <Icon name="jet" size={16} />
-                <span className="rlist-body">
-                  <span className="rlist-name">{c.name}</span>
-                  <span className={`rlist-note tone-${st.kind === "ready" ? "good" : "warn"}-text`}>
-                    {st.label}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-        {building.map((u, i) => (
-          <li key={`new-${i}`}>
-            <div className="rlist-row bay-row empty">
-              <span className="rlist-body">
-                <span className="rlist-name">Bay {bays + i + 1}: being built</span>
-                <span className="rlist-note">ready {formatDate(u.readyAt)}</span>
-              </span>
+    <div className="jet-tabs" role="tablist" aria-label="Bays">
+      {Array.from({ length: bays }, (_, i) => {
+        const c = craft[i];
+        if (!c)
+          return i < craft.length + coming ? (
+            <div
+              key={`empty-${i}`}
+              className="jet-tab empty"
+              data-tip="Flying in from the dark web."
+            >
+              <span className="jet-tab-name">Bay {i + 1}</span>
+              <span className="jet-tab-status">On order</span>
             </div>
-          </li>
-        ))}
-      </ul>
-    </nav>
+          ) : (
+            <button
+              key={`empty-${i}`}
+              className="jet-tab empty"
+              data-tip="Aircraft are bought on the dark web."
+              onClick={() => openMarket(base.id)}
+            >
+              <span className="jet-tab-name">Bay {i + 1}</span>
+              <span className="jet-tab-status">Empty</span>
+            </button>
+          );
+        const st = aircraftStatus(g, c);
+        return (
+          <button
+            key={c.id}
+            role="tab"
+            aria-selected={chosen?.id === c.id}
+            className={`jet-tab${chosen?.id === c.id ? " on" : ""}`}
+            data-tip={st.note ? `${st.label}\n${st.note}` : st.label}
+            onClick={() => openBase(base.id, "hangars", c.id)}
+          >
+            <span className="jet-tab-name">
+              <Icon name="jet" size={14} />
+              {c.name}
+            </span>
+            <span className={`jet-tab-status jt-${toneOf(g, c)}`}>{st.label}</span>
+          </button>
+        );
+      })}
+      {building.map((u, i) => (
+        <div key={`new-${i}`} className="jet-tab empty">
+          <span className="jet-tab-name">Bay {bays + i + 1}</span>
+          <span className="jet-tab-status">Ready {formatDate(u.readyAt)}</span>
+        </div>
+      ))}
+    </div>
   );
 }
 
-/** Someone or something in a seat: a person one seat, a captive two. */
+/** Someone in a seat: a person, or a captive. */
 interface Seat {
   id: string;
   kind: "operative" | "staff" | "captive";
@@ -159,220 +163,18 @@ function seatsAboard(g: GameState, c: Aircraft): Seat[] {
   return [...people, ...caps];
 }
 
-/** One jet's sheet: its state, the cabin (seats), the hold (a grid) and, at home, the armoury. */
-function JetSheet({ base, c }: { base: Installation; c: Aircraft }) {
-  const g = useGame();
-  const command = useStore((s) => s.command);
-  const openBase = useStore((s) => s.openBase);
-  const show = useShowOnMap();
-  const d = AIRCRAFT[c.kind];
-  const st = aircraftStatus(g, c);
-  const home = !isCraftDeployed(g, c);
-  const sell = sellAircraftBlocker(g, c.id);
-  return (
-    <div className="jet-sheet">
-      <div className="jet-head">
-        <span className="loadout-head">
-          <b>{c.name}</b>
-          <span className="td-dim">
-            {d.name} · callsign {d.callsign}
-          </span>
-        </span>
-        <StatusTag st={st} />
-        {st.missionId && (
-          <button className="mini" onClick={() => show(st)}>
-            Show on the map
-          </button>
-        )}
-        <span className="grow" />
-        <button
-          className="mini"
-          disabled={!!sell}
-          data-tip={
-            sell ??
-            "On the dark web, to a buyer who doesn't say who they are. Every sale of a kind brings the next one's price down for a while."
-          }
-          onClick={() =>
-            command(
-              (s) => sellAircraft(s, c.id),
-              `${c.name} sold for ${money(aircraftOffer(g, c))}.`,
-            ) && openBase(base.id, "hangars")
-          }
-        >
-          Sell for {money(aircraftOffer(g, c))}
-        </button>
-      </div>
-      <div className="jet-specs">
-        <span data-tip="Full again at our bases and refuelling stations.">
-          Fuel{" "}
-          <b>
-            {Math.round(fuelNow(c, g.time)).toLocaleString("en-US")} /{" "}
-            {reachOf(c).toLocaleString("en-US")} nm
-          </b>
-          {c.tanks ? " (tanks)" : ""}
-        </span>
-        <span>
-          Speed <b>{d.speedKn} kn</b>
-        </span>
-        <span>
-          Upkeep <b>{money(d.monthly)}/mo</b>
-        </span>
-        {c.surgery && (
-          <span data-tip="The wounded aboard heal as fast as at home: in the air, and waiting on the ground.">
-            Surgical module <b>fitted</b>
-          </span>
-        )}
-        {!home && (
-          <span>
-            At <b>{placeName(g, c)}</b>
-          </span>
-        )}
-      </div>
-      <div className="jet-body">
-        <Cabin base={base} c={c} home={home} />
-        <HoldAndArmoury base={base} c={c} home={home} />
-      </div>
-    </div>
-  );
-}
-
-/** The cabin: a seat a tile, two for a captive's stretcher; at home, who and what could board. Click
- *  one to put them aboard, or off. */
-function Cabin({ base, c, home }: { base: Installation; c: Aircraft; home: boolean }) {
-  const g = useGame();
-  const command = useStore((s) => s.command);
-  const openBase = useStore((s) => s.openBase);
-  const seats = seatsAboard(g, c);
-  const total = seatsOf(c.kind);
-  const aboard = new Set(c.aboard);
-  const people = home ? movablePeople(g, base.id).filter((x) => !aboard.has(x.p.id)) : [];
-  const captives = home ? (base.captives ?? []).filter((x) => !questioning(g, x.id)) : [];
-  const taken = seats.reduce((t, x) => t + (x.kind === "captive" ? 2 : 1), 0);
-  const off = (x: Seat) =>
-    x.kind === "captive"
-      ? command((s) => toggleCaptive(s, c.id, x.id))
-      : command((s) => toggleAboard(s, c.id, x.id));
-  const offBlocker = (x: Seat) =>
-    !home
-      ? "Only at its base can anyone get off."
-      : x.kind === "captive"
-        ? captiveBlocker(g, c.id, x.id)
-        : boardBlocker(g, c.id, x.id);
-  const crew = seats.filter((x) => x.kind === "operative");
-  return (
-    <section className="jet-cabin">
-      <div className="inv-box-title">
-        Cabin {taken} / {total} seats
-      </div>
-      <div className="seat-map">
-        {seats.map((x) => {
-          const why = offBlocker(x);
-          return (
-            <button
-              key={x.id}
-              className={`seat ${x.kind}${x.kind === "captive" ? " wide" : ""}`}
-              disabled={!!why}
-              data-tip={`${x.name}\n${why ?? (x.kind === "captive" ? "Click: back to the cells" : "Click: off the jet")}`}
-              onClick={() => off(x)}
-            >
-              <span className="seat-name">{x.name}</span>
-              <span className={`seat-note${x.bad ? " warn-text" : ""}`}>{x.note}</span>
-            </button>
-          );
-        })}
-        {Array.from({ length: Math.max(0, total - taken) }, (_, i) => (
-          <span key={`free-${i}`} className="seat free" />
-        ))}
-      </div>
-      {crew.length > 0 && (
-        <button
-          className="mini"
-          data-tip="Kit is changed in the Armoury: aboard, each operative reaches into the hold as well."
-          onClick={() => openBase(base.id, "armoury", crew[0]!.id)}
-        >
-          Kit in the Armoury
-        </button>
-      )}
-      {home && (people.length > 0 || captives.length > 0) && (
-        <>
-          <div className="inv-box-title">At {base.name}</div>
-          <div className="seat-pool">
-            {people.map((x) => {
-              const why = boardBlocker(g, c.id, x.p.id);
-              return (
-                <button
-                  key={x.p.id}
-                  className={`seat-chip ${x.kind === "agent" ? "operative" : "staff"}`}
-                  disabled={!!why}
-                  data-tip={`${x.kind === "agent" ? agentName(x.p) : x.p.name}\n${why ?? "Click: aboard"}`}
-                  onClick={() => command((s) => toggleAboard(s, c.id, x.p.id))}
-                >
-                  <span className="seat-name">
-                    {x.kind === "agent" ? agentName(x.p) : x.p.name}
-                  </span>
-                  <span className="seat-note">
-                    {x.kind === "agent" ? "Operative" : STAFF[x.p.role].name}
-                  </span>
-                </button>
-              );
-            })}
-            {captives.map((x) => {
-              const why = captiveBlocker(g, c.id, x.id);
-              return (
-                <button
-                  key={x.id}
-                  className="seat-chip captive"
-                  disabled={!!why}
-                  data-tip={
-                    why ??
-                    "Click: aboard, on a stretcher (two seats). It needs a cell where it lands."
-                  }
-                  onClick={() => command((s) => toggleCaptive(s, c.id, x.id))}
-                >
-                  <span className="seat-name">Captive {x.kind}</span>
-                  <span className="seat-note">{x.city}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-      <p className="small dim">
-        {home
-          ? "Operatives aboard are its crew and go wherever it flies. Staff, captives and kit get off at the next base it lands at."
-          : "Only at its base can anyone board or get off."}
-      </p>
-    </section>
-  );
-}
-
 /** How many a drag carries: a stack of rounds (the one lifted, from the hold), else one. */
 const dragCount = (r: { item: ItemId; count?: number }, have: number) =>
   isAmmo(r.item) ? (r.count ?? Math.min(have, stackCap(r.item))) : 1;
 
-/** The hold, a fixed grid, over the base's armoury: drag between them, double-click for all of a kind. */
-function HoldAndArmoury({ base, c, home }: { base: Installation; c: Aircraft; home: boolean }) {
+/** The chosen jet's panel, and what's at the base below it. Kit drags between the hold (in the
+ *  panel) and the armoury (at the base), so the drag spans both. */
+function JetSheet({ base, c }: { base: Installation; c: Aircraft }) {
   const g = useGame();
   const command = useStore((s) => s.command);
   const root = useRef<HTMLDivElement>(null);
+  const home = !isCraftDeployed(g, c);
   const items = c.cargo?.items ?? {};
-  const hold: StoreView = {
-    id: c.id,
-    name: "Hold",
-    items: (Object.entries(items) as [ItemId, number][])
-      .filter(([x, n]) => n > 0 && !sampleOf(x))
-      .map(([item, count]) => ({ item, count })),
-    grid: holdOf(c.kind),
-  };
-  const armoury: StoreView | null = home
-    ? {
-        id: "armoury",
-        name: `${base.name}'s armoury`,
-        items: Object.entries(base.armoury ?? {})
-          .filter(([x, n]) => (n ?? 0) > 0 && x !== "knife" && !sampleOf(x))
-          .map(([item, count]) => ({ item: item as ItemId, count: count ?? 0 })),
-      }
-    : null;
   /** Into the hold (+) or out of it (−): how many of what. */
   const delta = (from: Ref, to: Ref) => {
     if (!("store" in from) || !("store" in to) || from.store === to.store) return null;
@@ -393,59 +195,18 @@ function HoldAndArmoury({ base, c, home }: { base: Installation; c: Aircraft; ho
   const { held, target, mouse, lift } = useItemDrag(root, (f, t) => !blocker(f, t), onMove);
   const why = held && target ? blocker(held.from, target) : null;
   const drag: DragState = { held, target, why, lift };
-  const cells = holdCells(c.kind, items);
-  const samples = useMemo(
-    () =>
-      (Object.entries(items) as [ItemId, number][])
-        .filter(([x]) => sampleOf(x))
-        .reduce((t, [, n]) => t + n, 0),
-    [items],
-  );
-  const allIn = (x: ItemId) => {
-    const n = stowMost(g, c.id, x, stockAt(base, x));
-    if (n > 0) command((s) => stow(s, c.id, x, n));
-    else useStore.getState().notify("It doesn't fit in the hold.", "bad");
-  };
-  const allOut = (x: ItemId) => command((s) => stow(s, c.id, x, -(items[x] ?? 0)));
   return (
-    <section className="jet-hold inventory" ref={root}>
-      <div className="jet-hold-row">
-        <StoreBox store={hold} drag={drag} onDoubleClick={home ? allOut : undefined} />
-        <div className="jet-hold-side small">
-          <div
-            className="kv"
-            data-tip="Every item takes its cells, as in a backpack; rounds by the stack."
-          >
-            <span>Cells</span>
-            <span>
-              {cells.used} / {cells.total}
-            </span>
-          </div>
-          {samples > 0 && (
-            <div
-              className="kv"
-              data-tip="Tissue samples ride in their cold box: they take no room."
-            >
-              <span>Cold box</span>
-              <span>
-                {samples} sample{samples === 1 ? "" : "s"}
-              </span>
-            </div>
-          )}
-          {c.cargo?.devices?.length ? (
-            <div className="kv">
-              <span>Seized devices</span>
-              <span>{c.cargo.devices.length}</span>
-            </div>
-          ) : null}
-          <p className="dim">
-            {home
-              ? "Drag kit between the hold and the armoury. Double-click: all of a kind."
-              : "Away from home the crew reload and change kit from the hold, in the Armoury."}
-          </p>
+    <div className="jet-sheet inventory" ref={root}>
+      <section className="jet-panel" role="tabpanel" aria-label={c.name}>
+        <JetHead base={base} c={c} />
+        <JetSpecs c={c} />
+        <div className="jet-load">
+          <Cabin c={c} home={home} />
+          <Refit c={c} />
+          <Hold c={c} home={home} drag={drag} />
         </div>
-      </div>
-      {armoury && <StoreBox store={armoury} drag={drag} cols={20} onDoubleClick={allIn} />}
+      </section>
+      <AtBase base={base} c={c} home={home} drag={drag} />
       <div className="inv-status small">
         {held ? (
           <>
@@ -457,7 +218,7 @@ function HoldAndArmoury({ base, c, home }: { base: Installation; c: Aircraft; ho
             )}
           </>
         ) : (
-          " "
+          " "
         )}
       </div>
       {held && (
@@ -465,6 +226,377 @@ function HoldAndArmoury({ base, c, home }: { base: Installation; c: Aircraft; ho
           <ItemBox item={held.item} />
           {why && <span className="inv-cursor-note bad">{why}</span>}
         </div>
+      )}
+    </div>
+  );
+}
+
+/** The callsign (renamed in place), and what's done with the jet as a whole: show it, sell it. */
+function JetHead({ base, c }: { base: Installation; c: Aircraft }) {
+  const g = useGame();
+  const command = useStore((s) => s.command);
+  const openBase = useStore((s) => s.openBase);
+  const show = useShowOnMap();
+  const st = aircraftStatus(g, c);
+  const sell = sellAircraftBlocker(g, c.id);
+  const [editing, setEditing] = useState<string | null>(null);
+  const nameBad =
+    editing === null || editing.trim() === c.name ? null : callsignBlocker(g, editing, c.id);
+  const save = () => {
+    if (editing === null || nameBad) return;
+    if (editing.trim() !== c.name)
+      command((s) => renameAircraft(s, c.id, editing), `Now flying as ${editing.trim()}.`);
+    setEditing(null);
+  };
+  return (
+    <div className="jet-head">
+      {editing === null ? (
+        <>
+          <h3 className="jet-callsign">{c.name}</h3>
+          <button className="mini" onClick={() => setEditing(c.name)}>
+            Rename
+          </button>
+        </>
+      ) : (
+        <span className="callsign-edit">
+          <input
+            className="text-input"
+            aria-label="Callsign"
+            value={editing}
+            maxLength={MAX_NAME_LENGTH}
+            autoFocus
+            onFocus={(e) => e.currentTarget.select()}
+            onChange={(e) => setEditing(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") save();
+              if (e.key === "Escape") {
+                e.stopPropagation();
+                setEditing(null);
+              }
+            }}
+          />
+          <button className="mini" disabled={!!nameBad} onClick={save}>
+            Save
+          </button>
+          <button className="mini" onClick={() => setEditing(null)}>
+            Cancel
+          </button>
+          {nameBad && <span className="action-blocker">{nameBad}</span>}
+        </span>
+      )}
+      <span className="grow" />
+      {st.missionId && (
+        <button className="mini" onClick={() => show(st)}>
+          Show on the map
+        </button>
+      )}
+      <button
+        className="mini"
+        disabled={!!sell}
+        data-tip={
+          sell ??
+          "On the dark web, to a buyer who doesn't say who they are. Every sale of a kind brings the next one's price down for a while."
+        }
+        onClick={() =>
+          command(
+            (s) => sellAircraft(s, c.id),
+            `${c.name} sold for ${money(aircraftOffer(g, c))}.`,
+          ) && openBase(base.id, "hangars")
+        }
+      >
+        Sell for {money(aircraftOffer(g, c))}
+      </button>
+    </div>
+  );
+}
+
+/** What the jet is, each fact a label over its value. */
+function JetSpecs({ c }: { c: Aircraft }) {
+  const g = useGame();
+  const d = AIRCRAFT[c.kind];
+  const [w, h] = holdOf(c);
+  const specs: { label: string; value: string; tip?: string }[] = [
+    { label: "Type", value: d.name },
+    {
+      label: "Fuel",
+      value: `${Math.round(fuelNow(c, g.time)).toLocaleString("en-US")} / ${reachOf(c).toLocaleString("en-US")} nm`,
+      tip: c.tanks
+        ? "Auxiliary tanks fitted. Full again at our bases and refuelling stations."
+        : "Full again at our bases and refuelling stations.",
+    },
+    { label: "Speed", value: `${d.speedKn} kn` },
+    { label: "Upkeep", value: `${money(d.monthly)}/mo` },
+    { label: "Passengers", value: `${seatsOf(c)} seats` },
+    { label: "Cargo", value: w ? `${w} × ${h} cells` : "None" },
+  ];
+  if (c.surgery)
+    specs.push({
+      label: "Surgery",
+      value: "Fitted",
+      tip: "The wounded aboard heal as fast as at home: in the air, and waiting on the ground.",
+    });
+  return (
+    <dl className="jet-specs">
+      {specs.map((x) => (
+        <div key={x.label} className="jet-spec" data-tip={x.tip}>
+          <dt>{x.label}</dt>
+          <dd>{x.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Height of the cabin and the hold, so the two line up: the hold's rows. */
+const loadHeight = (c: Aircraft) => holdOf(c)[1] * CELL;
+
+/** The cabin: a tile a seat, two columns, as tall as the hold. Click one to get off; right-click an
+ *  operative for their kit. */
+function Cabin({ c, home }: { c: Aircraft; home: boolean }) {
+  const g = useGame();
+  const command = useStore((s) => s.command);
+  const seats = seatsAboard(g, c);
+  const total = seatsOf(c);
+  const off = (x: Seat) =>
+    x.kind === "captive"
+      ? command((s) => toggleCaptive(s, c.id, x.id))
+      : command((s) => toggleAboard(s, c.id, x.id));
+  const offBlocker = (x: Seat) =>
+    !home
+      ? "Only at its base can anyone get off."
+      : x.kind === "captive"
+        ? captiveBlocker(g, c.id, x.id)
+        : boardBlocker(g, c.id, x.id);
+  const openKit = useStore((s) => s.openKit);
+  const rows = Math.ceil(AIRCRAFT[c.kind].seats / 2);
+  return (
+    <section className="jet-cabin">
+      <div className="inv-box-title">
+        Cabin: {seats.length} / {total} seats
+      </div>
+      <div
+        className="seat-map"
+        style={{ height: loadHeight(c), gridTemplateRows: `repeat(${rows}, 1fr)` }}
+      >
+        {seats.map((x) => {
+          const why = offBlocker(x);
+          return (
+            <button
+              key={x.id}
+              className={`seat ${x.kind}`}
+              disabled={!!why}
+              data-tip={`${x.name} (${x.note})\n${why ?? (x.kind === "captive" ? "Click: back to the cells" : "Click: off the jet")}${x.kind === "operative" ? "\nRight-click: kit" : ""}`}
+              onClick={() => off(x)}
+              onContextMenu={(e) => {
+                if (x.kind !== "operative") return;
+                e.preventDefault();
+                openKit(x.id);
+              }}
+            >
+              <span className={`seat-name${x.bad ? " warn-text" : ""}`}>{x.name}</span>
+            </button>
+          );
+        })}
+        {Array.from({ length: Math.max(0, total - seats.length) }, (_, i) => (
+          <span key={`free-${i}`} className="seat free" />
+        ))}
+        {Array.from({ length: cargoSeatsOf(c) }, (_, i) => (
+          <span key={`cargo-${i}`} className="seat cargo" data-tip="Taken out: cargo space">
+            Cargo
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** Between the cabin and the hold: a seat out for a block of hold, or one back in. */
+function Refit({ c }: { c: Aircraft }) {
+  const g = useGame();
+  const command = useStore((s) => s.command);
+  const out = cargoSeatsOf(c);
+  const toCargo = refitBlocker(g, c.id, out + 1);
+  const toSeat = refitBlocker(g, c.id, out - 1);
+  const [bw, bh] = AIRCRAFT[c.kind].seatCells;
+  return (
+    <div className="jet-refit" style={{ height: loadHeight(c) }}>
+      <button
+        className="mini refit-btn"
+        aria-label="Seat to cargo"
+        disabled={!!toCargo}
+        data-tip={toCargo ?? `A seat out: ${bw} × ${bh} more cells of hold.`}
+        onClick={() => command((s) => refitSeats(s, c.id, out + 1))}
+      >
+        <span className="refit-arrow">→</span>
+        <span>Seat to cargo</span>
+      </button>
+      <button
+        className="mini refit-btn"
+        aria-label="Cargo to seat"
+        disabled={!!toSeat}
+        data-tip={toSeat ?? `A seat back in, for ${bw} × ${bh} cells of hold.`}
+        onClick={() => command((s) => refitSeats(s, c.id, out - 1))}
+      >
+        <span className="refit-arrow">←</span>
+        <span>Cargo to seat</span>
+      </button>
+    </div>
+  );
+}
+
+/** The hold: a fixed grid, as packed. Double-click a kind to send it all back to the armoury. */
+function Hold({ c, home, drag }: { c: Aircraft; home: boolean; drag: DragState }) {
+  const command = useStore((s) => s.command);
+  const items = c.cargo?.items ?? {};
+  const hold: StoreView = {
+    id: c.id,
+    name: "Hold",
+    items: (Object.entries(items) as [ItemId, number][])
+      .filter(([x, n]) => n > 0 && !sampleOf(x))
+      .map(([item, count]) => ({ item, count })),
+    grid: holdOf(c),
+  };
+  const cells = holdCells(c, items);
+  const samples = useMemo(
+    () =>
+      (Object.entries(items) as [ItemId, number][])
+        .filter(([x]) => sampleOf(x))
+        .reduce((t, [, n]) => t + n, 0),
+    [items],
+  );
+  const allOut = (x: ItemId) => command((s) => stow(s, c.id, x, -(items[x] ?? 0)));
+  return (
+    <section className="jet-hold">
+      {hold.grid![0] > 0 ? (
+        <div className="jet-hold-scroll">
+          <StoreBox store={hold} drag={drag} onDoubleClick={home ? allOut : undefined} />
+        </div>
+      ) : (
+        <>
+          <div className="inv-box-title">Hold</div>
+          <div className="jet-hold-none" style={{ height: loadHeight(c) }}>
+            No hold: every seat is fitted.
+          </div>
+        </>
+      )}
+      <div className="jet-hold-side small">
+        <span data-tip="Every item takes its cells, as in a backpack; rounds by the stack.">
+          Cells{" "}
+          <b>
+            {cells.used} / {cells.total}
+          </b>
+        </span>
+        {samples > 0 && (
+          <span data-tip="Tissue samples ride in their cold box: they take no room.">
+            Cold box{" "}
+            <b>
+              {samples} sample{samples === 1 ? "" : "s"}
+            </b>
+          </span>
+        )}
+        {c.cargo?.devices?.length ? (
+          <span>
+            Seized devices <b>{c.cargo.devices.length}</b>
+          </span>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/** What's at the base, apart from the jet: who could board, captives in the cells, the armoury. */
+function AtBase({
+  base,
+  c,
+  home,
+  drag,
+}: {
+  base: Installation;
+  c: Aircraft;
+  home: boolean;
+  drag: DragState;
+}) {
+  const g = useGame();
+  const command = useStore((s) => s.command);
+  const openKit = useStore((s) => s.openKit);
+  const aboard = new Set(c.aboard);
+  const people = home ? movablePeople(g, base.id).filter((x) => !aboard.has(x.p.id)) : [];
+  const captives = home ? (base.captives ?? []).filter((x) => !questioning(g, x.id)) : [];
+  const armoury: StoreView = {
+    id: "armoury",
+    name: "Armoury",
+    items: Object.entries(base.armoury ?? {})
+      .filter(([x, n]) => (n ?? 0) > 0 && x !== "knife" && !sampleOf(x))
+      .map(([item, count]) => ({ item: item as ItemId, count: count ?? 0 })),
+  };
+  const allIn = (x: ItemId) => {
+    const n = stowMost(g, c.id, x, stockAt(base, x));
+    if (n > 0) command((s) => stow(s, c.id, x, n));
+    else useStore.getState().notify("It doesn't fit in the hold.", "bad");
+  };
+  return (
+    <section className="hangar-base">
+      <div className="hangar-base-head">
+        <Icon name="bases" size={14} />
+        <span className="hangar-base-title">At {base.name}</span>
+        <span className="small dim">
+          {home
+            ? `Click someone to board ${c.name}. Drag kit between the armoury and the hold; double-click: all of a kind.`
+            : `${c.name} is away: it loads only here, in its hangar.`}
+        </span>
+      </div>
+      {home && (
+        <>
+          {people.length > 0 || captives.length > 0 ? (
+            <div className="seat-pool">
+              {people.map((x) => {
+                const why = boardBlocker(g, c.id, x.p.id);
+                const name = x.kind === "agent" ? agentName(x.p) : x.p.name;
+                return (
+                  <button
+                    key={x.p.id}
+                    className={`seat-chip ${x.kind === "agent" ? "operative" : "staff"}`}
+                    disabled={!!why}
+                    data-tip={`${name}\n${why ?? "Click: aboard"}${x.kind === "agent" ? "\nRight-click: kit" : ""}`}
+                    onClick={() => command((s) => toggleAboard(s, c.id, x.p.id))}
+                    onContextMenu={(e) => {
+                      if (x.kind !== "agent") return;
+                      e.preventDefault();
+                      openKit(x.p.id);
+                    }}
+                  >
+                    <span className="seat-name">{name}</span>
+                    <span className="seat-note">
+                      {x.kind === "agent" ? "Operative" : STAFF[x.p.role].name}
+                    </span>
+                  </button>
+                );
+              })}
+              {captives.map((x) => {
+                const why = captiveBlocker(g, c.id, x.id);
+                return (
+                  <button
+                    key={x.id}
+                    className="seat-chip captive"
+                    disabled={!!why}
+                    data-tip={why ?? "Click: aboard. It needs a cell where it lands."}
+                    onClick={() => command((s) => toggleCaptive(s, c.id, x.id))}
+                  >
+                    <span className="seat-name">Captive {x.kind}</span>
+                    <span className="seat-note">{x.city}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="small dim">Nobody else here is free to board.</p>
+          )}
+          <StoreBox store={armoury} drag={drag} cols={26} onDoubleClick={allIn} />
+          <p className="small dim">
+            Operatives aboard are its crew and go wherever it flies. Staff, captives and kit get off
+            at the next base it lands at.
+          </p>
+        </>
       )}
     </section>
   );

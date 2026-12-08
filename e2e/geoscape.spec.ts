@@ -239,6 +239,18 @@ test("a jet: picked in the roster, a right click says where it can go; loaded on
   expect(await held()).toBeGreaterThan(0);
   await page.locator(".inv-hold .inv-place").first().dblclick();
   expect(await held()).toBe(0);
+  // A seat out for cargo space, and back; a new callsign.
+  const jet = () => game.read((s) => s.game!.aircraft[0]!);
+  await page.getByRole("button", { name: "Seat to cargo" }).click();
+  expect((await jet()).cargoSeats).toBe(5);
+  await expect(page.locator(".jet-specs")).toContainText("11 seats");
+  await page.getByRole("button", { name: "Cargo to seat" }).click();
+  expect((await jet()).cargoSeats).toBe(4);
+  await page.locator(".jet-head").getByRole("button", { name: "Rename" }).click();
+  await page.getByRole("textbox", { name: "Callsign" }).fill("NUNCIO");
+  await page.keyboard.press("Enter");
+  expect((await jet()).name).toBe("NUNCIO");
+  await expect(page.locator(".jet-head")).toContainText("NUNCIO");
 });
 
 test("a right click on empty land offers what can be built there, and builds it", async ({

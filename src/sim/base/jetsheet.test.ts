@@ -3,7 +3,17 @@
 import { describe, expect, it } from "vitest";
 import { newCampaign } from "../campaign/campaign";
 import { fromArmoury, gearOf, kitStores, stockAt, toArmoury } from "../people/equipment";
-import { holdCells, movablePeople, stow, stowMost, toggleAboard } from "./transfers";
+import {
+  holdCells,
+  holdOf,
+  movablePeople,
+  refitBlocker,
+  refitSeats,
+  seatsOf,
+  stow,
+  stowMost,
+  toggleAboard,
+} from "./transfers";
 
 function home() {
   const s = newCampaign("inquisitor", 3);
@@ -25,18 +35,43 @@ describe("the jet's sheet", () => {
   it("stows kit from the armoury into the hold and back, rounds by the stack, as much as fits", () => {
     const { s, jet, base } = home();
     base.armoury = { ...base.armoury, rifle: 10, "9mm-ball": 500 };
-    // Six rifles fit the 12 x 6 hold; asked for ten, it takes six.
-    expect(stowMost(s, jet.id, "rifle", 10)).toBe(6);
-    expect(stow(s, jet.id, "rifle", 6)).toBeNull();
-    expect(stockAt(base, "rifle")).toBe(4);
+    // Eight rifles fit a new jet's 16 x 6 hold; asked for ten, it takes eight.
+    expect(stowMost(s, jet.id, "rifle", 10)).toBe(8);
+    expect(stow(s, jet.id, "rifle", 8)).toBeNull();
+    expect(stockAt(base, "rifle")).toBe(2);
     expect(stow(s, jet.id, "rifle", 1)).toMatch(/fit/);
     // 500 rounds are four stacks: four cells, not five hundred of anything.
     expect(stow(s, jet.id, "9mm-ball", 500)).toBeNull();
-    expect(holdCells(jet.kind, jet.cargo!.items).used).toBe(6 * 8 + 4);
+    expect(holdCells(jet, jet.cargo!.items).used).toBe(8 * 8 + 4);
     // All of a kind back in one go.
     expect(stow(s, jet.id, "9mm-ball", -500)).toBeNull();
     expect(stockAt(base, "9mm-ball")).toBe(500);
     expect(jet.cargo!.items!["9mm-ball"]).toBeUndefined();
+  });
+
+  it("trades seats for hold space, a 4 x 6 block a seat, only in the hangar", () => {
+    const { s, jet, base } = home();
+    expect([seatsOf(jet), holdOf(jet)]).toEqual([12, [16, 6]]);
+    expect(refitSeats(s, jet.id, 10)).toBeNull();
+    expect([seatsOf(jet), holdOf(jet)]).toEqual([6, [40, 6]]);
+    expect(refitSeats(s, jet.id, 0)).toBeNull();
+    expect([seatsOf(jet), holdOf(jet)]).toEqual([16, [0, 6]]);
+    expect(refitBlocker(s, jet.id, -1)).toMatch(/every seat/i);
+    expect(refitBlocker(s, jet.id, 17)).toMatch(/every seat/i);
+    // Not seats someone sits in, nor hold space kit lies in.
+    const six = movablePeople(s, base.id)
+      .slice(0, 6)
+      .map((x) => x.p.id);
+    for (const id of six) expect(toggleAboard(s, jet.id, id)).toBeNull();
+    expect(refitBlocker(s, jet.id, 11)).toMatch(/taken/);
+    expect(refitSeats(s, jet.id, 10)).toBeNull();
+    base.armoury = { ...base.armoury, rifle: 10 };
+    expect(stow(s, jet.id, "rifle", 10)).toBeNull(); // 2 x 4 each: ten fill 20 x 4 of the 40 x 6
+    expect(refitBlocker(s, jet.id, 4)).toMatch(/hold/);
+    expect(refitBlocker(s, jet.id, 5)).toBeNull();
+    // Away from its hangar, the cabin stays as it is.
+    jet.at = null;
+    expect(refitBlocker(s, jet.id, 5)).toMatch(/hangar/);
   });
 
   it("an operative aboard at home reaches the armoury and the hold", () => {

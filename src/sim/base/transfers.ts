@@ -33,6 +33,7 @@ import { DAY } from "../core/time";
 export {
   LOAD,
   itemCount,
+  cargoSeatsOf,
   seatsOf,
   seatsTaken,
   seatsLeft,
@@ -41,7 +42,7 @@ export {
   holdCells,
   packHold,
 } from "./load";
-import { LOAD, itemCount, seatsOf, holdFits } from "./load";
+import { LOAD, cargoSeatsOf, emptyColumns, itemCount, seatsOf, seatsTaken, holdFits } from "./load";
 /** Airline: a fee a head, and a day's travel plus the flight. */
 export const AIRLINE_FEE = 3_000;
 
@@ -115,9 +116,9 @@ export function loadBlocker(
   for (const [x, n] of Object.entries(pick.items ?? {}) as [ItemId, number][])
     if (!Number.isInteger(n) || n < 0 || n > stockAt(base, x) + (c.cargo?.items?.[x] ?? 0))
       return `Not that many ${ITEMS[x].name.toLowerCase()}s in the armoury.`;
-  if (ids.length * LOAD.person + pick.captives.length * LOAD.captive > seatsOf(c.kind))
+  if (ids.length * LOAD.person + pick.captives.length * LOAD.captive > seatsOf(c))
     return "Not enough seats.";
-  if (!holdFits(c.kind, pick.items)) return "It doesn't fit in the hold.";
+  if (!holdFits(c, pick.items)) return "It doesn't fit in the hold.";
   return null;
 }
 
@@ -233,6 +234,35 @@ export function stowMost(s: GameState, aircraftId: string, item: ItemId, n: numb
     else lo = mid;
   }
   return lo;
+}
+
+// ----- Seats and cargo space -----
+
+/** Why a jet can't have `cargoSeats` of its seats taken out for cargo space (or put back), or null.
+ *  Only in its hangar; a seat comes out only if one is free, and goes back only where the hold has a
+ *  seat's width of empty columns. */
+export function refitBlocker(s: GameState, aircraftId: string, cargoSeats: number): string | null {
+  const c = craftById(s, aircraftId);
+  if (!c) return "No such aircraft.";
+  if (isCraftDeployed(s, c)) return "Only in its hangar are seats taken out or put back.";
+  if (!Number.isInteger(cargoSeats) || cargoSeats < 0 || cargoSeats > AIRCRAFT[c.kind].seats)
+    return cargoSeats < 0 ? "Every seat is fitted." : "Every seat is out.";
+  const next = { kind: c.kind, cargoSeats };
+  if (seatsTaken(c) > seatsOf(next)) return "Every seat is taken.";
+  const fewer = cargoSeatsOf(c) - cargoSeats;
+  if (
+    fewer > 0 &&
+    (emptyColumns(c, c.cargo?.items) < fewer * AIRCRAFT[c.kind].seatCells[0] ||
+      !holdFits(next, c.cargo?.items))
+  )
+    return `The hold needs ${AIRCRAFT[c.kind].seatCells[0]} empty columns.`;
+  return null;
+}
+export function refitSeats(s: GameState, aircraftId: string, cargoSeats: number): string | null {
+  const why = refitBlocker(s, aircraftId, cargoSeats);
+  if (why) return why;
+  craftById(s, aircraftId)!.cargoSeats = cargoSeats;
+  return null;
 }
 
 // ----- Airline -----

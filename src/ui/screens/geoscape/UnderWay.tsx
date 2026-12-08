@@ -167,7 +167,7 @@ function travel(g: GameState, nav: Nav): Item[] {
       note: `arrives in ${timeLeft(x.arriveAt - g.time)}`,
       progress: null,
       end: x.arriveAt,
-      onClick: () => to && nav.openBase(to.id, "armoury"),
+      onClick: () => to && nav.openBase(to.id, "stores"),
     });
   }
   for (const [baseId, e] of byAirline) {

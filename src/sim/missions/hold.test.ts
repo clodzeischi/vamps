@@ -45,9 +45,9 @@ describe("kit from the hold, away from home", () => {
   it("refuses what the hold has no room for", () => {
     const { s, jet, crew } = away();
     // Fill the hold: a full stack of rifle rounds in every cell.
-    const cells = holdCells(jet.kind, {}).total;
+    const cells = holdCells(jet, {}).total;
     jet.cargo!.items = { "556-ball": 240 * cells };
-    expect(holdCells(jet.kind, jet.cargo!.items).used).toBe(cells);
+    expect(holdCells(jet, jet.cargo!.items).used).toBe(cells);
     expect(toArmoury(s, crew[0]!.id, { slot: "helmet" })).toMatch(/No room/);
     expect(gearOf(crew[0]!).helmet).toBeDefined();
   });

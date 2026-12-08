@@ -212,6 +212,8 @@ export interface Aircraft {
   flight?: Flight;
   /** The hold: captives and crates, unloaded at the next base it lands at. */
   cargo?: Cargo;
+  /** Seats taken out for cargo space, each a block of the hold (absent: the kind's usual number). */
+  cargoSeats?: number;
   /** Auxiliary fuel tanks fitted: more reach (data/aircraft.ts, reachOf). */
   tanks?: boolean;
   /** A combat surgical module fitted: the wounded aboard heal, in the air and on the ground. */

@@ -54,7 +54,7 @@ end and the monthly report lists who gives more and less.
 
 Dark web screen (K), **Buy** and **Sell** tabs. Code: `sim/economy/market.ts`,
 `ui/screens/geoscape/MarketScreen.tsx`. It's the only place equipment is
-bought: the armoury's Order button puts an item in the cart, shipping there.
+bought.
 
 **Never more back than was paid.** Equipment and aircraft sell at most at
 their list price (× difficulty), less as their market tires; buying pays

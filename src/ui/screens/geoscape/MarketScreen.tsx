@@ -119,7 +119,7 @@ function Catalogue({ order }: { order: Order }) {
               className="tr"
               data-tip={tipLines(
                 d.description,
-                `${d.seats} seats, ${d.speedKn} kn, reach ${d.reachNm.toLocaleString("en-US")} nm.`,
+                `${d.seats} seats, any of them cargo space instead; ${d.speedKn} kn, reach ${d.reachNm.toLocaleString("en-US")} nm.`,
                 `${money(d.monthly)} a month for crew and upkeep. Sold back here (from its hangar) at what the market pays.`,
               )}
             >

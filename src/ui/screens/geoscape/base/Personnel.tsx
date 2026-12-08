@@ -50,6 +50,7 @@ export function PersonnelTabs({ base, view }: { base: Installation; view: BaseVi
 export function Personnel({ base }: { base: Installation }) {
   const g = useGame();
   const command = useStore((s) => s.command);
+  const openKit = useStore((s) => s.openKit);
   const agents = agentsAt(g, base.id);
   const fallen = [...g.fallen].reverse();
   const here = [...agents, ...g.staff.filter((p) => p.baseId === base.id)].reduce(
@@ -79,8 +80,17 @@ export function Personnel({ base }: { base: Installation }) {
             <PayHeader />
             <span className="th" />
             {agents.map((a) => (
-              <div key={a.id} className="tr">
-                <span className="td-name">{agentName(a)}</span>
+              <div
+                key={a.id}
+                className="tr"
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  openKit(a.id);
+                }}
+              >
+                <span className="td-name" data-tip="Right-click: kit">
+                  {agentName(a)}
+                </span>
                 <AptCells p={a} />
                 <StatusTag st={agentStatus(g, a)} />
                 <PayCell p={a} />

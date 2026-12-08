@@ -82,11 +82,11 @@ describe("transfers", () => {
     const sci = people.find((x) => x.kind === "staff" && x.p.role === "scientist")!.p.id;
     setRooms(vienna, "storage", 1);
     padova.armoury = { ...padova.armoury, rifle: 48 };
-    // Six rifles (2 x 4) fill the hold's 12 x 6 grid but for two rows; a seventh doesn't fit.
-    expect(loadBlocker(s, jet.id, ids.slice(0, 1), { captives: [], items: { rifle: 7 } })).toBe(
+    // Eight rifles (2 x 4) fill a new jet's 16 x 6 hold but for two rows; a ninth doesn't fit.
+    expect(loadBlocker(s, jet.id, ids.slice(0, 1), { captives: [], items: { rifle: 9 } })).toBe(
       "It doesn't fit in the hold.",
     );
-    expect(loadBlocker(s, jet.id, ids.slice(0, 1), { captives: [], items: { rifle: 6 } })).toBe(
+    expect(loadBlocker(s, jet.id, ids.slice(0, 1), { captives: [], items: { rifle: 8 } })).toBe(
       null,
     );
     expect(ferry(s, jet.id, vienna.id, [...ids, sci])).toBeNull();
@@ -148,14 +148,14 @@ describe("transfers", () => {
     expect(loadAircraft(s, heli.id, [], { captives: [], items: { rifle: 1 } })).toBeNull();
     expect(flyBlocker(s, heli.id, toBase(vienna.id))).toMatch(/no storage/);
     setRooms(vienna, "storage", 1);
-    // A captive takes two seats: eleven people and the captive are over the twelve.
-    const eleven = movablePeople(s, padova.id)
-      .slice(0, 11)
+    // A captive takes a seat: twelve people and the captive are over a new jet's twelve.
+    const twelve = movablePeople(s, padova.id)
+      .slice(0, 12)
       .map((x) => x.p.id);
     const load = { captives: ["cap-1"], items: { frag: 40 } };
-    expect(eleven).toHaveLength(11);
-    expect(loadBlocker(s, heli.id, eleven, load)).toBe("Not enough seats.");
-    expect(loadBlocker(s, heli.id, eleven.slice(0, 10), load)).toBeNull();
+    expect(twelve).toHaveLength(12);
+    expect(loadBlocker(s, heli.id, twelve, load)).toBe("Not enough seats.");
+    expect(loadBlocker(s, heli.id, twelve.slice(0, 11), load)).toBeNull();
     expect(ferry(s, heli.id, vienna.id, [], load)).toBeNull();
     expect(stockAt(padova, "frag")).toBe(0);
     expect(padova.captives).toHaveLength(0);
@@ -196,7 +196,7 @@ describe("transfers", () => {
     const seven = movablePeople(s, padova.id)
       .slice(0, 11)
       .map((x) => x.p.id);
-    expect(loadBlocker(s, heli.id, seven, { captives: [], items: { rifle: 7 } })).toBe(
+    expect(loadBlocker(s, heli.id, seven, { captives: [], items: { rifle: 9 } })).toBe(
       "It doesn't fit in the hold.",
     );
     // Crates need a storage room at the other end.

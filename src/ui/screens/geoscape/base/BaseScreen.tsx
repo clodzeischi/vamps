@@ -8,7 +8,6 @@ import { facilityCount } from "../../../../sim/people/personnel";
 import { basesOf, installationById } from "../../../../sim/core/state";
 import { useGame, useStore, type BaseView } from "../../../store";
 import { bindingsOf, keyLabel } from "../../../keys";
-import { Armoury } from "../../../components/Gear";
 import { Workshop } from "./Workshop";
 import { tiles, VIEW_NAMES, TileNav } from "./TileNav";
 import { PersonnelTabs, Personnel, Hiring } from "./Personnel";
@@ -92,7 +91,6 @@ export function BaseScreen() {
             ))}
           {view === "containment" && <Containment base={base} />}
           {view === "stores" && <Stores base={base} />}
-          {view === "armoury" && <Armoury base={base} item={item} />}
           {view === "construction" && <Construction base={base} />}
         </section>
       </div>

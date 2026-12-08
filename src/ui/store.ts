@@ -133,7 +133,6 @@ export type BaseView =
   | "workshops"
   | "containment"
   | "stores"
-  | "armoury"
   | "construction";
 
 /** A full screen over the globe; one at a time. A base opens at a facility (and maybe one thing in it). */
@@ -282,6 +281,10 @@ interface Store {
   /** A base with jets on the ground, clicked: it opens into the base and a circle per jet. */
   baseFan: string | null;
   closeBaseFan(): void;
+  /** An operative's kit, in a window over whatever is open (right-click on them anywhere). */
+  kit: string | null;
+  openKit(agentId: string): void;
+  closeKit(): void;
   /** Builds `kind` at `pos`: the naming dialog opens, or a toast says why not. */
   draftBuild(kind: InstallationKind, pos: LatLon, regionId: string): void;
   confirmBuild(name: string): void;
@@ -346,6 +349,7 @@ export const useStore = create<Store>((set, get) => {
     buildMenu: null,
     orderMenu: null,
     baseFan: null,
+    kit: null,
     hoverMarkers: [],
     hoverRegion: null,
     placing: null,
@@ -379,6 +383,7 @@ export const useStore = create<Store>((set, get) => {
         buildMenu: null,
         orderMenu: null,
         baseFan: null,
+        kit: null,
         dispatchCraft: null,
         rev: get().rev + 1,
       });
@@ -497,6 +502,7 @@ export const useStore = create<Store>((set, get) => {
         buildMenu: null,
         orderMenu: null,
         baseFan: null,
+        kit: null,
         dispatchCraft: null,
       });
     },
@@ -518,6 +524,7 @@ export const useStore = create<Store>((set, get) => {
         buildMenu: null,
         orderMenu: null,
         baseFan: null,
+        kit: null,
         dispatchCraft: null,
       });
     },
@@ -777,6 +784,12 @@ export const useStore = create<Store>((set, get) => {
     },
     closeOrderMenu() {
       set({ orderMenu: null });
+    },
+    openKit(agentId) {
+      set({ kit: agentId });
+    },
+    closeKit() {
+      set({ kit: null });
     },
     closeBaseFan() {
       set({ baseFan: null });

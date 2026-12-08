@@ -25,8 +25,8 @@ the M110 2 × 4 and 2 × 5 with its can, the machine guns and the rocket launche
 * **One loadout** an operative, and all of it goes along. Standard issue:
   a pistol, 80 rounds of 9 mm ball, a soft vest. The founders start on it;
   Padova's armoury holds a strike team's tactical kit.
-* **Where kit changes** (`kitStores`): always on the operative's sheet in
-  the Armoury, which shows **every store within reach** below the
+* **Where kit changes** (`kitStores`): always in the operative's kit
+  window (right-click them; [base.md](base.md)), which shows **every store within reach** below the
   paperdoll: at home the base's armoury, and the hold of the jet they're
   aboard if it's home too; aboard a jet away from home, its hold (loaded at
   home, or taken on a mission), so a team chaining missions reloads and swaps

@@ -29,7 +29,6 @@ export const VIEW_NAMES: Record<BaseView, string> = {
   workshops: "Workshops",
   containment: "Containment",
   stores: "Stores",
-  armoury: "Armoury",
   construction: "Construction",
 };
 
@@ -118,15 +117,6 @@ export function tiles(g: GameState, base: Installation): Tile[] {
       count: `${held} / ${cells} cells`,
       fill: held / cells,
       note: held ? "occupied" : "empty",
-      built: true,
-    },
-    {
-      view: "armoury",
-      icon: "armoury",
-      name: "Armoury",
-      count: `${Object.values(base.armoury ?? {}).reduce((t, n) => t + (n ?? 0), 0)} items`,
-      fill: null,
-      note: "weapons, armour, kit",
       built: true,
     },
     {

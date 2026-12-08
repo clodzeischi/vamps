@@ -22,9 +22,8 @@ import {
 import { holdOf, stow, stowBlocker } from "../../sim/base/transfers";
 import { placeName } from "../../sim/missions/flight";
 import { canPut, cloneGear, moveWithin, slotTakes, stackCap } from "../../sim/people/inventory";
-import { isReady, type Agent, type Installation, isDeployed } from "../../sim/core/state";
+import { isReady, type Agent, type Installation } from "../../sim/core/state";
 import { airlineDays, COURIER_FEE, courierBlocker, sendByCourier } from "../../sim/base/transfers";
-import { countRooms } from "../../sim/base/building";
 import { useState } from "react";
 import { money } from "../format";
 import { agentName } from "../status";
@@ -32,7 +31,7 @@ import { useGame, useStore } from "../store";
 import { Stepper } from "./Stepper";
 import { ActionButton } from "./ActionButton";
 import { Icon, itemGlyph } from "./Icon";
-import { Inventory, StatSheet, type Ref, type StoreView } from "./Inventory";
+import { Inventory, InventoryWindow, StatSheet, type Ref, type StoreView } from "./Inventory";
 import { traitsOf, traitValue } from "../status";
 
 /** An operative's profile as a segmented bar: green while it passes for plainclothes, red beyond. */
@@ -109,7 +108,7 @@ export function storeView(st: Stock, note = true): StoreView {
       count: st.count(x),
       ...(note ? { note: `profile ${profileOf(x)}` } : {}),
     })),
-    ...(st.craft ? { grid: holdOf(st.craft.kind) } : {}),
+    ...(st.craft ? { grid: holdOf(st.craft) } : {}),
   };
 }
 
@@ -146,7 +145,6 @@ function Equip({ a }: { a: Agent }) {
       header={
         <>
           <span className="loadout-head">
-            <b>{agentName(a)}</b>
             <span
               className="loadout-profile"
               data-tip="Everything they carry goes with them. Each item adds to their profile: more for each civilian who sees them, and thralls spot them further off. A team's posture (civilian, plainclothes, tactical) follows from the highest profile in it."
@@ -170,45 +168,6 @@ function Equip({ a }: { a: Agent }) {
   );
 }
 
-/** The operatives at a base, to pick one to equip. */
-function Roster({ base, chosen }: { base: Installation; chosen?: Agent }) {
-  const g = useGame();
-  const openBase = useStore((s) => s.openBase);
-  const here = g.agents.filter((x) => x.baseId === base.id);
-  return (
-    <nav className="armoury-roster">
-      <h4 className="section-title">
-        Operatives <span className="tab-count">{here.length}</span>
-      </h4>
-      {here.length === 0 && <p className="small dim">Nobody stationed here.</p>}
-      <ul className="list">
-        {here.map((a) => {
-          const away = isDeployed(g, a);
-          return (
-            <li key={a.id}>
-              <button
-                className={`rlist-row${chosen?.id === a.id ? " on" : ""}`}
-                onClick={() => openBase(base.id, "armoury", a.id)}
-              >
-                <span className="rlist-body">
-                  <span className="rlist-line">
-                    <span className="rlist-name">{agentName(a)}</span>
-                    {away && (
-                      <span className="rlist-eta">
-                        {g.aircraft.find((c) => c.aboard.includes(a.id))?.name ?? "away"}
-                      </span>
-                    )}
-                  </span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
-}
-
 /** What an agent carries, as icons; "knife only" when nothing is in the hand. */
 export function GearIcons({ a }: { a: Agent }) {
   const c = carried(a);
@@ -222,7 +181,7 @@ export function GearIcons({ a }: { a: Agent }) {
           </span>
         ))}
       {c.weapon === "knife" && (
-        <span className="warn-text" data-tip="Nothing in the hand: kit them out in the Armoury">
+        <span className="warn-text" data-tip="Nothing in the hand. Right-click them: kit">
           knife only
         </span>
       )}
@@ -230,39 +189,28 @@ export function GearIcons({ a }: { a: Agent }) {
   );
 }
 
-/** A base's armoury: equip the operatives here (X-COM style, drag and drop, two loadouts each).
- *  Equipment is ordered on the dark web. */
-export function Armoury({ base, item }: { base: Installation; item?: string }) {
+/** An operative's kit, in the inventory window over whatever is open (right-click on them anywhere):
+ *  ◀ ▶ step through the operatives of their base, ✕ or Esc closes it. */
+export function KitWindow() {
   const g = useGame();
-  const openMarket = useStore((s) => s.openMarket);
-  const here = g.agents.filter((x) => x.baseId === base.id);
-  const chosen = here.find((x) => x.id === item) ?? here.find((x) => !isDeployed(g, x)) ?? here[0];
+  const id = useStore((s) => s.kit);
+  const openKit = useStore((s) => s.openKit);
+  const closeKit = useStore((s) => s.closeKit);
+  const a = g.agents.find((x) => x.id === id);
+  if (!a) return null;
+  const squad = g.agents.filter((x) => x.baseId === a.baseId);
+  const i = Math.max(0, squad.indexOf(a));
   return (
-    <>
-      <div className="armoury-equip">
-        <Roster base={base} chosen={chosen} />
-        {chosen ? (
-          <Equip key={chosen.id} a={chosen} />
-        ) : (
-          <p className="prose dim">No operatives stationed here.</p>
-        )}
-      </div>
-      <div className="build-actions">
-        <ActionButton
-          icon="market"
-          label="Order equipment on dark web"
-          blocker={storageBlocker(base)}
-          tip={[`Shipped to ${base.name} in 40 hours`]}
-          onClick={() => openMarket(base.id)}
-        />
-      </div>
-    </>
+    <InventoryWindow
+      name={agentName(a)}
+      canStep={squad.length > 1}
+      onStep={(d) => openKit(squad[(i + d + squad.length) % squad.length]!.id)}
+      onClose={closeKit}
+    >
+      <Equip key={a.id} a={a} />
+    </InventoryWindow>
   );
 }
-
-/** Why nothing can be shipped to a base, or null. */
-const storageBlocker = (base: Installation) =>
-  countRooms(base, "storage") ? null : `${base.name} has no storage. Build one in Construction.`;
 
 /** Items that may go by courier (trauma kits; no weapons) to another base. */
 export function Courier({ base }: { base: Installation }) {

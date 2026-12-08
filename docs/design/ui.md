@@ -37,8 +37,8 @@
 
 * **Places** follow the objects: region › base › facility › thing. The base
   view (H) is full screen: facility tiles on the left (Overview,
-  Personnel, Hangars, Workshops, Containment once there's a cell, Armoury,
-  Stores, Construction), the chosen one beside it; ◀ ▶ between bases.
+  Personnel, Hangars, Workshops, Containment once there's a cell, Stores,
+  Construction; kit is a window, by a right-click on an operative), the chosen one beside it; ◀ ▶ between bases.
   Overview has activity and metrics only; **building happens only in
   Construction**.
 * **Screens** each have a button in the top bar, always there (user: the

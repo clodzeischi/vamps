@@ -321,15 +321,15 @@ describe("personnel", () => {
     expect(hireBlocker(s, "ob-padova", "operator")).toMatch(/no free beds/);
   });
 
-  it("needs a free hangar to buy, and hangars take time to build", () => {
+  it("needs a free hangar to buy, and a base has two at most", () => {
     const s = newCampaign("inquisitor", 4);
     s.funds = 1e9;
     expect(acquireBlocker(s, "ob-padova", "jet")).toMatch(/hangar/);
-    expect(upgradeBase(s, "ob-padova", "hangar")).toBeNull();
-    play(s, 11);
+    expect(upgradeBase(s, "ob-padova", "hangar")).toMatch(/no room for more hangars/i);
+    expect(sellAircraft(s, s.aircraft[1]!.id)).toBeNull();
     const funds = s.funds;
     expect(acquireAircraft(s, "ob-padova", "jet")).toBeNull();
-    expect(s.aircraft.at(-1)!.name).toBe("SERAPH-3");
+    expect(s.aircraft.at(-1)!.name).toBe("SERAPH-2");
     expect(s.funds).toBe(funds - AIRCRAFT.jet.price); // bought outright
   });
 
@@ -351,8 +351,7 @@ describe("personnel", () => {
     s.funds = 1e9;
     const order = { items: {}, info: [], aircraft: { jet: 1 }, baseId: "ob-padova" };
     expect(orderBlocker(s, order)).toMatch(/no free hangar/);
-    expect(upgradeBase(s, "ob-padova", "hangar")).toBeNull();
-    play(s, 11);
+    expect(sellAircraft(s, s.aircraft[1]!.id)).toBeNull();
     expect(orderBlocker(s, { ...order, aircraft: { jet: 2 } })).toMatch(/room for 1/);
     const funds = s.funds;
     expect(placeOrder(s, order)).toBeNull();

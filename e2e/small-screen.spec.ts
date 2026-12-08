@@ -27,7 +27,6 @@ const BASE_VIEWS = [
   "workshops",
   "containment",
   "stores",
-  "armoury",
   "construction",
 ] as const;
 

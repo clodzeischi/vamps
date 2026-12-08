@@ -1145,6 +1145,9 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .inv-head .close-x { grid-column: 3; justify-self: end; }
 /* The paperdoll sets the window's width; these fill it. */
 .inv-header, .inv-stores, .inv-status { width: 0; min-width: 100%; }
+/* The kit window at a base: the armoury sets the width, all of its columns shown. */
+.inv-window .inv-stores { width: auto; }
+.inv-window .inv-store .inv-ground-scroll { max-width: none; }
 .inv-bottom { display: flex; gap: 16px; align-items: flex-start; }
 .inv-menu { flex: 1; }
 .inv-menu dl { margin: 0; font-size: var(--fs-small); }
@@ -1692,20 +1695,51 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .hover-marker-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hover-marker-go { margin-left: auto; padding-left: 10px; font-size: var(--fs-small); color: var(--gold-bright); white-space: nowrap; }
 
-/* ----- The jet's sheet (Hangars) ----- */
-.bay-row.empty { opacity: 0.7; border-style: dashed; }
-.jet-sheet { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.jet-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.jet-specs { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--dim); }
-.jet-specs b { color: var(--text); font-weight: 500; }
-.jet-body { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 16px; align-items: start; }
-.jet-cabin { display: flex; flex-direction: column; gap: 8px; }
-.seat-map { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 6px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.3); border-radius: 18px 18px 4px 4px; }
+/* ----- Hangars: a tab a jet, its panel, then the base apart ----- */
+.inv-stores { display: flex; flex-direction: column; gap: 10px; }
+.inv-store { min-width: 0; }
+.inv-store .inv-ground-scroll { max-height: 210px; }
+.inv-hold .inv-grid { background-color: rgba(0, 0, 0, 0.35); }
+.inv-store { width: 100%; }
+.inv-stores:has(> .inv-store + .inv-store) .inv-ground-scroll { max-height: 140px; }
+.hangar-view { display: flex; flex-direction: column; min-width: 0; }
+.jet-tabs { display: flex; gap: 4px; align-items: flex-end; padding-left: 8px; }
+.jet-tab {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 210px; padding: 7px 12px 8px;
+  margin-bottom: -1px; text-align: left; color: var(--dim); background: rgba(0, 0, 0, 0.25);
+  border: 1px solid var(--line-soft); border-bottom-color: var(--line); border-radius: 4px 4px 0 0; cursor: pointer;
+}
+.jet-tab:hover { color: var(--text); border-color: var(--line); }
+.jet-tab.on { color: var(--text); background: var(--panel-solid); border-color: var(--line); border-bottom-color: var(--panel-solid); position: relative; z-index: 1; }
+.jet-tab.on .jet-tab-name { color: var(--gold-bright); }
+.jet-tab.empty { border-style: dashed; opacity: 0.75; cursor: default; }
+button.jet-tab.empty { cursor: pointer; }
+.jet-tab-name { display: flex; align-items: center; gap: 7px; font-size: 14px; letter-spacing: 0.04em; }
+.jet-tab-status { font-size: var(--fs-small); color: var(--dim); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jet-tab-status.jt-good { color: var(--good); }
+.jet-tab-status.jt-air { color: var(--sigint); }
+.jet-tab-status.jt-away { color: var(--warn); }
+.jet-sheet { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.jet-panel { display: flex; flex-direction: column; gap: 12px; padding: 12px 14px 14px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 0 4px 4px 4px; min-width: 0; }
+.jet-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-height: 30px; }
+.jet-callsign { margin: 0; font-size: 18px; letter-spacing: 0.06em; color: var(--text); }
+.callsign-edit { display: flex; align-items: center; gap: 6px; }
+.callsign-edit .text-input { width: 200px; }
+.jet-specs { display: flex; flex-wrap: wrap; gap: 8px 0; margin: 0; padding: 8px 0; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.jet-spec { display: flex; flex-direction: column; gap: 2px; padding: 0 18px; border-left: 1px solid var(--line-soft); }
+.jet-spec:first-child { padding-left: 0; border-left: 0; }
+.jet-spec dt { font-size: var(--fs-micro); letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); }
+.jet-spec dd { margin: 0; font-size: 14px; color: var(--text); white-space: nowrap; }
+.jet-load { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+.jet-cabin { flex: none; width: 300px; display: flex; flex-direction: column; gap: 6px; }
+.seat-map { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 4px; padding: 0; }
 .seat, .seat-chip {
-  display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; height: 40px; padding: 3px 7px;
+  display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; padding: 0 7px;
   text-align: left; border: 1px solid var(--line); background: rgba(156, 146, 179, 0.08); color: var(--text); cursor: pointer;
 }
-.seat.wide { grid-column: span 2; }
+.seat-chip { height: 40px; padding: 3px 7px; }
+.seat.cargo { justify-content: center; align-items: center; font-size: var(--fs-micro); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); border: 1px solid var(--line-soft); cursor: default;
+  background: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.35) 0 4px, rgba(156, 146, 179, 0.07) 4px 8px); }
 .seat.free { border-style: dashed; border-color: var(--line-soft); background: rgba(0, 0, 0, 0.25); cursor: default; }
 .seat:not(:disabled):hover, .seat-chip:not(:disabled):hover { border-color: var(--gold); }
 .seat:disabled, .seat-chip:disabled { cursor: not-allowed; opacity: 0.65; }
@@ -1714,28 +1748,25 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .seat.captive, .seat-chip.captive { border-left: 3px solid var(--bad); }
 .seat-name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seat-note { font-size: 11px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seat-pool { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; max-height: 196px; overflow-y: auto; scrollbar-width: thin; }
-.jet-hold { gap: 8px; }
-.jet-hold-row { display: flex; gap: 14px; align-items: flex-start; }
-.jet-hold-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 16px; }
-.inv-stores { display: flex; flex-direction: column; gap: 10px; }
-.inv-store { min-width: 0; }
-.inv-store .inv-ground-scroll { max-height: 210px; }
-.inv-hold .inv-grid { background-color: rgba(0, 0, 0, 0.35); }
-.hangar-view { display: flex; flex-direction: column; gap: 12px; }
-.bay-tabs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.bay-tabs > li { flex: 0 0 200px; }
-.bay-tabs .rlist-row { height: 100%; }
-.hangar-view .jet-body { grid-template-columns: 300px minmax(0, 1fr); }
-.jet-hold-side { max-width: 240px; }
-.inv-store { width: 100%; }
-.inv-stores:has(> .inv-store + .inv-store) .inv-ground-scroll { max-height: 140px; }
-.hangar-view .seat-map { grid-template-columns: 1fr; gap: 3px; }
-.hangar-view .seat { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; height: 28px; }
-.hangar-view .seat.wide { height: 59px; }
-.hangar-view .seat-name { font-size: 13px; }
-.hangar-view .seat-note { flex: none; }
-.jet-hold-row > .inv-store { width: auto; flex: none; }
+/* The switch: level with the cabin and the hold, arrows saying which way the room goes. */
+.jet-refit { flex: none; width: 104px; display: flex; flex-direction: column; justify-content: center; gap: 10px; margin-top: 17px; }
+.mini.refit-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; height: auto; padding: 6px 6px 7px; white-space: normal; font-size: var(--fs-small); line-height: 1.2; text-align: center; }
+.refit-arrow { font-size: 20px; line-height: 1; color: var(--gold); }
+.refit-btn:disabled .refit-arrow { color: var(--dim); }
+.jet-hold { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.jet-hold-scroll { min-width: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--gold) rgba(0, 0, 0, 0.4); }
+.jet-hold-scroll > .inv-store { width: auto; }
+.jet-hold-none { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line-soft); color: var(--dim); font-size: var(--fs-small); }
+.jet-hold-side { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--dim); }
+.jet-hold-side b { color: var(--text); font-weight: 500; }
+/* What's at the base: apart from the tabs, under its own heading. */
+.hangar-base { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 12px; border: 1px solid var(--line-soft); border-radius: 4px; background: rgba(0, 0, 0, 0.22); }
+.hangar-base-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding-bottom: 6px; border-bottom: 1px solid var(--line-soft); color: var(--gold); }
+.hangar-base-head .icon { align-self: center; }
+.hangar-base-title { font-size: 14px; letter-spacing: 0.06em; text-transform: uppercase; }
+.hangar-base-head .small { margin-left: 8px; }
+.seat-pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px; max-height: 136px; overflow-y: auto; scrollbar-width: thin; }
+.hangar-base p { margin: 0; }
 
 /* ----- Fixes from the menu sweep ----- */
 .asset-who { min-width: 0; overflow-wrap: anywhere; }

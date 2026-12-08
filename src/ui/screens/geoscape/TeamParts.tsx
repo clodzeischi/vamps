@@ -10,7 +10,7 @@ import { GearIcons } from "../../components/Gear";
 import { isWounded, isDeployed, type Agent } from "../../../sim/core/state";
 import { DAWN, DUSK, formatDate, isNight, localClock, moonPhase } from "../../../sim/core/time";
 import { nightSight, SIGHT, VAMPIRE_SIGHT } from "../../../tactical/rules";
-import { useGame } from "../../store";
+import { useGame, useStore } from "../../store";
 
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
@@ -83,7 +83,12 @@ export function TeamPicker({
             <button
               className={`pick${on ? " on" : ""}`}
               disabled={away}
+              data-tip={away ? undefined : "Right-click: kit"}
               onClick={() => toggle(a.id)}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                if (!away) useStore.getState().openKit(a.id);
+              }}
             >
               <span className="pick-box">{on ? "✓" : ""}</span>
               <span className="pick-name">

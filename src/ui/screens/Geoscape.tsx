@@ -1,3 +1,4 @@
+import { KitWindow } from "../components/Gear";
 import { useEffect, useMemo, useState } from "react";
 import { difficulty } from "../../data/difficulty";
 import { ACT_NAMES } from "../../sim/campaign/story";
@@ -80,6 +81,7 @@ export function Geoscape() {
       <MarkerPicker />
       <BuildMenu />
       <OrderMenu />
+      <KitWindow />
       {overlay && free && (
         <div className="screen-backdrop" onClick={() => useStore.getState().closeOverlay()} />
       )}
@@ -129,6 +131,7 @@ function useBindings() {
 /** Esc closes what's open, innermost first; with nothing open, it opens the menu. */
 function escape(menuOpen: boolean, setMenuOpen: (f: (open: boolean) => boolean) => void) {
   const st = useStore.getState();
+  if (st.kit) return st.closeKit();
   if (st.placing || st.buildDraft) return st.cancelPlacing();
   if (st.picker) return st.closePicker();
   if (st.buildMenu) return st.closeBuildMenu();
