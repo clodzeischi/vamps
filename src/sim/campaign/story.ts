@@ -290,7 +290,7 @@ export function theFall(
     holdDefence(s, "fall", AGNES, padova, {
       title: `${padova.name}: the Serpenta Sigil`,
       body:
-        `${padova.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while staff evacuate by the roof, then withdraw. The jet on the roof takes ${FALL_SEATS}, operators first. The fusion centre and the SIGINT room are being destroyed per the drill.` +
+        `${padova.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while staff evacuate by the roof, then withdraw. The jet on the roof takes ${FALL_SEATS}, operators first. The fusion centre and the SIGINT centre are being destroyed per the drill.` +
         (sampleAtStake(s, padova)
           ? `\n\nThe Perfecti Sample is in the laboratory. An operator must carry it onto the helipad: it is what she has come for.`
           : ""),
@@ -399,7 +399,7 @@ export function theFall(
         ? ` ${roof.join(", ")} evacuated by the roof${flown ? ` aboard ${flown}` : ""}.`
         : "") +
       (leftOnRoof > 0
-        ? ` There were not seats for everyone: ${leftOnRoof === 1 ? "one of the staff was" : `${leftOnRoof} of the staff were`} left on the helipad.`
+        ? ` There were not enough seats for everyone: ${leftOnRoof === 1 ? "one of the staff was" : `${leftOnRoof} of the staff were`} left on the helipad.`
         : "") +
       (dead.length ? ` ${dead.join(", ")} killed on the stairs.` : "") +
       (stations
@@ -491,7 +491,7 @@ export const DISPATCHES: { title: string; body: string }[] = [
   {
     title: "Beneath a castle",
     body:
-      `A geologist has sent me unpublished survey data: rock-cut chambers beneath a castle in her homelands, older than the castle itself. The author has since relocated abruptly to Canada and declines to discuss it, and the survey does not name the castle.\n\n` +
+      `A geologist has sent me unpublished survey data: rock-cut chambers beneath a castle in her homelands, older than the castle itself. The geologist has since relocated abruptly to Canada and declines to discuss it, and the survey does not name the castle.\n\n` +
       `Her line began at Montségur, but she has not slept there in centuries. I assess she sleeps beneath one of the old fortresses of Europe, under a family that has kept it for her. Continue against her allies; when they are broken, we will find which.`,
   },
   {
@@ -655,7 +655,7 @@ function cardinalsContact(s: GameState) {
   announceLead(
     s,
     lead,
-    `When I was just a young operative, I ran a small but productive network of sources. Some of them occasionally still reach out. One of them just notified us that they may have found a Perfecti nest here in Europe.` +
+    `When I was a young operative, I ran a small but productive network of sources. Some of them still reach out occasionally. One of them has told us they may have found a Perfecti nest here in Europe.` +
       (s.story.guidance
         ? `\n\nOpen a file on them from the lead, then send one operative in civilian clothes to the first meeting. A first meeting is mostly listening: who they are, what they saw, whether they can be trusted.`
         : ""),
@@ -676,7 +676,7 @@ const BEATS: Beat[] = [
         speaker: "cardinal",
         title: "OPV's Standing Orders",
         body:
-          `From Cardinal Ettore Valsecchi, OPV. The Order is the Vatican's clandestine service, and has been at war with the Serpenta Sigil for eight hundred years. The Sigil is a vampire bloodline, led by Agnes of Toulouse. We have never had the means to fight more than her: our resources are finite, and secrecy is the condition of our existence.\n\n` +
+          `From Cardinal Ettore Valsecchi, OPV. The Order is the Vatican's clandestine service, and has been at war with the Serpenta Sigil for eight hundred years. The Sigil is a vampire bloodline, led by Agnes of Toulouse. We have never had the means to fight any house but hers: our resources are finite, and secrecy is the condition of our existence.\n\n` +
           `That has changed. The work of the last few years, in our laboratory and in our files, has given us a chance at her that the Order has not had in centuries. She is in Europe; where, we do not know. That is what we will find out.\n\n` +
           `You have command of Base Padova: its laboratory, its workshops, its SIGINT centre and a small team of operators. The Church has contacts worldwide who are willing to assist.\n\n` +
           (s.story.guidance

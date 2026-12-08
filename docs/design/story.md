@@ -49,7 +49,7 @@ right one to cover first. Scripted beats (`BEATS`, each plays once):
 | Day 0 | "OPV's Standing Orders", the cardinal's overview: the war, why only her, and the breakthrough that gives us a chance at her. With guidance: speak to Dr. Lehmann and begin the archives |
 | A day after the guidance's word on intelligence (day 5 without guidance) | **The cardinal's contact**: a low-tier source of his own, placed near one of her nests (a random one, anywhere in Europe), a walk-in to meet with one operative. The first good meeting tells the nest |
 | Day 10 | "The name Agnes" |
-| Her tissue first home | "She will not let this go": she comes within days; the jet takes 12; the sample must leave with us |
+| Her tissue first home | "She will not let this go": she comes within days; the jet takes 16; the sample must leave with us |
 | Day 14, or her tissue home | "Where would we go?" (only with no base outside Europe): the Church's mission house in Douala, and why a base abroad is better |
 
 **The advisors** (user). Padova's founding staff include its head of

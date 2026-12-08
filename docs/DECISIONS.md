@@ -392,3 +392,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-08: The memorial: Personnel's third tab, every base; operatives killed or missing and staff killed or lost with a base, by year under the emblem (user).
 - 2026-12-08: Grenades fly a real arc and bounce (walls, doors, ceilings, floors; down stairwells), deterministic, so the arc and blast bubble shown while aiming are what happens; a throw needn't see its spot (user).
 - 2026-12-08: The incendiary after Paradise Cracked: one big flame where it lies for 2 turns, burning within 2 tiles by distance (1, 0.6, 0.3), instead of a 3 × 3 of burning tiles (user).
+- 2026-12-08: Act I text pass: grammar, the H&K 416's name, no chief analyst, consecutive months in debt, tooltips for building on the globe; the jet takes 16 in the beat table.

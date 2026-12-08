@@ -67,7 +67,7 @@ const GOALS: Record<string, Goal> = {
   station: {
     id: "station",
     text: "Build a SIGINT station elsewhere in Europe",
-    tip: "Bases (1) › SIGINT stations: Build, then click a region on the globe. A station collects in its region for the section.",
+    tip: "Right-click land in another European region and choose New SIGINT station. A station collects in its region for the section.",
     done: (s) =>
       s.installations.some(
         (i) =>
@@ -88,7 +88,7 @@ const GOALS: Record<string, Goal> = {
   suppressed: {
     id: "suppressed",
     text: "Convert two H&K 416s to suppressed rifles",
-    tip: "Bases (H) › Workshops. The suppressed rifle is made from the plain one in the armoury.",
+    tip: "Bases (1) › the base's Workshops. Each suppressed rifle is converted from a plain one in the base's stores.",
     done: (s) => made(s, "rifle-sd"),
   },
   archives: {
@@ -101,7 +101,7 @@ const GOALS: Record<string, Goal> = {
   biopsy: {
     id: "biopsy",
     text: "Have the workshop make a biopsy kit",
-    tip: "Bases (H) › Workshops. Issue it to someone on any team that may meet her house.",
+    tip: "Bases (1) › the base's Workshops. Issue it to an operator on any team that may meet her house.",
     done: (s) => made(s, "biopsy-kit"),
   },
 };
@@ -143,8 +143,8 @@ const STEPS: Step[] = [
     body: () =>
       `Matteo Conti. I keep the workshops running.\n\n` +
       `Here we can rapidly prototype new designs, improve our existing weapons and equipment, or build anything else for the mission.\n\n` +
-      `Our projects fall into four broad categories: Ballistics, Avionics, Electronics or Chemistry. A ballistics expert will help build ammunition and weapons faster.\n\n` +
-      `Some projects are to build new things, other projects are to improve existing items. May I suggest that if you intend to deploy an armed team into a European city, you convert some of your HK416 rifles into suppressed variants? ` +
+      `Our projects fall into four broad categories: Ballistics, Avionics, Electronics and Chemistry. A ballistics expert will help build ammunition and weapons faster.\n\n` +
+      `Some projects are to build new things, other projects are to improve existing items. May I suggest that if you intend to deploy an armed team into a European city, you convert some of your H&K 416 rifles into suppressed variants? ` +
       `You probably don't want to wake up the whole town.`,
     goals: [GOALS.suppressed!],
   },
@@ -156,10 +156,10 @@ const STEPS: Step[] = [
     actOne: true,
     title: "Intelligence",
     body: () =>
-      `Before I took this job, I ran the Order's intelligence branch. It is something I'm very familiar with and will be happy to offer you my advice.\n\n` +
+      `Before I took this job, I ran the Order's intelligence branch. I know the work well, and I will be glad to advise you.\n\n` +
       `Agnes is an adversary like no other. It is safe to assume that she is the oldest, wisest, and most dangerous creature on Earth. She has tremendous resources and resolve.\n\n` +
-      `The intelligence section works on tasks one at a time. You can tell them to work a specific target, or to build a pool of potential sources in a region. Each intelligence task leverages expertise in the appropriate discipline: investigating leads, for example, leans heavily on counterintelligence.\n\n` +
-      `To find her you will need to leverage every intelligence tool we have. From high-tech SIGINT to good old human intelligence. Find her before she finds us. Begin by building a network in France and Benelux. ` +
+      `The intelligence section works on tasks one at a time. You can tell them to work a specific target, or to build a pool of potential sources in a region. Each task draws on expertise in its own discipline: investigating leads, for example, leans heavily on counterintelligence.\n\n` +
+      `To find her you will need every intelligence tool we have, from SIGINT to human sources. Find her before she finds us. Begin by building a network in France and Benelux. ` +
       `Also look at our SIGINT coverage and consider building another station in Europe.`,
     goals: [GOALS.informant!, GOALS.station!],
   },
@@ -172,7 +172,7 @@ const STEPS: Step[] = [
       const nest = s.sites.find((x) => x.bloodline === AGNES && x.kind === "nest");
       return (
         `A nest of hers${nest ? ` in ${nest.city}` : ""}: the first of her people within our reach in a very long time. Send a small team, four operators in plain clothes with weapons they can hide, and handle it quietly.\n\n` +
-        `Time your assault carefully. Conducting a strike during daylight may risk exposing the team. But doing it during the night is dangerous. They are awake and hunting.`
+        `Time your assault carefully. A strike by day risks exposing the team; a strike by night is dangerous, because they are awake and hunting.`
       );
     },
   },
@@ -184,8 +184,8 @@ const STEPS: Step[] = [
     body: (s) => {
       const l = firstLead(s);
       return (
-        `The section has its first lead${l ? `, in ${l.city}` : ""}. Chief analyst will usually brief the assessment confidence.\n\n` +
-        `Every target is time sensitive. But sometimes it's worth spending the extra time developing it more. The analysts may discover that it's a faulty lead and save you the unnecessary exposure.`
+        `The section has its first lead${l ? `, in ${l.city}` : ""}. Every lead carries the analysts' confidence estimate: the chance that it is real.\n\n` +
+        `Every lead is time-sensitive, but it is sometimes worth the time to develop one further. The analysts may find that it is false and spare you the exposure.`
       );
     },
   },
@@ -209,14 +209,14 @@ const STEPS: Step[] = [
     title: "The first month's accounts",
     body: () =>
       `The month's accounts are in the Ledger. The Holy See's stipend keeps Padova running and not much more. The rest comes from the regions, and depends on their support: it rises when we protect people, and falls when we fail them or when we are seen.\n\n` +
-      `If the Order ends three months in debt, the Holy See will close it. Manage your resources wisely.`,
+      `If the Order ends three months running in debt, the Holy See will close it. Manage your resources wisely.`,
   },
   {
     id: "coverup",
     ready: (s) => s.coverUps.some((c) => !!templateById(c.template)),
     title: "Keeping it quiet",
     body: () =>
-      `Sometimes this war risks spilling out into public view. Sometimes we get lucky and have a chance to change the narrative about the event.\n\n` +
+      `Sometimes this war spills into public view. When it does, we may have a chance to change the story that is told about it.\n\n` +
       `Secrecy is the Order's most important armor. If it fails completely, everything we do becomes public and the war becomes an open one, on terms we do not choose. Protect it as much as you can.`,
   },
 ];
