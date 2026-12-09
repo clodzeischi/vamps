@@ -53,7 +53,7 @@ assessment (value, betrayal risk) uses only what we know.
   battle).
 * **Europe after the fall** (user): every source held there dies at the
   fall (dossiers: killed). While Jade's head lives, doubles are many
-  everywhere ([story.md](story.md), the fronts). To build.
+  everywhere ([story.md](story.md), the fronts).
 * **Neglect**: a contact not met in 30 days goes cold; an agent not met in
   45 drifts a step from us about once a month and quits below hostile. A
   frightened agent who doesn't trust us may be turned by the house,

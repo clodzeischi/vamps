@@ -74,6 +74,7 @@ describe("bloodlines", () => {
       const lair = s.sites.find((x) => x.kind === "lair")!;
       // Fly in from Padova by jet: everyone, veterans or not.
       lair.pos = { lat: 45.5, lon: 12.0 }; // next door, for the test
+      s.regions[lair.regionId]!.support = 1; // and open to our jets
       for (const a of s.agents)
         if (strong)
           (Object.assign(a.aptitudes, { combat: 90, faith: 90, vitality: 90 }), (a.hp = 90));

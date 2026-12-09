@@ -14,7 +14,7 @@ import { bloodlineById } from "../../data/bloodlines";
 import { CULTURES, REGION_RECRUITING, type CultureId } from "../../data/names";
 import { REGIONS, regionById } from "../../data/regions";
 import { isDestroyed } from "../campaign/bloodlines";
-import { changeSupport, isHostile } from "../economy/economy";
+import { changeSupport } from "../economy/economy";
 import { distanceNm } from "../core/geo";
 import { TIER_REWARD, type Tier } from "./judged";
 import { rng, type Rng } from "../core/rng";
@@ -25,6 +25,7 @@ import {
   type GameState,
   type Installation,
   LeadVia,
+  supportLevel,
 } from "../core/state";
 import { addClues } from "./networks";
 import { EUROPE_CLOSED, europeClosed, isEurope } from "../campaign/story";
@@ -201,15 +202,17 @@ export const hasAsset = (s: GameState, regionId: string, kind: AssetKind) =>
 export const facilitatorIn = (s: GameState, regionId: string) =>
   s.assets.find((a) => isAgent(a) && a.regionId === regionId && a.kind === "facilitator");
 
-/** Why a team can't operate in a region, or null. A facilitator opens hostile and closed regions. */
+/** A region our jets can't set down in without a facilitator: support below 0 (docs/design/geoscape.md). */
+export const isClosed = (s: GameState, regionId: string) =>
+  supportLevel(s.regions[regionId]?.support ?? 0) < 0;
+
+/** Why a team can't operate (or a jet land) in a region, or null. A facilitator opens a closed region. */
 export function accessBlocker(s: GameState, regionId: string): string | null {
-  if (hasAsset(s, regionId, "facilitator")) return null;
+  if (!isClosed(s, regionId) || hasAsset(s, regionId, "facilitator")) return null;
   const name = regionById(regionId)?.name ?? "That region";
   if (europeClosed(s) && isEurope(regionId))
     return `${EUROPE_CLOSED} (A facilitator in ${name} would get a team in.)`;
-  if (isHostile(s.regions[regionId]?.support ?? 0))
-    return `${name} is hostile to the Church. We can't operate there without a facilitator.`;
-  return null;
+  return `${name} has turned against the Church: no jet of ours can land there without a facilitator.`;
 }
 
 /** A fee in line with what the asset is worth: more in rich regions, more where it's dangerous to help us. */
@@ -239,11 +242,7 @@ export function humintRates(s: GameState): Map<string, number> {
     let v = 0;
     // Only a high-tier informant hears much; a low-tier one has told what they saw.
     if (a.kind === "informant") v = sourceTier(a) === "high" ? INFORMANT_RATE : 0;
-    else if (
-      a.kind === "facilitator" &&
-      (isHostile(s.regions[a.regionId]?.support ?? 0) || (europeClosed(s) && isEurope(a.regionId)))
-    )
-      v = ACCESS_HEARING_RATE;
+    else if (a.kind === "facilitator" && isClosed(s, a.regionId)) v = ACCESS_HEARING_RATE;
     if (v) rates.set(a.regionId, (rates.get(a.regionId) ?? 0) + v);
   }
   return rates;

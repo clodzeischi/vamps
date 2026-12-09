@@ -19,13 +19,15 @@
 // another when theirs falls, and reports operations as they are planned.
 import { type OperatorAptitude } from "../../data/aptitudes";
 import { BLOODLINES, bloodlineById } from "../../data/bloodlines";
-import { isDestroyed } from "../campaign/bloodlines";
+import { isDestroyed, ownerOf } from "../campaign/bloodlines";
+import { exposeBase, TAKEN_EXPOSURE_DAYS } from "../campaign/fronts";
 import { changeSecrecy } from "../campaign/secrecy";
 import { distanceNm } from "../core/geo";
 import { rng, type Rng } from "../core/rng";
 import {
   addLog,
   agentName,
+  installationById,
   leadById,
   post,
   type Agent,
@@ -674,9 +676,17 @@ function sprung(
   }
   s.agents = s.agents.filter((x) => x !== handler);
   remember(s, handler, a.city, "missing");
+  // Made to talk: the house knows where they came from, for a while (sim/campaign/fronts.ts).
+  const house = ownerOf(a.regionId);
+  const base = installationById(s, handler.baseId);
+  if (house && base) exposeBase(s, house, base.id, TAKEN_EXPOSURE_DAYS);
   return {
-    body: `It was a setup. ${a.name} had been the house's from the start, and they were waiting. ${who} was unarmed and has not been seen since.`,
-    effects: [...effects, `${who} lost`],
+    body:
+      `It was a setup. ${a.name} had been the house's from the start, and they were waiting. ${who} was unarmed and has not been seen since.` +
+      (house && base
+        ? ` They know how to make a person talk. We must assume they will learn of ${base.name}, and should expect a raid there in the days ahead.`
+        : ""),
+    effects: [...effects, `${who} lost`, ...(house && base ? [`${base.name} exposed`] : [])],
   };
 }
 

@@ -38,6 +38,7 @@ import { post, type GameState } from "./state";
 import { DAY, HOUR } from "./time";
 import { changeSecrecy } from "../campaign/secrecy";
 import { monthlyPatrons } from "../economy/patrons";
+import { dailyFronts } from "../campaign/fronts";
 
 function hourly(s: GameState, prev: number) {
   hourlyFlights(s);
@@ -76,6 +77,7 @@ function daily(s: GameState) {
   dailyPersonnel(s);
   dailyResearch(s, false);
   dailyNetworks(s);
+  dailyFronts(s);
   dailyMedia(s);
   dailyHumint(s);
   dailySources(s);

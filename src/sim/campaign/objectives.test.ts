@@ -21,15 +21,18 @@ it("the objectives follow the acts, and what we know", () => {
   expect(texts(s)).toContain(`Raid the Perfecti den in ${den.city}`);
 
   theFall(s);
-  expect(texts(s).slice(0, 2)).toEqual([
-    "Destroy lesser bloodlines: 0 of 2",
+  expect(texts(s).slice(0, 5)).toEqual([
+    "Break influence operations: destroy House Ashgrove",
+    "Break logistics: destroy the Nullarbor Kin",
+    "Break counterintelligence: destroy the Jade Court",
+    "Develop the Montségur silencer",
     "Keep the Order secret",
   ]);
   const lair = networkOf(s, "ashgrove").sites.find((x) => x.kind === "lair")!;
   revealSite(s, lair, "ashgrove");
   expect(texts(s)).toContain(`Assault the Ashgrove lair in ${lair.city}`);
   s.story.exposed = true;
-  expect(objectives(s)[1]!.state).toBe("failed");
+  expect(objectives(s)[4]!.state).toBe("failed");
 
   s.story.act = 3;
   expect(texts(s)).toContain("Find her lair");

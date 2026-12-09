@@ -111,9 +111,8 @@ tissue can be sold: it is hers (`TISSUE_HELD`).
 **The escape** is the battle (user). Her tissue at Padova becomes **the
 Perfecti Sample** (one item, `PERFECTI_SAMPLE`), lying in the laboratory:
 an operator must pick it up and carry it onto the helipad. **It always gets
-out** (user): the team can't leave the roof without it, and left to the
-defenders, or with every operator down, the staff carry it out (to build:
-the tactical battle can still leave it behind). Only Padova's operators
+out** (user): left to the defenders, left behind in the battle, or with
+every operator down, the staff carry it out (`theFall`). Only Padova's operators
 fight. The way out is by the roof to the runway, where the jets wait: they take the living off: the operators first, then
 the staff who made it up, so the longer the stairs hold, the more scientists
 and engineers are kept; then each fills what's left of its hold from
@@ -145,8 +144,7 @@ are the jets' own, as their cabins are laid out (`fallSeats`).
 The Perfecti Sample is the Order's for the rest of the war: it
 studies as a Perfecti sample (the Perfecti strain), no workshop uses it
 up, and it **can't be sold** (user): the Root Strain needs it, and Act II
-ends only when the silencer is made (to build: the market still sells it,
-`PERFECTI_SAMPLE_PRICE`).
+ends only when the silencer is made.
 
 **The other elders.** When the Perfecti strain is finished (after the
 fall), the cardinal: "We have learned a great deal about the Perfecti, the
@@ -154,8 +152,7 @@ original strain, but some of the genetic data is incomplete... we will
 need to supplement it with genetic material from other elders." The tree
 needs the **three heads' elders** (Ashgrove, Shen Wuyou and Vos, below) on
 every difficulty; with the Perfecti Sample they give the Root Strain and the
-Montségur silencer (user; to build: `requiresAny` in `data/research.ts`
-still asks any two Lineages, three on Grand). A won lair always brings its
+Montségur silencer (user). A won lair always brings its
 elder's sample home ([research.md](research.md)).
 
 **The battle for Padova** is a doomed horde battle against Agnes's elites
@@ -196,18 +193,19 @@ gone for good.
 intrigue): the lesser houses serve Agnes as three fronts, each a **head**
 and a **lieutenant**. Each front hurts the Order **everywhere** while its
 head lives, so every one is worth going after wherever it is, and killing a
-head lifts its front's penalty. To build.
+head lifts its front's penalty (`sim/campaign/fronts.ts`; the numbers are
+first guesses, to tune).
 
 | Front | Head | Lieutenant | While the head lives | Once the head falls |
 |---|---|---|---|---|
-| Influence operations | Ashgrove (N. America) | Huaca (S. America) | Influence operations worldwide wear support down; their spending in Europe is why it turned on the Vatican | Support can be rebuilt |
-| Logistics | Nullarbor, Vos (Oceania) | Sahel, Zahra (Africa) | They control the world's fuel: refuelling anywhere but our own airfields costs heavy secrecy, and the flight is traced, raising the risk of a raid on the base it came from | Freedom of movement: our airfields cost less to run; refuelling elsewhere costs no secrecy (still dearer than our own) |
-| Counterintelligence | Jade, Shen Wuyou (Asia) | none | Many doubles among candidates; sources lost now and then; SIGINT and OSINT give more false leads | Intelligence works as it should |
+| Influence operations | Ashgrove (N. America) | Huaca (S. America) | Influence operations worldwide wear support down (−0.002 a day everywhere outside Europe, about −0.4 at rest); their spending in Europe is why it turned on the Vatican, held at −2 | Support can be rebuilt; Europe settles back toward its start |
+| Logistics | Nullarbor, Vos (Oceania) | Sahel, Zahra (Africa) | They control the world's fuel: refuelling anywhere but our own airfields costs secrecy (3), and the flight is traced: the jet's base may be raided for 15 days, by the house whose homeland it is in | Freedom of movement: our fuel stations cost half to run; refuelling elsewhere costs no secrecy (still $50,000) |
+| Counterintelligence | Jade, Shen Wuyou (Asia) | none | Doubles among candidates and source leads ×2 (at most 80%); SIGINT and OSINT leads real a quarter less often (more false leads); each recruited source 0.2% a day to be found and killed | Intelligence works as it should |
 
 * **A head is reached only through its lieutenant** (user). The lieutenant
-  has a lair of its own; its DOMEX, or one of its vampires broken in
-  interrogation, gives up the head's lair. No other path finds a head's
-  lair ([intelligence.md](intelligence.md)).
+  has a lair of its own; winning it brings out what gives up the head's
+  lair (pinpointed at once). The head's own dens, their devices and
+  vampires, know nothing of it ([intelligence.md](intelligence.md)).
 * **Shen has no lieutenant** (user): his lair is found the ordinary way,
   by climbing his network, through all the doubles and false leads his own
   front makes.
@@ -217,16 +215,15 @@ head lifts its front's penalty. To build.
   Ashgrove dead, media campaigns win it back. Agnes runs no operations in
   Act II, so there is nothing there to strike until Act III, and without the
   silencer she can't be finished anyway.
-* Every source the Order held in Europe is killed at the fall; their
-  dossiers say so.
+* Every source the Order held in Europe is killed at the fall: named in the
+  fall's report and the log, their files closed.
 * **The fronts escalate** (user): each house that falls (a lieutenant
   too) makes every front still standing bite harder, the line's survivors
-  grow bolder. The natural order: the Americas first (their influence does
+  grow bolder (+0.25 to every penalty above per lesser house fallen). The natural order: the Americas first (their influence does
   the most harm in the long run), which hardens logistics and
   counterintelligence; then Africa and Australia, near and needed for the
   freedom to fly into Asia; Jade last, against counterintelligence at its
-  worst; then Agnes. Open: how much each fall adds, and how hard each front
-  bites by difficulty.
+  worst; then Agnes. Open: tuning, and how hard each front bites by difficulty.
 
 **Act III: the return.** Opens when the silencer is researched (user).
 Europe stays denied: the Order gets in and out through facilitators. Agnes

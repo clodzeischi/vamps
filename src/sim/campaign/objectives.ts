@@ -5,7 +5,8 @@ import { isDestroyed } from "./bloodlines";
 import { lairPinpointed, networkOf } from "../intel/networks";
 import { regionById } from "../../data/regions";
 import { isCraftDeployed, type GameState } from "../core/state";
-import { inEurope, lesserBroken, sigilsToReturn } from "./story";
+import { inEurope } from "./story";
+import { FRONTS } from "./fronts";
 import { researched } from "../base/research";
 import { holdsHouseSample } from "../base/science";
 import { guidanceObjectives } from "./guidance";
@@ -24,9 +25,22 @@ export function objectives(s: GameState): Objective[] {
   const agnes = bloodlineById(AGNES)!.short;
 
   if (st.act === 2) {
+    // The fronts: each head's fall lifts what its front does to us; their blood makes the silencer.
+    for (const f of Object.values(FRONTS)) {
+      const head = bloodlineById(f.head)!;
+      const lt = f.lieutenant ? bloodlineById(f.lieutenant) : undefined;
+      out.push({
+        text: `Break ${f.name}: destroy ${head.name.replace(/^The /, "the ")}`,
+        state: isDestroyed(s, f.head) ? "done" : undefined,
+        tip: lt
+          ? `Only ${lt.name.replace(/^The /, "the ")} knows where its elder sleeps: its lair falls first.`
+          : "Its lair is found by climbing its network, through all the doubles and false leads it feeds us.",
+      });
+    }
     out.push({
-      text: `Destroy lesser bloodlines: ${lesserBroken(s)} of ${sigilsToReturn(s)}`,
-      tip: "Their elders' blood finishes what her sample began, and every sigil broken loosens her grip on the Holy See.",
+      text: "Develop the Montségur silencer",
+      state: researched(s, "root-strain") ? "done" : undefined,
+      tip: "The three elders' blood and the Perfecti Sample: their Lineages, the Family Tree, then the Root Strain.",
     });
     out.push(
       st.exposed

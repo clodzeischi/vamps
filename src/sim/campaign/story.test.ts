@@ -2,6 +2,7 @@ import { openCase } from "../intel/intel";
 import { describe, expect, it } from "vitest";
 import { deserialize, serialize } from "../../save/format";
 import { buildBlocker } from "../core/commands";
+import { accessBlocker } from "../intel/humint";
 import { destroyBloodline } from "./bloodlines";
 import { newCampaign } from "./campaign";
 import { advance, dismissEvent } from "../core/clock";
@@ -393,46 +394,35 @@ describe("the story", () => {
     expect(monthlyIncome(s).stipend).toBe(0);
   });
 
-  it("her strain done: the cardinal sends us after the other elders, two of them (three on Grand), and Grand reopens Europe only at three", () => {
-    for (const [diff, n] of [
-      ["inquisitor", "two"],
-      ["grand", "three"],
-    ] as const) {
-      const s = quiet();
-      s.difficulty = diff;
-      theFall(s);
-      s.events = [];
-      s.research.done.push("perfecti-strain");
-      hourlyStory(s);
-      const e = s.events.find((x) => x.title === "The blood of other elders")!;
-      expect(e.body).toMatch(new RegExp(`at least ${n} other elders`));
-      hourlyStory(s);
-      expect(s.events.filter((x) => x.title === "The blood of other elders")).toHaveLength(1);
-      s.events = [];
-      destroyBloodline(s, "jade");
-      destroyBloodline(s, "sahel");
-      s.events = [];
-      advance(s, DAY);
-      expect(s.story.act).toBe(diff === "grand" ? 2 : 3);
-    }
+  it("her strain done: the cardinal sends us after the three heads' elders", () => {
+    const s = quiet();
+    theFall(s);
+    s.events = [];
+    s.research.done.push("perfecti-strain");
+    hourlyStory(s);
+    const e = s.events.find((x) => x.title === "The blood of other elders")!;
+    expect(e.body).toMatch(/three other elders: Josiah Ashgrove, Cornelis Vos and Shen Wuyou/);
+    hourlyStory(s);
+    expect(s.events.filter((x) => x.title === "The blood of other elders")).toHaveLength(1);
   });
 
-  it("two lesser sigils reopen Europe; Agnes's death wins", () => {
+  it("the silencer opens Act III, Europe still closed to our jets; Agnes's death wins", () => {
     const s = quiet();
     theFall(s);
     s.events = [];
     destroyBloodline(s, "jade");
     expect(stipendShare(s)).toBe(HOSTAGE_STIPEND[1]);
-    s.events = [];
-    advance(s, DAY);
-    expect(s.story.act).toBe(2);
     destroyBloodline(s, "sahel");
     s.events = [];
     advance(s, DAY);
+    expect(s.story.act).toBe(2); // sigils alone don't do it
+    s.research.done.push("root-strain");
+    s.events = [];
+    advance(s, DAY);
     expect(s.story.act).toBe(3);
-    expect(s.events[0]!.title).toBe("Europe reopens");
+    expect(s.events.some((x) => x.title === "The return")).toBe(true);
     expect(stipendShare(s)).toBe(RETURN_STIPEND);
-    expect(buildBlocker(s, "sigint", "iberia") ?? "").not.toMatch(/Europe is closed/);
+    expect(accessBlocker(s, "italy")).toMatch(/turned against the Church/);
     s.events = [];
     destroyBloodline(s, "carcassonne");
     s.events = [];

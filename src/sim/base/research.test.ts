@@ -424,7 +424,7 @@ describe("the spine (docs/design/research.md)", () => {
     expect(a.aptitudes.faith).toBe(42);
   });
 
-  it("the spine's end: the Perfecti strain from her house's blood; Lineages from elder samples, the Family Tree from two (three on Grand), the Root Strain", () => {
+  it("the spine's end: the Perfecti strain from her house's blood; Lineages from elder samples, the Family Tree from the three heads', the Root Strain", () => {
     const s = quiet();
     const b = padova(s);
     scientistsAt(s, b, 2);
@@ -443,7 +443,9 @@ describe("the spine (docs/design/research.md)", () => {
     expect(researchBlocker(s, "family-tree")).toBe("Not yet understood.");
     s.research.done.push("lineage-jade");
     expect(researchBlocker(s, "family-tree")).toBe("Not yet understood.");
-    s.research.done.push("lineage-sahel");
+    s.research.done.push("lineage-sahel", "lineage-huaca"); // lieutenants' blood won't do
+    expect(researchBlocker(s, "family-tree")).toBe("Not yet understood.");
+    s.research.done.push("lineage-ashgrove", "lineage-nullarbor");
     expect(researchBlocker(s, "family-tree")).toBeNull();
     const before = sectionPace(s).on("osint");
     s.research.done.push("family-tree");
@@ -454,12 +456,6 @@ describe("the spine (docs/design/research.md)", () => {
     expect(researchBlocker(s, "perfecti-strain")).toBeNull();
     s.research.done.push("perfecti-strain");
     expect(researchBlocker(s, "root-strain")).toBeNull();
-    // On Grand, the tree wants a third elder.
-    s.difficulty = "grand";
-    s.research.done = s.research.done.filter((x) => x !== "family-tree");
-    expect(researchBlocker(s, "family-tree")).toBe("Not yet understood.");
-    s.research.done.push("lineage-huaca");
-    expect(researchBlocker(s, "family-tree")).toBeNull();
   });
 
   it("makes silencer bolts, four to a sample, only for a sequenced house", () => {

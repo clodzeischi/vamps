@@ -101,7 +101,7 @@ describe("HUMINT", () => {
   it("access opens hostile regions, and Europe while the Vatican is hostage", () => {
     const s = withSource("capture");
     s.regions.brazil!.support = -4;
-    expect(accessBlocker(s, "brazil")).toMatch(/hostile/);
+    expect(accessBlocker(s, "brazil")).toMatch(/turned against the Church/);
     recruitAsset(s, "facilitator", "customs officer", "brazil", "Santos", {
       lat: -23.9,
       lon: -46.3,

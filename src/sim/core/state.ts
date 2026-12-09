@@ -859,6 +859,9 @@ export interface GameState {
   /** Each house's network: lair, dens, nests, and the clues we hold (sim/intel/networks.ts). */
   networks: Record<string, HouseNetwork>;
   bloodlines: Record<string, BloodlineState>;
+  /** Bases a house may strike for a while, lair found or not: a flight traced, one of ours made to
+   *  talk (sim/campaign/fronts.ts). */
+  exposures?: { bloodline: string; baseId: string; until: number }[];
   /** HUMINT: people recruited in regions, each doing one job for a fee (sim/intel/humint.ts). */
   assets: Asset[];
   /** Where the campaign's story stands: the act, the fall, the hostage rules (sim/campaign/story.ts). */

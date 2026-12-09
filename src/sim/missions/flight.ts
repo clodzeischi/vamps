@@ -43,6 +43,15 @@ import { leaveMission } from "./haul";
 import { planRoute, refuelStations, routeLegs, routeWords, type Leg } from "./routes";
 import { siteTitle } from "./dispatch";
 import { parkNear } from "../campaign/evacuation";
+import {
+  exposeBase,
+  FRONTS,
+  frontActive,
+  frontPressure,
+  TRACE_DAYS,
+  TRACED_REFUEL_SECRECY,
+} from "../campaign/fronts";
+import { isDestroyed, ownerOf } from "../campaign/bloodlines";
 
 /** Where an aircraft can be sent: a base, a refuelling station, a lead, a site, or anywhere. */
 export type Dest = Flight["to"];
@@ -293,6 +302,14 @@ export const flyHome = (s: GameState, craftId: string) =>
   flyTo(s, craftId, { kind: "base", id: craftById(s, craftId)?.baseId ?? "" });
 
 /** Fuel bought where it stands: dear, and someone remembers the plane. */
+/** Secrecy a local refuel costs: the logistics front's fuel is watched; broken, it costs none. */
+export const localRefuelSecrecy = (s: GameState) =>
+  s.story.act < 2
+    ? LOCAL_REFUEL.secrecy
+    : frontActive(s, "logistics")
+      ? TRACED_REFUEL_SECRECY * frontPressure(s, "logistics")
+      : 0;
+
 export function refuelBlocker(s: GameState, craftId: string): string | null {
   const a = craftById(s, craftId);
   if (!a) return "No such aircraft.";
@@ -309,8 +326,22 @@ export function refuelLocally(s: GameState, craftId: string): string | null {
   const a = craftById(s, craftId)!;
   s.funds -= LOCAL_REFUEL.money;
   a.fuelNm = reachOf(a);
-  changeSecrecy(s, -LOCAL_REFUEL.secrecy, `${a.name} refuelled at a civil airfield`);
-  addLog(s, `${a.name} takes on fuel at ${placeName(s, a)}, cash and no questions.`);
+  const secrecy = localRefuelSecrecy(s);
+  if (secrecy) changeSecrecy(s, -secrecy, `${a.name} refuelled at a civil airfield`);
+  if (!frontActive(s, "logistics")) {
+    addLog(s, `${a.name} takes on fuel at ${placeName(s, a)}, cash and no questions.`);
+    return null;
+  }
+  // The logistics front sells the fuel: they know the jet, and trace it home (sim/campaign/fronts.ts).
+  const home = readyBase(s, a.baseId);
+  const owner = home && ownerOf(home.regionId);
+  const tracer = owner && !isDestroyed(s, owner) ? owner : FRONTS.logistics.head;
+  if (home) exposeBase(s, tracer, home.id, TRACE_DAYS);
+  addLog(
+    s,
+    `${a.name} takes on fuel at ${placeName(s, a)}. The fuel was theirs: they will have the jet's registration${home ? `, and may trace it to ${home.name}` : ""}.`,
+    "bad",
+  );
   return null;
 }
 

@@ -335,9 +335,8 @@ const WRITTEN: ProjectDef[] = [
     skills: { biology: 0.7, humanities: 0.3 },
     points: 300,
     cost: 0,
-    requires: ["provirus"],
-    // The elders' blood the Perfecti strain was missing (story.ts): two houses', three on Grand.
-    requiresAny: { of: BLOODLINES.map((b) => `lineage-${b.id}`), n: 2, grand: 3 },
+    // The elders' blood the Perfecti strain was missing: the three heads' (sim/campaign/fronts.ts).
+    requires: ["provirus", "lineage-ashgrove", "lineage-jade", "lineage-nullarbor"],
     classification: "cdf",
     proposal:
       "The other elders' Lineages give us branches. With enough of them we can root the tree: count every house's mutations back to the copy they all share, and fill in what her own sample left out.",

@@ -121,13 +121,15 @@ defenders ([levels.md](levels.md), Defence); held or lost, the house waits
 before trying again. Lose and the base is lost.
 
 **A head's lair is found only through its lieutenant** (user; [story.md](story.md),
-the fronts): the lieutenant's lair DOMEX, or one of its vampires broken in
-interrogation, gives it up. Shen, with no lieutenant, is found the ordinary way. To build.
+the fronts): winning the lieutenant's lair pinpoints it; the head's own dens'
+devices and vampires know nothing of it. Shen, with no lieutenant, is found the
+ordinary way.
 
 **A house that takes one of ours** (user): an operator taken by a house (a
 double's trap, a capture) is made to talk, so for **15 days** that house may
 assault the base the operator came from, its lair found or not, at the
-found-lair rate. To build.
+found-lair rate (`exposures`, `sim/campaign/fronts.ts`). A flight traced by the
+logistics front does the same.
 
 **Agnes**: in Act I the laboratory's work on a Perfecti sample brings the
 assault on Padova (the fall, [story.md](story.md)); if it never gets far

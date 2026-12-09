@@ -48,6 +48,9 @@ import { combatMods } from "../base/research";
 import { announceLead, composeLead } from "../intel/operations";
 import { DAY, formatDate } from "../core/time";
 import { hourlyGuidance, startGuidance } from "./guidance";
+import { EUROPE_HELD_SUPPORT, frontsBriefing, HEADS } from "./fronts";
+import { removeAsset } from "../intel/humint";
+import { ELDERS } from "../../data/people";
 
 export type Act = 1 | 2 | 3;
 
@@ -164,11 +167,6 @@ function fallStand(defenders: number, held: number, saved: number, staff: number
 
 /** Support every European region loses when Padova falls. */
 const FALL_SUPPORT_HIT = 2.5;
-/** Lesser sigils to break before Europe reopens: the elders the Root Strain needs (two; three on Grand). */
-export const sigilsToReturn = (s: GameState) => (s.difficulty === "grand" ? 3 : 2);
-const NUMBER_WORDS = ["no", "one", "two", "three", "four", "five"];
-/** Support every European region regains when it reopens. */
-export const RETURN_SUPPORT = 1;
 /** Share of the Holy See's stipend that gets through: by lesser sigils broken while hostage; after the return. */
 export const HOSTAGE_STIPEND = [0.2, 0.35];
 export const RETURN_STIPEND = 0.75;
@@ -225,7 +223,7 @@ export const isEurope = (regionId: string) => regionById(regionId)?.group === "E
 /** Act 2: no building or operations in Europe. */
 export const europeClosed = (s: GameState) => s.story.act === 2;
 export const EUROPE_CLOSED =
-  "Europe is closed to us while the Vatican is held hostage. Break the lesser sigils first.";
+  "Europe is closed to us: it has turned against the Church since Padova fell.";
 export const lesserBroken = (s: GameState) => LESSER.filter((id) => isDestroyed(s, id)).length;
 
 /** Share of the Holy See's stipend that reaches the Order. */
@@ -348,10 +346,10 @@ export function theFall(
   );
   const saved = onRoof.filter((p) => boarded.has(p.id));
   const leftOnRoof = onRoof.length - saved.length;
-  // Her tissue is what she came for: it becomes the Perfecti Sample, and gets out only in an
-  // operator's hands (fought: carried onto the helipad; left to the defenders: anyone reached the roof).
-  const carried = atStake && (fought ? !!fought.sampleOut : living.length > 0);
-  if (carried && padovaJets[0]) {
+  // Her tissue is what she came for: it becomes the Perfecti Sample, and it always gets out (user):
+  // in an operator's hands, or, with none to carry it, in the staff's.
+  const byStaff = atStake && !(fought ? fought.sampleOut : living.length > 0);
+  if (atStake && padovaJets[0]) {
     const cargo = (padovaJets[0].cargo ??= { captives: [] });
     (cargo.items ??= {})[PERFECTI_SAMPLE] = 1;
   }
@@ -412,13 +410,27 @@ export function theFall(
     delete p.captiveId;
   }
   for (const [id, n] of samples) addStock(refuge, id, n);
+  if (atStake && !padovaJets[0]) addStock(refuge, PERFECTI_SAMPLE, 1);
+  // Every source we held in Europe is found and killed that week (user).
+  const sourcesLost = s.assets.filter((a) => isEurope(a.regionId));
+  for (const a of sourcesLost) {
+    removeAsset(s, a);
+    addLog(s, `${a.name} (${a.role}, ${a.city}) is dead, killed the week Padova fell.`, "bad");
+  }
   // Rookies make up what the Order has left, to a cell's worth.
   for (let i = s.agents.length; i < CELL_AGENTS; i++) enlist(s, refuge.id, "operator");
 
   const flown = padovaJets.length ? listed(padovaJets.map((a) => a.name)) : null;
   const near = padova?.name.replace(/^Base /, "") ?? "Padova";
   const waits = padovaJets.length === 1 ? "waits" : "wait";
-  for (const reg of REGIONS) if (isEurope(reg.id)) changeSupport(s, reg.id, -FALL_SUPPORT_HIT);
+  // Europe turns on the Church, held below 0 while the influence front stands (sim/campaign/fronts.ts):
+  // closed to our jets without a facilitator.
+  for (const reg of REGIONS)
+    if (isEurope(reg.id)) {
+      changeSupport(s, reg.id, -FALL_SUPPORT_HIT);
+      const r = s.regions[reg.id];
+      if (r) r.support = Math.min(r.support, EUROPE_HELD_SUPPORT);
+    }
 
   st.act = 2;
   st.fellAt = s.time;
@@ -444,24 +456,28 @@ export function theFall(
       (stations
         ? ` Our ${stations === 1 ? "station" : `${stations} stations`} in Europe went off the air the same night.`
         : "") +
+      (sourcesLost.length
+        ? ` In the days after, every source we had in Europe was found dead: ${listed(sourcesLost.map((a) => `${a.name} in ${a.city}`))}.`
+        : "") +
       (elsewhere.length ? `\n\n${elsewhere.join(" ")}` : "") +
       `\n\nAgnes has since written to the Holy Father. She holds documentation of the Order's operations and will publish it if the Vatican moves against her. The Holy See has complied: the stipend is cut to a fraction and Europe is closed to us.` +
       (stranded.length
         ? `\n\n${stranded.join(" and ")} ${stranded.length === 1 ? "was" : "were"} in the field and unharmed. With Europe closed, ${stranded.length === 1 ? "it" : "they"} must make ${stranded.length === 1 ? "its" : "their"} own way to ${refuge.name}.`
         : "") +
       (atStake
-        ? carried
-          ? `\n\nThe Perfecti Sample got out with them, and our laboratory's work goes on with it. We assess the sample was the objective of the attack.`
-          : `\n\nThe Perfecti Sample did not get out. We assess it was the objective of the attack, and that she has it back. Our laboratory's work survives on paper; it will need her blood again.`
+        ? `\n\nThe Perfecti Sample got out${byStaff ? ", carried up the stairs by the staff" : " with them"}, and our laboratory's work goes on with it. We assess the sample was the objective of the attack.`
         : "") +
-      `\n\nThe Order regroups at ${refuge.name}. Destroying ${NUMBER_WORDS[sigilsToReturn(s)]} of the lesser bloodlines will weaken her hold on the Holy See. Until then, secrecy is critical: if the Order is exposed, Agnes will ensure the exposure falls on the Church.`,
+      `\n\nThe Order regroups at ${refuge.name}. Secrecy is critical: if the Order is exposed, Agnes will ensure the exposure falls on the Church.`,
     regionId: refuge.regionId,
     pos: refuge.pos,
     refId: refuge.id,
     casualties: { dead, wounded },
     improved,
     effects: [
-      `Support in Europe −${FALL_SUPPORT_HIT}`,
+      "Europe turns against the Church",
+      sourcesLost.length
+        ? `${sourcesLost.length} source${sourcesLost.length === 1 ? "" : "s"} lost`
+        : "",
       `Stipend ${Math.round(stipendShare(s) * 100)}%`,
     ]
       .filter(Boolean)
@@ -489,7 +505,17 @@ export function theFall(
       `Valsecchi, on the reserve channel, from a room in the Apostolic Palace that I am assured is not monitored.\n\n` +
       `The Holy See can no longer support the Order openly. Our accounts are monitored, our allies are under pressure, and some in the Curia are now in contact with her. Officially, the Order no longer exists. ` +
       `Nonetheless, the war continues. I will pass you what I can: leads, funds, and whatever I learn of her activity in Europe.\n\n` +
-      `Priority is the lesser bloodlines. Each one destroyed weakens her, and strengthens our position in the Curia. This channel stays open.`,
+      `This channel stays open.`,
+    regionId: refuge.regionId,
+    pos: refuge.pos,
+  });
+  post(s, {
+    kind: "story",
+    speaker: "cardinal",
+    title: "Standing orders",
+    body:
+      `We have been dealt a major setback. We lost Europe. For now. There are still five lesser houses who are using people as food, and multiplying in numbers. We are still duty-bound to protect the people from this ancient adversary. It is imperative that you continue the OPV operations. We still have access to some parts of Africa, North and South America, and Australia.\n\n` +
+      frontsBriefing(),
     regionId: refuge.regionId,
     pos: refuge.pos,
   });
@@ -575,21 +601,21 @@ export function inEurope(s: GameState, a: GameState["aircraft"][number]): boolea
   return !!m && isEurope(m.regionId);
 }
 
-/** Two sigils broken: Act 3. */
+/** The Montségur silencer researched: Act 3 (docs/design/story.md). Europe stays as hostile as it is:
+ *  the way in is facilitators. */
 function theReturn(s: GameState) {
   const st = s.story;
   st.act = 3;
   st.returnedAt = s.time;
-  for (const reg of REGIONS) if (isEurope(reg.id)) changeSupport(s, reg.id, RETURN_SUPPORT);
   post(s, {
     kind: "story",
     speaker: "cardinal",
-    title: "Europe reopens",
+    title: "The return",
     body:
-      `Valsecchi, on an open line. ${cap(NUMBER_WORDS[lesserBroken(s)]!)} sigils are broken, and her remaining allies are reconsidering. Cardinals who would not take my calls are requesting meetings. The Holy See has restored most of the stipend, and Europe is open to us again.` +
-      `\n\nShe will expect us. Re-establish in Europe, locate her lair, and end it.`,
+      `Valsecchi, on an open line. The laboratory's news has reached the Curia: we hold a weapon made against her alone. Cardinals who would not take my calls are requesting meetings, and the Holy See has restored most of the stipend.` +
+      `\n\nEurope has not forgiven us, and she will expect us. Get our people back in through those who can open the doors, find her lair, and end it.`,
   });
-  addLog(s, "Europe reopens to the Order.", "good");
+  addLog(s, "Act III: the return to Europe.", "good");
 }
 
 function victory(s: GameState) {
@@ -784,7 +810,7 @@ export function hourlyStory(s: GameState) {
     if (s.time % DAY === 0 || !st.beats.length) playBeats(s);
     // They wait for a jet and an operator at Padova, and strike while they are there.
     if (s.time >= st.fallAt && padovaReady(s)) theFall(s);
-  } else if (st.act === 2 && lesserBroken(s) >= sigilsToReturn(s)) theReturn(s);
+  } else if (st.act === 2 && s.research.done.includes("root-strain")) theReturn(s);
   else if (st.act === 2 && !st.exposed && st.nextDispatchAt !== null && s.time >= st.nextDispatchAt)
     playDispatch(s);
   if (
@@ -800,14 +826,13 @@ export function hourlyStory(s: GameState) {
 /** The Perfecti strain done: what it lacks sets the hunt for the other houses' elders. */
 function otherElders(s: GameState) {
   s.story.beats.push("other-elders");
-  const n = NUMBER_WORDS[sigilsToReturn(s)];
   post(s, {
     kind: "story",
     speaker: "cardinal",
     title: "The blood of other elders",
     body:
       `The laboratory has completed its work on her sample. We now understand the Perfecti, the original strain, in considerable detail, but the genetic record is incomplete: eight hundred years of self-repair have overwritten the sections we need.\n\n` +
-      `To defeat the Perfecti elder, we need genetic material from at least ${n} other elders. Each house preserves a different part of what she has lost. Locate their lairs and recover their elders' blood. Each house destroyed also weakens her hold on the Holy See.`,
+      `To defeat the Perfecti elder, we need genetic material from three other elders: ${listed(HEADS.map((id) => ELDERS[id]?.name ?? id))}. Each preserves a different part of what she has lost. Locate their lairs and recover their blood.`,
   });
 }
 

@@ -3,10 +3,8 @@
 import { REGIONS } from "../data/regions";
 import { activityShade } from "../sim/intel/activity";
 import { coveredRegions, sigintRates } from "../sim/core/commands";
-import { isHostile } from "../sim/economy/economy";
-import { hasAsset, humintRates } from "../sim/intel/humint";
+import { hasAsset, humintRates, isClosed } from "../sim/intel/humint";
 import { mediaLevel } from "../sim/campaign/media";
-import { europeClosed, isEurope } from "../sim/campaign/story";
 import type { GameState } from "../sim/core/state";
 
 export type MapOverlay = "none" | "support" | "sigint" | "humint" | "access" | "io" | "activity";
@@ -97,13 +95,13 @@ export const OVERLAYS: OverlayDef[] = [
   {
     id: "access",
     label: "Access",
-    tip: "Where teams can operate: hostile and closed regions need a facilitator",
+    tip: "Where our jets can land: a region below 0 support needs a facilitator",
     key: [
       { color: RED, text: "closed to us" },
       { color: AMBER, text: "open through a facilitator" },
     ],
     read(g, id) {
-      const closed = (europeClosed(g) && isEurope(id)) || isHostile(g.regions[id]?.support ?? 0);
+      const closed = isClosed(g, id);
       if (!closed) return { tint: null, text: "open to us" };
       return hasAsset(g, id, "facilitator")
         ? { tint: { color: AMBER, k: 0.8 }, text: "open through a facilitator" }

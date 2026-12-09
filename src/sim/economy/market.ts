@@ -257,39 +257,6 @@ export function sellBlocker(s: GameState, id: GoodId): string | null {
   return null;
 }
 
-// ---------------------------------------------------------------------------
-// The Perfecti Sample (docs/design/story.md, the fall): one of a kind, and the
-// one sample a buyer pays for. Selling it is a fortune now, and her blood to
-// find again in Act III, with Europe closed until then.
-// ---------------------------------------------------------------------------
-
-export const PERFECTI_SAMPLE_PRICE = 3_000_000;
-/** Secrecy it costs: twice a sample's. */
-export const perfectiSampleSecrecy = (s: GameState) => 2 * goodSecrecy(s, "tissue");
-/** The base holding it, if any. */
-export const perfectiSampleBase = (s: GameState) =>
-  s.installations.find((b) => isReady(s, b) && stockAt(b, PERFECTI_SAMPLE) > 0);
-export const perfectiSampleOffer = (s: GameState) => round(PERFECTI_SAMPLE_PRICE * priceScale(s));
-
-export function sellPerfectiBlocker(s: GameState): string | null {
-  if (!perfectiSampleBase(s)) return "We don't hold it.";
-  if (s.story.exposed) return "Nobody will deal with the Order now.";
-  if (s.story.act === 1) return TISSUE_HELD;
-  return null;
-}
-
-export function sellPerfectiSample(s: GameState): string | null {
-  const why = sellPerfectiBlocker(s);
-  if (why) return why;
-  addStock(perfectiSampleBase(s)!, PERFECTI_SAMPLE, -1);
-  const paid = perfectiSampleOffer(s);
-  s.funds += paid;
-  s.market.earned += paid;
-  addLog(s, `Sold the Perfecti Sample for $${paid.toLocaleString("en-US")}.`, "good");
-  changeSecrecy(s, -perfectiSampleSecrecy(s), "the Perfecti Sample on the market");
-  return null;
-}
-
 /** Sells one unit. */
 export function sellGood(s: GameState, id: GoodId): string | null {
   const why = sellBlocker(s, id);

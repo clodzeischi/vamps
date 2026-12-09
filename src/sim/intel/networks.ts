@@ -23,6 +23,7 @@ import {
   isDormant,
   lairLocked,
 } from "../campaign/bloodlines";
+import { lieutenantFallen, standingLieutenant } from "../campaign/fronts";
 import { fight, type FightResult, type Threat } from "../missions/combat";
 import { distanceNm } from "../core/geo";
 import { scaled, SITE_KINDS } from "../missions/common";
@@ -70,6 +71,9 @@ export const PAGE_STEP = LORE_STEP;
  *  this chance (user: a player who waits ten days more has guests); twice as likely in open war. */
 export const ASSAULT_GRACE_DAYS = 7;
 export const ASSAULT_CHANCE = 0.1;
+/** Daily chance a house strikes a base it knows of without its lair found (fronts.ts): lower, from
+ *  afar. Tune. */
+export const EXPOSED_ASSAULT_CHANCE = 0.03;
 const OPEN_WAR_ASSAULT = 2;
 /** After an assault, won or lost, the house regroups this long. */
 const ASSAULT_RESPITE_DAYS = 20;
@@ -307,7 +311,8 @@ export function addClues(s: GameState, bloodline: string, n: number): string[] {
     if (!den) break;
     const site = revealSite(s, den, bloodline);
     lines.push(`It all points one way: a den of the ${shortOf(bloodline)} in ${den.city}`);
-    const close = !s.bloodlines[bloodline]?.lairId && !lairPinpointed(net);
+    const close =
+      !s.bloodlines[bloodline]?.lairId && !lairPinpointed(net) && !standingLieutenant(s, bloodline);
     post(s, {
       kind: "site",
       title: `A den of ${nameOf(bloodline)}: ${den.city}`,
@@ -433,6 +438,12 @@ export function learnOfLair(
   const net = networkOf(s, bloodline);
   const lair = net.sites.find((x) => x.kind === "lair");
   if (!lair || net.lairIntel.includes(denId) || s.bloodlines[bloodline]?.lairId) return null;
+  // A head trusts none of its own with where it sleeps: only its lieutenant knows (fronts.ts).
+  const lieutenant = standingLieutenant(s, bloodline);
+  if (lieutenant) {
+    addLog(s, headHiddenLine(bloodline, lieutenant), "neutral");
+    return null;
+  }
   net.lairIntel.push(denId);
   addPage(s, bloodline);
   const b = bloodlineById(bloodline)!;
@@ -462,6 +473,29 @@ export function learnOfLair(
   }
   revealLair(s, bloodline);
   return "pinpointed";
+}
+
+/** Why a head's own dens can't give its lair up. */
+export const headHiddenLine = (head: string, lieutenant: string) => {
+  const name = nameOf(head);
+  return `${name.charAt(0).toUpperCase() + name.slice(1)} keeps where ${ELDERS[head]?.name ?? "its elder"} sleeps from its own dens. Only ${nameOf(lieutenant)} knows.`;
+};
+
+/**
+ * A lieutenant's lair has fallen, and what came out of it (records, a survivor
+ * questioned) gives up its head's lair (sim/campaign/fronts.ts). Lines for the debrief.
+ */
+export function lairFromLieutenant(s: GameState, lieutenant: string): string[] {
+  const head = lieutenantFallen(s, lieutenant);
+  if (!head || s.bloodlines[head]?.lairId) return [];
+  const net = networkOf(s, head);
+  const lair = net.sites.find((x) => x.kind === "lair");
+  if (!lair) return [];
+  while (net.lairIntel.length < LAIR_INTEL)
+    net.lairIntel.push(`from-${lieutenant}-${net.lairIntel.length}`);
+  addPage(s, head);
+  if (!lairLocked(s, head)) revealLair(s, head);
+  return [`What came out of the lair gives up the lair of ${nameOf(head)}`];
 }
 
 /** The lair, pinpointed: the elder's own words, and where. */
@@ -601,6 +635,24 @@ export function dailyNetworks(s: GameState) {
     if (!r.chance(ASSAULT_CHANCE * (s.openWar ? OPEN_WAR_ASSAULT : 1))) continue;
     const target = basesUnderThreat(s, b.id)[0];
     if (target) assaultBase(s, b.id, target);
+  }
+  exposedAssaults(s, r);
+}
+
+/** Bases a house knows of for a while (a flight traced, one of ours made to talk, sim/campaign/fronts.ts):
+ *  it may strike them as if its lair were found, whether it is or not. */
+function exposedAssaults(s: GameState, r: Rng) {
+  for (const e of [...(s.exposures ?? [])]) {
+    if (s.defence || e.until <= s.time) continue;
+    if (isDestroyed(s, e.bloodline) || isDormant(s, e.bloodline)) continue;
+    const net = networkOf(s, e.bloodline);
+    if (net.nextAssaultAt !== null && s.time < net.nextAssaultAt) continue;
+    const base = s.installations.find(
+      (i) => i.id === e.baseId && i.kind === "base" && isReady(s, i),
+    );
+    if (!base || !r.chance(EXPOSED_ASSAULT_CHANCE * (s.openWar ? OPEN_WAR_ASSAULT : 1))) continue;
+    s.exposures = (s.exposures ?? []).filter((x) => x !== e);
+    assaultBase(s, e.bloodline, base);
   }
 }
 

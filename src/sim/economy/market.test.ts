@@ -39,10 +39,6 @@ import {
   sellGood,
   sellBlocker,
   TISSUE_HELD,
-  sellPerfectiSample,
-  sellPerfectiBlocker,
-  perfectiSampleOffer,
-  perfectiSampleSecrecy,
   sellItem,
   sellResearch,
   sellResearchBlocker,
@@ -135,23 +131,6 @@ describe("pledges", () => {
 });
 
 describe("the dark web: goods and artifacts", () => {
-  it("the Perfecti Sample: held back in Act I, then sold once for a fortune at twice a body's secrecy", () => {
-    const s = quiet();
-    const b = padova(s);
-    expect(sellPerfectiBlocker(s)).toMatch(/don't hold/);
-    addStock(b, PERFECTI_SAMPLE, 1);
-    expect(sellPerfectiBlocker(s)).toBe(TISSUE_HELD);
-    s.story.act = 2;
-    const [funds, secrecy, offer] = [s.funds, s.secrecy, perfectiSampleOffer(s)];
-    expect(offer).toBe(3_000_000);
-    expect(sellPerfectiSample(s)).toBeNull();
-    expect(s.funds - funds).toBe(offer);
-    expect(secrecy - s.secrecy).toBeCloseTo(perfectiSampleSecrecy(s));
-    expect(perfectiSampleSecrecy(s)).toBe(10); // Inquisitor
-    expect(stockAt(b, PERFECTI_SAMPLE)).toBe(0);
-    expect(sellPerfectiSample(s)).toMatch(/don't hold/);
-  });
-
   it("sells tissue samples from the stores: worth more the more we know, at a cost in secrecy and demand", () => {
     const s = quiet();
     const b = padova(s);

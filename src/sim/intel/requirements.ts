@@ -15,6 +15,7 @@ import { openCase, priorOf, sectionPace } from "./intel";
 import { APTITUDE_MIDDLE } from "../../data/aptitudes";
 import { networkOf } from "./networks";
 import { sigintRates } from "../core/commands";
+import { doublesFactor } from "../campaign/fronts";
 
 /** Points the section spends to turn up one candidate. */
 export const REQUIREMENT_POINTS = 9;
@@ -124,7 +125,9 @@ export function candidate(s: GameState, req: SourceRequirement): Lead {
   const { city, pos } = placeFor(s, r, req);
   const role = r.pick(ASSET_KINDS[req.asset].roles);
   const t = r.pick(TEXTS[req.asset]);
-  const double = houseIn(s, req.regionId) && r.chance(DOUBLE_SHARE[via] * vetting(s));
+  const double =
+    houseIn(s, req.regionId) &&
+    r.chance(Math.min(0.8, DOUBLE_SHARE[via] * vetting(s) * doublesFactor(s)));
   const fill = (x: string) =>
     x
       .replaceAll("{city}", city)

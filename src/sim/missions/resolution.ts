@@ -7,7 +7,7 @@ import { fight } from "./combat";
 import { changeSupport, creditAround, PLEDGE } from "../economy/economy";
 import { rng } from "../core/rng";
 import { destroyBloodline } from "../campaign/bloodlines";
-import { afterStrike } from "../intel/networks";
+import { afterStrike, lairFromLieutenant } from "../intel/networks";
 import { isReal } from "../intel/intel";
 import { freeCells, healPerDay } from "../people/personnel";
 import { LOAD } from "../base/transfers";
@@ -193,7 +193,11 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
     improved: people.improved,
   });
   addLog(s, `${RESULT_WORDS[result]}: ${m.title}.`, RESULT_TONE[result]);
-  if (c.site?.kind === "lair" && result === "success") destroyBloodline(s, c.site.bloodline);
+  if (c.site?.kind === "lair" && result === "success") {
+    destroyBloodline(s, c.site.bloodline);
+    // A lieutenant's lair gives up its head's (sim/campaign/fronts.ts).
+    for (const line of lairFromLieutenant(s, c.site.bloodline)) addLog(s, `${line}.`, "good");
+  }
   leaveSite(s, m);
 }
 

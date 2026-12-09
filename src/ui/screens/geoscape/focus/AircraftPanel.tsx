@@ -11,6 +11,7 @@ import {
   fuelNm,
   fuelNow,
   LOCAL_REFUEL,
+  localRefuelSecrecy,
   placeName,
   refuelBlocker,
   refuelLocally,
@@ -31,6 +32,7 @@ import { money } from "../../../format";
 import { globe } from "../../../globe";
 import { useGame, useStore } from "../../../store";
 import { ActionButton } from "../../../components/ActionButton";
+import { frontActive } from "../../../../sim/campaign/fronts";
 
 /** Who and what takes a seat aboard, for the seats bar. */
 export function seatItems(g: GameState, c: Aircraft): LoadItem[] {
@@ -204,7 +206,7 @@ export function AircraftCard({ c }: { c: Aircraft }) {
           blocker={refuelBlocker(g, c.id)}
           tip={[
             `Cash at a civil airfield, no questions asked: ${money(LOCAL_REFUEL.money)}.`,
-            `Someone remembers the plane: secrecy −${LOCAL_REFUEL.secrecy}.`,
+            ...refuelTip(g),
           ]}
           onClick={() => command((s) => refuelLocally(s, c.id), `${c.name} refuelled.`)}
         />
@@ -223,4 +225,14 @@ export function AircraftCard({ c }: { c: Aircraft }) {
       )}
     </Panel>
   );
+}
+
+/** What a local refuel costs beyond money: secrecy, and (while the logistics front stands) a trace. */
+function refuelTip(g: GameState): string[] {
+  const k = localRefuelSecrecy(g);
+  if (!frontActive(g, "logistics")) return k ? [`Someone remembers the plane: secrecy −${k}.`] : [];
+  return [
+    `The fuel is theirs: secrecy −${Math.round(k * 10) / 10}.`,
+    "They will trace the jet to its base, which may be raided in the days after.",
+  ];
 }

@@ -9,6 +9,7 @@
 // honest: the prior is the share of real leads from its discipline, and each
 // piece of evidence moves it by the likelihood ratio it was drawn with, so a
 // lead at 90% is wrong one time in ten. False leads are noise, never planted.
+import { priorFactor } from "../campaign/fronts";
 import { DISCIPLINE_BOOSTS, RESEARCH_EFFECTS } from "../../data/research";
 import { fieldsFerals } from "../campaign/feeding";
 import {
@@ -59,7 +60,9 @@ export function priorOf(s: GameState, via: LeadVia, house?: string): number {
     s.research.done.includes("pattern-analysis") && (via === "sigint" || via === "osint");
   // A starving house is sloppy: what we hear of it is real more often.
   const sloppy = house && fieldsFerals(s, house) ? FERAL_LEADS : 0;
-  return Math.min(0.95, PRIOR[via] + (chrono ? RESEARCH_EFFECTS.chronobiology : 0) + sloppy);
+  // The counterintelligence front feeds our collection noise (sim/campaign/fronts.ts).
+  const ci = via === "sigint" || via === "osint" ? priorFactor(s) : 1;
+  return Math.min(0.95, (PRIOR[via] + (chrono ? RESEARCH_EFFECTS.chronobiology : 0) + sloppy) * ci);
 }
 
 /** Leads on a house that fields ferals: this much more often real. */

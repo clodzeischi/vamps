@@ -41,6 +41,7 @@ import {
 } from "../core/state";
 import { DAY, HOUR, type LatLon } from "../core/time";
 import { noteBleeding, patronFailed } from "../economy/patrons";
+import { doublesFactor } from "../campaign/fronts";
 
 const OP_KINDS: { kind: OperationKind; weight: number; damage: number }[] = [
   { kind: "feeding", weight: 0.5, damage: 0.06 },
@@ -351,7 +352,8 @@ export function composeLead(
         ? r.weighted(NEWS_LEADS[opKind])
         : r.weighted(LEADS_BY_OP[opKind]));
   // Only real activity sets traps: a double needs someone behind it.
-  if (k === "source" && src.op && r.chance(DOUBLE_SHARE[via])) k = "double";
+  if (k === "source" && src.op && r.chance(Math.min(0.8, DOUBLE_SHARE[via] * doublesFactor(s))))
+    k = "double";
   const isSource = k === "source" || k === "double";
   let profile: { asset: AssetKind; role: string; female?: boolean } | null = null;
   let template: LeadTemplate;

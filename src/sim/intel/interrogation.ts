@@ -26,10 +26,12 @@ import {
   addClues,
   CLUES_PER_DEN,
   findNetSite,
+  headHiddenLine,
   learnOfLair,
   networkOf,
   revealSite,
 } from "./networks";
+import { standingLieutenant } from "../campaign/fronts";
 import { recruitAsset, TURNED_FEE_SHARE } from "./humint";
 
 /** A session for an interrogator of 100 (Tradecraft and Insight together); 6 to 24 hours. */
@@ -249,7 +251,9 @@ function finish(
     const lair = learnOfLair(s, c.bloodline, site.id, "interrogation");
     told = lair
       ? `It runs a den, and the den answers to the elder. It gave ${who} the elder's location, approximately.`
-      : "It runs a den, but what it knows of the elder we already hold.";
+      : standingLieutenant(s, c.bloodline)
+        ? `It runs a den, but it does not know where the elder sleeps. ${headHiddenLine(c.bloodline, standingLieutenant(s, c.bloodline)!)}`
+        : "It runs a den, but what it knows of the elder we already hold.";
     effects =
       lair === "pinpointed"
         ? "The lair is pinpointed"

@@ -38,11 +38,6 @@ import {
   sellBlocker,
   sellGood,
   goodSecrecy,
-  perfectiSampleBase,
-  perfectiSampleOffer,
-  perfectiSampleSecrecy,
-  sellPerfectiBlocker,
-  sellPerfectiSample,
   sellItem,
   sellItemBlocker,
   itemOffer,
@@ -513,41 +508,6 @@ function Good({ id }: { id: GoodId }) {
   );
 }
 
-/** The Perfecti Sample, once we hold it: a fortune, and her blood to find again. */
-function PerfectiSample() {
-  const g = useGame();
-  const command = useStore((s) => s.command);
-  const base = perfectiSampleBase(g);
-  if (!base) return null;
-  const why = sellPerfectiBlocker(g);
-  const offer = perfectiSampleOffer(g);
-  return (
-    <div className="project choice static">
-      <span className="project-head">
-        <span className="project-name">The Perfecti Sample</span>
-        <span className="project-eta">
-          At {base.name} · {money(offer)}
-        </span>
-      </span>
-      <span className="project-text">
-        Buyer: a longevity institute behind three shell companies. One of a kind: once it is sold,
-        the laboratories will need her blood again, and only Europe has it. Secrecy −
-        {perfectiSampleSecrecy(g)}.
-      </span>
-      <span className="project-starts">
-        <button
-          className="mini primary"
-          disabled={!!why}
-          title={why ?? `Sell it for ${money(offer)}`}
-          onClick={() => command((s) => sellPerfectiSample(s))}
-        >
-          Sell
-        </button>
-      </span>
-    </div>
-  );
-}
-
 /** Our research, to sell once: who pays, what it costs us, and when it gets out. */
 function ResearchSale({ p }: { p: ProjectDef }) {
   const g = useGame();
@@ -710,7 +670,6 @@ function SellTab() {
         <div className="research-col">
           <h4 className="section-title">Goods</h4>
           <div className="project-list">
-            <PerfectiSample />
             {GOOD_IDS.map((id) => (
               <Good key={id} id={id} />
             ))}

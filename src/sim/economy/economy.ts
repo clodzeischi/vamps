@@ -13,6 +13,7 @@ import {
 } from "../people/personnel";
 import { monthlyHumintCost } from "../intel/humint";
 import { CELL_MONTHLY_COST, europeClosed, isEurope, stipendShare } from "../campaign/story";
+import { EUROPE_HELD_SUPPORT, FREE_FUEL_RUNNING, frontActive } from "../campaign/fronts";
 import {
   averageSupport,
   isReady,
@@ -127,8 +128,13 @@ export function runningCost(s: GameState, i: Installation): number {
   if (!isReady(s, i)) return 0;
   const support = s.regions[i.regionId]?.support ?? 0;
   if (i.cell) return Math.round(CELL_MONTHLY_COST * runningCostMultiplier(support));
+  // The logistics front broken, our own airfields come cheaper.
+  const fuel =
+    i.kind === "fuel" && s.story.act >= 2 && !frontActive(s, "logistics") ? FREE_FUEL_RUNNING : 1;
   const centre = (i.sigintCentre ?? 0) * (FACILITIES.sigint.monthly ?? 0);
-  return Math.round((INSTALLATIONS[i.kind].monthlyCost + centre) * runningCostMultiplier(support));
+  return Math.round(
+    (INSTALLATIONS[i.kind].monthlyCost + centre) * runningCostMultiplier(support) * fuel,
+  );
 }
 
 /** Opinion settles back toward where a region started (most start between −1
@@ -137,9 +143,16 @@ export function runningCost(s: GameState, i: Installation): number {
 const SUPPORT_SETTLE_PER_DAY = 1 / 200;
 export const neutralAnchor = (regionId: string) => regionById(regionId)?.startSupport ?? 0;
 
+/** Where a region's opinion rests now: its start, but Europe is held below 0 while the influence
+ *  front stands after the fall (sim/campaign/fronts.ts). */
+export const anchorOf = (s: GameState, regionId: string) =>
+  isEurope(regionId) && frontActive(s, "influence")
+    ? Math.min(neutralAnchor(regionId), EUROPE_HELD_SUPPORT)
+    : neutralAnchor(regionId);
+
 export function settleSupport(s: GameState) {
   for (const [id, r] of Object.entries(s.regions))
-    changeSupport(s, id, (neutralAnchor(id) - r.support) * SUPPORT_SETTLE_PER_DAY);
+    changeSupport(s, id, (anchorOf(s, id) - r.support) * SUPPORT_SETTLE_PER_DAY);
 }
 
 /** A region that would evict us. Half the world hostile loses the war. */
