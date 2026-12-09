@@ -147,5 +147,6 @@ export const settlers: Record<
   (s: GameState, bloodline: string, base: Installation, o: DefenceOutcome | null) => void
 > = {
   assault: () => {},
+  raid: () => {},
   fall: () => {},
 };

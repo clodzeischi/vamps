@@ -32,7 +32,8 @@ import {
 } from "../intel/interrogation";
 import { ITEM_IDS, ITEMS, type ItemId } from "../../data/equipment";
 import { issueBest, stockAt } from "../people/equipment";
-import { AIRCRAFT } from "../../data/aircraft";
+import { AIRCRAFT, reachOf } from "../../data/aircraft";
+import { frontActive } from "../campaign/fronts";
 import { AGNES, BLOODLINES, bloodlineById } from "../../data/bloodlines";
 import { FACILITIES, INSTALLATIONS } from "../../data/installations";
 import { neighboursOf, REGIONS, regionById } from "../../data/regions";
@@ -394,7 +395,9 @@ function respond(s: GameState, st: BotStats, o: RespondOptions = {}) {
           a.baseId === b.base.id &&
           !isCraftDeployed(s, a) &&
           !a.cargo &&
-          canReach(s, b.base.pos, t.pos, a),
+          canReach(s, b.base.pos, t.pos, a) &&
+          // The logistics front traces fuel bought on the way: only where it can get back on its own.
+          (!frontActive(s, "logistics") || 2 * distanceNm(b.base.pos, t.pos) <= reachOf(a)),
       )
       .sort((a, c) => (all ? seatsOf(c) - seatsOf(a) : 0))[0];
     if (!air || !agents.length) continue;

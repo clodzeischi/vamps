@@ -199,7 +199,7 @@ first guesses, to tune).
 | Front | Head | Lieutenant | While the head lives | Once the head falls |
 |---|---|---|---|---|
 | Influence operations | Ashgrove (N. America) | Huaca (S. America) | Influence operations worldwide wear support down (−0.002 a day everywhere outside Europe, about −0.4 at rest); their spending in Europe is why it turned on the Vatican, held at −2 | Support can be rebuilt; Europe settles back toward its start |
-| Logistics | Nullarbor, Vos (Oceania) | Sahel, Zahra (Africa) | They control the world's fuel: refuelling anywhere but our own airfields costs secrecy (3), and the flight is traced: the jet's base may be raided for 15 days, by the house whose homeland it is in | Freedom of movement: our fuel stations cost half to run; refuelling elsewhere costs no secrecy (still $50,000) |
+| Logistics | Nullarbor, Vos (Oceania) | Sahel, Zahra (Africa) | They control the world's fuel: refuelling anywhere but our own airfields costs secrecy (3), and the flight is traced: the jet's base may be raided for 15 days, by the house whose homeland it is in (3% a day; a raiding party of 4 thralls and a vampire, two waves fewer than an assault; the same follows an operator taken by a double) | Freedom of movement: our fuel stations cost half to run; refuelling elsewhere costs no secrecy (still $50,000) |
 | Counterintelligence | Jade, Shen Wuyou (Asia) | none | Doubles among candidates and source leads ×2 (at most 80%); SIGINT and OSINT leads real a quarter less often (more false leads); each recruited source 0.2% a day to be found and killed | Intelligence works as it should |
 
 * **A head is reached only through its lieutenant** (user). The lieutenant

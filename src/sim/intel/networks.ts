@@ -81,6 +81,8 @@ const ASSAULT_RESPITE_DAYS = 20;
 const ASSAULT_REACH_NM = 3000;
 /** What a house sends against a base (scaled like any site), and the defenders' edge at home. */
 const ASSAULT_THREAT: Threat = { thralls: 8, vampires: 3 };
+/** A raid from afar (fronts.ts): a strike party, not the lair's strength. Tune. */
+const RAID_THREAT: Threat = { thralls: 4, vampires: 1 };
 export const HOME_ADVANTAGE = 0.15;
 /** Secrecy a battle at one of our bases costs. */
 const ASSAULT_SECRECY = 1.5;
@@ -652,7 +654,7 @@ function exposedAssaults(s: GameState, r: Rng) {
     );
     if (!base || !r.chance(EXPOSED_ASSAULT_CHANCE * (s.openWar ? OPEN_WAR_ASSAULT : 1))) continue;
     s.exposures = (s.exposures ?? []).filter((x) => x !== e);
-    assaultBase(s, e.bloodline, base);
+    assaultBase(s, e.bloodline, base, undefined, true);
   }
 }
 
@@ -701,6 +703,8 @@ export function assaultBase(
   base: Installation,
   /** The battle the player fought (null: left to the defenders; left out: not yet asked). */
   fought?: DefenceOutcome | null,
+  /** A raid from afar on a base the house knows of (fronts.ts): a smaller force. */
+  raid = false,
 ) {
   const name = nameOf(bloodline);
   // One attack at a time waits for the player; another house's comes another day.
@@ -708,9 +712,9 @@ export function assaultBase(
   // With the battlescape on, it waits for the player (sim/campaign/defence.ts).
   if (
     fought === undefined &&
-    holdDefence(s, "assault", bloodline, base, {
+    holdDefence(s, raid ? "raid" : "assault", bloodline, base, {
       title: `${base.name} under attack`,
-      body: `${name.charAt(0).toUpperCase() + name.slice(1)} ${name.startsWith("the ") ? "are" : "is"} at the gate of ${base.name} in force. The fusion centre and the SIGINT centre are being destroyed per the drill. Staff are evacuating by the roof.`,
+      body: `${raid ? `A raiding party of ${name}` : `${name.charAt(0).toUpperCase() + name.slice(1)}`} ${raid || !name.startsWith("the ") ? "is" : "are"} at the gate of ${base.name}${raid ? "" : " in force"}. The fusion centre and the SIGINT centre are being destroyed per the drill. Staff are evacuating by the roof.`,
     })
   )
     return;
@@ -719,7 +723,7 @@ export function assaultBase(
   net.nextAssaultAt = s.time + ASSAULT_RESPITE_DAYS * DAY;
   if (!fought) armDefenders(s, base);
   const defenders = s.agents.filter((a) => a.baseId === base.id && !isDeployed(s, a) && a.hp > 0);
-  const threat = scaled(s, ASSAULT_THREAT);
+  const threat = scaled(s, raid ? RAID_THREAT : ASSAULT_THREAT);
   const res = fought
     ? foughtResult(s, fought)
     : defenders.length
@@ -782,3 +786,4 @@ export function assaultBase(
 
 // A held attack on a base is settled here (sim/campaign/defence.ts).
 settlers.assault = (s, bloodline, base, o) => assaultBase(s, bloodline, base, o);
+settlers.raid = (s, bloodline, base, o) => assaultBase(s, bloodline, base, o, true);

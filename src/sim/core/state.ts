@@ -530,7 +530,8 @@ interface PendingBattle {
 
 /** A defence waiting for the player: a house's assault on a base, or the fall of Padova. */
 export interface PendingDefence {
-  kind: "assault" | "fall";
+  /** A raid: a smaller strike on a base a house knows of without its lair found (fronts.ts). */
+  kind: "assault" | "raid" | "fall";
   baseId: string;
   bloodline: string;
   /** The random state when it began, so settling it takes the same path. */

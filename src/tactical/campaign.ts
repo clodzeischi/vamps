@@ -141,9 +141,16 @@ export function battleForDefence(s: GameState): { battle: Battle; title: string;
       ...(d.sample ? { sample: true } : {}),
       // An assault comes in waves until it's beaten; the Serpenta Sigil doesn't stop.
       ...(d.kind === "assault" ? { waves: HORDE_WAVES[s.difficulty] } : {}),
+      // A raid from afar is a strike party: fewer waves.
+      ...(d.kind === "raid" ? { waves: Math.max(1, HORDE_WAVES[s.difficulty] - 2) } : {}),
     },
   });
-  const title = d.kind === "fall" ? `The fall of ${base.name}` : `${base.name} under attack`;
+  const title =
+    d.kind === "fall"
+      ? `The fall of ${base.name}`
+      : d.kind === "raid"
+        ? `${base.name}: a raid`
+        : `${base.name} under attack`;
   return { battle, title, night };
 }
 
