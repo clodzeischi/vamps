@@ -173,5 +173,22 @@ if (!saves.has("event-sigil")) {
   ];
   saves.set("event-debt", serialize(s));
 }
+// An eviction depends on how support runs in a campaign: stage one if none came up.
+if (!saves.has("event-evicted")) {
+  const s = deserialize(saves.get("day-200-1")!);
+  const inst = s.installations.find((b) => b.kind !== "base") ?? s.installations[0]!;
+  s.events = [
+    {
+      id: "ev-e2e-evicted",
+      time: s.time,
+      kind: "evicted",
+      title: `${inst.name} lost`,
+      body: `The authorities have raided and closed ${inst.name}. Its crew escaped, but the facility is gone.`,
+      regionId: inst.regionId,
+      pos: inst.pos,
+    } as never,
+  ];
+  saves.set("event-evicted", serialize(s));
+}
 for (const [name, text] of saves) fs.writeFileSync(`${dir}/${name}.json`, text);
 console.log(`${saves.size} saves: ${[...saves.keys()].join(", ")}`);
