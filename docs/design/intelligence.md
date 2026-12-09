@@ -120,6 +120,11 @@ reach (a player who waits ten days more almost surely has guests): a defence bat
 defenders ([levels.md](levels.md), Defence); held or lost, the house waits
 before trying again. Lose and the base is lost.
 
+**A house that takes one of ours** (user): an operator taken by a house (a
+double's trap, a capture) is made to talk, so for **15 days** that house may
+assault the base the operator came from, its lair found or not, at the
+found-lair rate. To build.
+
 **Agnes**: in Act I the laboratory's work on a Perfecti sample brings the
 assault on Padova (the fall, [story.md](story.md)); if it never gets far
 enough, she attacks anyway around day 60–75. Her network goes quiet in Act II and reopens in Act III,

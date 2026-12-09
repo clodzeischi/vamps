@@ -206,7 +206,13 @@ who doesn't read the flags meets the doubles' traps (the handler taken
 unless a ratline gets them out). Nothing forces a loss: carelessness costs,
 attention doesn't. Asia is the same school at home: Jade's own region is
 thick with doubles, where the player learns to read the flags first.
-**Killing Shen Wuyou** (Jade's lair destroyed) breaks it: Europe's doubles
+How the player learns it is Shen: **Vatican Digital Archives III**
+(after the fall, [research.md](research.md)) has what early history
+survives of the houses' splits, and drops clues that the doubles' tradecraft
+is his. The elders cooperate (user): mutual respect and help, not intrigue,
+so Shen lending Agnes his network needs no other reason.
+**Killing Shen Wuyou** (Jade's lair destroyed) breaks it, whenever it
+comes, before or after the other houses the tree needs: Europe's doubles
 fall to an ordinary hostile house's share, and investigations start putting
 forward validated sources. With his elder sample needed for the silencer,
 he always falls before Act III. The cardinal (draft, when the European
