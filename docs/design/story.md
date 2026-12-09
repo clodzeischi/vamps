@@ -202,16 +202,15 @@ head lifts its front's penalty. To build.
 |---|---|---|---|---|
 | Influence operations | Ashgrove (N. America) | Huaca (S. America) | Influence operations worldwide wear support down; their spending in Europe is why it turned on the Vatican | Support can be rebuilt |
 | Logistics | Nullarbor, Vos (Oceania) | Sahel, Zahra (Africa) | They control the world's fuel: refuelling anywhere but our own airfields costs heavy secrecy, and the flight is traced, raising the risk of a raid on the base it came from | Freedom of movement: our airfields cost less to run; refuelling elsewhere costs no secrecy (still dearer than our own) |
-| Counterintelligence | Jade, Shen Wuyou (Asia) | open: none of the six | Many doubles among candidates; sources lost now and then; SIGINT and OSINT give more false leads | Intelligence works as it should |
+| Counterintelligence | Jade, Shen Wuyou (Asia) | none | Many doubles among candidates; sources lost now and then; SIGINT and OSINT give more false leads | Intelligence works as it should |
 
 * **A head is reached only through its lieutenant** (user). The lieutenant
   has a lair of its own; its DOMEX, or one of its vampires broken in
   interrogation, gives up the head's lair. No other path finds a head's
   lair ([intelligence.md](intelligence.md)).
-* **Counterintelligence's lieutenant** is open. A Jade lieutenant in Japan,
-  Korea & Taiwan would fit: that region is open to us while China is below
-  0 support, so the way to Shen runs through SIGINT there, a raid, a
-  captive turned, and a facilitator into China.
+* **Shen has no lieutenant** (user): his lair is found the ordinary way,
+  by climbing his network, through all the doubles and false leads his own
+  front makes.
 * **Europe** is closed by support, not by a rule of its own: the fall
   leaves its regions below 0 (the influence front's doing), and no jet
   lands below 0 without a facilitator ([geoscape.md](geoscape.md)). With
@@ -220,8 +219,14 @@ head lifts its front's penalty. To build.
   silencer she can't be finished anyway.
 * Every source the Order held in Europe is killed at the fall; their
   dossiers say so.
-* Open: whether the penalties grow through Act II (the start is one cell
-  against all three) and how hard each bites by difficulty.
+* **The fronts escalate** (user): each house that falls (a lieutenant
+  too) makes every front still standing bite harder, the line's survivors
+  grow bolder. The natural order: the Americas first (their influence does
+  the most harm in the long run), which hardens logistics and
+  counterintelligence; then Africa and Australia, near and needed for the
+  freedom to fly into Asia; Jade last, against counterintelligence at its
+  worst; then Agnes. Open: how much each fall adds, and how hard each front
+  bites by difficulty.
 
 **Act III: the return.** Opens when the silencer is researched (user).
 Europe stays denied: the Order gets in and out through facilitators. Agnes

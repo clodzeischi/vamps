@@ -122,7 +122,7 @@ before trying again. Lose and the base is lost.
 
 **A head's lair is found only through its lieutenant** (user; [story.md](story.md),
 the fronts): the lieutenant's lair DOMEX, or one of its vampires broken in
-interrogation, gives it up. To build.
+interrogation, gives it up. Shen, with no lieutenant, is found the ordinary way. To build.
 
 **A house that takes one of ours** (user): an operator taken by a house (a
 double's trap, a capture) is made to talk, so for **15 days** that house may
