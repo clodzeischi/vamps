@@ -152,12 +152,11 @@ ends only when the silencer is made (to build: the market still sells it,
 fall), the cardinal: "We have learned a great deal about the Perfecti, the
 original strain, but some of the genetic data is incomplete... we will
 need to supplement it with genetic material from other elders." The tree
-needs **Jade's elder**, the oldest split from the root (about 1255, with
-the Perfectus of the Silk Road), and **one other** on Novice, **two** on
-Inquisitor, **three** on Grand (user; to build: `requiresAny` in
-`data/research.ts` still asks any two, three on Grand). A won lair always
-brings its elder's sample home. Their Lineages give the Family Tree, then
-the Root Strain and the Montségur silencer ([research.md](research.md)).
+needs the **three heads' elders** (Ashgrove, Shen Wuyou and Vos, below) on
+every difficulty; with the Perfecti Sample they give the Root Strain and the
+Montségur silencer (user; to build: `requiresAny` in `data/research.ts`
+still asks any two Lineages, three on Grand). A won lair always brings its
+elder's sample home ([research.md](research.md)).
 
 **The battle for Padova** is a doomed horde battle against Agnes's elites
 ([levels.md](levels.md), Defence), not one that can be won: the extraction
@@ -187,49 +186,42 @@ houses who are using people as food, and multiplying in numbers. We are
 still duty-bound to protect the people from this ancient adversary. It is
 imperative that you continue the OPV operations. We still have access to
 some parts of Africa, North and South America, and Australia." No house is
-named first: the player rebuilds and works whatever network they can
-reach. Africa is at hand but has few regions with support; the Americas
-have support to spare; Asia is closed, and Jade's elder (required) means
-learning to get in: facilitators, media campaigns, vetting out doubles.
-**Act II ends with the bolt**: the Montségur silencer researched, from
-Jade's, the Perfecti's and the other elders' samples (user). Rules: stipend
-at 20/35% by lesser sigils broken; Europe pays nothing and stays closed;
-Agnes runs no operations. **Secrecy 0 = Agnes exposes the Order**: open
-war, stipend gone for good.
+named first. **Act II ends with the bolt**: the Montségur silencer
+researched (the three heads' elders and the Perfecti Sample). Rules:
+stipend at 20/35% by lesser sigils broken; Europe pays nothing; Agnes runs
+no operations. **Secrecy 0 = Agnes exposes the Order**: open war, stipend
+gone for good.
 
-**Europe in Act II: she owns the doors** (user). Every source the Order held
-in Europe is killed at the fall; their dossiers say so. The player can still
-recruit there, but while **Shen Wuyou** (Jade's elder, once the Ming's
-secret police) lives, he runs her counterintelligence and every European
-candidate is a double. Investigations flag them, flag after flag; a player
-who doesn't read the flags meets the doubles' traps (the handler taken
-unless a ratline gets them out). Nothing forces a loss: carelessness costs,
-attention doesn't. Asia is the same school at home, and every mechanic gets a turn (user):
-Shen plants doubles among anyone we recruit there (about half of
-candidates; vetting tells them apart), so the clean ways in are the ones he
-can't plant: **SIGINT and OSINT from Japan, Korea and Taiwan**, open to us,
-on his network in China; a raid there on a nest or den the station finds;
-**a captive turned and sent home** (a thrall we break is ours, not his);
-volunteers that media campaigns bring forward. China is below 0 support, so
-our jets can't land there without a facilitator or a stealth jet
-([geoscape.md](geoscape.md)). Europe in Act II has none of these angles:
-Agnes runs no operations to raid or capture from, our stations there died
-at the fall, and recruiting is all his.
-How the player learns it is Shen: **Vatican Digital Archives III**
-(after the fall, [research.md](research.md)) has what early history
-survives of the houses' splits, and drops clues that the doubles' tradecraft
-is his. The elders cooperate (user): mutual respect and help, not intrigue,
-so Shen lending Agnes his network needs no other reason.
-**Killing Shen Wuyou** (Jade's lair destroyed) breaks it, whenever it
-comes, before or after the other houses the tree needs: Europe's doubles
-fall to an ordinary hostile house's share, and investigations start putting
-forward validated sources. With his elder sample needed for the silencer,
-he always falls before Act III. The cardinal (draft, when the European
-flags first pile up): "Eventually we will have to take the fight to her.
-That means getting our network re-established in Europe, and that means
-better counterintelligence to tell the doubles apart. We have little
-SIGINT there. It's back to Cold War methods." Bolt-less, Agnes still can't
-be finished: the hard backstop for a player who gets in early.
+**The fronts** (user). The elders cooperate (mutual respect and help, not
+intrigue): the lesser houses serve Agnes as three fronts, each a **head**
+and a **lieutenant**. Each front hurts the Order **everywhere** while its
+head lives, so every one is worth going after wherever it is, and killing a
+head lifts its front's penalty. To build.
+
+| Front | Head | Lieutenant | While the head lives | Once the head falls |
+|---|---|---|---|---|
+| Influence operations | Ashgrove (N. America) | Huaca (S. America) | Influence operations worldwide wear support down; their spending in Europe is why it turned on the Vatican | Support can be rebuilt |
+| Logistics | Nullarbor, Vos (Oceania) | Sahel, Zahra (Africa) | They control the world's fuel: refuelling anywhere but our own airfields costs heavy secrecy, and the flight is traced, raising the risk of a raid on the base it came from | Freedom of movement: our airfields cost less to run; refuelling elsewhere costs no secrecy (still dearer than our own) |
+| Counterintelligence | Jade, Shen Wuyou (Asia) | open: none of the six | Many doubles among candidates; sources lost now and then; SIGINT and OSINT give more false leads | Intelligence works as it should |
+
+* **A head is reached only through its lieutenant** (user). The lieutenant
+  has a lair of its own; its DOMEX, or one of its vampires broken in
+  interrogation, gives up the head's lair. No other path finds a head's
+  lair ([intelligence.md](intelligence.md)).
+* **Counterintelligence's lieutenant** is open. A Jade lieutenant in Japan,
+  Korea & Taiwan would fit: that region is open to us while China is below
+  0 support, so the way to Shen runs through SIGINT there, a raid, a
+  captive turned, and a facilitator into China.
+* **Europe** is closed by support, not by a rule of its own: the fall
+  leaves its regions below 0 (the influence front's doing), and no jet
+  lands below 0 without a facilitator ([geoscape.md](geoscape.md)). With
+  Ashgrove dead, media campaigns win it back. Agnes runs no operations in
+  Act II, so there is nothing there to strike until Act III, and without the
+  silencer she can't be finished anyway.
+* Every source the Order held in Europe is killed at the fall; their
+  dossiers say so.
+* Open: whether the penalties grow through Act II (the start is one cell
+  against all three) and how hard each bites by difficulty.
 
 **Act III: the return.** Opens when the silencer is researched (user).
 Europe stays denied: the Order gets in and out through facilitators. Agnes

@@ -75,8 +75,8 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   site with its team, so missions chain.
 * **No landing where support is below 0** (user): a jet can't set down in
   a region at −1 or lower (a target, an airfield, a refuel) without a
-  facilitator there, or a **stealth jet** (to design: a research-gated
-  aircraft that lands anywhere unseen, Europe included). Our own bases and
+  facilitator there (a stealth jet is held back: it would make
+  facilitators pointless). Our own bases and
   stations stay open to their jets. At the start that closes the three
   Chinas, Arabia and Iran & Afghanistan; the houses' media push more below
   0 as the war goes on, which is what media campaigns hold back. Today's
