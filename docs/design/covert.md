@@ -51,6 +51,10 @@ assessment (value, betrayal risk) uses only what we know.
   then **Spring their trap** turns their next meeting into a lead for an
   armed team (the old double plays: the sweep, the snatch, the escape
   battle).
+* **Europe after the fall** (user): every source held there dies at the
+  fall (dossiers: killed). Until Jade's elder is destroyed, every European
+  candidate is a double and investigations flag them; after, an ordinary
+  share are ([story.md](story.md), Europe in Act II). To build.
 * **Neglect**: a contact not met in 30 days goes cold; an agent not met in
   45 drifts a step from us about once a month and quits below hostile. A
   frightened agent who doesn't trust us may be turned by the house,
@@ -68,7 +72,7 @@ assessment (value, betrayal risk) uses only what we know.
 
 | Job | Does | Fee/month |
 |---|---|---|
-| Facilitator (user: access and ratline in one) | Gets us in and out: opens hostile regions, and a European region in Act II; hears operations there (0.1); runs the ratline to our nearest base (dashed green on the globe; a handler out of a double's trap 60%). $25k each time they act | $25k |
+| Facilitator (user: access and ratline in one) | Gets us in and out: opens hostile regions, and a European region after the fall (every European candidate is a double until Shen Wuyou falls, [story.md](story.md)); hears operations there (0.1); runs the ratline to our nearest base (dashed green on the globe; a handler out of a double's trap 60%). $25k each time they act | $25k |
 | Influence | +0.004 support a day; halves bloodline media damage there | $30k |
 | Informant | Low tier: its one nest, at the first meeting, then nothing. High tier: HUMINT collection in its region (0.2), its den tree at debriefs (and the next when it falls), and operations reported unasked | $25k |
 

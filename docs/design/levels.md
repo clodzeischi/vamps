@@ -173,7 +173,8 @@ high-Tradecraft operative missions where they're the right pick.
     the helipad, and is out; the enemy goes for them too. A **vampire held
     in containment** stays there, unarmed, no part of the fight, and can't
     be taken out. **The fall**: the Perfecti Sample lies in the
-    laboratory, for an operator to carry onto the helipad; from the roof the
+    laboratory, for an operator to carry onto the helipad (it always gets
+    out); from the roof the
     way out is to the runway, where the jets take their seats, operators first,
     and wait at an airfield nearby for orders ([story.md](story.md)). Held (an assault) when the last wave is beaten; out by
     the roof is the base given up; the fall is over only when the team is

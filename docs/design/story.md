@@ -110,8 +110,10 @@ tissue can be sold: it is hers (`TISSUE_HELD`).
 
 **The escape** is the battle (user). Her tissue at Padova becomes **the
 Perfecti Sample** (one item, `PERFECTI_SAMPLE`), lying in the laboratory:
-an operator must pick it up and carry it onto the helipad (left to the
-defenders, it gets out if anyone reaches the roof). Only Padova's operators
+an operator must pick it up and carry it onto the helipad. **It always gets
+out** (user): the team can't leave the roof without it, and left to the
+defenders, or with every operator down, the staff carry it out (to build:
+the tactical battle can still leave it behind). Only Padova's operators
 fight. The way out is by the roof to the runway, where the jets wait: they take the living off: the operators first, then
 the staff who made it up, so the longer the stairs hold, the more scientists
 and engineers are kept; then each fills what's left of its hold from
@@ -142,9 +144,9 @@ are the jets' own, as their cabins are laid out (`fallSeats`).
 
 The Perfecti Sample is the Order's for the rest of the war: it
 studies as a Perfecti sample (the Perfecti strain), no workshop uses it
-up, and it sells on the dark web once, for $3M at twice a body's secrecy.
-Lost or sold, the game goes on, but the Perfecti strain then needs her
-blood again, from Europe, in Act III.
+up, and it **can't be sold** (user): the Root Strain needs it, and Act II
+ends only when the silencer is made (to build: the market still sells it,
+`PERFECTI_SAMPLE_PRICE`).
 
 **The other elders.** When the Perfecti strain is finished (after the
 fall), the cardinal: "We have learned a great deal about the Perfecti, the
@@ -193,8 +195,26 @@ learning to get in: facilitators, media campaigns, vetting out doubles.
 Jade's, the Perfecti's and the other elders' samples (user). Rules: stipend
 at 20/35% by lesser sigils broken; Europe pays nothing and stays closed;
 Agnes runs no operations. **Secrecy 0 = Agnes exposes the Order**: open
-war, stipend gone for good. How Europe is kept closed to a player who
-holds contacts there is open.
+war, stipend gone for good.
+
+**Europe in Act II: she owns the doors** (user). Every source the Order held
+in Europe is killed at the fall; their dossiers say so. The player can still
+recruit there, but while **Shen Wuyou** (Jade's elder, once the Ming's
+secret police) lives, he runs her counterintelligence and every European
+candidate is a double. Investigations flag them, flag after flag; a player
+who doesn't read the flags meets the doubles' traps (the handler taken
+unless a ratline gets them out). Nothing forces a loss: carelessness costs,
+attention doesn't. Asia is the same school at home: Jade's own region is
+thick with doubles, where the player learns to read the flags first.
+**Killing Shen Wuyou** (Jade's lair destroyed) breaks it: Europe's doubles
+fall to an ordinary hostile house's share, and investigations start putting
+forward validated sources. With his elder sample needed for the silencer,
+he always falls before Act III. The cardinal (draft, when the European
+flags first pile up): "Eventually we will have to take the fight to her.
+That means getting our network re-established in Europe, and that means
+better counterintelligence to tell the doubles apart. We have little
+SIGINT there. It's back to Cold War methods." Bolt-less, Agnes still can't
+be finished: the hard backstop for a player who gets in early.
 
 **Act III: the return.** Opens when the silencer is researched (user).
 Europe stays denied: the Order gets in and out through facilitators. Agnes

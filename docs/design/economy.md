@@ -92,8 +92,6 @@ list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
   proof: −4 Novice, −5 Inquisitor, −7 Grand Inquisitor (about 40, 50
   and 70 quiet days to win back; −10 to −20 was too harsh, user). Not for
   sale in Act I: the tissue is the Perfecti's ([story.md](story.md)).
-* **The Perfecti Sample**, once carried out of Padova: once, $3M, at twice
-  a sample's secrecy ([story.md](story.md), the fall).
 * **Products** made to order in the workshops (into stores; the workshop
   never mentions selling them), no secrecy cost: synthetic plasma
   (Haematology), pheromone blockers (Pheromone resistance), UV sterilisers
