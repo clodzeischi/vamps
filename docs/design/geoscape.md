@@ -73,6 +73,14 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   bases and stations when one hop is too far. Orders can change in the air;
   the unflown part of a flight is refunded. After a mission the jet waits on
   site with its team, so missions chain.
+* **No landing where support is below 0** (user): a jet can't set down in
+  a region at −1 or lower (a target, an airfield, a refuel) without a
+  facilitator there, or a **stealth jet** (to design: a research-gated
+  aircraft that lands anywhere unseen, Europe included). Our own bases and
+  stations stay open to their jets. At the start that closes the three
+  Chinas, Arabia and Iran & Afghanistan; the houses' media push more below
+  0 as the war goes on, which is what media campaigns hold back. Today's
+  rule (`accessBlocker`, `sim/intel/humint.ts`) bars only −3 and lower: to build.
 * **Cost**: $20/nm, charged when the flight is ordered. **Fuel**: tanks fill
   at our bases and stations. Two **rings** follow the selected aircraft and
   shrink as it flies: how far it can go, and how far it can go and still

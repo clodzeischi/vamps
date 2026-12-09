@@ -72,7 +72,7 @@ assessment (value, betrayal risk) uses only what we know.
 
 | Job | Does | Fee/month |
 |---|---|---|
-| Facilitator (user: access and ratline in one) | Gets us in and out: opens hostile regions, and a European region after the fall (every European candidate is a double until Shen Wuyou falls, [story.md](story.md)); hears operations there (0.1); runs the ratline to our nearest base (dashed green on the globe; a handler out of a double's trap 60%). $25k each time they act | $25k |
+| Facilitator (user: access and ratline in one) | Gets us in and out: opens regions below 0 support to our jets, and a European region after the fall (every European candidate is a double until Shen Wuyou falls, [story.md](story.md)); hears operations there (0.1); runs the ratline to our nearest base (dashed green on the globe; a handler out of a double's trap 60%). $25k each time they act | $25k |
 | Influence | +0.004 support a day; halves bloodline media damage there | $30k |
 | Informant | Low tier: its one nest, at the first meeting, then nothing. High tier: HUMINT collection in its region (0.2), its den tree at debriefs (and the next when it falls), and operations reported unasked | $25k |
 

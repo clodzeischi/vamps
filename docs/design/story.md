@@ -204,8 +204,17 @@ secret police) lives, he runs her counterintelligence and every European
 candidate is a double. Investigations flag them, flag after flag; a player
 who doesn't read the flags meets the doubles' traps (the handler taken
 unless a ratline gets them out). Nothing forces a loss: carelessness costs,
-attention doesn't. Asia is the same school at home: Jade's own region is
-thick with doubles, where the player learns to read the flags first.
+attention doesn't. Asia is the same school at home, and every mechanic gets a turn (user):
+Shen plants doubles among anyone we recruit there (about half of
+candidates; vetting tells them apart), so the clean ways in are the ones he
+can't plant: **SIGINT and OSINT from Japan, Korea and Taiwan**, open to us,
+on his network in China; a raid there on a nest or den the station finds;
+**a captive turned and sent home** (a thrall we break is ours, not his);
+volunteers that media campaigns bring forward. China is below 0 support, so
+our jets can't land there without a facilitator or a stealth jet
+([geoscape.md](geoscape.md)). Europe in Act II has none of these angles:
+Agnes runs no operations to raid or capture from, our stations there died
+at the fall, and recruiting is all his.
 How the player learns it is Shen: **Vatican Digital Archives III**
 (after the fall, [research.md](research.md)) has what early history
 survives of the houses' splits, and drops clues that the doubles' tradecraft
