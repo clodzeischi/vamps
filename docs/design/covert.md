@@ -44,7 +44,9 @@ assessment (value, betrayal risk) uses only what we know.
     HUMINT lead, 8% a day for each operation nobody has found.
   **One high-tier source per den tree** is the aim. **Look for a source**
   around a known site always finds a high-tier one.
-* **Doubles** read like anyone else (they play frightened). The trap
+* **Doubles** are an Act II and III mechanic (user): none in Act I, whose
+  false leads are only weak ones (no double candidates, source leads or
+  agents turned). They read like anyone else (they play frightened). The trap
   springs at any meeting after the first (more at the pitch): the handler
   is taken unless a facilitator's ratline gets them out (secrecy −2). A good meeting may
   **catch** one (the handler's Insight, easier with their habits known):

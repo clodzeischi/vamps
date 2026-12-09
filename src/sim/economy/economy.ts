@@ -143,16 +143,21 @@ export function runningCost(s: GameState, i: Installation): number {
 const SUPPORT_SETTLE_PER_DAY = 1 / 200;
 export const neutralAnchor = (regionId: string) => regionById(regionId)?.startSupport ?? 0;
 
-/** Where a region's opinion rests now: its start, but Europe is held below 0 while the influence
- *  front stands after the fall (sim/campaign/fronts.ts). */
-export const anchorOf = (s: GameState, regionId: string) =>
-  isEurope(regionId) && frontActive(s, "influence")
+/** Where a region's opinion rests now: its start. After the fall Europe is held below 0 while the
+ *  influence front stands, and once it is broken stays where it is (null: no settling): only a
+ *  media campaign wins it back (user; sim/campaign/fronts.ts). */
+export function anchorOf(s: GameState, regionId: string): number | null {
+  if (!isEurope(regionId) || s.story.act < 2) return neutralAnchor(regionId);
+  return frontActive(s, "influence")
     ? Math.min(neutralAnchor(regionId), EUROPE_HELD_SUPPORT)
-    : neutralAnchor(regionId);
+    : null;
+}
 
 export function settleSupport(s: GameState) {
-  for (const [id, r] of Object.entries(s.regions))
-    changeSupport(s, id, (anchorOf(s, id) - r.support) * SUPPORT_SETTLE_PER_DAY);
+  for (const [id, r] of Object.entries(s.regions)) {
+    const anchor = anchorOf(s, id);
+    if (anchor !== null) changeSupport(s, id, (anchor - r.support) * SUPPORT_SETTLE_PER_DAY);
+  }
 }
 
 /** A region that would evict us. Half the world hostile loses the war. */

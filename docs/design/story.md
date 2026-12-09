@@ -135,8 +135,8 @@ are the jets' own, as their cabins are laid out (`fallSeats`).
   make it an operations hub). Everyone and every aircraft out of Europe
   belongs to it; those aboard a waiting jet have no bed (`unhoused`) and do
   no work until a jet sets them down at a base with beds free.
-* **Jets land anywhere** (user). At a base with no hangar free a jet waits
-  at an airfield by it (`berthAt`) until a hangar is built or another jet
+* **Jets land anywhere** (user). At a base with no hangar free a jet is that base's
+  and waits at an airfield by it (`berthAt`) until a hangar is built or another jet
   leaves, then takes it; with no beds free, nobody aboard can get off.
   A waiting jet can be sold once those aboard are set down. Research is the Order's,
   not Padova's: the work and the other houses' samples go to the refuge.
@@ -198,7 +198,7 @@ first guesses, to tune).
 
 | Front | Head | Lieutenant | While the head lives | Once the head falls |
 |---|---|---|---|---|
-| Influence operations | Ashgrove (N. America) | Huaca (S. America) | Influence operations worldwide wear support down (−0.002 a day everywhere outside Europe, about −0.4 at rest); their spending in Europe is why it turned on the Vatican, held at −2 | Support can be rebuilt; Europe settles back toward its start |
+| Influence operations | Ashgrove (N. America) | Huaca (S. America) | Influence operations worldwide wear support down (−0.002 a day everywhere outside Europe, about −0.4 at rest); their spending in Europe is why it turned on the Vatican, held at −2 | The world settles back toward where it started; Europe does not: it stays where it is until a media campaign wins it back (or facilitators get us in) |
 | Logistics | Nullarbor, Vos (Oceania) | Sahel, Zahra (Africa) | They control the world's fuel: refuelling anywhere but our own airfields costs secrecy (3), and the flight is traced: the jet's base may be raided for 15 days, by the house whose homeland it is in (3% a day; a raiding party of 4 thralls and a vampire, two waves fewer than an assault; the same follows an operator taken by a double) | Freedom of movement: our fuel stations cost half to run; refuelling elsewhere costs no secrecy (still $50,000) |
 | Counterintelligence | Jade, Shen Wuyou (Asia) | none | Doubles among candidates and source leads ×2 (at most 80%); SIGINT and OSINT leads real a quarter less often (more false leads); each recruited source 0.2% a day to be found and killed | Intelligence works as it should |
 
@@ -212,7 +212,8 @@ first guesses, to tune).
 * **Europe** is closed by support, not by a rule of its own: the fall
   leaves its regions below 0 (the influence front's doing), and no jet
   lands below 0 without a facilitator ([geoscape.md](geoscape.md)). With
-  Ashgrove dead, media campaigns win it back. Agnes runs no operations in
+  Ashgrove dead it no longer sinks, but it doesn't recover on its own
+  either (user): only a deliberate media campaign wins it back. Agnes runs no operations in
   Act II, so there is nothing there to strike until Act III, and without the
   silencer she can't be finished anyway.
 * Every source the Order held in Europe is killed at the fall: named in the
@@ -228,7 +229,10 @@ first guesses, to tune).
 **Act III: the return.** Opens when the silencer is researched (user).
 Europe stays denied: the Order gets in and out through facilitators. Agnes
 is on the ropes and fights dirty: her people are heavily armed, tough,
-quick to use explosives, and raid our bases while the hunt goes on. Her
+quick to use explosives, and raid our bases while the hunt goes on (user):
+a raid on the base of an operator one of her doubles took (doubles still
+work, at the ordinary rate once Shen is dead), and, once her lair is found
+and not yet struck, assaults on any base of ours, however far. Her
 lair, a castle somewhere in Europe, is found by climbing the Perfecti like
 any other house's (den clues and lair intel from Act I are kept).
 **Victory: Agnes's lair destroyed.** Agnes can't be kept down without the

@@ -426,8 +426,9 @@ describe("operations and leads", () => {
     expect(neighboursOf("eastern_europe")).toContain("central_europe");
   });
 
-  it("disguises double agents as volunteer sources", () => {
+  it("disguises double agents as volunteer sources (none in Act I)", () => {
     const s = newCampaign("inquisitor", 6);
+    s.story.act = 3; // doubles are an Act II and III mechanic: at the ordinary rate here
     const sigint = s.installations.find((i) => i.kind === "base")!;
     let doubles = 0;
     for (let i = 0; i < 400; i++) {
@@ -457,6 +458,14 @@ describe("operations and leads", () => {
     // SIGINT's sources are rarely doubles (volunteers' more often; sim/intel/humint.ts).
     expect(doubles).toBeGreaterThan(0);
     expect(doubles / sources).toBeLessThan(0.2);
+    // Act I: weak leads, never doubles.
+    s.story.act = 1;
+    s.leads = [];
+    for (const op of s.operations) op.leadId = null;
+    for (const op of s.operations.filter((o) => o.id.startsWith("op-t")))
+      surfaceLead(s, op, "sigint");
+    expect(s.leads.length).toBeGreaterThan(100);
+    expect(s.leads.some((l) => l.kind === "double")).toBe(false);
   });
 
   it("costs more support when a known lead is ignored", () => {

@@ -96,7 +96,8 @@ export const FREE_FUEL_RUNNING = 0.5;
 // Counterintelligence: doubles, false leads, sources lost.
 // ---------------------------------------------------------------------------
 
-/** Doubles among candidates and source leads: × (1 + this × pressure). Tune. */
+/** Doubles among candidates and source leads: × (1 + this × pressure). Tune. None in Act I: doubles
+ *  are an Act II and III mechanic (user); Act I's false leads are only weak ones. */
 export const CI_DOUBLES = 1;
 /** Share of SIGINT and OSINT leads that are real: × (1 − this × pressure), at least CI_PRIOR_FLOOR. Tune. */
 export const CI_PRIOR_CUT = 0.25;
@@ -104,7 +105,8 @@ export const CI_PRIOR_FLOOR = 0.4;
 /** Daily chance, per recruited agent and × pressure, that the front finds and kills one. Tune. */
 export const CI_SOURCE_LOSS = 0.002;
 
-export const doublesFactor = (s: GameState) => 1 + CI_DOUBLES * frontPressure(s, "ci");
+export const doublesFactor = (s: GameState) =>
+  s.story.act < 2 ? 0 : 1 + CI_DOUBLES * frontPressure(s, "ci");
 export const priorFactor = (s: GameState) =>
   Math.max(CI_PRIOR_FLOOR, 1 - CI_PRIOR_CUT * frontPressure(s, "ci"));
 

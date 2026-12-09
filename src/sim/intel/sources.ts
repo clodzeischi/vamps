@@ -794,7 +794,13 @@ export function dailySources(s: GameState) {
       a.us = worse;
       addLog(s, `${a.name} (${a.city}) has not been met in weeks, and is drifting.`);
     }
-    if (a.vamps === "afraid" && US_STANCES.indexOf(a.us) <= 1 && r.chance(TURN_RATE))
+    // No doubles in Act I (sim/campaign/fronts.ts, doublesFactor).
+    if (
+      s.story.act >= 2 &&
+      a.vamps === "afraid" &&
+      US_STANCES.indexOf(a.us) <= 1 &&
+      r.chance(TURN_RATE)
+    )
       a.vamps = "theirs";
   }
 }

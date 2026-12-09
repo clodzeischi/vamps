@@ -14,9 +14,15 @@ import {
 } from "./fronts";
 import { theFall } from "./story";
 import { accessBlocker, recruitAsset } from "../intel/humint";
-import { dailyNetworks, lairFromLieutenant, learnOfLair, networkOf } from "../intel/networks";
+import {
+  basesUnderThreat,
+  dailyNetworks,
+  lairFromLieutenant,
+  learnOfLair,
+  networkOf,
+} from "../intel/networks";
 import { localRefuelSecrecy, refuelLocally } from "../missions/flight";
-import { anchorOf, runningCost } from "../economy/economy";
+import { anchorOf, neutralAnchor, runningCost, settleSupport } from "../economy/economy";
 import { PERFECTI_SAMPLE } from "../../data/equipment";
 import { stockAt } from "../people/equipment";
 import { addAircraft } from "../testing";
@@ -104,10 +110,32 @@ describe("the fronts", () => {
     expect(s.regions.brazil!.support).toBeCloseTo(before - INFLUENCE_PER_DAY);
     expect(anchorOf(s, "italy")).toBe(EUROPE_HELD_SUPPORT);
     destroyBloodline(s, "ashgrove");
-    expect(anchorOf(s, "italy")).toBeGreaterThan(EUROPE_HELD_SUPPORT);
     const now = s.regions.brazil!.support;
     dailyFronts(s);
     expect(s.regions.brazil!.support).toBe(now);
+    // The rest of the world settles back; Europe stays where it is until a media campaign moves it.
+    expect(anchorOf(s, "brazil")).toBe(neutralAnchor("brazil"));
+    expect(anchorOf(s, "italy")).toBeNull();
+    const italy = s.regions.italy!.support;
+    settleSupport(s);
+    expect(s.regions.italy!.support).toBe(italy);
+  });
+
+  it("no doubles in Act I: candidates, source leads and agents turned", () => {
+    const s = quiet();
+    expect(doublesFactor(s)).toBe(0);
+    theFall(s);
+    expect(doublesFactor(s)).toBeGreaterThan(1);
+  });
+
+  it("Act III: Agnes, her lair found, reaches any base of ours", () => {
+    const s = fallen();
+    const cell = cellOf(s);
+    const lair = networkOf(s, "carcassonne").sites.find((x) => x.kind === "lair")!;
+    lair.pos = { lat: 60, lon: 25 }; // far from Douala
+    expect(basesUnderThreat(s, "carcassonne")).toEqual([]);
+    s.story.act = 3;
+    expect(basesUnderThreat(s, "carcassonne").map((b) => b.id)).toEqual([cell.id]);
   });
 
   it("logistics: a local refuel costs secrecy and is traced home; broken, it costs none and our airfields come cheaper", () => {

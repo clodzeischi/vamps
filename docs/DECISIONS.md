@@ -404,3 +404,7 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-09: Shen has no lieutenant (his lair is climbed to); each house that falls makes the fronts still standing bite harder; natural order Americas, then Africa/Australia, Jade last, then Agnes.
 - 2026-12-09: Built the fronts (sim/campaign/fronts.ts) with first-guess numbers, the below-0 landing rule, the head's lair through its lieutenant, raids on exposed bases, the silencer as Act III's trigger; the Perfecti Sample always escapes and no longer sells; European sources die at the fall.
 - 2026-12-09: A raid on an exposed base (traced refuel, operator taken) is a smaller party than an assault (4 thralls + 1 vampire, two waves fewer), 3% a day; the bots fly only where they can return without buying fuel while the logistics front stands.
+- 2026-12-08: No doubles in Act I (candidates, source leads, agents turned): Act I's false leads are only weak ones; doubles are Act II/III (user).
+- 2026-12-08: A jet landed at a base with no hangar free becomes that base's while it waits by it, and takes a hangar when one is free (user).
+- 2026-12-08: Regions drain under the influence front; with Ashgrove dead the world settles back to its start but Europe doesn't settle at all: only a media campaign (or facilitators) gets us back in (user).
+- 2026-12-08: Act III: Agnes raids the base of an operator her double took, and, her lair found and not struck, assaults any base of ours regardless of reach (user).

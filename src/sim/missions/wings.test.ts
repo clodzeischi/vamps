@@ -8,7 +8,7 @@ import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
 import { decide, holdMission, startMission } from "./arrival";
 import { aboardAt } from "./dispatch";
-import { flyHome } from "./flight";
+import { berthAt, flyHome, hourlyFlights } from "./flight";
 import { dropHaul, finishHaul, haulSeats, moveHaul } from "./haul";
 import { acquireAircraft, enlist } from "../people/personnel";
 import type { GameState, Installation } from "../core/state";
@@ -223,5 +223,22 @@ describe("several aircraft at one target (Phoenix Point style)", () => {
     expect(jet.cargo.captives).toHaveLength(1);
     expect(dropHaul(s, m.id, jet.id, "c2")).toBeNull();
     expect(jet.cargo).toBeUndefined();
+  });
+});
+
+describe("waiting by a base", () => {
+  it("a jet landed at a base with no hangar free is that base's, and takes a hangar once one is built", () => {
+    const { s, padova, belgrade } = setup();
+    belgrade.hangars = 1; // its own jet fills it
+    const jet = s.aircraft.find((a) => a.baseId === padova.id)!;
+    jet.aboard = [];
+    berthAt(s, jet, belgrade, true);
+    expect(jet.at).toMatchObject({ kind: "field", by: belgrade.id });
+    expect(jet.baseId).toBe(belgrade.id);
+    hourlyFlights(s);
+    expect(jet.at?.kind).toBe("field");
+    belgrade.hangars = 2;
+    hourlyFlights(s);
+    expect(jet.at).toEqual({ kind: "base", id: belgrade.id });
   });
 });

@@ -11,7 +11,7 @@
 // the house strikes first, assaulting one of our bases until the lair is hit.
 // None of these counts is shown: the player reads where the hunt stands in words.
 import { noteActivity } from "./activity";
-import { BLOODLINES, type BloodlineDef, bloodlineById } from "../../data/bloodlines";
+import { AGNES, BLOODLINES, type BloodlineDef, bloodlineById } from "../../data/bloodlines";
 import { LORE, LORE_STEP } from "../../data/lore";
 import { ELDERS } from "../../data/people";
 import { neighboursOf, regionById } from "../../data/regions";
@@ -582,12 +582,16 @@ export function basesUnderThreat(s: GameState, bloodline: string): Installation[
   const b = bloodlineById(bloodline)!;
   const lair = networkOf(s, bloodline).sites.find((x) => x.kind === "lair");
   if (!lair) return [];
+  // Agnes in Act III, on the ropes: her lair found and not yet struck, she reaches any base of ours.
+  const anywhere = bloodline === AGNES && s.story.act === 3;
   return s.installations
     .filter(
       (i) =>
         i.kind === "base" &&
         isReady(s, i) &&
-        (b.homeRegions.includes(i.regionId) || distanceNm(i.pos, lair.pos) <= ASSAULT_REACH_NM),
+        (anywhere ||
+          b.homeRegions.includes(i.regionId) ||
+          distanceNm(i.pos, lair.pos) <= ASSAULT_REACH_NM),
     )
     .sort((x, y) => distanceNm(x.pos, lair.pos) - distanceNm(y.pos, lair.pos));
 }

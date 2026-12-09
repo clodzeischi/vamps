@@ -439,6 +439,8 @@ export function berthAt(s: GameState, a: Aircraft, b: Installation, landed: bool
     // Operatives stay aboard as its crew, at home here now; staff step off.
     a.aboard = a.aboard.filter((id) => !staff.has(id));
   } else {
+    // Landed here, it is this base's now, waiting for a hangar (hourlyFlights tries again).
+    if (landed) a.baseId = b.id;
     parkNear(a, b);
     // Those with a bed go in; the rest wait aboard.
     a.aboard = a.aboard.filter((id) => left.includes(id));

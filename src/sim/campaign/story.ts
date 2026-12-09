@@ -4,8 +4,9 @@
 //          beyond it. The Serpenta Sigil strikes back: Base Padova falls.
 //   Act 2  The hostage years. The Vatican is held to ransom: a trickle of a
 //          stipend, Europe closed, and if secrecy breaks Agnes exposes the
-//          Order. A cell outside Europe fights the five lesser bloodlines.
-//   Act 3  Two sigils broken: Europe reopens, and the road ends at her castle.
+//          Order. The lesser houses fight on as three fronts (fronts.ts).
+//   Act 3  The Montségur silencer made: back into a hostile Europe, and the road
+//          ends at her castle.
 import { defendersOf, foughtResult, holdDefence, settlers, type DefenceOutcome } from "./defence";
 import { jetsHome, loadOut, parkNear, seatsHome } from "./evacuation";
 import { distanceNm } from "../core/geo";
