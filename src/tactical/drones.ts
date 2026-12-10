@@ -64,6 +64,13 @@ export const flyable = (m: BattleMap, x: number, y: number, z: number) =>
   inBounds(m, x, y, z) &&
   (walkable(m, x, y, z) || (tileAt(m, x, y, z) === T.VOID && z >= m.ground));
 
+/** The level of the floor straight under a drone at (x, y, z): its own tile's if that's a floor, else
+ *  the first one down (the ground at the lowest). */
+export function floorUnder(m: BattleMap, x: number, y: number, z: number): number {
+  while (z > m.ground && tileAt(m, x, y, z) === T.VOID) z--;
+  return z;
+}
+
 /** One step on a level to any of the 8 neighbours, as a walk's (canStep) but through air too. */
 function flyStep(m: BattleMap, x: number, y: number, z: number, dx: number, dy: number): boolean {
   if (!flyable(m, x + dx, y + dy, z)) return false;
@@ -211,7 +218,13 @@ export function commandLaunch(
   });
   b.units.push(d);
   return [
-    { kind: "status", unit: u.id, text: `${DRONE_NAME[kind]} up`, seen: true },
+    {
+      kind: "status",
+      unit: u.id,
+      text: `${DRONE_NAME[kind]} up`,
+      seen: true,
+      cue: kind === "fpv" ? "drone-fpv" : "drone-recon",
+    },
     { kind: "move", unit: d.id, path: [{ ...p }], seen: true },
   ];
 }

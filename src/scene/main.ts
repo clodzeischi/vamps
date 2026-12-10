@@ -24,7 +24,8 @@
 //                              crouch, dead, torpor, down (bleeding); agents also
 //                              tac (a plate carrier; else low-vis); anyone f or m (a
 //                              woman, a man; else by chance); thralls familiar;
-//                              vampires feral, or elder=<bloodline> (jade, sahel, …)
+//                              vampires feral, or elder=<bloodline> (jade, sahel, …);
+//                              drone:recon or drone:fpv, a drone in flight
 //   pose=fire&pt=0.33          the figures frozen that share of the way into a pose's clip
 //                              (idle, crouch, move, sneak, fire, melee, throw, death, torpor)
 //   facing=90                  every figure facing so (degrees; 0 is east)
@@ -183,7 +184,9 @@ async function main() {
           y: ty!,
           z: m.ground,
           side: side as UnitSpec["side"],
-          held: held || undefined,
+          ...(side === "drone"
+            ? { drone: (held || "recon") as "recon" | "fpv" }
+            : { held: held || undefined }),
           facing: Math.PI / 2 - turn * 0.9 + 0.4, // toward the camera, a little turned
           crouched: how.includes("crouch"),
           dead: how.includes("dead"),

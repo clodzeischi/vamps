@@ -254,16 +254,17 @@ function clipFor(u: UnitSpec, pose: Pose): string {
   if (u.side === "thrall" && u.tier === "familiar" && pose === "idle" && carry !== "rifle")
     return "familiar_idle";
   switch (pose) {
+    // A vampire with a long gun holds it in both hands like anyone else; otherwise its own stance.
     case "idle":
-      return people ? "civilian_idle" : vampire ? "idle" : `${carry}_idle`;
+      return people ? "civilian_idle" : vampire && carry !== "rifle" ? "idle" : `${carry}_idle`;
     case "crouch":
-      return people || vampire ? "unarmed_crouch" : `${carry}_crouch`;
+      return people || (vampire && carry !== "rifle") ? "unarmed_crouch" : `${carry}_crouch`;
     case "move":
       // Vampires don't hurry: they walk, a long gun in both hands, anything less held like nothing.
       if (vampire) return carry === "rifle" ? "rifle_walk" : "unarmed_walk";
       return people ? "unarmed_run" : `${carry}_run`;
     case "sneak":
-      return people || vampire ? "unarmed_sneak" : `${carry}_sneak`;
+      return people || (vampire && carry !== "rifle") ? "unarmed_sneak" : `${carry}_sneak`;
     case "fire":
       return carry === "pistol" ? "pistol_fire" : "rifle_fire";
     case "melee":

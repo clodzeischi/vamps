@@ -9,6 +9,9 @@ import { glowing, SIDE_COLOURS } from "./palette";
 import { BattleView, type UnitSpec, LYING_Y, type UnitView } from "./BattleView";
 import { itemMesh, itemRequested, loadItems, shimmerTime } from "./items";
 import { characterOf, makeFigure, type Pose } from "./figures";
+import { makeDroneModel, PROP_SPIN } from "./droneModels";
+import { floorUnder } from "../../tactical/drones";
+import { sfx, type Loop } from "../../audio/sfx";
 
 // World units are metres (render/battle/scale.ts). Lamps light the map through a
 // baked light volume (render/battle/lightVolume.ts): their light is worked out once,
@@ -20,8 +23,10 @@ const HAND = { x: 0.3, y: 0.62, z: 0.24 };
 /** Items on the ground are drawn larger than life, to be found: weapons by a third; the rest
  * scaled to reach about 0.42 m, at least 1.3 and at most 4 times. */
 const FLOOR_SCALE = { weapon: 1.3, reach: 0.42, least: 1.3, most: 4 };
-/** A drone: how high it hovers over its floor, and how wide its model is drawn (m). */
-const DRONE_LOOK = { hover: 1.5, span: 0.7, model: "isr-drone" };
+/** A drone: how high it hovers over its floor (m), and how far it bobs (m) and how fast (Hz). */
+const DRONE_LOOK = { hover: 1.5, bob: 0.03, bobRate: 0.7 };
+/** Its props' hum: full within 22 m of the camera, as other sounds. */
+const MOTOR = { gain: 0.5, near: 22 };
 /** Seconds a pool of blood takes to spread to its full size. */
 const POOL_SPREAD = 9;
 
@@ -85,7 +90,9 @@ export class UnitLayer {
       }
       v.spec = u;
       this.placeUnit(v.group, u, u.facing ?? 0);
-      v.group.visible = u.visible !== false && u.z <= this.view.level && !u.gone;
+      // A drone of ours shows above the levels cut away too: it's in the air, flown from below.
+      v.group.visible =
+        u.visible !== false && (u.z <= this.view.level || u.side === "drone") && !u.gone;
       v.ring.visible = !!u.selected;
       v.mark.visible = !!u.targeted;
       const lying = u.dead || (u.torpor ?? 0) > 0 || (u.bleeding ?? 0) > 0 || !!u.stable;
@@ -112,8 +119,9 @@ export class UnitLayer {
         v.body.position.y = lying ? LYING_Y : 0;
         v.body.scale.y = !lying && u.crouched ? 0.66 : 1;
       }
-      if (u.side === "drone") this.flyDrone(v);
-      else if (lying) this.bleed(v, fresh);
+      if (u.side === "drone") {
+        /* its model is built with it; nothing bleeds */
+      } else if (lying) this.bleed(v, fresh);
       else this.leavePool(v);
       const crate = v.body.getObjectByName("crate");
       if (crate) crate.visible = !!u.carrying;
@@ -158,71 +166,95 @@ export class UnitLayer {
     v.above.position.set(wc(p.x), this.view.level * LEVEL_H + SLAB + 2.2, wc(p.y));
   }
 
-  /** A drone: a small cross of arms and rotors until its model is in, then the model, hovering. */
+  /** A drone: its model (droneModels.ts), hovering; the ring and mark under it, in the air. */
   private makeDrone(u: UnitSpec): UnitView {
     const group = new THREE.Group();
     const body = new THREE.Group();
-    const boxes = new THREE.Group();
-    const mat = glowing(makeMaterial("gunMetal", 0x4a4e52), SIDE_COLOURS.drone, 0.15);
-    const hull = new THREE.Mesh(this.view.boxGeo, mat);
-    hull.scale.set(0.22, 0.08, 0.16);
-    boxes.add(hull);
-    for (const a of [Math.PI / 4, -Math.PI / 4]) {
-      const arm = new THREE.Mesh(this.view.boxGeo, mat);
-      arm.scale.set(0.62, 0.03, 0.04);
-      arm.rotation.y = a;
-      boxes.add(arm);
-    }
-    // The FPV's warhead slung under it.
-    if (u.drone === "fpv") {
-      const round = new THREE.Mesh(
-        this.view.boxGeo,
-        glowing(makeMaterial("canvas", 0x55603a), 0x1c2a14, 0.2),
-      );
-      round.scale.set(0.32, 0.09, 0.09);
-      round.position.y = -0.1;
-      boxes.add(round);
-    }
+    const { root: boxes, props } = makeDroneModel(u.drone);
     boxes.position.y = DRONE_LOOK.hover;
     body.add(boxes);
-    body.traverse((o) => (o.castShadow = true));
     const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.4, 0.5, 24),
+      new THREE.RingGeometry(0.45, 0.55, 24),
       new THREE.MeshBasicMaterial({ color: 0xe8c987, side: THREE.DoubleSide }),
     );
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = DRONE_LOOK.hover - 0.25;
     const mark = new THREE.Mesh(
-      new THREE.RingGeometry(0.45, 0.6, 4),
+      new THREE.RingGeometry(0.5, 0.65, 4),
       new THREE.MeshBasicMaterial({ color: 0xff4a4a, side: THREE.DoubleSide }),
     );
     mark.rotation.x = -Math.PI / 2;
     mark.position.y = DRONE_LOOK.hover - 0.24;
     const head = new THREE.Object3D();
     head.position.y = DRONE_LOOK.hover + 0.5;
-    group.add(body, ring, mark, head);
-    return { group, body, boxes, ring, mark, head, headHidden: false, spec: u };
+    // A line straight down to the floor under it, and a dot where it meets it: the tile it's over.
+    const tether = new THREE.Mesh(this.view.boxGeo, this.tetherMat);
+    tether.name = "tether";
+    const foot = new THREE.Mesh(new THREE.CircleGeometry(0.14, 16), this.tetherMat);
+    foot.rotation.x = -Math.PI / 2;
+    foot.name = "foot";
+    group.add(body, ring, mark, head, tether, foot);
+    return { group, body, boxes, ring, mark, head, headHidden: false, spec: u, props };
   }
 
-  /** A drone's model in place of its boxes, once loaded (fetched the first time it's wanted). */
-  private flyDrone(v: UnitView) {
-    if (v.held) return;
-    const m = itemMesh(DRONE_LOOK.model);
-    if (!m) {
-      if (!itemRequested(DRONE_LOOK.model))
-        void loadItems([DRONE_LOOK.model]).then(() => this.refreshItems());
-      return;
+  readonly tetherMat = new THREE.MeshBasicMaterial({
+    color: SIDE_COLOURS.drone,
+    transparent: true,
+    opacity: 0.7,
+    depthWrite: false,
+  });
+
+  /** A drone's line down: from under it to the floor below where it is now (mid-flight too). */
+  private tether(v: UnitView) {
+    const m = this.view.map;
+    const line = v.group.getObjectByName("tether");
+    const foot = v.group.getObjectByName("foot");
+    if (!m || !line || !foot) return;
+    const g = v.group.position;
+    const x = Math.floor(g.x / TILE),
+      y = Math.floor(g.z / TILE),
+      z = Math.round((g.y - SLAB) / LEVEL_H);
+    const inside = x >= 0 && y >= 0 && x < m.w && y < m.h && z >= 0 && z < m.levels;
+    const floor = inside ? (floorUnder(m, x, y, z) - z) * LEVEL_H + (SLAB - g.y + z * LEVEL_H) : 0;
+    const top = v.boxes.position.y - 0.1;
+    line.scale.set(0.025, Math.max(0.01, top - floor), 0.025);
+    line.position.y = (top + floor) / 2;
+    foot.position.y = floor + 0.03;
+  }
+
+  /** The drones' hum, one loop each while it flies. */
+  private motors = new Map<string, Loop>();
+
+  /** Each frame: drones' props turn, they bob, and their hum follows the camera. */
+  private flyDrones(now: number, dt: number) {
+    const live = new Set<string>();
+    for (const v of this.view.units.values()) {
+      if (!v.props) continue;
+      const flying = v.group.visible && !v.spec.dead && !v.spec.gone;
+      if (!flying) continue;
+      live.add(v.spec.id);
+      this.tether(v);
+      for (const p of v.props) p.rotation.y += PROP_SPIN * dt * (p.userData.spin as number);
+      const phase = v.spec.id.length * 0.37 + v.spec.id.charCodeAt(v.spec.id.length - 1) * 0.13;
+      v.boxes.position.y =
+        DRONE_LOOK.hover +
+        DRONE_LOOK.bob * Math.sin((now / 1000 + phase) * DRONE_LOOK.bobRate * Math.PI * 2);
+      let hum = this.motors.get(v.spec.id);
+      if (!hum) {
+        hum = sfx.loop("drone-motor", 0, true);
+        this.motors.set(v.spec.id, hum);
+      }
+      const d = Math.max(
+        1,
+        v.group.getWorldPosition(this.bodyAt).distanceTo(this.view.camera.position),
+      );
+      hum.setGain(MOTOR.gain * Math.min(1, MOTOR.near / d));
     }
-    const size = m.geometry.boundingBox!.getSize(new THREE.Vector3());
-    m.scale.setScalar(DRONE_LOOK.span / Math.max(size.x, size.z, 1e-3));
-    m.position.y = DRONE_LOOK.hover;
-    m.castShadow = true;
-    v.body.add(m);
-    v.held = m;
-    v.heldName = DRONE_LOOK.model;
-    // The FPV keeps its slung round under the model.
-    for (const c of v.boxes.children) c.visible = false;
-    if (v.spec.drone === "fpv") v.boxes.children.at(-1)!.visible = true;
+    for (const [id, hum] of this.motors)
+      if (!live.has(id)) {
+        hum.stop();
+        this.motors.delete(id);
+      }
   }
 
   makeUnit(u: UnitSpec): UnitView {
@@ -319,7 +351,7 @@ export class UnitLayer {
    * have dropped theirs). Fetched the first time it's wanted; drawn when in.
    */
   setHeld(v: UnitView) {
-    if (v.spec.side === "drone") return this.flyDrone(v);
+    if (v.spec.side === "drone") return;
     const want = v.spec.dead ? undefined : v.spec.held;
     if (v.heldName !== want) {
       v.held?.removeFromParent();
@@ -596,6 +628,7 @@ export class UnitLayer {
     shimmerTime.value = now / 1000;
     const dt = this.lastFrame ? Math.min(0.1, (now - this.lastFrame) / 1000) : 0;
     this.lastFrame = now;
+    this.flyDrones(now, dt);
     let moving = false;
     for (const v of this.view.units.values())
       if (v.figure && v.group.visible) {
@@ -686,8 +719,11 @@ export class UnitLayer {
 
   dispose() {
     this.setUnits([]);
+    for (const hum of this.motors.values()) hum.stop();
+    this.motors.clear();
     this.aboveMat.map?.dispose();
     this.aboveMat.dispose();
+    this.tetherMat.dispose();
     for (const m of Object.values(this.poolMats ?? {})) m.dispose();
     this.edgeLayer.remove();
   }

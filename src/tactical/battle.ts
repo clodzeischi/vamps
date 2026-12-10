@@ -236,7 +236,13 @@ export type BattleEvent =
   | { kind: "torpor"; unit: string; seen: boolean }
   | { kind: "death"; unit: string; text?: string }
   /** `cue`: a sound the view plays with it. */
-  | { kind: "status"; unit: string; text: string; seen: boolean; cue?: "reload" }
+  | {
+      kind: "status";
+      unit: string;
+      text: string;
+      seen: boolean;
+      cue?: "reload" | "drone-recon" | "drone-fpv";
+    }
   | { kind: "turn"; side: Side; turn: number }
   /** Someone the team can't see made a sound the team heard, at `at` (not who: friend or foe). */
   | { kind: "heard"; at: Pt3 }

@@ -131,16 +131,19 @@ export interface UnitView {
   pool?: THREE.Mesh;
   /** Its character model, animated (figures.ts); until it's in, the boxes stand in. */
   figure?: Figure;
-  /** The placeholder boxes (torso, head, claws), hidden once the figure is in. */
+  /** The placeholder boxes (torso, head, claws), hidden once the figure is in; a drone's model. */
   boxes: THREE.Group;
+  /** A drone's props, turned each frame. */
+  props?: THREE.Object3D[];
 }
 
 export class BattleView {
   onHover?: (p: Pt3 | null) => void;
 
   onPick?: (p: Pt3) => void;
-  /** A drone is flying: the cursor picks open air on the level shown too, not only floors. */
-  airPick = false;
+  /** A drone is selected: the floor under the cursor is taken up to this level, the height it would
+   *  fly at (the level shown), unless someone is on it. */
+  flyAt: number | null = null;
 
   /** A right click (not a drag) on a tile: the command, i.e. move there. */
   /** A right-click on a tile (`shift`: held with Shift). */

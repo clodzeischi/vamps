@@ -49,10 +49,21 @@ const SOUNDS = {
   "glass-small": "glass-small.mp3",
   "glass-large": "glass-large.mp3",
   "door-smash": "door-smash.mp3",
+  // Drones: a recon drone's start-up chime, an FPV's motors spinning up; the props in flight (a loop).
+  "drone-recon": "drone-recon.mp3",
+  "drone-fpv": "drone-fpv.mp3",
+  "drone-motor": "drone-motor.flac",
 } as const;
 export type SoundId = keyof typeof SOUNDS;
 /** Loops are large WAVs: fetched when first asked for, not with the interface sounds. */
-const LOOPS: ReadonlySet<SoundId> = new Set(["birds", "crickets", "rain", "traffic", "wind"]);
+const LOOPS: ReadonlySet<SoundId> = new Set([
+  "birds",
+  "crickets",
+  "rain",
+  "traffic",
+  "wind",
+  "drone-motor",
+]);
 
 /** Which cue each dispatch plays. Eviction and open war use the vampire cue as the alarm. */
 const EVENT_SOUNDS: Record<EventKind, SoundId | null> = {
@@ -116,6 +127,8 @@ export interface Loop {
 interface Voice {
   id: SoundId;
   gain: number;
+  /** On the effects volume (a sound of the battle), not the ambience's. */
+  effect: boolean;
   src: AudioBufferSourceNode | null;
   node: GainNode | null;
   stopped: boolean;
@@ -144,6 +157,7 @@ class SoundPlayer {
 
   setVolume(v: number) {
     this.volume = loudness(v);
+    for (const l of this.loops) if (l.effect) this.level(l);
   }
 
   /** Ambience: the loops, on their own slider. */
@@ -156,8 +170,8 @@ class SoundPlayer {
    * Starts a sound looping (it waits for the file, and for the first click
    * if audio isn't allowed yet). Stop it when what makes it is gone.
    */
-  loop(id: SoundId, gain = 1): Loop {
-    const v: Voice = { id, gain, src: null, node: null, stopped: false };
+  loop(id: SoundId, gain = 1, effect = false): Loop {
+    const v: Voice = { id, gain, effect, src: null, node: null, stopped: false };
     this.loops.add(v);
     this.startLoop(v);
     return {
@@ -196,7 +210,7 @@ class SoundPlayer {
     if (!v.node || !this.ctx) return;
     if (this.ctx.state === "suspended") void this.ctx.resume();
     v.node.gain.setTargetAtTime(
-      this.ambient * (GAIN[v.id] ?? 1) * v.gain,
+      (v.effect ? this.volume : this.ambient) * (GAIN[v.id] ?? 1) * v.gain,
       this.ctx.currentTime,
       0.1,
     );

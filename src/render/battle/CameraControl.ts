@@ -51,9 +51,14 @@ export class CameraControl {
       const x = Math.floor(hit.x / TILE),
         y = Math.floor(hit.z / TILE);
       if (x < 0 || y < 0 || x >= m.w || y >= m.h) continue;
-      if (tileAt(m, x, y, z) !== T.VOID) return { x, y, z };
-      // Flying a drone, the air on the level shown is somewhere to go (not the earth below ground).
-      if (this.view.airPick && z === this.view.level && z >= m.ground) return { x, y, z };
+      if (tileAt(m, x, y, z) === T.VOID) continue;
+      // Flying a drone: the air over this floor at the height it flies (a unit here is picked itself).
+      const at = this.view.flyAt;
+      const someone = [...this.view.units.values()].some(
+        (v) => v.group.visible && v.spec.x === x && v.spec.y === y && v.spec.z === z,
+      );
+      if (at !== null && at > z && !someone) return { x, y, z: at };
+      return { x, y, z };
     }
     return null;
   }

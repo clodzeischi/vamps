@@ -107,3 +107,32 @@ float poRub = 0.0;
 roughnessFactor = mix(roughnessFactor, 0.3, poRub);
 `,
 };
+
+/**
+ * Carbon fibre: a 2×2 twill of tows about 4 mm wide under a gloss coat. Each
+ * tow catches the light across its round; the two directions of the weave
+ * take it differently, so the diagonal shows. Fades to a plain dark sheen far off.
+ */
+export const CARBON: Feature = {
+  name: "carbon",
+  bump: 1,
+  color: /* glsl */ `
+float cbWarp = 0.0;
+{
+  vec3 base = diffuseColor.rgb;
+  vec2 g = sUV * 250.0;
+  vec2 cell = floor(g);
+  vec2 f = fract(g);
+  cbWarp = step(mod(cell.x + cell.y, 4.0), 1.5);
+  float across = mix(f.x, f.y, cbWarp);
+  float tow = 0.5 + 0.5 * cos(across * 6.2832);
+  float fade = sFadeAt(250.0, sPx);
+  float tone = mix(0.7, 1.35, cbWarp) * (0.8 + 0.4 * tow);
+  diffuseColor.rgb = base * mix(1.0, tone, fade);
+  sH = (tow - 0.5) * 0.00006 * fade;
+}
+`,
+  normal: /* glsl */ `
+roughnessFactor = clamp(roughnessFactor - 0.08 * cbWarp, 0.12, 1.0);
+`,
+};

@@ -144,7 +144,7 @@ export class Playback {
         }
         this.view.geometry.showEdges(e.doors, E.DOOR);
       } else if (e.kind === "status" && e.seen) {
-        if (e.cue === "reload") this.soundAt("reload", this.view.units.get(e.unit)?.group.position);
+        if (e.cue) this.soundAt(e.cue, this.view.units.get(e.unit)?.group.position);
         const v = this.view.units.get(e.unit);
         if (v && v.group.visible) this.popup(v.group.position, e.text, "#e8c987");
         await this.wait(350);
@@ -319,7 +319,7 @@ export class Playback {
       const facing =
         b.x !== a.x || b.y !== a.y ? Math.atan2(b.y - a.y, b.x - a.x) : -v.group.rotation.y;
       this.view.figures.placeUnit(v.group, p, facing);
-      v.group.visible = Math.ceil(p.z - 0.01) <= this.view.level;
+      v.group.visible = Math.ceil(p.z - 0.01) <= this.view.level || v.spec.side === "drone";
       this.view.figures.placeAbove(v, p);
       if (d < total) return false;
       v.figure?.setSpeed(1);

@@ -3,8 +3,8 @@
 **Items**: what's modelled is in [item-art.md](design/item-art.md); new
 items come from the research tree ([research.md](design/research.md)). Each
 needs a low-poly mesh and an icon from the shared rig. The recon and FPV
-drones still share the ISR drone's (an FPV racing quad with a round slung
-under it is P1).
+drones in flight are modelled by `scripts/build-drone.py`; as
+items (an icon, one on the ground) they still share the ISR drone's.
 
 **Level props built** (`scripts/build-props.py`, placed as pieces from
 `tactical/map/pieces.ts`): the architecture kit (window frames, plinths,

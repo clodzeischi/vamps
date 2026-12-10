@@ -71,7 +71,7 @@ import {
   forceIsBlind,
 } from "../../../tactical/commands";
 import { endTurn } from "../../../tactical/turns";
-import { commandLaunch, launchTiles, type Launchable } from "../../../tactical/drones";
+import { commandLaunch, floorUnder, launchTiles, type Launchable } from "../../../tactical/drones";
 import { fromIdx, pathTo, reach, tilesAlong } from "../../../tactical/movement";
 import { setMode } from "../../../tactical/inventory";
 import { doorsInReach } from "../../../tactical/doors";
@@ -263,9 +263,9 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
   }, [map, b]);
 
   useEffect(() => view.current?.setDaylight(b.night, b.moon), [b]);
-  // Flying a drone, the cursor finds the air on the level shown.
+  // Flying a drone, the cursor takes the floor up to the level shown: the height it flies at.
   useEffect(() => {
-    if (view.current) view.current.airPick = me?.kind === "drone";
+    if (view.current) view.current.flyAt = me?.kind === "drone" ? level : null;
   });
 
   // Combat music from the moment any enemy is alerted (the team spotted, or a
@@ -366,7 +366,12 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     } else if (r && me) {
       // Yellow: everywhere the TU reach. Blue: where there's still time for an attack.
       const keep = me.tu - attackCost(me);
-      const tiles = [...r.cost].map(([i, c]) => ({ ...fromIdx(map, i), dash: c > keep + 1e-6 }));
+      let tiles = [...r.cost].map(([i, c]) => ({ ...fromIdx(map, i), dash: c > keep + 1e-6 }));
+      // A drone: only where it can fly at the height shown, drawn on the floor under each.
+      if (me.kind === "drone")
+        tiles = tiles
+          .filter((t) => t.z === level)
+          .map((t) => ({ ...t, z: floorUnder(map, t.x, t.y, t.z) }));
       v.setMoveRange(tiles);
     } else v.setMoveRange([]);
     v.setThrow(null);

@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import type { Skin } from "../../tactical/map/map";
 import { BRICK } from "./brick";
-import { CANVAS, LEATHER, POLYMER, VELVET, WOOL } from "./fabric";
+import { CANVAS, CARBON, LEATHER, POLYMER, VELVET, WOOL } from "./fabric";
 import { BARK, HAY, HEDGE_LEAVES, TREE_LEAVES } from "./foliage";
 import { DIRT, GRASS } from "./ground";
 import { LAMPS } from "./lamps";
@@ -275,6 +275,14 @@ export const MATERIALS = {
     metalness: 0,
     object: true,
     colour: 0x34363a,
+  },
+  carbon: {
+    about: "Carbon fibre: drone frames, a twill under gloss",
+    feature: CARBON,
+    roughness: 0.32,
+    metalness: 0.1,
+    object: true,
+    colour: 0x1b1c1e,
   },
   modelWood: {
     about: "Wood on a model: stocks, carried crates",

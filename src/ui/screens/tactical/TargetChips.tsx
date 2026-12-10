@@ -84,7 +84,7 @@ export function ActionHints({
       <div className="small dim battle-throw-hint">
         {me.drone === "fpv"
           ? "Right click: fly there. It goes off on touching an enemy, or at the end of its last turn"
-          : "Right click: fly there. Up and down a level with the wheel, then right click"}
+          : "Right click: fly there. The wheel sets the level it flies at"}
       </div>
     );
   }

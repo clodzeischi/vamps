@@ -262,8 +262,12 @@ marksman carries a recon drone and the breacher an FPV.
   glass, a wall or a fence stops it on its level; it clears what it can't
   pass by climbing (obstacle avoidance in its vertical plane). Up or down a
   level (no ceiling over it, no floor under it, or a stairwell) costs 8 TU.
-  It stops on spotting an enemy, as anyone does. Flying, the cursor picks
-  the air on the level shown.
+  It stops on spotting an enemy, as anyone does. Flying, the level shown is
+  the height it flies at (the wheel or the level keys): its reach at that
+  height is drawn once, on the floor under each tile, and the cursor takes
+  the floor it's over up to that height (a unit on it is picked itself). A
+  line runs from the drone straight down to the floor it's over, and it shows
+  above the levels cut away.
 * **Senses**: a thermal camera, all round, 16 tiles, whatever the light
   (and the Jade Court's hidden vampires within 14, as a thermal sight). Heard
   3 tiles off.
@@ -279,6 +283,17 @@ marksman carries a recon drone and the breacher an FPV.
   walking up to it), or at the end of its second turn wherever it is (over
   open air, where it comes down). Never recovered.
 * The auto-combat takes no account of either.
+* **Look and sound** (`render/battle/droneModels.ts`; the props spin): both
+  modelled in Blender by `scripts/build-drone.py`, low poly, under 500 faces
+  each. The recon drone after a folding camera quad (a grey shell sloping to
+  a raked sensor face, front arms hinged high, rear arms low, the antennas
+  in the fin legs under the front motors, a gimbal under the nose); the FPV
+  after the strike drones at the front (a 10-inch true-X frame in carbon
+  fibre, banded motors, three-blade props, a blue Li-ion pack strapped on
+  top with its leads to a pair of XT60s, a PG-7 warhead zip-tied under).
+  Launching plays a
+  start-up (a camera drone's chime, an FPV spinning up); in flight each hums
+  on the effects volume, louder as the camera nears it.
 
 ## Senses
 
