@@ -2,7 +2,7 @@
 // ones shots fly through (levels, sills, props, figures) live with the rules
 // in tactical/map/geometry.ts and are re-exported here; the rest are the look's.
 import type { Skin } from "../../tactical/map/map";
-import { TILE } from "../../tactical/map/geometry";
+import { LEVEL_H, TILE } from "../../tactical/map/geometry";
 export {
   DOOR_LINTEL,
   LEVEL_H,
@@ -19,6 +19,9 @@ export const WALL_T = 0.15;
 
 /** World x or z of a tile's centre (fractional while moving). */
 export const wc = (t: number) => (t + 0.5) * TILE;
+/** How high a drone hovers over the floor of its level (m): about the plane between levels, its
+ *  props just under the slab above. */
+export const DRONE_HOVER = LEVEL_H - 0.25;
 
 /** Town kerbs: a road's surface sits this far below the pavement. */
 export const KERB = 0.15;

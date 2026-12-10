@@ -266,8 +266,11 @@ marksman carries a recon drone and the breacher an FPV.
   the height it flies at (the wheel or the level keys): its reach at that
   height is drawn once, on the floor under each tile, and the cursor takes
   the floor it's over up to that height (a unit on it is picked itself). A
-  line runs from the drone straight down to the floor it's over, and it shows
-  above the levels cut away.
+  drone hovers about on the plane between levels (2.25 m over its floor,
+  its props under the slab above): launched from the street, at the second
+  storey's floor. A line runs from it straight down to the floor it's over,
+  and it shows above the levels cut away. Aiming a flight, the path is drawn
+  at that height, its end ring with a line and dot down to the floor below.
 * **Senses**: a thermal camera, all round, 16 tiles, whatever the light
   (and the Jade Court's hidden vampires within 14, as a thermal sight). Heard
   3 tiles off.
@@ -439,9 +442,12 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   mostly at a hospital or supermarket, on the long map.
 * **Weather**: snow in winter months away from the equator (`snowy()`);
   otherwise rain about one battle in four (`rainy()`).
-* In the campaign the team comes by road from our jet's airfield. After a
-  win every crate comes home, however they came (the survivors carry it
-  out between them); withdrawing, only the crates operatives carry out. The helicopter arrival (rooftop drop,
+* In the campaign the team comes by road from our jet's airfield. Holding the
+  field (won with no enemy left standing) every crate comes home, and all
+  that lies about, however they came (the survivors carry it out between
+  them); getting out under fire (withdrawing, or a rescue won by getting the
+  prisoner out with the enemy still about), only the crates operatives carry
+  out, and nothing from the ground. The helicopter arrival (rooftop drop,
   every pod on guard) is left to the skirmish.
 * **Saving**: a campaign battle under way is saved with the campaign
   (autosave after every command, the whole map kept); loading goes

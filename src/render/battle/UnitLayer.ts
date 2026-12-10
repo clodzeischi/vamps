@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { type Pt3 } from "../../tactical/map/map";
 import { litByLamps } from "../shaders/lamps";
 import { makeMaterial, type MaterialKey } from "../shaders/materials";
-import { LEVEL_H, SLAB, TILE, wc } from "./scale";
+import { DRONE_HOVER, LEVEL_H, SLAB, TILE, wc } from "./scale";
 import { abovePinTexture } from "./overlayShapes";
 import { glowing, SIDE_COLOURS } from "./palette";
 import { BattleView, type UnitSpec, LYING_Y, type UnitView } from "./BattleView";
@@ -24,7 +24,7 @@ const HAND = { x: 0.3, y: 0.62, z: 0.24 };
  * scaled to reach about 0.42 m, at least 1.3 and at most 4 times. */
 const FLOOR_SCALE = { weapon: 1.3, reach: 0.42, least: 1.3, most: 4 };
 /** A drone: how high it hovers over its floor (m), and how far it bobs (m) and how fast (Hz). */
-const DRONE_LOOK = { hover: 1.5, bob: 0.03, bobRate: 0.7 };
+const DRONE_LOOK = { hover: DRONE_HOVER, bob: 0.03, bobRate: 0.7 };
 /** Its props' hum: full within 22 m of the camera, as other sounds. */
 const MOTOR = { gain: 0.5, near: 22 };
 /** Seconds a pool of blood takes to spread to its full size. */
@@ -220,6 +220,37 @@ export class UnitLayer {
     line.scale.set(0.025, Math.max(0.01, top - floor), 0.025);
     line.position.y = (top + floor) / 2;
     foot.position.y = floor + 0.03;
+  }
+
+  /** Where a drone would fly to: a line from the height it would hover (the path's end ring) down to
+   *  the floor under it, and a dot there, as its own has (the cursor's tile, while flying it). */
+  private flightMark: THREE.Group | null = null;
+  markFlight(p: Pt3 | null) {
+    const m = this.view.map;
+    if (!p || !m) {
+      if (this.flightMark) this.flightMark.visible = false;
+      return;
+    }
+    if (!this.flightMark) {
+      const g = new THREE.Group();
+      const line = new THREE.Mesh(this.view.boxGeo, this.tetherMat);
+      line.name = "line";
+      const foot = new THREE.Mesh(new THREE.CircleGeometry(0.14, 16), this.tetherMat);
+      foot.rotation.x = -Math.PI / 2;
+      foot.name = "foot";
+      g.add(line, foot);
+      this.view.scene.add(g);
+      this.flightMark = g;
+    }
+    const g = this.flightMark;
+    g.visible = true;
+    g.position.set(wc(p.x), p.z * LEVEL_H + SLAB, wc(p.y));
+    const floor = (floorUnder(m, p.x, p.y, p.z) - p.z) * LEVEL_H;
+    const top = DRONE_LOOK.hover;
+    const line = g.getObjectByName("line")!;
+    line.scale.set(0.025, Math.max(0.01, top - floor), 0.025);
+    line.position.y = (top + floor) / 2;
+    g.getObjectByName("foot")!.position.y = floor + 0.03;
   }
 
   /** The drones' hum, one loop each while it flies. */
@@ -724,6 +755,10 @@ export class UnitLayer {
     this.aboveMat.map?.dispose();
     this.aboveMat.dispose();
     this.tetherMat.dispose();
+    if (this.flightMark) {
+      this.view.scene.remove(this.flightMark);
+      this.view.disposeTree(this.flightMark);
+    }
     for (const m of Object.values(this.poolMats ?? {})) m.dispose();
     this.edgeLayer.remove();
   }

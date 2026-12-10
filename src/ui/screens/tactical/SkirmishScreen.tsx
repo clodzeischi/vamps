@@ -46,6 +46,7 @@ import {
 } from "../../../tactical/battle";
 import { LEVEL_H, SLAB, TILE } from "../../../tactical/map/geometry";
 import { FLAME_SIZE } from "../../../render/battle/fire";
+import { DRONE_HOVER } from "../../../render/battle/scale";
 import {
   bleederInReach,
   commandFree,
@@ -385,6 +386,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     const clear = () => {
       v.setPath(null);
       v.setAimLines(null);
+      v.markFlight(null);
     };
     if (!hover || !r || !me || busy || force || turning || unitAt(b, hover)) return clear();
     const cost = r.cost.get(idx(map, hover.x, hover.y, hover.z));
@@ -398,7 +400,16 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     const exposed = tilesAlong(me, path)
       .map((s) => s.p)
       .filter((p) => watching.some((e) => sees(b, e, p, { ...me, ...p })));
-    v.setPath([{ x: me.x, y: me.y, z: me.z }, ...path], dashing, coverAround(map, hover), exposed);
+    // A drone's flight is drawn at its height; walking, on the floor.
+    const flying = me.kind === "drone";
+    v.setPath(
+      [{ x: me.x, y: me.y, z: me.z }, ...path],
+      dashing,
+      flying ? [] : coverAround(map, hover),
+      exposed,
+      flying ? DRONE_HOVER : 0,
+    );
+    v.markFlight(flying ? hover : null);
     // Aim lines: every enemy the team sees that could be attacked from there,
     // leaning out of full cover round its end where only that sees it.
     const targets = (actor ? visibleFoes(b, me, hover) : [])

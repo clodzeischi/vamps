@@ -652,8 +652,13 @@ export class BattleView {
   }
 
   /** The path a move would take (its straight legs; drawn with the corners rounded), the cover waiting at its end (index: +x, −x, +y, −y), and the steps an enemy in view would see. */
-  setPath(path: Pt3[] | null, dash = false, cover: number[] = [], exposed: Pt3[] = []) {
-    return this.overlays.setPath(path, dash, cover, exposed);
+  setPath(path: Pt3[] | null, dash = false, cover: number[] = [], exposed: Pt3[] = [], above = 0) {
+    return this.overlays.setPath(path, dash, cover, exposed, above);
+  }
+
+  /** Where a drone would fly to (its height and the floor under it), or nothing. */
+  markFlight(p: Pt3 | null) {
+    this.figures.markFlight(p);
   }
 
   /** What the enemies in view see (amber unaware, red alerted), or with `tint` an agent's own sight. */

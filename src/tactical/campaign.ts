@@ -34,6 +34,7 @@ import {
   HORDE_CIVILIANS,
   civiliansAbout,
   isDown,
+  enemies,
   type Battle,
   type SquadMember,
 } from "./battle";
@@ -314,16 +315,23 @@ export function battleForMission(
 const LOOT_CRATES = { nest: 2, den: 3, haven: 4, lair: 5 } as const;
 
 /**
- * The share of the loot that comes home: all of it if the site is taken (the
- * survivors cross-load it and carry it out); otherwise the crates in the
+ * The team held the field: won with no enemy left standing, so it has the
+ * place to itself to gather everything up. A win by getting out (a rescue
+ * out with its prisoner, an escape) with the enemy still about is not.
+ */
+export const heldField = (b: Battle) => b.result === "won" && !enemies(b).length;
+
+/**
+ * The share of the loot that comes home: all of it if the field is held (the
+ * survivors cross-load it and carry it out); otherwise only the crates in the
  * hands of agents who got out (evacuated).
  */
 export function lootShare(b: Battle): number {
   if (!b.loot.length) return 0;
-  if (b.result === "won") return 1;
+  if (heldField(b)) return 1;
   const out = b.loot.filter((l) => {
     const u = l.by ? b.units.find((x) => x.id === l.by) : undefined;
-    return u && u.alive && (u.evacuated || b.result === "won");
+    return u && u.alive && u.evacuated;
   }).length;
   return out / b.loot.length;
 }
@@ -374,27 +382,27 @@ export function battleOutcome(b: Battle): TacticalOutcome {
         .filter((a) => !lost(a))
         .map((a) => [a.id, { ...a.gear, stowed: a.gear.stowed.map((x) => ({ ...x })) }]),
     ),
-    // With a win, the team picks up everything on the ground (our dead's kit, the enemy's guns and
-    // rounds) and what the enemy taken alive still hold: it all goes to the armoury, to keep or sell.
-    recovered:
-      b.result === "won"
-        ? [
-            ...b.floor.map((f) => f.item),
-            ...b.units
-              .filter((u) => u.alive && (u.kind === "thrall" || u.kind === "vampire"))
-              .flatMap((u) => [
-                ...(u.gear.weapon ? [u.gear.weapon] : []),
-                ...u.gear.stowed.map((x) => x.item),
-              ]),
-            ...(b.drones ?? []).map(() => "isr-drone" as const),
-            // A lair's elder, beaten, always comes home as a sample (if nobody took one in the fight).
-            ...b.units
-              .filter((u) => u.elder && !u.sampled && b.bloodline in SAMPLE_HOUSES)
-              .map(() => sampleId("elder", b.bloodline as SampleHouse)),
-            ...dronesRecovered(b),
-          ]
-        : // Withdrawing, a recon drone still flying comes out with the team.
-          dronesRecovered(b),
+    // Holding the field, the team picks up everything on the ground (our dead's kit, the enemy's guns
+    // and rounds) and what the enemy taken alive still hold: it all goes to the armoury, to keep or
+    // sell. Out under fire, it leaves it.
+    recovered: heldField(b)
+      ? [
+          ...b.floor.map((f) => f.item),
+          ...b.units
+            .filter((u) => u.alive && (u.kind === "thrall" || u.kind === "vampire"))
+            .flatMap((u) => [
+              ...(u.gear.weapon ? [u.gear.weapon] : []),
+              ...u.gear.stowed.map((x) => x.item),
+            ]),
+          ...(b.drones ?? []).map(() => "isr-drone" as const),
+          // A lair's elder, beaten, always comes home as a sample (if nobody took one in the fight).
+          ...b.units
+            .filter((u) => u.elder && !u.sampled && b.bloodline in SAMPLE_HOUSES)
+            .map(() => sampleId("elder", b.bloodline as SampleHouse)),
+          ...dronesRecovered(b),
+        ]
+      : // Withdrawing (or out under fire), a recon drone still flying comes out with the team.
+        dronesRecovered(b),
     noticed: [...(b.noticed ?? [])],
     ...(b.dud
       ? {

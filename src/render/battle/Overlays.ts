@@ -268,8 +268,8 @@ export class Overlays {
     this.heardGroup.add(s);
   }
 
-  /** The path a move would take (its straight legs; drawn with the corners rounded), the cover waiting at its end (index: +x, −x, +y, −y), and red rings on the steps an enemy in view would see. */
-  setPath(path: Pt3[] | null, dash = false, cover: number[] = [], exposed: Pt3[] = []) {
+  /** The path a move would take (its straight legs; drawn with the corners rounded), the cover waiting at its end (index: +x, −x, +y, −y), and red rings on the steps an enemy in view would see. `above`: metres over the floors it's drawn (a drone's flight, at its height). */
+  setPath(path: Pt3[] | null, dash = false, cover: number[] = [], exposed: Pt3[] = [], above = 0) {
     if (this.pathLine) {
       this.view.scene.remove(this.pathLine);
       this.pathLine.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
@@ -278,7 +278,7 @@ export class Overlays {
     for (const s of this.shields) this.view.scene.remove(s);
     this.shields = [];
     if (!path || path.length < 2) return;
-    const lift = SLAB + 0.05;
+    const lift = SLAB + 0.05 + above;
     const world: V3[] = path.map((p) => ({ x: wc(p.x), y: p.z * LEVEL_H + lift, z: wc(p.y) }));
     const pts = chaikin(world, 4, 0.45).map((p) => new THREE.Vector3(p.x, p.y, p.z));
     const group = new THREE.Group();

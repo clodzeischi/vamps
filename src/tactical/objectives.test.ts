@@ -44,12 +44,17 @@ describe("objectives", () => {
     expect(commandMove(b, a, P(crate.x, crate.y, crate.z))).not.toBeTypeOf("string");
     expect(a.carrying).toBe(true);
     expect(crate.by).toBe(a.id);
-    b.result = "won";
-    expect(lootShare(b)).toBe(1);
     b.result = "aborted";
     expect(lootShare(b)).toBe(0);
     a.evacuated = true;
     expect(lootShare(b)).toBe(0.5);
+    // Won by getting out (a rescue) with the enemy still about: only what was carried out.
+    b.result = "won";
+    expect(lootShare(b)).toBe(0.5);
+    // The field held (no enemy left standing): all of it.
+    for (const e of b.units.filter((u) => u.side === "enemy")) e.alive = false;
+    expect(lootShare(b)).toBe(1);
+    for (const e of b.units.filter((u) => u.side === "enemy")) e.alive = true;
     // A carrier who dies drops it.
     a.alive = false;
     expect(lootShare(b)).toBe(0);

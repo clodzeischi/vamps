@@ -133,11 +133,15 @@ Gunfire, cut, mono and matched in loudness (`shot-*.mp3`, `burst-*.mp3`,
 * **"Wooden Crate Smash 4"** by yodguard: a wooden door blown in
   (`door-smash`). Source: https://pixabay.com/sound-effects/wooden-crate-smash-4-387903/
 
-Drone sounds, cut, mono and matched in loudness (source pages still to be
-credited): a camera drone's start-up chime (`drone-recon`, from
-`dji_startup`), an FPV's motors spinning up (`drone-fpv`, from
-`eachine_drone_startup`), and the props in flight, a 3.7 s loop from a long
-recording by klemenflerin, likely Pixabay's no. 397287 (`drone-motor.flac`).
+Drone sounds, cut, mono and matched in loudness:
+
+* **"DJI Startup"** by Mactologist, from Zedge (no licence stated on the
+  page): a recon drone's start-up chime (`drone-recon`).
+  Source: https://www.zedge.net/notification-sounds/3704c2a3-f883-4d57-af7a-37b434920abd
+* An FPV's motors spinning up (`drone-fpv`, from `eachine_drone_startup`):
+  source still to be credited.
+* The props in flight, a 3.7 s loop from a long recording by klemenflerin
+  (`drone-motor.flac`): source still to be credited.
 
 And from [OpenGameArt.org](https://opengameart.org), sounds (c) by **Michel
 Baradari** ([apollo-music.de](https://apollo-music.de)),

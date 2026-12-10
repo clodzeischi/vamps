@@ -265,6 +265,9 @@ test("drones: launched beside the operative, flown, and an FPV goes off at the e
   await page.mouse.move(700, 380);
   await page.mouse.click(700, 380, { button: "right" });
   await myTurn(page);
+  // Aiming another flight: the marker under where it would go.
+  await page.mouse.move(840, 470);
+  await page.waitForTimeout(200);
   await page.screenshot({ path: "test-results/drone-recon.png" });
   game.ok("a recon drone flown");
   // The breacher's FPV: two turns, then it goes off wherever it is.
