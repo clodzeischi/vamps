@@ -2,8 +2,10 @@
 import { RANKS } from "../../../data/ranks";
 import { WEAPONS } from "../../../tactical/rules";
 import { healthColor } from "../../../render/battle/health";
-import { type Unit } from "../../../tactical/battle";
-import { Icon } from "../../components/Icon";
+import { type Battle, type Unit } from "../../../tactical/battle";
+import { DRONE_ITEM } from "../../../tactical/drones";
+import { fuseTag } from "./HeadBars";
+import { Icon, type IconName } from "../../components/Icon";
 import { HpBar, TuBar } from "./bars";
 
 /**
@@ -12,12 +14,14 @@ import { HpBar, TuBar } from "./bars";
  * HP and TU as bars.
  */
 export function SquadCard({
+  b,
   u,
   hp,
   on,
   num,
   onClick,
 }: {
+  b: Battle;
   u: Unit;
   hp: number;
   on: boolean;
@@ -26,8 +30,13 @@ export function SquadCard({
 }) {
   const tags = (
     <span className="squad-meta">
+      {u.drone === "fpv" && u.alive && (
+        <span className="tag bad" data-tip="It goes off at the end of its last turn">
+          {fuseTag(b, u)}
+        </span>
+      )}
       {u.concealed && u.alive && (
-        <span className="tag" data-tip="Concealed: the enemy knows nothing of this operative">
+        <span className="tag" data-tip="Concealed: the enemy hasn't seen it">
           Hidden
         </span>
       )}
@@ -55,7 +64,7 @@ export function SquadCard({
               {u.name}
             </span>
             <span className="squad-weapon">
-              <Icon name={u.weapon} size={14} />
+              <Icon name={u.drone ? (DRONE_ITEM[u.drone] as IconName) : u.weapon} size={14} />
               {WEAPONS[u.weapon].clip ? (
                 <span className="squad-ammo">
                   {u.ammo}/{WEAPONS[u.weapon].clip}

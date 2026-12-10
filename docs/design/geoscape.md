@@ -73,6 +73,10 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   bases and stations when one hop is too far. Orders can change in the air;
   the unflown part of a flight is refunded. After a mission the jet waits on
   site with its team, so missions chain.
+* **A jet's roster is an assignment** (user, after Phoenix Point): when it
+  leaves its base, whoever on it is free goes; anyone busy elsewhere (a
+  source meeting, questioning, DOMEX) stays behind and steps off its roster.
+  The flight screen leaves them unticked.
 * **No landing where support is below 0** (user): a jet can't set down in
   a region at −1 or lower (a target, an airfield, a refuel) without a
   facilitator there (a stealth jet is held back: it would make

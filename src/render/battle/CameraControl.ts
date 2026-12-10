@@ -52,6 +52,8 @@ export class CameraControl {
         y = Math.floor(hit.z / TILE);
       if (x < 0 || y < 0 || x >= m.w || y >= m.h) continue;
       if (tileAt(m, x, y, z) !== T.VOID) return { x, y, z };
+      // Flying a drone, the air on the level shown is somewhere to go (not the earth below ground).
+      if (this.view.airPick && z === this.view.level && z >= m.ground) return { x, y, z };
     }
     return null;
   }

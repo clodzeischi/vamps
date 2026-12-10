@@ -2,6 +2,7 @@
 // fire, patching), and a chip for each thing the selected agent can act on
 // from where they stand: someone to patch, a body to finish or take, a
 // bleeding agent, a door, a prisoner, an enemy to shoot.
+import { launchBlocker, type Launchable } from "../../../tactical/drones";
 import { WEAPONS } from "../../../tactical/rules";
 import type { Pt3 } from "../../../tactical/map/map";
 import {
@@ -68,6 +69,23 @@ export function ActionHints({
       : "Click where to throw";
     return (
       <div className="warn-text small battle-throw-hint">{what} · right click: the weapon</div>
+    );
+  }
+  if (activeItem && ITEMS[activeItem].use === "launch") {
+    const what = hover
+      ? (launchBlocker(b, me, hover, activeItem as Launchable) ?? "Click to launch")
+      : "Click a free tile beside the operative";
+    return (
+      <div className="warn-text small battle-throw-hint">{what} · right click: the weapon</div>
+    );
+  }
+  if (me.kind === "drone") {
+    return (
+      <div className="small dim battle-throw-hint">
+        {me.drone === "fpv"
+          ? "Right click: fly there. It goes off on touching an enemy, or at the end of its last turn"
+          : "Right click: fly there. Up and down a level with the wheel, then right click"}
+      </div>
     );
   }
   if (activeItem && ITEMS[activeItem].use === "inject") {

@@ -15,6 +15,7 @@ import {
   placeName,
   sendBlocker,
   type Dest,
+  staysBehind,
 } from "../../../sim/missions/flight";
 import {
   isWounded,
@@ -61,11 +62,13 @@ function bestCraft(g: GameState, to: Dest): string | null {
 const rank = (a: Agent) =>
   a.aptitudes.combat + a.aptitudes.tradecraft + a.aptitudes.insight + a.aptitudes.faith;
 
-/** Who boards: those aboard already, else a sensible team from the base (quiet for leads, heavy for
+/** Who boards: those aboard already and free (the busy stay behind), else a sensible team from the base (quiet for leads, heavy for
  *  strikes, everyone for a lair). */
 function defaultCrew(g: GameState, a: Aircraft | undefined, to: Dest): string[] {
   if (!a) return [];
-  if (a.aboard.length || isCraftDeployed(g, a) || !isTarget(to)) return a.aboard;
+  if (isCraftDeployed(g, a) || !isTarget(to)) return a.aboard;
+  const free = a.aboard.filter((id) => !staysBehind(g, a).includes(id));
+  if (free.length) return free;
   const info = targetInfo(g, to);
   const strike = to.kind === "site" || info?.leadKind === "rescue" || info?.leadKind === "feeding";
   const lair = to.kind === "site" && siteById(g, to.id)?.kind === "lair";

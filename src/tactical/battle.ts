@@ -46,7 +46,7 @@ import type { Suspicion } from "../sim/core/state";
 import { type ItemId } from "../data/equipment";
 import { allItems, CONTAINERS, type Gear } from "../sim/people/inventory";
 
-type UnitKind = "agent" | "thrall" | "vampire" | "civilian" | "hostage" | "staff";
+type UnitKind = "agent" | "thrall" | "vampire" | "civilian" | "hostage" | "staff" | "drone";
 export type Side = "agent" | "enemy" | "neutral";
 
 export interface Unit extends Pt3 {
@@ -166,7 +166,14 @@ export interface Unit extends Pt3 {
   pod: number;
   /** Radians; 0 faces +x (toward +x tiles). What it sees is a cone round this (sensesOf). */
   facing: number;
+  /** A drone (drones.ts): which, who launched it, and an FPV's last turn (it goes off at that turn's end). */
+  drone?: DroneKind;
+  pilot?: string;
+  fuse?: number;
 }
+
+/** The drones an operative launches (docs/design/tactical.md, Drones). */
+export type DroneKind = "recon" | "fpv";
 
 export type BattleResult = "won" | "lost" | "aborted";
 
@@ -220,7 +227,7 @@ export type BattleEvent =
   /** `more`: the other edges of a door two tiles wide, opened with it. */
   | { kind: "door"; unit: string; at: Crossing; more?: Crossing[]; seen: boolean }
   /** A rocket going off at `at`: the tiles the blast reached (its hurt is in the shot's hits). */
-  | { kind: "blast"; unit: string; at: Pt3; tiles: Pt3[]; seen: boolean }
+  | { kind: "blast"; unit: string; at: Pt3; tiles: Pt3[]; seen: boolean; hits?: ShotHit[] }
   /** Edges broken (by a shot, a blast or a fire, from `from`, tiles): glass, windows, glass doors, fences; each now what map.ts EDGE_INFO says it breaks into. */
   | { kind: "break"; edges: Crossing[]; from: Pt3 }
   /** Doors broken (a blast, a shotgun): open doorways, the doors gone. */
@@ -471,6 +478,12 @@ export const OPTICS_SIGHT = 14;
 export const TRACKER = { range: 12, tu: 10 };
 /** An ISR drone: what it watches, for how long. */
 export const ISR = { range: 15, turns: 3, tu: 15 };
+/**
+ * A recon or FPV drone (drones.ts): its health and TU, the TU to launch it
+ * (from a pocket; the backpack adds the rummage) and to climb or drop a level,
+ * how far it's heard, and the turns an FPV flies before it goes off.
+ */
+export const DRONE = { hp: 10, tu: 60, launch: 12, climb: 8, sound: 3, fpvTurns: 2 };
 
 /** UV gear tuned to the house's band. */
 export const UV_ON_BAND = 1.6;
@@ -618,7 +631,8 @@ export const modesOf = (u: Pick<Unit, "weapon">): ShotMode[] => {
   );
 };
 /** The cheapest attack this unit has: a snap shot (a burst, for a gun that only bursts), or a blow. */
-export const attackCost = (u: Pick<Unit, "weapon">) => weaponTu(u, modesOf(u)[0]!);
+export const attackCost = (u: Pick<Unit, "weapon"> & { kind?: UnitKind }) =>
+  u.kind === "drone" ? 0 : weaponTu(u, modesOf(u)[0]!);
 /** The mode a shot is fired in: the one asked for if the weapon has it, else its first. */
 export const fireMode = (u: Pick<Unit, "weapon">, mode: ShotMode): ShotMode =>
   modesOf(u).includes(mode) ? mode : modesOf(u)[0]!;
@@ -628,6 +642,7 @@ export const ready = (u: Unit) => u.tu > 0 && !u.overwatch;
 export const SNEAK = { move: 1.5 };
 /** Whether a unit can react to movement with the TU it has: a gun with rounds in it, and the time for a snap shot. */
 export const canReact = (u: Unit) => {
+  if (u.kind === "drone") return false;
   const w = WEAPONS[u.weapon];
   return (w.melee || !w.clip || u.ammo > 0) && u.tu >= attackCost(u);
 };
@@ -822,6 +837,8 @@ export const SENSES = {
   // Only the tiles next to it all round: a knife can wait round a corner.
   thrall: { cone: 45 * deg, near: 1.5 },
   vampire: { cone: 90 * deg, range: VAMPIRE_SIGHT, near: 3 },
+  // A drone's camera turns all round as it hovers.
+  drone: { cone: 360 * deg, range: SIGHT, near: 2 },
 };
 /** A blinded human sees only the tiles next to it. */
 export const BLIND_NEAR = 1.5;
@@ -833,7 +850,9 @@ export function sensesOf(b: Battle, kind: UnitKind, tier?: Tier): Senses {
       ? { ...SENSES.thrall, range: THRALL_SIGHT[b.difficulty ?? "inquisitor"] }
       : kind === "vampire"
         ? SENSES.vampire
-        : SENSES.agent;
+        : kind === "drone"
+          ? SENSES.drone
+          : SENSES.agent;
   return tier ? { ...s, range: s.range + TIERS[tier].sight } : s;
 }
 
@@ -861,7 +880,8 @@ function sightRange(b: Battle, viewer: Viewer, p: Pt3, s: Senses): number {
   const far = Math.max(s.range, (viewer.weapon && WEAPONS[viewer.weapon].scope) || 0);
   // Below ground it's always night.
   if (!b.night && p.z >= b.map.ground) return far;
-  if (viewer.kind === "vampire") return far;
+  // Vampires see in the dark; a drone's thermal camera doesn't need light.
+  if (viewer.kind === "vampire" || viewer.kind === "drone") return far;
   const dark = p.z >= b.map.ground ? nightSight(b.moon) : DARK_SIGHT;
   const night = opticsOf(viewer) === "night" ? Math.max(dark, OPTICS_SIGHT) : dark;
   return isLit(b.map, p) || burning(b, p) ? far : Math.min(far, night);
@@ -876,7 +896,8 @@ function sightRange(b: Battle, viewer: Viewer, p: Pt3, s: Senses): number {
 export function sees(b: Battle, viewer: Viewer, p: Pt3, target?: Unit): boolean {
   const d = distance(viewer, p);
   if (viewer.blind) return d <= BLIND_NEAR && canSee(b.map, viewer, p, BLIND_NEAR);
-  const thermal = opticsOf(viewer) === "thermal" && target?.kind === "vampire";
+  const thermal =
+    (opticsOf(viewer) === "thermal" || viewer.kind === "drone") && target?.kind === "vampire";
   if (target?.hidden && d > (thermal ? OPTICS_SIGHT : HIDDEN_RANGE)) return false;
   const s = sensesOf(b, viewer.kind, viewer.tier);
   if (viewer.facing !== undefined && !inCone(viewer, viewer.facing, s.cone, p)) {

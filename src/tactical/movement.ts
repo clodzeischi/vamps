@@ -18,6 +18,7 @@ import {
   traits,
   onMap,
   TU_PER_TILE,
+  DRONE,
   SNEAK,
   TU_COST,
   unitAt,
@@ -39,6 +40,7 @@ import {
 import type { DifficultyId } from "../data/difficulty";
 import { openDoor } from "./doors";
 import { attack } from "./harm";
+import { contact, flyReach } from "./drones";
 
 export interface Reach {
   /** TU to reach each tile index. */
@@ -76,6 +78,8 @@ function allowed(b: Battle, u: Unit, p: Pt3): boolean {
  * gives the plain grid flood (cheaper, for the AI's long-range plans).
  */
 export function reach(b: Battle, u: Unit, budget = u.tu, anyAngle = true): Reach {
+  // A drone flies (drones.ts).
+  if (u.kind === "drone") return flyReach(b, u, budget);
   const m = b.map;
   const cost = new Map<number, number>();
   const prev = new Map<number, number>();
@@ -299,6 +303,15 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
       events.push(...attack(b, w, u, true));
       if (!active(u)) return events;
     }
+    // An FPV touching an enemy goes off: it flew into one, or one walked into it.
+    const touched = contact(b, u);
+    if (touched.length) {
+      if (!corner) seg.push({ ...p });
+      shown = p;
+      flush();
+      events.push(...touched);
+      if (!active(u)) return events;
+    }
     if (u.side === "agent") events.push(...wakeWhoSpots(b, u));
     else events.push(...look(b, u));
     if (sound(b, p, stepSound(u), u)) heardAt = p;
@@ -502,6 +515,7 @@ export const loudness = (b: Battle) => LOUD[b.difficulty ?? "inquisitor"];
 
 /** How far a unit's step is heard. */
 export function stepSound(u: Unit): number {
+  if (u.kind === "drone") return DRONE.sound;
   if (u.sneak) return SOUND.sneak;
   if (u.kind === "vampire") return SOUND.vampireStep;
   if (u.kind === "agent") return SOUND.step - Math.floor(Math.max(0, u.tradecraft) / 40);

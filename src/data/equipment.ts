@@ -52,6 +52,8 @@ export type ItemId =
   | "thermal-sight"
   | "motion-tracker"
   | "isr-drone"
+  | "recon-drone"
+  | "fpv-drone"
   | AmmoId
   | SampleId
   | typeof PERFECTI_SAMPLE;
@@ -108,7 +110,7 @@ interface ItemDef {
   /** What it is on the battlescape. */
   weapon?: WeaponId;
   /** What it does when used from a pocket or the backpack. */
-  use?: "throw" | "heal" | "device" | "inject";
+  use?: "throw" | "heal" | "device" | "inject" | "launch";
   /** A sedative injector: the kind of enemy it puts under. */
   sedates?: "thrall" | "vampire";
   /** Used up when used (incendiaries thrown, medkits opened, magazines loaded). */
@@ -728,6 +730,35 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     requires: "persistent-isr",
     description:
       "Quadcopter with a thermal camera. Once launched, it hovers overhead and shows anyone in the open within 15 tiles for 3 turns. Recovered after a victory. 15 TU to launch.",
+  },
+  "recon-drone": {
+    id: "recon-drone",
+    model: "isr-drone",
+    icon: "isr-drone",
+    name: "Recon drone",
+    slot: "carried",
+    size: [2, 2],
+    kit: "plainclothes",
+    cost: 4_000,
+    use: "launch",
+    consumable: true,
+    courier: true,
+    description:
+      "Small quadcopter with a thermal camera, flown by hand. Launched to a tile beside the operator, it flies and scouts under its own orders: darkness doesn't hide anyone from it. It can't open a door or a window and never attacks. Recovered at the end of the fight if still flying.",
+  },
+  "fpv-drone": {
+    id: "fpv-drone",
+    model: "isr-drone",
+    icon: "isr-drone",
+    name: "FPV drone",
+    slot: "carried",
+    size: [2, 2],
+    kit: "tactical",
+    cost: 1_500,
+    use: "launch",
+    consumable: true,
+    description:
+      "First-person-view racing drone with an 84 mm high-explosive warhead strapped under it. Flown like a recon drone, for two turns: it goes off like a Carl Gustav round on touching an enemy, or at the end of its second turn wherever it is. Never recovered.",
   },
   ...SAMPLE_ITEMS,
   [PERFECTI_SAMPLE]: {

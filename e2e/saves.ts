@@ -138,6 +138,15 @@ if (!saves.has("event-sigil")) {
   const base = s.installations.find((b) => b.kind === "base")!;
   base.armoury = Object.fromEntries(ITEM_IDS.map((x) => [x, 2]));
   base.armoury["sample-vampire-carcassonne"] = 3;
+  // And someone at home there to kit out (inventory.spec.ts): the bots may have everyone aboard a jet.
+  const home = s.agents.find(
+    (a) =>
+      a.baseId === base.id &&
+      !s.coverUps.some((c) => c.agentIds.includes(a.id)) &&
+      !s.missions.some((m) => m.agentIds.includes(a.id)),
+  );
+  if (!home) throw new Error("rich: no operative at the first base outside a mission or cover-up");
+  for (const c of s.aircraft) c.aboard = c.aboard.filter((id) => id !== home.id);
   for (const id of GOOD_IDS) if (id !== "tissue") s.market.stock[id] = 3;
   s.market.sold = {
     haematology: { soldAt: s.time, publicAt: s.time, out: true },

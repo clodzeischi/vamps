@@ -14,6 +14,9 @@ import { ObjectivesText, type ObjectiveLine } from "../../components/Objectives"
  * battle's name and conditions, then each objective, ticked off or failed as
  * it goes.
  */
+/** The operatives (not the drones in the air), for the concealment count. */
+const operative = (u: { kind: string }) => u.kind !== "drone";
+
 export function Objectives({ b, title, lineName }: { b: Battle; title: string; lineName: string }) {
   const killed = b.units.filter((u) => u.side === "enemy" && !u.alive).length;
   const hostage = b.units.find((u) => u.kind === "hostage");
@@ -262,13 +265,14 @@ function Frame({
               "Day"
             )}{" "}
             · Turn {b.turn} · {b.side === "agent" ? "our move" : "enemy activity"}
-            {concealedAgents(b).length > 0 && (
+            {concealedAgents(b).some(operative) && (
               <span
                 className="concealed"
                 data-tip="Operatives the enemy knows nothing of: it neither hunts nor aims at them, their shots are steadier, and a knife from concealment kills a thrall outright. Each is found by an enemy that sees it, or that hears or is hit by what it does; a suppressed shot or a blow that drops its target is silent. A found operative hides again once the pods that knew of it are dead, or after two turns unseen."
               >
                 {" "}
-                · Concealed {concealedAgents(b).length} of {agents(b).length}
+                · Concealed {concealedAgents(b).filter(operative).length} of{" "}
+                {agents(b).filter(operative).length}
               </span>
             )}
           </>

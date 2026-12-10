@@ -11,6 +11,8 @@ export type Vamps = {
   __skirmish: {
     b: import("../src/tactical/battle").Battle;
     timeBurst: (shooter: string, target: string) => Promise<string | { ms: number; shots: number }>;
+    select: (u: import("../src/tactical/battle").Unit) => void;
+    launch: (item: "recon-drone" | "fpv-drone") => Promise<string | undefined>;
   };
 };
 

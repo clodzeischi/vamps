@@ -7,6 +7,7 @@
 // out); a jet or a hired flight means arriving by road. Everyone starts
 // concealed.
 // The same mission always gets the same map.
+import { dronesRecovered } from "./drones";
 import { rankOf } from "../data/ranks";
 import { PERFECTI_SAMPLE, SAMPLE_HOUSES, sampleId, type SampleHouse } from "../data/equipment";
 import { carriedOut } from "./defence";
@@ -390,8 +391,10 @@ export function battleOutcome(b: Battle): TacticalOutcome {
             ...b.units
               .filter((u) => u.elder && !u.sampled && b.bloodline in SAMPLE_HOUSES)
               .map(() => sampleId("elder", b.bloodline as SampleHouse)),
+            ...dronesRecovered(b),
           ]
-        : [],
+        : // Withdrawing, a recon drone still flying comes out with the team.
+          dronesRecovered(b),
     noticed: [...(b.noticed ?? [])],
     ...(b.dud
       ? {

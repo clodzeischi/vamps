@@ -58,7 +58,9 @@ export interface UnitSpec {
   x: number;
   y: number;
   z: number;
-  side: "agent" | "thrall" | "vampire" | "civilian" | "hostage";
+  side: "agent" | "thrall" | "vampire" | "civilian" | "hostage" | "drone";
+  /** A drone: which (drawn as its model, hovering). */
+  drone?: "recon" | "fpv";
   /** Radians; 0 faces +x. */
   facing?: number;
   selected?: boolean;
@@ -137,6 +139,8 @@ export class BattleView {
   onHover?: (p: Pt3 | null) => void;
 
   onPick?: (p: Pt3) => void;
+  /** A drone is flying: the cursor picks open air on the level shown too, not only floors. */
+  airPick = false;
 
   /** A right click (not a drag) on a tile: the command, i.e. move there. */
   /** A right-click on a tile (`shift`: held with Shift). */

@@ -52,6 +52,13 @@ const KIND_NAMES: Record<Unit["kind"], string> = {
   civilian: "Civilian",
   hostage: "Prisoner",
   staff: "Staff",
+  drone: "Drone",
+};
+
+/** An FPV's time left: it goes off at the end of its last turn. */
+export const fuseTag = (b: Battle, u: Unit) => {
+  const left = (u.fuse ?? b.turn) - b.turn + 1;
+  return left <= 1 ? "LAST TURN" : `${left} TURNS`;
 };
 
 /** The bars to draw: every unit the team sees, not civilians, the dead or those gone. */
@@ -74,9 +81,12 @@ export function headInfos(b: Battle, me: Unit | undefined, foes: Unit[]): HeadIn
         u.side === "agent" && u.concealed ? "HIDDEN" : "",
         u.side === "agent" && u.sneak ? "SNEAK" : "",
         u.dominated ? "DOM" : "",
+        u.drone === "fpv" ? fuseTag(b, u) : "",
       ].filter(Boolean),
       weapon:
-        u.kind === "hostage" ? undefined : { icon: u.weapon, name: w.name, damage: damageText(w) },
+        u.kind === "hostage" || u.kind === "drone"
+          ? undefined
+          : { icon: u.weapon, name: w.name, damage: damageText(w) },
     };
     if (u.torpor) {
       h.lying = { text: `Torpor · ${u.torpor}`, tone: "bad" };

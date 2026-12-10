@@ -417,7 +417,8 @@ export function loadout(kit: SkirmishOptions["kit"], n = 4): WeaponId[] {
   return Array.from({ length: n }, (_, i) => set[i % set.length]!);
 }
 
-/** A skirmish agent's loadout for a kit and a weapon: magazines, armour, and with tactical kit a helmet, an incendiary and a trauma kit. */
+/** A skirmish agent's loadout for a kit and a weapon: magazines, armour, and with tactical kit a
+ *  helmet, an incendiary and a trauma kit (and a drone for the marksman and the breacher). */
 export function kitGear(kit: SkirmishOptions["kit"], weapon: WeaponId): Gear {
   const item = (Object.keys(ITEMS) as ItemId[]).find(
     (x) => x !== "knife" && ITEMS[x].weapon === weapon,
@@ -425,6 +426,9 @@ export function kitGear(kit: SkirmishOptions["kit"], weapon: WeaponId): Gear {
   const items: ItemId[] = item ? [item] : [];
   if (kit === "tactical") items.push("tactical-vest", "helmet", "incendiary", "medkit");
   if (kit === "plainclothes") items.push("soft-vest", "medkit");
+  // The marksman scouts with a recon drone; the breacher carries an FPV.
+  if (kit === "tactical" && weapon === "m110") items.push("recon-drone");
+  if (kit === "tactical" && weapon === "shotgun") items.push("fpv-drone");
   const g = packGear(items).gear;
   // Its plain round: loaded, and three loads more.
   const cal = WEAPONS[weapon].calibre;

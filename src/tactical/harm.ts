@@ -19,6 +19,7 @@ import {
   normals,
   trace,
   type Figure,
+  DRONE_BODY,
   type M3,
   type RayEnd,
   type ShotMode,
@@ -113,7 +114,7 @@ export function downed(b: Battle, t: Unit, crit = false, overkill = 0): BattleEv
   }
   t.alive = false;
   dropLoot(b, t);
-  return [{ kind: "death", unit: t.id }];
+  return [{ kind: "death", unit: t.id, ...(t.kind === "drone" ? { text: "Shot down" } : {}) }];
 }
 
 /** A carrier falls: the crate lies where they fell; and if they're dead, what they carried (not what they wear). */
@@ -226,7 +227,8 @@ function figures(b: Battle): Figure[] {
       y: u.y,
       z: u.z,
       h: figureHeight(b.map, u, u.kind),
-      r: FIGURE.radius,
+      r: u.kind === "drone" ? DRONE_BODY.r : FIGURE.radius,
+      ...(u.kind === "drone" ? { base: DRONE_BODY.base } : {}),
     });
   }
   return out;

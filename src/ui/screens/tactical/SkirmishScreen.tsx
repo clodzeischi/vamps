@@ -71,6 +71,7 @@ import {
   forceIsBlind,
 } from "../../../tactical/commands";
 import { endTurn } from "../../../tactical/turns";
+import { commandLaunch, launchTiles, type Launchable } from "../../../tactical/drones";
 import { fromIdx, pathTo, reach, tilesAlong } from "../../../tactical/movement";
 import { setMode } from "../../../tactical/inventory";
 import { doorsInReach } from "../../../tactical/doors";
@@ -187,13 +188,16 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
   const sel = selected ? unitById(b, selected) : undefined;
   const me = sel && sel.side === "agent" && active(sel) ? sel : undefined;
   const myTurn = b.side === "agent" && !b.result && !busy;
-  const foes = me ? visibleFoes(b, me).filter((f) => f.side === "enemy") : [];
-  const bodies = me ? bodiesInReach(b, me) : [];
-  const prisoner = me ? prisonerInReach(b, me) : undefined;
-  const bleeder = me ? bleederInReach(b, me) : undefined;
-  const doors = me ? doorsInReach(b, me) : [];
+  // An operative acts; a drone only flies and looks (tactical/drones.ts).
+  const actor = me && me.kind !== "drone" ? me : undefined;
+  const foes = actor ? visibleFoes(b, actor).filter((f) => f.side === "enemy") : [];
+  const bodies = actor ? bodiesInReach(b, actor) : [];
+  const prisoner = actor ? prisonerInReach(b, actor) : undefined;
+  const bleeder = actor ? bleederInReach(b, actor) : undefined;
+  const doors = actor ? doorsInReach(b, actor) : [];
   const activeItem = me ? activeOf(me, activeItems[me.id]) : undefined;
   const throwing = !!activeItem && ITEMS[activeItem].use === "throw";
+  const launching = !!activeItem && ITEMS[activeItem].use === "launch";
   const healing = !!activeItem && ITEMS[activeItem].use === "heal";
   const injecting = !!activeItem && ITEMS[activeItem].use === "inject";
   const hasGun = !!me && !WEAPONS[me.weapon].melee && !activeItem;
@@ -259,6 +263,10 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
   }, [map, b]);
 
   useEffect(() => view.current?.setDaylight(b.night, b.moon), [b]);
+  // Flying a drone, the cursor finds the air on the level shown.
+  useEffect(() => {
+    if (view.current) view.current.airPick = me?.kind === "drone";
+  });
 
   // Combat music from the moment any enemy is alerted (the team spotted, or a
   // pod woken by noise), the boss track once an elder is; either for the rest
@@ -323,6 +331,15 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     if (!v) return;
     // The arc goes as the throw plays out.
     if (busy) return void v.setThrow(null);
+    if (launching && me) {
+      // The free tiles beside the operative a drone can go up from.
+      v.setMoveRange(
+        launchTiles(b, me).map((p) => ({ ...p, dash: false })),
+        0x8fb4e0,
+      );
+      v.setThrow(null);
+      return;
+    }
     if (throwing && me && aimed && !throwBlocker(b, me, aimed, activeItem as Throwable)) {
       // Its flight (bounces and all) and, where it comes to rest, what it reaches: a UV flare's or
       // a flashbang's ring, an incendiary's flame, a strobe's sight, as tiles and as a bubble.
@@ -354,7 +371,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     } else v.setMoveRange([]);
     v.setThrow(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [b, map, busy, level, rev, me, r, throwing, aimed]);
+  }, [b, map, busy, level, rev, me, r, throwing, launching, aimed]);
 
   // The path preview, and the cover at its end.
   useEffect(() => {
@@ -379,7 +396,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     v.setPath([{ x: me.x, y: me.y, z: me.z }, ...path], dashing, coverAround(map, hover), exposed);
     // Aim lines: every enemy the team sees that could be attacked from there,
     // leaning out of full cover round its end where only that sees it.
-    const targets = visibleFoes(b, me, hover)
+    const targets = (actor ? visibleFoes(b, me, hover) : [])
       .filter((f) => f.side === "enemy" && seenByAgents(b, f, f) && inReach(b, me, f, hover))
       .map((f) => ({ at: { x: f.x, y: f.y, z: f.z }, lean: leanFor(b, me, f, hover) }));
     v.setAimLines(hover, targets);
@@ -585,6 +602,13 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       if (!myTurn) return;
       if (force && me && hasGun) return void act(commandShootAt(b, me, p, me.mode));
       if (throwing && me) return void act(commandThrow(b, me, p, activeItem as Throwable));
+      if (launching && me) {
+        const res = commandLaunch(b, me, p, activeItem as Launchable);
+        if (typeof res === "string") return useStore.getState().notify(res, "bad");
+        // The drone up, it's the one to fly.
+        const drone = unitById(b, res.find((e) => e.kind === "move")!.unit);
+        return void act(res).then(() => select(drone));
+      }
       const who = unitAt(b, p);
       if (!who) return;
       if (healing && me && patchable(b, me).includes(who))
@@ -612,10 +636,10 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
   });
 
   const usable = me ? usableKinds(me) : [];
-  const ctx: CommandContext | null = me
+  const ctx: CommandContext | null = actor
     ? {
         b,
-        me,
+        me: actor,
         activeItem,
         usableCount: usable.reduce((t, x) => t + x.n, 0),
         stripOpen,
@@ -685,6 +709,17 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       bump,
       select,
       throwAt: (p: Pt3) => me && act(commandIncendiary(b, me, p)),
+      /** Launches a drone from the selected operative onto the first free tile beside them, and selects it. */
+      launch: async (item: Launchable) => {
+        const p = me && launchTiles(b, me)[0];
+        if (!me || !p) return "nowhere to launch";
+        const res = commandLaunch(b, me, p, item);
+        if (typeof res === "string") return res;
+        const drone = unitById(b, res.find((e) => e.kind === "move")!.unit);
+        await act(res);
+        select(drone);
+        return drone?.id;
+      },
       setActive,
       /** Fires a burst from one unit at another and plays it: how long the playback took (ms), or why not. */
       timeBurst: async (shooter: string, target: string) => {
@@ -711,7 +746,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     const u = unitById(b, id);
     return u ? Math.min(u.maxHp, u.hp + (owed[id] ?? 0)) : frozen;
   };
-  if (!busy) headsLive.current = headInfos(b, myTurn ? me : undefined, foes);
+  if (!busy) headsLive.current = headInfos(b, myTurn ? actor : undefined, foes);
   const openHead = !busy && hoverUnit?.side === "enemy" ? hoverUnit.id : null;
   const line = bloodlineById(b.bloodline)!;
 
@@ -731,6 +766,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
         {squad.map((u, i) => (
           <SquadCard
             key={u.id}
+            b={b}
             u={u}
             hp={shownHp(u.id, u.hp)}
             on={u.id === me?.id}

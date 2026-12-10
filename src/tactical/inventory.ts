@@ -72,7 +72,8 @@ export function inventoryBlocker(
   split = false,
 ): string | null {
   if (b.result) return "The battle is over";
-  if (b.side !== "agent" || u.side !== "agent" || !active(u)) return "Not now";
+  if (b.side !== "agent" || u.side !== "agent" || u.kind === "drone" || !active(u))
+    return "Not now";
   const got = itemAtRef(b, u, from);
   if (!got) return "Nothing there";
   if (lockedSlot(from) || lockedSlot(to)) return "Armour stays on in a fight";

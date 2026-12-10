@@ -1,4 +1,5 @@
 // Doors and what breaks: opening doors, breaking glass and fences (map.ts EDGE_INFO).
+import { DRONE_ONLY } from "./drones";
 import {
   breaks,
   breakDoor,
@@ -83,6 +84,7 @@ export function doorsInReach(b: Battle, u: Pt3): Crossing[] {
 }
 
 export function commandOpenDoor(b: Battle, u: Unit, c: Crossing): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   if (b.result) return "The battle is over";
   const tired = holding(u) ?? short(u, TU_COST.door);
   if (tired) return tired;

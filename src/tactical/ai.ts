@@ -514,7 +514,10 @@ function dominate(b: Battle, e: Unit): BattleEvent[] | null {
     return null;
   const marks = knownAgents(b).filter(
     (a) =>
-      !a.dominated && distance(a, e) <= DOMINATE_RANGE && sees(b, { ...e, facing: undefined }, a),
+      a.kind !== "drone" &&
+      !a.dominated &&
+      distance(a, e) <= DOMINATE_RANGE &&
+      sees(b, { ...e, facing: undefined }, a),
   );
   const mark = marks.sort((x, y) => x.faith - y.faith)[0];
   if (!mark) return null;

@@ -81,6 +81,8 @@ export function logLine(b: Battle, e: BattleEvent): Omit<BattleLogEntry, "turn" 
     case "smash":
       return null;
     case "blast":
+      // An FPV's blast is told with it (its death: "goes off").
+      if (unitById(b, e.unit)?.kind === "drone") return null;
       return e.seen ? { text: `A rocket goes off`, tone: "neutral" } : null;
     case "throw":
       return {
@@ -103,6 +105,7 @@ export function logLine(b: Battle, e: BattleEvent): Omit<BattleLogEntry, "turn" 
     case "death": {
       const u = unitById(b, e.unit);
       if (!u || (!ours(u) && !seenByAgents(b, u, u))) return null;
+      if (e.text === "Detonated") return { text: `${who(u, true)} goes off`, tone: "neutral" };
       const how =
         e.text === "Finished"
           ? "is finished"
@@ -134,6 +137,11 @@ export function logLine(b: Battle, e: BattleEvent): Omit<BattleLogEntry, "turn" 
         return { text: `${who(u, true)} got out by the roof`, tone: "good" };
       if (e.text === "Reinforcements")
         return { text: "Reinforcements come in from the edge of the map", tone: "bad" };
+      if (e.text.endsWith("drone up"))
+        return {
+          text: `${who(u, true)} launches ${/^FPV/.test(e.text) ? "an FPV" : "a recon"} drone`,
+          tone: "neutral",
+        };
       if (e.text === "Rises!") return { text: `${who(u, true)} rises from torpor`, tone: "bad" };
       if (e.text === "Down, bleeding")
         return { text: `${who(u, true)} is down and bleeding`, tone: "bad" };

@@ -20,6 +20,8 @@ const HAND = { x: 0.3, y: 0.62, z: 0.24 };
 /** Items on the ground are drawn larger than life, to be found: weapons by a third; the rest
  * scaled to reach about 0.42 m, at least 1.3 and at most 4 times. */
 const FLOOR_SCALE = { weapon: 1.3, reach: 0.42, least: 1.3, most: 4 };
+/** A drone: how high it hovers over its floor, and how wide its model is drawn (m). */
+const DRONE_LOOK = { hover: 1.5, span: 0.7, model: "isr-drone" };
 /** Seconds a pool of blood takes to spread to its full size. */
 const POOL_SPREAD = 9;
 
@@ -110,16 +112,20 @@ export class UnitLayer {
         v.body.position.y = lying ? LYING_Y : 0;
         v.body.scale.y = !lying && u.crouched ? 0.66 : 1;
       }
-      if (lying) this.bleed(v, fresh);
+      if (u.side === "drone") this.flyDrone(v);
+      else if (lying) this.bleed(v, fresh);
       else this.leavePool(v);
       const crate = v.body.getObjectByName("crate");
       if (crate) crate.visible = !!u.carrying;
       this.setHeld(v);
       // Lying down (torpor, or one of ours down): the label sits low.
       const lyingDown = (u.torpor ?? 0) > 0 || (u.bleeding ?? 0) > 0 || !!u.stable;
-      v.head.position.y = lyingDown
-        ? 1.1
-        : (u.side === "vampire" ? TORSO.vampire : TORSO.human) * (u.crouched ? 0.66 : 1) + 0.6;
+      v.head.position.y =
+        u.side === "drone"
+          ? DRONE_LOOK.hover + 0.5
+          : lyingDown
+            ? 1.1
+            : (u.side === "vampire" ? TORSO.vampire : TORSO.human) * (u.crouched ? 0.66 : 1) + 0.6;
       v.headHidden = !!u.dead;
       this.placeAbove(v, u);
     }
@@ -152,7 +158,75 @@ export class UnitLayer {
     v.above.position.set(wc(p.x), this.view.level * LEVEL_H + SLAB + 2.2, wc(p.y));
   }
 
+  /** A drone: a small cross of arms and rotors until its model is in, then the model, hovering. */
+  private makeDrone(u: UnitSpec): UnitView {
+    const group = new THREE.Group();
+    const body = new THREE.Group();
+    const boxes = new THREE.Group();
+    const mat = glowing(makeMaterial("gunMetal", 0x4a4e52), SIDE_COLOURS.drone, 0.15);
+    const hull = new THREE.Mesh(this.view.boxGeo, mat);
+    hull.scale.set(0.22, 0.08, 0.16);
+    boxes.add(hull);
+    for (const a of [Math.PI / 4, -Math.PI / 4]) {
+      const arm = new THREE.Mesh(this.view.boxGeo, mat);
+      arm.scale.set(0.62, 0.03, 0.04);
+      arm.rotation.y = a;
+      boxes.add(arm);
+    }
+    // The FPV's warhead slung under it.
+    if (u.drone === "fpv") {
+      const round = new THREE.Mesh(
+        this.view.boxGeo,
+        glowing(makeMaterial("canvas", 0x55603a), 0x1c2a14, 0.2),
+      );
+      round.scale.set(0.32, 0.09, 0.09);
+      round.position.y = -0.1;
+      boxes.add(round);
+    }
+    boxes.position.y = DRONE_LOOK.hover;
+    body.add(boxes);
+    body.traverse((o) => (o.castShadow = true));
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.4, 0.5, 24),
+      new THREE.MeshBasicMaterial({ color: 0xe8c987, side: THREE.DoubleSide }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = DRONE_LOOK.hover - 0.25;
+    const mark = new THREE.Mesh(
+      new THREE.RingGeometry(0.45, 0.6, 4),
+      new THREE.MeshBasicMaterial({ color: 0xff4a4a, side: THREE.DoubleSide }),
+    );
+    mark.rotation.x = -Math.PI / 2;
+    mark.position.y = DRONE_LOOK.hover - 0.24;
+    const head = new THREE.Object3D();
+    head.position.y = DRONE_LOOK.hover + 0.5;
+    group.add(body, ring, mark, head);
+    return { group, body, boxes, ring, mark, head, headHidden: false, spec: u };
+  }
+
+  /** A drone's model in place of its boxes, once loaded (fetched the first time it's wanted). */
+  private flyDrone(v: UnitView) {
+    if (v.held) return;
+    const m = itemMesh(DRONE_LOOK.model);
+    if (!m) {
+      if (!itemRequested(DRONE_LOOK.model))
+        void loadItems([DRONE_LOOK.model]).then(() => this.refreshItems());
+      return;
+    }
+    const size = m.geometry.boundingBox!.getSize(new THREE.Vector3());
+    m.scale.setScalar(DRONE_LOOK.span / Math.max(size.x, size.z, 1e-3));
+    m.position.y = DRONE_LOOK.hover;
+    m.castShadow = true;
+    v.body.add(m);
+    v.held = m;
+    v.heldName = DRONE_LOOK.model;
+    // The FPV keeps its slung round under the model.
+    for (const c of v.boxes.children) c.visible = false;
+    if (v.spec.drone === "fpv") v.boxes.children.at(-1)!.visible = true;
+  }
+
   makeUnit(u: UnitSpec): UnitView {
+    if (u.side === "drone") return this.makeDrone(u);
     const group = new THREE.Group();
     const body = new THREE.Group();
     const boxes = new THREE.Group();
@@ -212,6 +286,7 @@ export class UnitLayer {
 
   /** Swaps the boxes for the unit's figure once its character is in (fetched on first want). */
   dress(v: UnitView) {
+    if (v.spec.side === "drone") return;
     // Another character now (an agent changed armour): the old figure goes.
     if (v.figure && v.figure.character !== characterOf(v.spec)) {
       v.figure.dispose();
@@ -244,6 +319,7 @@ export class UnitLayer {
    * have dropped theirs). Fetched the first time it's wanted; drawn when in.
    */
   setHeld(v: UnitView) {
+    if (v.spec.side === "drone") return this.flyDrone(v);
     const want = v.spec.dead ? undefined : v.spec.held;
     if (v.heldName !== want) {
       v.held?.removeFromParent();

@@ -153,6 +153,8 @@ const ICONS = {
   "thermal-sight": "heat-haze",
   "motion-tracker": "radar-sweep",
   "isr-drone": "delivery-drone",
+  "recon-drone": "delivery-drone",
+  "fpv-drone": "incoming-rocket",
   "bolt-chelation": "fanged-skull",
   sedative: "sleepy",
   "vampire-sedative": "hypodermic-test",

@@ -156,6 +156,7 @@ function defenceSkirmish(setup: SkirmishSetup, seed: number): Battle {
 function heldModel(u: Unit): string | undefined {
   const w = u.gear.weapon;
   if (w) return ITEMS[w].model ?? w;
+  if (u.kind === "drone") return undefined;
   return u.kind === "agent" || u.kind === "thrall" ? "knife" : undefined;
 }
 
@@ -191,11 +192,13 @@ export function unitSpecs(
       maxHp: u.maxHp,
       // Our staff look like anyone in the street (until they have figures of their own).
       side: u.kind === "staff" ? "civilian" : u.kind,
+      ...(u.drone ? { drone: u.drone } : {}),
       carrying: u.carrying,
       bleeding: u.bleeding,
       stable: u.stable,
       dead: !u.alive,
-      gone: u.evacuated || u.captured,
+      // A drone shot down or gone off leaves nothing to draw.
+      gone: u.evacuated || u.captured || (u.kind === "drone" && !u.alive),
       overwatch: u.overwatch,
       torpor: u.torpor,
       dominated: u.dominated,
@@ -220,6 +223,8 @@ export function harmOf(e: BattleEvent): { id: string; n: number }[] {
   return [];
 }
 
-/** Agents first, then a freed prisoner: the squad column, numbered. */
-export const squadOf = (b: Battle) =>
-  b.units.filter((u) => u.kind === "agent" || (u.kind === "hostage" && u.side === "agent"));
+/** Agents first, then a freed prisoner, then drones in the air: the squad column, numbered. */
+export const squadOf = (b: Battle) => [
+  ...b.units.filter((u) => u.kind === "agent" || (u.kind === "hostage" && u.side === "agent")),
+  ...b.units.filter((u) => u.kind === "drone" && u.alive),
+];

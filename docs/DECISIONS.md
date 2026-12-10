@@ -413,3 +413,5 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-09: Agnes turned every elder in person (user): Zahra c. 1340, Shen c. 1577 at Macau, Inés c. 1610 at Potosí, Josiah 1636 and Vos 1640 at Amsterdam; the Jade Court's Silk Road founding is its own myth.
 - 2026-12-09: Inés was sold to Agnes as a girl (c. 1585) for her father's debts and raised as her daughter; turned c. 1595, before the Huarochirí manuscript (user).
 - 2026-12-09: Inés knew what Agnes was from childhood and agreed to turn only as an ageing woman, c. 1620 at about 45 (user); the Huaca History reads Lima's idolatry trials (1610–60), not the 1598 Huarochirí manuscript.
+- 2026-12-09: A jet leaving its base goes without anyone on its roster busy elsewhere; they step off it (user, after Phoenix Point). It no longer refuses to fly.
+- 2026-12-09: Recon and FPV drones (user): launched onto a tile beside the operative and flown as units of their own; thermal, no doors or windows, a level up or down for TU; the recon drone recovered, the FPV a Carl Gustav HE round on touching an enemy or at the end of its second turn (tactical.md, Drones).

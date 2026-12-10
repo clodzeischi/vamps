@@ -72,6 +72,7 @@ import {
 } from "./movement";
 import { attack, blastArea, burst, fire, burn, dropItem, sedate, uvBurn, wound } from "./harm";
 import { checkEnd } from "./turns";
+import { canHover, DRONE_ONLY } from "./drones";
 import { wreckVehicles } from "./setup";
 import { breakEdges, brittleAround, doorsAround, smash } from "./doors";
 
@@ -87,7 +88,8 @@ export function commandMove(b: Battle, u: Unit, to: Pt3): BattleEvent[] | Comman
   if (b.result) return "The battle is over";
   const hold = holding(u);
   if (hold) return hold;
-  if (!canStand(b, to)) return "Can't stand there";
+  if (!(u.kind === "drone" ? canHover(b, to) : canStand(b, to)))
+    return u.kind === "drone" ? "Can't fly there" : "Can't stand there";
   const r = reach(b, u);
   const cost = tuTo(b, r, to);
   if (cost === undefined || cost > u.tu) return "Out of reach";
@@ -105,6 +107,7 @@ export function commandShoot(
   t: Unit,
   mode: ShotMode = "snap",
 ): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   if (b.result) return "The battle is over";
   const hold = holding(u);
   if (hold) return hold;
@@ -181,6 +184,7 @@ export function commandShootAt(
   p: Pt3,
   mode: ShotMode = "snap",
 ): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const blocker = forceBlocker(b, u, p, mode);
   if (blocker) return blocker;
   mode = fireMode(u, mode);
@@ -200,6 +204,7 @@ export function commandShootAt(
 
 /** The haemolytic agent: a vampire in torpor next to the agent is finished. Quiet. */
 export function commandFinish(b: Battle, u: Unit, t: Unit): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const tired = holding(u) ?? short(u, finishCost(b));
   if (tired) return tired;
   if (t.torpor <= 0) return "Not in torpor";
@@ -219,6 +224,7 @@ export const prisonerInReach = (b: Battle, u: Unit) =>
 
 /** Cut the prisoner loose: from the next turn they move with the team, and must get out alive. */
 export function commandFree(b: Battle, u: Unit, h: Unit): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const tired = holding(u) ?? short(u, TU_COST.free);
   if (tired) return tired;
   if (prisonerInReach(b, u) !== h) return "Get next to them first";
@@ -237,6 +243,7 @@ export const bleederInReach = (b: Battle, u: Unit) =>
 
 /** Field dressing: the bleeding stops. Still down, but alive. */
 export function commandStabilize(b: Battle, u: Unit, t: Unit): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const tired = holding(u) ?? short(u, TU_COST.stabilize);
   if (tired) return tired;
   if (bleederInReach(b, u) !== t) return "Get next to them first";
@@ -248,6 +255,7 @@ export function commandStabilize(b: Battle, u: Unit, t: Unit): BattleEvent[] | C
 
 /** Bind a vampire in torpor (or a sedated thrall) and carry it off: a captive, if a base has a cell for it. */
 export function commandCapture(b: Battle, u: Unit, t: Unit): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const tired = holding(u) ?? short(u, TU_COST.capture);
   if (tired) return tired;
   if (t.sedated) {
@@ -294,6 +302,7 @@ export function commandInject(
   t: Unit,
   what?: ItemId,
 ): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const why = injectBlocker(b, u, t, what);
   if (why) return why;
   const plan = injectPlan(u, what)!;
@@ -391,6 +400,7 @@ export function commandThrow(
   p: Pt3,
   what: Throwable | Stowed = "incendiary",
 ): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const blocker = throwBlocker(b, u, p, what);
   if (blocker) return blocker;
   const plan = throwPlan(u, what)!;
@@ -615,6 +625,7 @@ export function deviceBlocker(u: Unit, item: Device): string | null {
 /** A motion tracker shows every enemy moving within range, through walls, until they have moved again;
  *  an ISR drone goes up over the agent and watches the open ground round it for a few turns. */
 export function commandDevice(b: Battle, u: Unit, item: Device): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const why = deviceBlocker(u, item);
   if (why) return why;
   const plan = devicePlan(u, item)!;
@@ -707,6 +718,7 @@ export function unloadBlocker(u: Unit): string | null {
 
 /** The rounds out of the gun in hand, back as a stack (what finds no room goes on the ground). */
 export function commandUnload(b: Battle, u: Unit): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const why = unloadBlocker(u);
   if (why) return why;
   u.tu -= unloadCost();
@@ -724,6 +736,7 @@ export function commandUnload(b: Battle, u: Unit): BattleEvent[] | CommandError 
 
 /** A fresh magazine from a pocket (or the backpack, slower): the old one, and its rounds, are dropped. */
 export function commandReload(b: Battle, u: Unit): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const w = WEAPONS[u.weapon];
   const why = reloadBlocker(u);
   if (why) return why;
@@ -796,6 +809,7 @@ export function commandHeal(
   t: Unit,
   what?: Stowed | ItemId,
 ): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const why = healBlocker(b, u, t, what);
   if (why) return why;
   const plan = healPlan(u, what)!;
@@ -850,6 +864,7 @@ export function biopsyBlocker(b: Battle, u: Unit, t: Unit): string | null {
 
 /** A biopsy: a tissue sample of the vampire's house and kind into the pack (or at the agent's feet). */
 export function commandBiopsy(b: Battle, u: Unit, t: Unit): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   const why = biopsyBlocker(b, u, t);
   if (why) return why;
   const plan = biopsyPlan(u)!;
@@ -871,6 +886,7 @@ export const onLandingZone = (b: Battle, p: Pt3) =>
   b.map.lz.some((q) => q.x === p.x && q.y === p.y && q.z === p.z);
 
 export function commandEvacuate(b: Battle, u: Unit): BattleEvent[] | CommandError {
+  if (u.kind === "drone") return DRONE_ONLY;
   if (!onLandingZone(b, u)) return "Get to the landing zone first";
   const tired = short(u, TU_COST.evacuate);
   if (tired) return tired;

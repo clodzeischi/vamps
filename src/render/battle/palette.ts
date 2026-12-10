@@ -69,4 +69,5 @@ export const SIDE_COLOURS: Record<UnitSpec["side"], number> = {
   vampire: 0xc8243a,
   civilian: 0xc8c0a8,
   hostage: 0xe8d890,
+  drone: 0x8fb4e0,
 };

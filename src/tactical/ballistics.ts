@@ -54,7 +54,13 @@ export interface Figure extends Pt3 {
   id: string;
   h: number;
   r: number;
+  /** Where it starts over the floor (a drone hovers): 0 if left out. */
+  base?: number;
 }
+
+/** A drone in the air (battle.ts DRONE_HOVER, here to keep this file free of the battle's): the band
+ *  of its body over the floor, and its size. */
+export const DRONE_BODY = { base: 1.25, top: 1.75, r: 0.35 };
 
 /** A tile point at this height above its floor, in metres. */
 export const toWorld = (p: Pt3, h: number): M3 => ({
@@ -68,7 +74,8 @@ const crouches = (m: BattleMap, p: Pt3, kind: string) =>
   (kind === "agent" || kind === "thrall") && coverAround(m, p).some((c) => c === COVER_HALF);
 
 /** A standing figure's height. */
-const standingHeight = (kind: string) => (kind === "vampire" ? FIGURE.vampire : FIGURE.human);
+const standingHeight = (kind: string) =>
+  kind === "vampire" ? FIGURE.vampire : kind === "drone" ? DRONE_BODY.top : FIGURE.human;
 
 /** A figure's height where it stands (crouched beside low cover). */
 export const figureHeight = (m: BattleMap, p: Pt3, kind: string) =>
@@ -142,6 +149,7 @@ function coverTop(m: BattleMap, t: Pt3, from: Pt3): number {
  * chest when nothing's in front of it).
  */
 export function aimPoint(m: BattleMap, t: Pt3, kind: string, from: Pt3): M3 {
+  if (kind === "drone") return toWorld(t, (DRONE_BODY.base + DRONE_BODY.top) / 2);
   const h = figureHeight(m, t, kind);
   const top = coverTop(m, t, from);
   const y = top > 0 && top < h ? (top + h) / 2 : h * CHEST;
@@ -188,8 +196,13 @@ export function estimate(
   const dist = Math.max(0.5, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
   const h = figureHeight(m, t, kind);
   const top = coverTop(m, t, from);
-  const exposed = top >= LEVEL_H ? 0.35 : Math.max(0.15, h - top);
-  const width = 2 * FIGURE.radius;
+  const exposed =
+    kind === "drone"
+      ? DRONE_BODY.top - DRONE_BODY.base
+      : top >= LEVEL_H
+        ? 0.35
+        : Math.max(0.15, h - top);
+  const width = 2 * (kind === "drone" ? DRONE_BODY.r : FIGURE.radius);
   const one = (sig: number) => {
     const sd = Math.max(1e-6, dist * Math.tan(sig)) * Math.SQRT2;
     return erf(width / 2 / sd) * erf(exposed / 2 / sd);
@@ -395,7 +408,7 @@ export function trace(
       return stop(t, skinAt(m, x, y, z), facing());
     // A figure.
     for (const f of figures) {
-      if (f.id === skip || f.z !== z || h < 0 || h > f.h) continue;
+      if (f.id === skip || f.z !== z || h < (f.base ?? 0) || h > f.h) continue;
       const fx = (f.x + 0.5) * TILE,
         fz = (f.y + 0.5) * TILE;
       if ((p.x - fx) ** 2 + (p.z - fz) ** 2 <= f.r * f.r)

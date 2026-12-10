@@ -233,3 +233,53 @@ for (const [n, choices] of [
     }
     game.ok("the fight's end");
   });
+
+test("drones: launched beside the operative, flown, and an FPV goes off at the end of its second turn", async ({
+  game,
+  page,
+}) => {
+  await skirmish(game, page, ["Town", "Tactical", "Night"]);
+  const launch = (weapon: string, item: "recon-drone" | "fpv-drone") =>
+    page.evaluate(
+      async ([weapon, item]) => {
+        const h = window.__skirmish;
+        const op = h.b.units.find((u) => u.kind === "agent" && u.weapon === weapon)!;
+        h.select(op);
+        await new Promise((r) => setTimeout(r, 100));
+        // The handle as the screen now has it: with the operative selected.
+        return window.__skirmish.launch(item as "recon-drone" | "fpv-drone");
+      },
+      [weapon, item] as const,
+    );
+  // The marksman carries a recon drone (skirmish kit): up it goes, and it's the one selected.
+  const recon = await launch("m110", "recon-drone");
+  expect(recon).toMatch(/^drone-/);
+  await myTurn(page);
+  await expect(page.locator(".battle-well-name")).toHaveText("Recon drone");
+  await expect(page.locator(".squad-card")).toHaveCount(5);
+  // Fly it off a few tiles, up a level, and over.
+  await page.mouse.move(760, 430);
+  await page.mouse.click(760, 430, { button: "right" });
+  await myTurn(page);
+  await page.keyboard.press("r");
+  await page.mouse.move(700, 380);
+  await page.mouse.click(700, 380, { button: "right" });
+  await myTurn(page);
+  await page.screenshot({ path: "test-results/drone-recon.png" });
+  game.ok("a recon drone flown");
+  // The breacher's FPV: two turns, then it goes off wherever it is.
+  const fpv = await launch("shotgun", "fpv-drone");
+  expect(fpv).toMatch(/^drone-/);
+  await myTurn(page);
+  await expect(page.locator(".squad-card .tag", { hasText: "2 TURNS" })).toBeVisible();
+  await page.screenshot({ path: "test-results/drone-fpv.png" });
+  const alive = (id: string) =>
+    page.evaluate((id) => window.__skirmish.b.units.find((u) => u.id === id)?.alive, id);
+  for (let t = 0; t < 2 && !(await page.locator(".battle-result").count()); t++) {
+    await page.keyboard.press("Enter");
+    await page.waitForTimeout(300);
+    await myTurn(page);
+  }
+  expect(await alive(fpv!)).toBe(false);
+  game.ok("an FPV gone off");
+});

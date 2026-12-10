@@ -158,6 +158,13 @@ const samePlace = (a: Berth | null, b: Dest) =>
 export const missionAt = (s: GameState, a: Aircraft) =>
   s.missions.find((m) => m.craftIds.includes(a.id));
 
+/** Those on a jet's roster busy elsewhere (a covert job, questioning, DOMEX): a jet leaving its base
+ *  goes without them, and they step off its roster (whoever is free when it goes, user). */
+export function staysBehind(s: GameState, a: Aircraft, ids: string[] = a.aboard): string[] {
+  if (isCraftDeployed(s, a)) return [];
+  return s.agents.filter((p) => ids.includes(p.id) && isDeployed(s, p)).map((p) => p.id);
+}
+
 /** Whether an aircraft can fly there; `aboard`: with these people aboard instead (a crew still being chosen). */
 export function flyBlocker(
   s: GameState,
@@ -173,7 +180,8 @@ export function flyBlocker(
   if (!a.flight && samePlace(a.at, to)) return "It is already there.";
   const info = destInfo(s, to);
   if (!info) return to.kind === "lead" ? "That lead has gone cold." : "That place is gone.";
-  const ids = aboard ?? a.aboard;
+  const busy = staysBehind(s, a, aboard ?? a.aboard);
+  const ids = (aboard ?? a.aboard).filter((id) => !busy.includes(id));
   const people = [...s.agents, ...s.staff].filter((p) => ids.includes(p.id));
   const staff = people.filter((p) => !("aptitudes" in p));
   // An airfield is a stop on the way, staff aboard or not (getting out of a fallen base, user);
@@ -203,10 +211,6 @@ export function flyBlocker(
       }
     }
   }
-  // Nobody aboard may be busy elsewhere (a covert job, questioning, DOMEX).
-  if (!isCraftDeployed(s, a))
-    for (const p of s.agents)
-      if (ids.includes(p.id) && isDeployed(s, p)) return `${agentName(p)} is busy elsewhere.`;
   const plan = flightPlan(s, craftId, to);
   if (!plan)
     return `${info.city} is out of reach (${Math.round(distanceNm(craftPos(a, s.time), info.pos)).toLocaleString("en-US")} nm), even by refuelling.`;
@@ -236,6 +240,15 @@ export function flyTo(s: GameState, craftId: string, to: Dest): string | null {
   if (m) leaveMission(s, m, a);
   const fromName = placeName(s, a);
   const turning = !!a.flight;
+  const busy = staysBehind(s, a);
+  if (busy.length) {
+    a.aboard = a.aboard.filter((id) => !busy.includes(id));
+    const names = s.agents.filter((p) => busy.includes(p.id)).map(agentName);
+    addLog(
+      s,
+      `${names.join(", ")} ${names.length > 1 ? "are" : "is"} busy and stay${names.length > 1 ? "" : "s"} behind.`,
+    );
+  }
   s.funds += refundOf(a, s.time) - plan.cost;
   a.pos = plan.from;
   a.fuelNm = plan.fuel;
@@ -293,6 +306,7 @@ export function send(s: GameState, craftId: string, to: Dest, crew?: string[]): 
   const why = sendBlocker(s, craftId, to, crew);
   if (why) return why;
   const a = craftById(s, craftId)!;
+  if (crew) crew = crew.filter((id) => !staysBehind(s, a, crew).includes(id));
   if (crew && !sameCrew(a, crew)) loadAircraft(s, craftId, crew, holdPick(a));
   return flyTo(s, craftId, to);
 }

@@ -246,6 +246,40 @@ vampires and dazzles people (blind a turn).
 
 Strains, weaknesses and researched gear: [research.md](research.md).
 
+## Drones
+
+`tactical/drones.ts` (user, 2026-12-09). Two consumables an operative
+carries, launched like a grenade is thrown: the **recon drone** and the
+**FPV drone**. On sale from the start; in a skirmish's tactical kit the
+marksman carries a recon drone and the breacher an FPV.
+
+* **Launch**: with the drone held ready (the backpack strip), click a free
+  tile beside the operative (12 TU, the rummage on top from the backpack).
+  From then it is a unit of ours on the squad column, with its own 60 TU a
+  turn and 10 health; it starts concealed if its operator is.
+* **Flying**: it goes wherever there's air: over a floor, or over open ground
+  a level up. It can't open doors or windows, so a closed door, a window,
+  glass, a wall or a fence stops it on its level; it clears what it can't
+  pass by climbing (obstacle avoidance in its vertical plane). Up or down a
+  level (no ceiling over it, no floor under it, or a stairwell) costs 8 TU.
+  It stops on spotting an enemy, as anyone does. Flying, the cursor picks
+  the air on the level shown.
+* **Senses**: a thermal camera, all round, 16 tiles, whatever the light
+  (and the Jade Court's hidden vampires within 14, as a thermal sight). Heard
+  3 tiles off.
+* **Never attacks**: no shots, no doors, no inventory; nobody dominates it.
+  The enemy that has found it shoots it like anyone of ours; shot down, it's
+  gone.
+* **Recon**: flies to the end of the fight and is recovered with the team,
+  won or withdrawn (not if the fight is lost).
+* **FPV**: flies two turns, the one it's launched in and the next. It goes
+  off like a Carl Gustav HE round (the same harm, radius 2, ours too, the
+  ground alight, glass and doors broken, loud) on touching an enemy (next to
+  it with nothing between, or straight over it: flown in, or the enemy
+  walking up to it), or at the end of its second turn wherever it is (over
+  open air, where it comes down). Never recovered.
+* The auto-combat takes no account of either.
+
 ## Senses
 
 Stealth works because detection is predictable: what a unit sees is shown,

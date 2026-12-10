@@ -89,7 +89,7 @@ export class Playback {
         if (!e.seen) this.view.fx.shakeAmp *= 0.4;
         this.view.figures.setFire([...this.view.figures.fireTiles(), ...e.tiles]);
         this.view.figures.redrawWrecks(e.tiles);
-        for (const h of this.blastHits) {
+        for (const h of [...this.blastHits, ...(e.hits ?? [])]) {
           const v = this.view.units.get(h.unit);
           if (v) this.popup(v.group.position, `−${h.damage}`, "#ff6a5a");
         }
@@ -300,7 +300,7 @@ export class Playback {
       seg = 0;
     // A figure runs at its run clip's own pace (quickened by MOVE_RATE, clip and all), so its
     // feet keep to the ground; the boxes at 10.5 tiles a second.
-    const speed = v.figure?.speedFor(v.spec, "move") ?? 10.5 * TILE; // metres a second
+    const speed = v.figure?.speedFor(v.spec, "move") ?? (v.spec.side === "drone" ? 6 : 10.5) * TILE; // metres a second
     this.view.input.focus(path.at(-1)!);
     void v.figure?.play(v.spec, "move");
     v.figure?.setSpeed(MOVE_RATE);
@@ -548,6 +548,11 @@ export class Playback {
     if (text && v.group.visible)
       this.popup(v.group.position, text, text === "Torpor" ? "#ff8a6a" : "#e8c987");
     v.headHidden = true;
+    // A drone shot down or gone off: gone (it leaves nothing to draw).
+    if (v.spec.side === "drone") {
+      v.group.visible = false;
+      return void (await this.wait(250));
+    }
     if (v.figure) {
       // Already down (one of ours bled out, a vampire in torpor finished): finished where it fell.
       if (v.figure.pose === "death" || v.figure.pose === "torpor")

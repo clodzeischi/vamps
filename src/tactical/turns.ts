@@ -21,6 +21,7 @@ import { holdForReactions } from "./commands";
 import { rehide } from "./movement";
 import { sendWave, wavesDone } from "./waves";
 import { staffTurn } from "./defence";
+import { fusesOut } from "./drones";
 
 /**
  * Won when every enemy is gone (a body in torpor still counts); lost when every agent is; aborted
@@ -112,6 +113,9 @@ function unblind(b: Battle, side: "agent" | "enemy") {
 export function endTurn(b: Battle): BattleEvent[] {
   if (b.result) return [];
   const events: BattleEvent[] = [];
+  // An FPV whose last turn this was goes off (drones.ts).
+  events.push(...fusesOut(b));
+  if (b.result) return events;
   holdForReactions(b);
   unblind(b, "agent");
   // A defence: the staff run for the roof before the enemy moves.
