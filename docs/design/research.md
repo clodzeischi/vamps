@@ -26,6 +26,11 @@ productive or turns up leads ([intelligence.md](intelligence.md)).
   **final report** memo (for the Cardinal Prefect, from the Director of
   Research): Findings, Assessment, Applications, each portion-marked
   ((R), (CDF), (OPV)), banners top and bottom.
+* **Findings are cut and dry** (user): what was found, in a few
+  sentences. A topic with history behind it (the Archives, Palaeography's
+  sequels, the Fournier register, the Family Tree) adds a full write-up to
+  the **Archive** ([story.md](story.md)), and its report a button to read it
+  there. A Lineage's button opens its house's dossier.
 
 ## The spine
 
@@ -170,11 +175,11 @@ rumours, one true) · the Fournier register (HUMINT +10%).
 
 | House | History | Lineage shows |
 |---|---|---|
-| Ashgrove | the Salem examinations (1692) | a Dutch branch split ~1600, via the Separatists in Leiden to New England; sister to Nullarbor |
-| Huaca | the Huarochirí manuscript (1598) | split ~1570 through the Genoese banks that lent against Potosí's silver |
+| Ashgrove | the Salem examinations (1692) | split ~1636–40 at Amsterdam, via the Separatists to New England; sister to Nullarbor |
+| Huaca | the trials for the extirpation of idolatry, Lima (1610–1660) | split ~1620 at Potosí, through the Genoese credit on its silver |
 | Perfecti | the Doat collection (Montségur depositions) | closest to the root; the oldest branch alive |
-| Sahel | the Timbuktu manuscripts | split ~1330 through Majorca's map-makers trading with Mali |
-| Jade | the Jinyiwei archive | split ~1255 with the Perfectus of the Silk Road |
+| Sahel | the Timbuktu manuscripts | split ~1340 through Majorca's map-makers trading with Mali |
+| Jade | the Jinyiwei archive | split ~1575 at Macau (not on the Silk Road, as the Court claims) |
 | Nullarbor | the VOC archive | sister to Ashgrove: Cornelis Vos took it at Amsterdam before the VOC sent him east |
 
 ## Items

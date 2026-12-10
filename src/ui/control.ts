@@ -1,14 +1,15 @@
 // The management screens, each a button in the top bar (docs/design/ui.md).
-// Keys 1–6 open each (ui/keys.ts, rebound in Settings).
+// Keys 1–7 open each (ui/keys.ts, rebound in Settings).
 import { projectsAt, staffSummary } from "../sim/base/research";
 import { researchQueue } from "../sim/base/science";
 import { staffAt } from "../sim/people/personnel";
+import { archiveKeys } from "../sim/campaign/archive";
 import { isReady, type GameState } from "../sim/core/state";
 import type { IconName } from "./components/Icon";
 import { TAB_KEYS, type BindingId } from "./keys";
 
 export type ControlTab =
-  "installations" | "operations" | "research" | "bloodlines" | "market" | "details";
+  "installations" | "operations" | "research" | "bloodlines" | "market" | "details" | "archive";
 
 export interface ControlTabDef {
   id: ControlTab;
@@ -100,6 +101,14 @@ export const CONTROL_TABS: ControlTabDef[] = [
     key: TAB_KEYS[5]!,
     tip: "Funds, support and secrecy in detail, against last month",
     status: (g) => ({ text: g.funds < 0 ? "in debt" : "the books", attention: g.funds < 0 }),
+  },
+  {
+    id: "archive",
+    label: "Archive",
+    icon: "archives",
+    key: TAB_KEYS[6]!,
+    tip: "What we have learned: the houses' files, the histories, the cardinal's dispatches",
+    status: (g) => ({ text: plural(archiveKeys(g).length, "file") }),
   },
 ];
 

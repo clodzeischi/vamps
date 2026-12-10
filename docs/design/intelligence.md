@@ -112,7 +112,7 @@ Clues pool **per house**:
 * A failed raid moves a nest or den out of sight (a den loses a clue); a
   lair holds.
 * A chronicle page per site burned, snatch or questioning, and per den's
-  intel; the last when the lair is found.
+  intel; the last when the lair is found. Read in the Archive (story.md).
 
 **A found lair strikes first** (user): from 7 days after it's found, the
 house rolls each day, 10% (20% in open war), to assault one of our bases in

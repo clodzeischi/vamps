@@ -28,13 +28,12 @@ import { FEEDING, feedingOf } from "../../../sim/campaign/feeding";
 import { LeadVia, leadById, siteById } from "../../../sim/core/state";
 import { staffAtWork } from "../../../sim/people/personnel";
 import { AGNES, BLOODLINES, bloodlineById } from "../../../data/bloodlines";
-import { LORE } from "../../../data/lore";
-import { LINEAGES } from "../../../data/research";
 import { ClassBanner } from "./sources/file";
 import { ELDER_BIO_INTEL, ELDER_NAME_INTEL, ELDERS } from "../../../data/people";
 
 import { REGIONS, regionById } from "../../../data/regions";
 import { lairLocked } from "../../../sim/campaign/bloodlines";
+import { houseFile } from "../../../sim/campaign/archive";
 import {
   CLUES_PER_DEN,
   densFound,
@@ -80,9 +79,6 @@ import { Icon } from "../../components/Icon";
 import { Portrait } from "../../components/Portrait";
 import { globe } from "../../globe";
 import { useGame, useStore } from "../../store";
-
-/** Agnes we know from the start: the fire, and who she is. */
-const AGNES_KNOWN = 40;
 
 /** What we know of a line: how far we have climbed, and whether its lair is found or it has fallen (everything is known then). */
 function knowledge(g: GameState, id: string) {
@@ -307,7 +303,7 @@ function TakeRow({ m }: { m: Material }) {
           />
         </span>
       ) : spent ? (
-        <span className="td-dim">{spent}</span>
+        <span className="td-dim take-spent">{spent}</span>
       ) : (
         <span className="take-job">
           <select
@@ -345,7 +341,6 @@ function Weaknesses({ id }: { id: string }) {
   const g = useGame();
   const v = strainView(g, id);
   const fed = g.research.done.includes("feral-neuropathology") ? feedingOf(g, id) : null;
-  const lineage = g.research.done.includes(`lineage-${id}`) ? LINEAGES[id] : undefined;
   const short = bloodlineById(id)!.short;
   const silver =
     v.silver !== null
@@ -413,12 +408,6 @@ function Weaknesses({ id }: { id: string }) {
           </div>
         );
       })}
-      {lineage && (
-        <div className="climb-row" data-tip="From its elder's sequence (its Lineage)">
-          <span className="climb-label">Lineage</span>
-          <span className="climb-note rumours">{lineage}</span>
-        </div>
-      )}
       {v.rumours && (
         <div
           className="climb-row"
@@ -444,9 +433,8 @@ function Line({ id }: { id: string }) {
   const elder = ELDERS[id]!;
   const locked = !k.destroyed && lairLocked(g, id);
   const homes = b.homeRegions.map((r) => regionById(r)?.name).filter(Boolean);
-  const known = (LORE[id] ?? []).filter(
-    (e) => k.level >= e.at || (id === AGNES && e.at <= AGNES_KNOWN),
-  );
+  const openArchive = useStore((s) => s.openArchive);
+  const onFile = houseFile(g, id).entries.length > 0;
   const showLair = () => {
     if (!k.lair) return;
     close();
@@ -495,14 +483,14 @@ function Line({ id }: { id: string }) {
 
       <Weaknesses id={id} />
 
-      <h4 className="section-title">
-        <Icon name="findings" size={14} /> What we know
-      </h4>
-      <article className="report">
-        <p className="prose">
-          {known.length ? known.map((e) => e.text).join(" ") : "Nothing yet."}
-        </p>
-      </article>
+      {onFile && (
+        <ActionButton
+          icon="archives"
+          label="Its file in the Archive"
+          tip={["Its history, its elder, how it works today: what we have learned"]}
+          onClick={() => openArchive(`house:${id}`)}
+        />
+      )}
       <ClassBanner level="opv" bottom />
     </section>
   );

@@ -100,7 +100,7 @@ export interface ProjectDef {
 /** The archive each house's History reads (docs/design/research.md, "The houses' lore"). */
 const HISTORIES: Record<string, string> = {
   ashgrove: "the Salem examinations, the 1692 files of the Court of Oyer and Terminer,",
-  huaca: "the Huarochirí manuscript of 1598, the Quechua book of the huacas,",
+  huaca: "the Archbishop of Lima's trials for the extirpation of idolatry, 1610–1660,",
   carcassonne: "the Doat collection, the inquisitors' records of Languedoc,",
   sahel: "the Timbuktu manuscripts of the Ahmed Baba Institute",
   jade: "the archive of the Jinyiwei, the Ming Embroidered Uniform Guard,",
@@ -110,16 +110,16 @@ const HISTORIES: Record<string, string> = {
 /** What each elder's sequence shows: where and when the house split from the root (its Lineage). */
 export const LINEAGES: Record<string, string> = {
   ashgrove:
-    "Sister to the Nullarbor Kin: both come off a Dutch branch that split from the Perfecti around 1600. Ashgrove's founder took it from the English Separatists in their Leiden years (1609–20) and brought it to Bristol, and then to New England.",
+    "Sister to the Nullarbor Kin: the two split from the Perfecti within a few years of each other, around 1636–40, and their copies are near-identical. The mutations fit the English Separatists' congregation at Amsterdam; from there it went to Bristol, and then to New England.",
   huaca:
-    "Split from the Perfecti about 1570, through the Genoese banks that lent against Potosí's silver: the Perfecti owned banks then, as they do now.",
+    "Split from the Perfecti about 1620, at Potosí, along the Genoese credit that lent against its silver: the Perfecti owned banks then, as they do now.",
   carcassonne:
     "Closest to the root of all: every house descends from one infection, and the Perfecti's is the oldest branch still alive. Her elders' mutations count back to the fire.",
   sahel:
-    "Split around 1330 through Majorca, whose Jewish map-makers and Catalan traders dealt with Mali in Mansa Musa's day.",
-  jade: "The deepest split outside Europe: about 1255, through a Perfectus of the Silk Road, within a dozen years of Montségur.",
+    "Split around 1340 through Majorca, whose Jewish map-makers and Catalan traders dealt with Mali in Mansa Musa's day: the oldest split outside Europe.",
+  jade: "Split from the Perfecti about 1575, not in the thirteenth century as the Court's own histories claim. The mutations fit the Portuguese at Macau, not the Silk Road.",
   nullarbor:
-    "Sister to Ashgrove, off the same Dutch branch: Cornelis Vos took it at Amsterdam before the VOC sent him east. The two lines have never met.",
+    "Sister to Ashgrove, split at Amsterdam around 1640: Cornelis Vos took it there before the VOC sent him east. The two lines have never met.",
 };
 
 /** Lasting boosts to the section's disciplines from research: its aptitude in each counts this much
@@ -186,7 +186,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "The Order's memory is in the Apostolic Archive: eight centuries of inquisitors' registers, letters and depositions, most of them read once and never again. The digitisation begun in 2012 has reached the Languedoc fonds of the thirteenth century. We propose to read what the Church wrote down at the start of this war, at Montségur, with modern eyes, and see what our predecessors could not.",
     findings:
-      "In March 1244 the crusaders burned more than two hundred of the Cathar Perfect at the foot of Montségur. The depositions taken that summer describe what the inquisitors did not understand: prisoners who lived through wounds that should have killed them, who would not eat, and who sickened in daylight; and a fever that passed from the condemned to two of their guards. The register of Bernard de Caux records that the guards were burned too. The register does not account for all of the Perfect. Assessment: the condition left Montségur with the unaccounted survivors and has been transmitted since. Identifying it requires laboratory analysis: a tissue sample, kept cold, from one of them.",
+      "The Montségur registers of 1244–46 describe the condition we face: Perfect who survived mortal wounds, would not eat and sickened in daylight, and a fever that passed to two of their guards. The burning's own accounts are a few bodies short. Identifying the condition needs a tissue sample, kept cold, from one of them.",
     assessment:
       "We assess with high confidence that what the inquisitors recorded at Montségur is the condition we now face, and that it has been passed down without a break. The registers cannot tell us more. Recommend that the next step be taken at the bench, not in the Archive: operatives should be equipped to take tissue from the next body they stand over.",
     outcome:
@@ -204,7 +204,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "The Languedoc registers end at the Pyrenees. The movements of the Montségur survivors do not. Letters in the Archive's later fonds, from nuncios, missionaries and merchants' confessors, describe the same signs in places the Perfect never preached. We propose to follow them.",
     findings:
-      "Reports place the survivors' descendants on four continents. A Perfectus is recorded on the Silk Road within a generation of 1244; others went south with the salt caravans, west with the Genoese silver, and over the sea with the Dutch. Each established a separate line. All six lie well beyond Padova's reach. Our transports reach two thousand six hundred nautical miles. Extended-range tanks of the kind fitted to tanker aircraft would take them a good deal further.",
+      "Six separate lines on four continents, each begun where trade ran: the salt road, the Portuguese in China, Potosí's silver, Dutch shipping. In every account a woman of the Languedoc is present when a line begins. All six lie well beyond Padova's reach: our transports reach 2,600 nautical miles. Extended-range tanks of the kind fitted to tanker aircraft would take them a good deal further.",
     assessment:
       "The houses are global, and the Order's reach is not. Until it is, every house outside Europe operates beyond our response. Recommend extended-range tanks as the first engineering priority, and that bases be considered on the continents the registers name.",
     outcome: "The workshops can fit extended-range tanks to a jet (reach 3,600 nm).",
@@ -257,7 +257,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "Whatever they carry writes itself into their cells. If we can find it in the genome and read it end to end, we can compare one house's copy with another's.",
     findings:
-      "It is a retrovirus: its genome sits in every cell of theirs, stitched into their own DNA, and turns the body's repair against it. Each house's copy differs in a handful of genes. Those differences are where each house is weak.",
+      "It is a retrovirus: its genome sits in every cell of theirs, stitched into their own DNA, and turns the body's repair against it. In a person bitten it kills, slowly; in a convert it remakes the body instead, and something outside the virus decides which. Each house's copy differs in a handful of genes. Those differences are where each house is weak.",
     assessment:
       "Each house is weak where its copy of the virus differs from the others. That makes every house a separate problem, and every sample a separate opportunity. Recommend that teams bring home tissue from each house they fight, and that the laboratory sequence each house as soon as its material arrives.",
     outcome:
@@ -341,7 +341,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "The other elders' Lineages give us branches. With enough of them we can root the tree: count every house's mutations back to the copy they all share, and fill in what her own sample left out.",
     findings:
-      "All six lines descend from a single infection in the spring of 1244, and the tree roots in one individual: Agnes of Toulouse. There is no evidence she acquired the virus from another host; the mutation record indicates it originated in her. Every line on every continent carries her strain. With the tree mapped, analysts can predict where each branch is likely to operate.",
+      "All six lines descend from one infection in the spring of 1244, and the tree roots in one individual: Agnes of Toulouse. The provirus arose in her, and every elder's copy comes straight from hers: she turned each of them herself. With the tree mapped, analysts can predict where each branch is likely to operate.",
     assessment:
       "We assess with high confidence that the war has one origin and therefore one centre. Agnes of Toulouse is not one elder among six; she is the source of all of them. Recommend that the laboratory sequence her strain next, and that the section's work be organised around her.",
     outcome:
@@ -825,7 +825,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "Our operatives come home with wounds no casualty ward is trained for: bites to the neck and forearm, blood loss out of all proportion to the injury, and a fever on the third day that the antibiotics do not touch. Recovery is slow and we do not know why. We propose a review of every case file since 1990 with the trauma surgeons at Padova and Verona, to see what we are treating wrongly.",
     findings:
-      "The fever is not an infection. Their saliva carries a peptide anticoagulant, close kin to the hirudins of the medicinal leech, that keeps a bite bleeding for hours and sets off a systemic inflammatory response two days later. Our medics have been fighting it with antibiotics and transfusion. Early tranexamic acid, a corticosteroid on the second day and a pressure dressing soaked in thrombin close the wound and break the fever before it starts.",
+      "The fever on the third day is not the infection. Their saliva carries a peptide anticoagulant, close kin to the hirudins of the medicinal leech, that keeps a bite bleeding for hours and sets off a systemic inflammatory response two days later. Our medics have been fighting it with antibiotics and transfusion. Early tranexamic acid, a corticosteroid on the second day and a pressure dressing soaked in thrombin close the wound and break the fever before it starts.",
     assessment:
       "We have been treating the fever as an infection, and losing time to it. Treated correctly, a bitten operative returns to duty sooner. Recommend the revised protocol for every medic and every base.",
     outcome: "Wounded operatives heal half as fast again.",
@@ -998,7 +998,7 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "Between 1318 and 1325 Jacques Fournier, later Pope Benedict XII, questioned the last Cathars of the Pyrenees. His register follows the survivors of Montségur and their families for eighty years. The families are still there.",
     findings:
-      "The register names every household that sheltered the Perfect, village by village. Many of those surnames are still on the same farms. Agnes has drawn on those families for seven hundred years. Several are assessed as willing to talk.",
+      "The register names forty-one households that sheltered the Perfect after 1244; twenty-six of those surnames are still on the same farms. Agnes has drawn on these families since. Several are assessed as willing to talk.",
     assessment:
       "The families who sheltered the Perfect are still on the same farms, and Agnes has used them for seven centuries. Several are assessed as willing to talk. Recommend that HUMINT officers approach them with care: some will report the approach to her.",
     outcome: "The section's HUMINT is 10% more productive.",

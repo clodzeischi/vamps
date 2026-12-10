@@ -1410,8 +1410,9 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .pick-row { display: flex; align-items: center; gap: 8px; }
 .pick-row .pick { flex: 1; min-width: 0; }
 .th-pay, .td-pay { text-align: right; }
-.den-take .take-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 3px 0; font-size: 13px; }
+.den-take .take-row { display: grid; grid-template-columns: minmax(240px, 1fr) auto; align-items: center; gap: 10px; padding: 3px 0; font-size: 13px; }
 .den-take .take-job { display: flex; align-items: center; gap: 8px; }
+.den-take .take-spent { min-width: 0; text-align: right; }
 .den-take .take-job .lead-select { width: 250px; }
 
 /* The workshop: catalogue by shelf, the queue and the work order (base/Workshop.tsx). */
@@ -1814,3 +1815,6 @@ button.jet-tab.empty { cursor: pointer; }
 .asset-who { min-width: 0; overflow-wrap: anywhere; }
 .asset-who .row-note { display: block; white-space: normal; }
 .bases-col-head .facility-title { white-space: nowrap; font-size: 18px; }
+
+/* The Archive (ArchiveScreen.tsx): a house's dossier carries its elder's portrait at the right. */
+.archive-portrait { float: right; margin: 0 0 10px 16px; }

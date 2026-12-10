@@ -203,7 +203,7 @@ export function addPage(s: GameState, bloodline: string) {
     if (before < e.at && after >= e.at && e.at < 100)
       addLog(
         s,
-        `New in the file on ${bloodlineById(bloodline)?.name ?? "a bloodline"}: ${e.title} (Bloodlines, B).`,
+        `New in the file on ${bloodlineById(bloodline)?.name ?? "a bloodline"}: ${e.title} (Archive, 7).`,
         "good",
       );
 }

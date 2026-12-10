@@ -3,6 +3,7 @@
 import { globe } from "./globe";
 import { MAX_QUANTITY, type WorkLine } from "../sim/base/research";
 import type { ControlTab } from "./control";
+import type { ArchiveKey } from "../sim/campaign/archive";
 import type { MapOverlay } from "./overlays";
 import {
   craftById,
@@ -166,6 +167,8 @@ interface Store {
   bloodlinesTab: "section" | "sources" | "houses";
   /** The source whose dossier the Sources tab shows. */
   sourceId: string | null;
+  /** The Archive's file shown (sim/campaign/archive.ts). */
+  archiveItem: ArchiveKey | null;
   /** The dark web's tab, and the cart (kept while the screen is closed; not saved). */
   marketTab: "buy" | "sell";
   cart: Order;
@@ -215,6 +218,8 @@ interface Store {
   openResearch(item?: string): void;
   showResearchItem(id: string | null): void;
   openBloodlines(tab?: "section" | "sources" | "houses"): void;
+  /** The Archive, on a file if given. */
+  openArchive(item?: ArchiveKey): void;
   /** A source's dossier, in the Intelligence screen. */
   openSource(id: string): void;
   /** Opens the dark web; with a base, on the Buy tab shipping there. */
@@ -340,6 +345,7 @@ export const useStore = create<Store>((set, get) => {
     lastControl: "installations",
     researchItem: null,
     bloodlinesTab: "section",
+    archiveItem: null,
     sourceId: null,
     marketTab: "buy",
     cart: emptyCart(),
@@ -612,6 +618,14 @@ export const useStore = create<Store>((set, get) => {
         bloodlinesTab: tab ?? get().bloodlinesTab,
         overlay: { kind: "bloodlines" },
         lastControl: "bloodlines",
+        paused: true,
+      });
+    },
+    openArchive(item) {
+      set({
+        archiveItem: item ?? get().archiveItem,
+        overlay: { kind: "archive" },
+        lastControl: "archive",
         paused: true,
       });
     },

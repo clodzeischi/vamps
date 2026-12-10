@@ -44,7 +44,8 @@ type GeoBindingId =
   | "geoTab3"
   | "geoTab4"
   | "geoTab5"
-  | "geoTab6";
+  | "geoTab6"
+  | "geoTab7";
 
 export type BindingId = BattleBindingId | GeoBindingId;
 export type KeyBindings = Record<BindingId, string>;
@@ -68,8 +69,17 @@ export const TAB_KEYS: BindingId[] = [
   "geoTab4",
   "geoTab5",
   "geoTab6",
+  "geoTab7",
 ];
-const TAB_NAMES = ["Bases", "Operations", "Research", "Intelligence", "Dark web", "Ledger"];
+const TAB_NAMES = [
+  "Bases",
+  "Operations",
+  "Research",
+  "Intelligence",
+  "Dark web",
+  "Ledger",
+  "Archive",
+];
 
 export interface BindingGroup {
   scope: BindingScope;
@@ -217,6 +227,7 @@ export const DEFAULT_KEYS: KeyBindings = {
   geoTab4: "Digit4",
   geoTab5: "Digit5",
   geoTab6: "Digit6",
+  geoTab7: "Digit7",
 };
 
 const isGeo = (id: BindingId) => id.startsWith("geo");

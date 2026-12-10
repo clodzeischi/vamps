@@ -3,6 +3,7 @@ import { CONTROL_TABS, type ControlTab } from "../../control";
 import { Icon } from "../../components/Icon";
 import { CloseX } from "../../components/CloseX";
 import { useStore } from "../../store";
+import { ArchiveScreen } from "./ArchiveScreen";
 import { BloodlinesScreen } from "./BloodlinesScreen";
 import { DetailsScreen } from "./DetailsScreen";
 import { MarketScreen } from "./MarketScreen";
@@ -17,6 +18,7 @@ const SECTIONS: Record<ControlTab, () => React.JSX.Element> = {
   bloodlines: BloodlinesScreen,
   market: MarketScreen,
   details: DetailsScreen,
+  archive: ArchiveScreen,
 };
 
 /** One management screen, picked by its button in the top bar (screens/Geoscape.tsx). */

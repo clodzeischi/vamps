@@ -9,6 +9,7 @@ const SCREENS = [
   ["4", "bloodlines"],
   ["5", "market"],
   ["6", "details"],
+  ["7", "archive"],
   ["", "base"],
 ] as const;
 

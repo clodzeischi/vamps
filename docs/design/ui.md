@@ -43,7 +43,7 @@
   Construction**.
 * **Screens** each have a button in the top bar, always there (user: the
   Control menu went): 1 Bases, 2 Operations, 3 Research, 4 Intelligence,
-  5 Dark web, 6 Ledger: plaques like the Menu button, all one size, with a
+  5 Dark web, 6 Ledger, 7 Archive (the lore: story.md): plaques like the Menu button, all one size, with a
   dot when one wants attention. The open one is lit; its button or key closes it again. Screens (these and a base's)
   open as a **1280-wide panel**, centred under the top bar, the globe
   dimmed around it (user).
@@ -163,13 +163,13 @@ Sources outside the repo; export in [tooling.md](tooling.md).
 
 `ui/keys.ts`, rebindable in Settings, one set per screen (3 is Research on
 the globe and the third operative in battle); taking a key in use swaps
-the two; Esc is fixed. Geoscape: Space pause, + − the interval, 1–6
+the two; Esc is fixed. Geoscape: Space pause, + − the interval, 1–7
 the screens, M the next overlay, [ ] the previous and next base (in a
 base's screen, on the same section). Battle keys: [tactical.md](tactical.md).
 
 ## Files
 
-Sources, detainees and research reports are **the section's files**
+Sources, detainees, research reports and the Archive are **the section's files**
 (`ui/screens/geoscape/sources/file.tsx`): a classification banner top
 and bottom, the header, numbered paragraphs with portion marks. On the
 console's own striped panel, not paper (user). **One banner everywhere**

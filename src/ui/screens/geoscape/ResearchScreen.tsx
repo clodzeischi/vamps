@@ -29,6 +29,7 @@ import { staffAtWork } from "../../../sim/people/personnel";
 import { placeProject } from "../../../sim/base/engineering";
 import { type GameState, installationById } from "../../../sim/core/state";
 import { useVisit } from "../../visit";
+import { archiveKeyOf } from "../../../sim/campaign/archive";
 import { Para, SectionFile } from "./sources/file";
 import { ActionButton } from "../../components/ActionButton";
 import { Icon } from "../../components/Icon";
@@ -301,11 +302,23 @@ function Report({
   const visibleIds = new Set(visibleProjects(g, "research").map((x) => x.id));
   const level = p.classification ?? "restricted";
   const pm = PORTION_MARKS[level];
+  const openArchive = useStore((s) => s.openArchive);
+  const archived = archiveKeyOf(p.id);
   let k = 0;
   return (
     <SectionFile
       level={level}
       className="research-file"
+      actions={
+        isDone && archived ? (
+          <ActionButton
+            icon="archives"
+            label="Read in the Archive"
+            tip={["The full record behind these findings"]}
+            onClick={() => openArchive(archived)}
+          />
+        ) : undefined
+      }
       org="Ordo Potestatis Vera · Directorate of Research"
       title={p.name}
       meta={

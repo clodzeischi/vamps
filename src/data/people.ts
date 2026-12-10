@@ -69,7 +69,7 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Patriarch of House Ashgrove",
     portrait: "ashgrove.jpg",
     bio:
-      "Subject: Josiah Ashgrove. Former deacon, Bristol. Turned 1636, assessed to be by a Perfectus sheltering among the Separatists; emigrated to Massachusetts Bay within the year. " +
+      "Subject: Josiah Ashgrove. Former deacon, Bristol. Turned 1636 at Amsterdam, among the English Separatist congregation there, by a woman from the south of France; emigrated to Massachusetts Bay within the year. " +
       "Holdings have moved from land to railroads to newspapers. Current role: non-executive chairman of the Ashgrove Foundation. " +
       "Has funded hospital wings for at least nine state governors. No public litigation lost on record.",
     reveal:
@@ -85,7 +85,7 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Silver Widow of the Huaca Line",
     portrait: "ines.jpg",
     bio:
-      "Subject: Inés Quispe Sisa. Born Potosí c. 1590, to an Inca noblewoman and a Spanish mine owner. Turned by a Perfectus who arrived with the silver fleets. " +
+      "Subject: Inés Quispe Sisa. Born Potosí c. 1575, to an Inca noblewoman and a Spanish mine owner. Sold as a girl, c. 1585, to settle her father's debts, to a foreign woman who had come up from Lima with the silver fleets; raised by her as a daughter, not a servant. Knew what the woman was from childhood and refused to be turned for some thirty years; turned c. 1620, at about forty-five. " +
       "Interred by Church authorities three times (see Dominican archive, Lima). " +
       "Financial interests: mining. Her personnel are concentrated wherever the line holds concessions.",
     reveal:
@@ -102,7 +102,7 @@ export const ELDERS: Record<string, Elder> = {
     portrait: "agnes.jpg",
     bio:
       "Subject: Agnes of Toulouse. Weaver's daughter, Toulouse. Received the consolamentum at nineteen; preached in the Lauragais for some twenty years before the siege. " +
-      "Every other bloodline we have traced descends from the group that left Montségur with her; she has outlived the rest of that group. " +
+      "Every other bloodline we have traced leads back to Montségur; she is the last of those who walked out of the fire. " +
       "No recorded instance of her feeding. Behaviour: deliberate, unhurried. Assessed hostile to the Church without exception since 1244.",
     reveal:
       "So you found my house. I have been waiting for you since your Church lit the fire at Montségur. Come up the hill, children. The stairs are old, and I will be at the top.",
@@ -116,7 +116,7 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Salt Queen of the Sahel Brood",
     portrait: "zahra.jpg",
     bio:
-      "Subject: Zahra of Taoudenni. Salt caravan operator out of Taoudenni in the 1340s; turned on the Timbuktu route. " +
+      "Subject: Zahra of Taoudenni. Salt caravan operator out of Taoudenni in the 1340s; turned on the Timbuktu route by a woman travelling with a Majorcan trader. " +
       "Selects and breeds thralls for endurance, as she once bred camels. " +
       "Holdings: transport, mining, and the security that guards them, from the Maghreb to the Cape.",
     reveal: "The desert has buried empires, little priests. It will not even notice you.",
@@ -131,7 +131,7 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Chancellor of the Jade Court",
     portrait: "shen.jpg",
     bio:
-      "Subject: Shen Wuyou. Secretary in the Ming secret police (Embroidered Uniform Guard) in the 1570s; turned by the Perfectus line established in China three centuries earlier. " +
+      "Subject: Shen Wuyou. Secretary in the Ming secret police (Embroidered Uniform Guard) in the 1570s; turned c. 1577 by a European woman who came to Macau on a Portuguese ship. " +
       "Has held posts under nine dynasties and governments since, never under his own name. " +
       "The Jade Court is the hardest of the six lines to collect on. Its compartmentation is by design.",
     reveal:
@@ -147,7 +147,7 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Wreck-Lord of the Nullarbor Kin",
     portrait: "vos.jpg",
     bio:
-      "Subject: Cornelis Vos. Under-merchant, Dutch East India Company. Wrecked on the coast of New Holland in 1641 with a Perfectus held in irons below decks. " +
+      "Subject: Cornelis Vos. Under-merchant, Dutch East India Company. Turned at Amsterdam in 1640, before he sailed; wrecked on the coast of New Holland in 1641. " +
       "Of 190 aboard, Vos is the only one recorded again. Forty years of exposure in the region are assessed to account for his line's daylight tolerance, the highest of the six. " +
       "Holdings: pastoral stations, ports, pearling.",
     reveal:

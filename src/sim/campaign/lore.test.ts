@@ -19,8 +19,8 @@ describe("bloodline lore", () => {
     addPage(s, "jade");
     const lines = s.log.filter((l) => l.text.startsWith("New in the file on The Jade Court"));
     expect(lines.map((l) => l.text)).toEqual([
-      "New in the file on The Jade Court: Origins: the Silk Road (Bloodlines, B).",
-      "New in the file on The Jade Court: The Chancellor of the Jade Court (Bloodlines, B).",
+      "New in the file on The Jade Court: Origins: the Silk Road (Archive, 7).",
+      "New in the file on The Jade Court: The Chancellor of the Jade Court (Archive, 7).",
     ]);
   });
 });

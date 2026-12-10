@@ -62,7 +62,7 @@ export const LORE: Record<string, LoreEntry[]> = {
       at: 20,
       title: "Origins: Potosí",
       text:
-        "The line is first documented at Potosí in the early seventeenth century, among the forced labour drafts (mita) sent to the Cerro Rico mines, where deaths ran to tens of thousands. " +
+        "The line is first documented at Potosí in the 1620s, among the forced labour drafts (mita) sent to the Cerro Rico mines, where deaths ran to tens of thousands. " +
         "Mine ledgers show losses on night shifts well above day shifts for the same galleries. " +
         "'Huaca' is Quechua for a sacred place or object, including an ancestor kept, fed and consulted. Captured members use the term for their elder.",
     },
@@ -159,7 +159,7 @@ export const LORE: Record<string, LoreEntry[]> = {
       at: 20,
       title: "Origins: the Silk Road",
       text:
-        "A Perfectus is recorded travelling east on the Silk Road in the thirteenth century and settling in China. The Court's name comes from the imperial seal room, where its first thralls served as clerks. " +
+        "The Court claims descent from a Perfectus who travelled the Silk Road in the thirteenth century; the records place its beginning at Macau in the 1570s. The Court's name comes from the imperial seal room, where its first thralls served as clerks. " +
         "It has placed members inside every Chinese state since the Ming, and survived each change of government.",
     },
     elder("jade"),

@@ -23,13 +23,40 @@ Vatican, fighting a covert (later open) war against vampires.
 | Bloodline | Home | Elder |
 |---|---|---|
 | House Ashgrove | N. America | Josiah Ashgrove, the Patriarch (Bristol deacon, 1636; the Ashgrove Foundation; Salem 1692) |
-| The Huaca Line | S. America | Inés Quispe Sisa, the Silver Widow (Potosí, c. 1590; buried three times) |
+| The Huaca Line | S. America | Inés Quispe Sisa, the Silver Widow (Potosí, born c. 1575, sold to Agnes as a girl and raised as her daughter; turned at about 45, c. 1620; buried three times) |
 | The Carcassonne Perfecti (the **Serpenta Sigil**) | Europe | **Agnes of Toulouse**, the Last Perfect (walked out of the fire at Montségur) |
 | The Sahel Brood | Africa | Zahra of Taoudenni, the Salt Queen (1340s) |
 | The Jade Court | Asia | Shen Wuyou, the Chancellor (Ming secret police, 1570s) |
 | The Nullarbor Kin | Oceania | Cornelis Vos, the Wreck-Lord (VOC under-merchant, wrecked 1641) |
 
 Tactical traits per line are in [tactical.md](tactical.md).
+
+## How the houses grow (user)
+
+Lore only: no rule in battle or on the geoscape depends on it.
+
+* **Familiars** are ordinary people in a house's service, most of them
+  expendable: food. **Thralls** are familiars who proved worth more alive
+  than as food, kept on the house's blood (Thrall dependence).
+* **The bite is necrotic**, like HIV: the virus kills slowly, over months
+  or years, unless it's caught early or treated well. The Inquisition
+  learned to treat it over the eight-hundred-year war, by practice (the
+  knife, the cautery) long before anyone understood it; the OPV is the
+  first to study it with modern science, and its medics carry the
+  modern protocol.
+* **Turning**: the convert drinks a little vampire blood, and then **the
+  elder decides**. If the elder allows it, the virus stops killing and
+  starts changing the body; if not, the convert dies of it as a bitten
+  person does. How is unknown, like the scent of domination; the
+  scientists' best guess is a molecule in the elder's sweat that acts on
+  the provirus. Every convert has gone through a defiled
+  **consolamentum**, the Cathar rite: ideology, not mechanism, and a red
+  herring for anyone studying it.
+* **Agnes turned every elder** (user), in person: Zahra on the salt road
+  (c. 1340), Shen at Macau (c. 1577), Inés at Potosí (c. 1620: sold to her as a girl c. 1585 and raised as her daughter, she knew what Agnes was from childhood and agreed to turn only as an ageing woman, at about 45), Josiah
+  and Vos at Amsterdam (1636, 1640). Each elder then turns their own
+  house's vampires. The records show "a woman of the Languedoc" at each
+  founding (Archives II); the Family Tree proves it was her.
 
 ## Campaign arc (from the user's book)
 
@@ -258,12 +285,27 @@ anchor (`newscast.jpg`); research and workshop notices `lab.jpg` and
 
 ## Elders and chronicles
 
-Data in `data/people.ts` (elders) and `data/lore.ts` (chronicles). The
-Bloodlines screen shows What we know as one paragraph under a
-[CLASSIFIED: OPV ONLY] marking, growing by one entry per page (a raid, snatch or
-questioning; `knowledgeOf`; nothing says what is still to come): history and the elder's name, then portrait
-and bio, methods today, a secret or weakness, and when the lair is found,
-where the elder sleeps (never a named city). Agnes's first two are known from the
+Data in `data/people.ts` (elders), `data/lore.ts` (chronicles) and
+`data/archive.ts` (research write-ups).
+
+**The Archive** (user) is where the lore is read: its own screen (key 7),
+the section's files, nothing to act on. It holds:
+
+* **Houses**: a dossier per house, growing by one entry per page (a raid,
+  snatch or questioning; `knowledgeOf`; nothing says what is still to
+  come): history and the elder's name, then portrait and bio, methods
+  today, a secret, and when the lair is found, where the elder sleeps
+  (never a named city). Then its Lineage once sequenced, and the elder's
+  words once the lair is found.
+* **Research**: the full write-up of each lore topic done (research.md):
+  the Archives, the Fournier register, the Family Tree, and the bite
+  (Field medicine), familiars and thralls (Thrall dependence) and
+  turning (the Provirus).
+* **Dispatches**: the cardinal's from Europe, as they came.
+
+Only what's been learned shows. The Intelligence screen keeps a house's
+progress (the climb, the dens' take, the lair) and its weaknesses, with a
+button to its dossier. Agnes's first two are known from the
 start. Elders speak when their lair is found and appear when their line
 dies; Agnes signs the fall and the exposure.
 
