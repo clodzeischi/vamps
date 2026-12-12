@@ -167,6 +167,60 @@ lower than it was).
   waking the pod), else wanders a little; a guard at a post only turns.
 * **Fire discipline**: nobody shoots through a comrade or the prisoner;
   reaction fire waits rather than do it.
+* **Pods move as one** (user, 2026-12-11, after Gears Tactics; `ai.ts`
+  `podTurn`, `movement.ts` `moveTogether`): an alerted pod plans its
+  members' moves together (each its own tile, cover facing the threat, a
+  shot's TU kept), then they all move at once, a tile each in turn, so
+  reaction fire, sight and sound fall in a fair order; then each attacks in
+  turn with what it has left. One hit by reaction fire stops where it was
+  hit and keeps its unspent TU for its attack; a miss doesn't stop it; the
+  rest go on. One about to reload, patch itself, fall back, bend a mind or
+  strike acts alone after. The playback shows a pod's moves together.
+* **Roll call** (user, 2026-12-11; `ai.ts` `rollCall`): the house notices
+  its people going quiet and comes to look, so a fight ends because the
+  enemy acts, not because the team kicks in every door. A pod wiped out
+  sends the nearest quiet pod to where it fell (finding the bodies, it's
+  alerted). From turn 6, or once a pod is lost, each quiet pod sends half
+  its people to the muster point (the hideout, where its vampires are),
+  once. Down to a quarter of its people, everyone left goes there. Guards at
+  a post stay; whoever knows where the team is hunts it instead. Nothing is
+  shown: the team still has to see or hear them.
+
+## Threat
+
+Harder means better kit, not more bodies (user, 2026-12-11;
+`tactical/threat.ts`). A fight's headcount comes from its site, house and
+mission, never the calendar. Two layers, both keyed to the houses fallen
+(Agnes's aside):
+
+* **Hardening**: each house fallen adds a little health, aim and TU to
+  every unit of the houses still standing (`HARDENING`).
+* **Presets**: the **threat level** (I at the start, +1 a house fallen, at
+  most V) sets what thralls and vampires carry (`PRESETS`, the mixes in
+  `THRALL_MIX`, `VAMPIRE_MIX`): street thrall (pistol, SMG), soldier
+  (rifle or shotgun, UHMWPE vest, an IFAK), heavy thrall (M249 or M240B,
+  STF vest, +15 health), rocketeer (RPG); vampire (rifle, semi-auto
+  shotgun), marksman (M110), armoured vampire (M249, heavy plate). The
+  figure stays the same; a vest worn counts as armour and lies on the body.
+  Elite guards come as before. The skirmish picks its threat level.
+* The auto-combat, until it's recalibrated against the bot: foes 10% tougher
+  and harder-hitting a level above I (`LEVEL_STRENGTH`, combat.ts).
+
+**House identities** (`HOUSE_TILT`): each house's trait grows into a way of
+fighting, with no new models (the elder is each house's one unique figure).
+
+| House | Way of fighting | Kit |
+|---|---|---|
+| Ashgrove | the congregation | street thralls twice as likely, few heavies |
+| Huaca | they won't stay down | a third of its vampires come feral |
+| Carcassonne | the mind | soldiers and marksmen over street thralls |
+| Sahel | the raiders | shotguns for every gun; thralls +8 TU |
+| Jade | the ambush | suppressed guns for every gun |
+| Nullarbor | the heavy hand | presets a threat level early; heavies, rocketeers, armour |
+
+Still to build: enemies throwing grenades and flying drones (the drone
+operator), the house behaviours in the AI, and each house's adaptation path
+as houses fall (the plan's steps).
 
 ## Bots
 
@@ -484,7 +538,7 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   road, tactical by helicopter), environment, time, weather, moon, enemy
   (the bloodline), difficulty (Senses; a campaign uses its own). The mission type drives the rest: nest, den and lair
   set the site (a lair its own map), rescue a den's prisoners on the long
-  map, escape an ambush across it, search a dud; feeding (the horde) and defence (a base held against waves) are listed, to come. The environment is the
+  map, escape an ambush across it, search a dud, hold a town against a feeding (the horde) or a base against waves (defence); and the threat level, I to V. The environment is the
   ground, or a town round the hospital or supermarket the vampires hold.
 
 ## Balance

@@ -8,6 +8,7 @@ import { HORDE_WAVES, newWaves } from "./waves";
 import { captiveSpot, purge, sampleSpot, staffSpot } from "./defence";
 import { distance, WEAPONS, type WeaponId } from "./rules";
 import { traitsOf } from "./traits";
+import { dress, threatFor, tiltOf, type ThreatState } from "./threat";
 import { ELDERS } from "../data/people";
 import { ITEMS, PERFECTI_SAMPLE, type ItemId } from "../data/equipment";
 import {
@@ -81,6 +82,7 @@ export function newSkirmish(
   const tr = traitsOf(opts.bloodline);
   const units: Unit[] = [];
   const mods = opts.mods ?? { vampireDamage: 1, vampireAim: 0 };
+  const threat: ThreatState = opts.threat ?? { level: threatFor(0), fallen: 0 };
   const stat = (k: "combat" | "tradecraft" | "insight" | "faith" | "vitality") =>
     r.int(...(k === "vitality" ? VITALITY_RANGE : APTITUDE_ROLL));
   const squad: SquadMember[] =
@@ -151,10 +153,12 @@ export function newSkirmish(
   enemyUnits.forEach((s, i) => {
     const vampire = s.side === "vampire";
     const elder = vampire && !!s.elder;
-    // A starving house's vampires come feral: half of them, or all but the elder.
-    const feral = vampire && !elder && !!opts.feral && (opts.feral >= 1 || vampires++ % 2 === 1);
     // Every so many people a familiar, the rest thralls; every so many vampires an elite guard.
     const share = (k: number, of: number) => Math.floor((k + 1) * of) > Math.floor(k * of);
+    // A starving house's vampires come feral (half of them, or all but the elder); a house that
+    // runs with ferals (the Huaca Line) brings its share whatever it has eaten.
+    const ferals = Math.max(opts.feral ?? 0, tiltOf(opts.bloodline).ferals ?? 0);
+    const feral = vampire && !elder && ferals > 0 && (ferals >= 1 || share(vampires++, ferals));
     const tier: Tier = elder
       ? "elder"
       : feral
@@ -167,25 +171,26 @@ export function newSkirmish(
             ? "familiar"
             : "thrall";
     const def = TIERS[tier];
-    const weapon = r.pick<WeaponId>(def.weapons);
-    const hp = r.int(...def.hp) + (def.vampire ? 0 : tr.thrallHp);
+    const d = dress(r, tier, opts.bloodline, threat, r.pick<WeaponId>(def.weapons));
+    const weapon = d.weapon;
+    const hp = r.int(...def.hp) + (def.vampire ? 0 : tr.thrallHp) + d.hp;
     units.push(
       unit({
         id: `e${i}`,
         kind: vampire ? "vampire" : "thrall",
         side: "enemy",
         tier,
-        name: elder ? (ELDERS[opts.bloodline]?.short ?? def.name) : def.name,
+        name: elder ? (ELDERS[opts.bloodline]?.short ?? def.name) : (d.name ?? def.name),
         x: s.x,
         y: s.y,
         z: s.z,
         hp,
         maxHp: hp,
-        aim: def.aim - (vampire ? mods.vampireAim : 0),
+        aim: def.aim + d.aim - (vampire ? mods.vampireAim : 0),
         will: vampire && !feral ? VAMPIRE_WILL + tr.will + (elder ? ELDER.will : 0) : 0,
-        maxTu: def.tu,
+        maxTu: def.tu + d.tu,
         ...(feral ? { feral: true } : {}),
-        armour: def.armour,
+        armour: def.armour + vestArmour(d.vest),
         weapon,
         pod: pod[i]!,
         alerted: false,
@@ -194,7 +199,7 @@ export function newSkirmish(
         elder,
         ...(elder && opts.agnes ? { agnes: true, name: "Agnes of Toulouse" } : {}),
         // A gun is a real one, loaded: it can be picked up when they fall, with what's left of its rounds.
-        ...enemyGear(weapon, r.chance(0.5), r.chance(def.ifak)),
+        ...enemyGear(weapon, r.chance(0.5), r.chance(d.ifak ?? def.ifak), d.vest),
       }),
     );
   });
@@ -287,6 +292,7 @@ export function newSkirmish(
     night: opts.night,
     moon: opts.moon ?? 0.5,
     bloodline: opts.bloodline,
+    threat,
     fire: {},
     uv: {},
     heard: {},
@@ -294,6 +300,8 @@ export function newSkirmish(
     ...(opts.strain ? { strain: opts.strain } : {}),
     mods,
     loot,
+    // The house musters at its hideout, where its vampires are (ai.ts rollCall).
+    ...(lair ? { muster: { x: lair.x, y: lair.y, z: lair.z } } : {}),
     // Waves from the edges (waves.ts): a rescue's once a prisoner is cut loose; an escape's at once;
     // a horde's, a set number, from the second turn.
     ...(opts.defence
@@ -441,6 +449,10 @@ export function kitGear(kit: SkirmishOptions["kit"], weapon: WeaponId): Gear {
   return g;
 }
 
+/** The armour a vest adds on the battlescape (as kitArmour counts it). */
+export const vestArmour = (vest?: ItemId) =>
+  vest ? Math.round((ITEMS[vest].armour ?? 0) * 15) : 0;
+
 /** The armour value on the battlescape for a loadout's vest and helmet. */
 export function kitArmour(g: Gear): number {
   const vest = g.armour ? (ITEMS[g.armour].armour ?? 0) : 0;
@@ -449,8 +461,9 @@ export function kitArmour(g: Gear): number {
 }
 
 /** An enemy's gear and the rounds in its gun. */
-export function enemyGear(weapon: WeaponId, spare: boolean, ifak: boolean) {
+export function enemyGear(weapon: WeaponId, spare: boolean, ifak: boolean, vest?: ItemId) {
   const gear = weapon === "claws" ? emptyGear() : thrallGear(weapon, spare);
+  if (vest) gear.armour = vest;
   if (ifak) stowAnywhere(gear, "medkit");
   return gear.loaded
     ? { gear, loaded: gear.loaded, lastLoaded: gear.loaded, ammo: gear.ammo ?? 0 }

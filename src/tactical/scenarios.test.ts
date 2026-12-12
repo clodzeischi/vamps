@@ -106,6 +106,8 @@ interface Tally {
   enemiesKilled: number;
   enemies: number;
   firstFound: number[];
+  /** Won battles: the turns between the team's second-last kill and its last (the hunt for the last one). */
+  tail: number[];
   counts: Record<string, number>;
 }
 
@@ -121,6 +123,7 @@ function run(s: Scenario, style: keyof typeof STYLES): Tally {
     enemiesKilled: 0,
     enemies: 0,
     firstFound: [],
+    tail: [],
     counts: Object.fromEntries(COUNTED.map((k) => [k, 0])),
   };
   for (let seed = 1; seed <= SEEDS; seed++) {
@@ -139,7 +142,13 @@ function run(s: Scenario, style: keyof typeof STYLES): Tally {
       ...s.opts,
     });
     let found = 0;
+    // The turn of each kill (an enemy dead or taken), to see how long the last one took.
+    const standing = () =>
+      b.units.filter((u) => u.side === "enemy" && u.alive && !u.captured).length;
+    let left = standing();
+    const kills: number[] = [];
     const log = (ev: BattleEvent[]) => {
+      for (let n = standing(); left > n; left--) kills.push(b.turn);
       for (const e of ev)
         if (e.kind === "status" && e.text in t.counts) {
           t.counts[e.text]!++;
@@ -158,6 +167,7 @@ function run(s: Scenario, style: keyof typeof STYLES): Tally {
     t.enemies += foes.length;
     t.enemiesKilled += foes.filter((u) => !u.alive || u.captured).length;
     if (found) t.firstFound.push(found);
+    if (res === "won" && kills.length >= 2) t.tail.push(kills.at(-1)! - kills.at(-2)!);
   }
   return t;
 }
@@ -191,6 +201,14 @@ describe("behaviour scenarios", () => {
                     )
                   : "-"
               } (${t.firstFound.length}/${t.battles})`.padEnd(16),
+              `tail ${
+                t.tail.length
+                  ? avg(
+                      t.tail.reduce((x, y) => x + y, 0),
+                      t.tail.length,
+                    )
+                  : "-"
+              } (≤2: ${t.tail.filter((x) => x <= 2).length}/${t.tail.length})`.padEnd(18),
               `spotted ${avg(c["Spotted!"]!, t.battles)}`,
               `rehid ${avg(c["Hidden again"]!, t.battles)}`,
               `alerted ${avg(c["Alerted"]!, t.battles)}`,

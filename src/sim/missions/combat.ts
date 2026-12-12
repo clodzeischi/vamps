@@ -21,7 +21,12 @@ export { teamSkill } from "../people/skill";
 export interface Threat {
   thralls: number;
   vampires: number;
+  /** The threat level (tactical/threat.ts), I if left out: each level above I makes foes tougher and hit harder. */
+  level?: number;
 }
+
+/** What each threat level above I adds to a foe's health and harm in the auto-combat. Tune. */
+export const LEVEL_STRENGTH = 0.1;
 
 /** What research adds to a fight (sim/base/research.ts). */
 export interface CombatMods {
@@ -80,9 +85,13 @@ export function fight(
     agents.map((a) => [a.id, firesSilver(a) ? SILVER.vampire * (mods.silver ?? 1) : 1]),
   );
   const armourOf = new Map(agents.map((a) => [a.id, Math.min(0.8, agentArmour(a))]));
+  const strength = 1 + LEVEL_STRENGTH * ((threat.level ?? 1) - 1);
   const foes = [
-    ...Array.from({ length: threat.thralls }, () => ({ hp: THRALL.hp, vampire: false })),
-    ...Array.from({ length: threat.vampires }, () => ({ hp: VAMPIRE.hp, vampire: true })),
+    ...Array.from({ length: threat.thralls }, () => ({ hp: THRALL.hp * strength, vampire: false })),
+    ...Array.from({ length: threat.vampires }, () => ({
+      hp: VAMPIRE.hp * strength,
+      vampire: true,
+    })),
   ];
   // Incendiaries go first: at the vampires (fire burns them twice as hard), or at whoever is there.
   for (const a of agents) {
@@ -146,7 +155,7 @@ export function fight(
         def.hit - adv - (f.vampire ? t.aptitudes.faith / 300 + (mods.vampireHit ?? 0) : 0),
       );
       if (r.chance(hit)) {
-        t.hp -= r.int(def.dmg[0], def.dmg[1]) * (1 - armourOf.get(t.id)!);
+        t.hp -= r.int(def.dmg[0], def.dmg[1]) * strength * (1 - armourOf.get(t.id)!);
         if (t.hp <= 0) down.add(t.id);
       }
     }

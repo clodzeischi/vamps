@@ -35,7 +35,11 @@ export interface SkirmishSetup {
   bloodline: string;
   /** How far thralls see, how far gunfire carries (the campaign's difficulties). */
   difficulty: DifficultyId;
+  /** What the enemy carries (tactical/threat.ts): I to V, as if that many houses less one had fallen. */
+  threat: SkirmishThreat;
 }
+
+export type SkirmishThreat = "1" | "2" | "3" | "4" | "5";
 
 /** The lit share of each moon. */
 export const MOONLIGHT = { new: 0, half: 0.5, full: 1 };
@@ -50,6 +54,7 @@ const DEFAULT_SKIRMISH: SkirmishSetup = {
   moon: "half",
   bloodline: "carcassonne",
   difficulty: "inquisitor",
+  threat: "1",
 };
 
 export interface Settings {
@@ -87,6 +92,7 @@ const CHOICES = {
   kit: ["plainclothes", "tactical"],
   moon: ["new", "half", "full"],
   difficulty: ["novice", "inquisitor", "grand"],
+  threat: ["1", "2", "3", "4", "5"],
 } as const;
 function skirmishFrom(x: Partial<SkirmishSetup> | null | undefined): SkirmishSetup {
   // Only the fields still in the setup: an older version's others are dropped.

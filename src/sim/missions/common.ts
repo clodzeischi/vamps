@@ -1,6 +1,8 @@
 // What every stage of a mission shares: the kinds of vampire site, spoils, threat scaling, local time.
 import { regionById } from "../../data/regions";
 import { type Threat } from "./combat";
+import { AGNES } from "../../data/bloodlines";
+import { threatFor, type ThreatState } from "../../tactical/threat";
 import { type GameState, type Mission, type SiteKind } from "../core/state";
 import { HOUR } from "../core/time";
 
@@ -66,15 +68,21 @@ export const SPOILS: Record<SiteKind, [number, number]> = {
 export const ceilHour = (t: number) => Math.ceil(t / HOUR) * HOUR;
 export const regionName = (id: string) => regionById(id)?.name ?? id;
 
-/** Vampires escalate as secrecy falls and the war goes on. */
-function escalation(s: GameState): number {
-  return 1 + ((80 - Math.min(80, s.secrecy)) / 80) * 0.6 + s.monthIndex * 0.04;
+/** The houses fallen (Agnes's aside) and the threat level they make (tactical/threat.ts). */
+export function threatOf(s: GameState): ThreatState {
+  const fallen = Object.entries(s.bloodlines).filter(
+    ([id, x]) => id !== AGNES && x.destroyedAt !== null,
+  ).length;
+  return { level: threatFor(fallen), fallen };
 }
 
+/**
+ * A threat as it stands now: harder means better kit, not more bodies, so the counts stay; the
+ * threat level rides along for the auto-combat (stronger foes) and the battlescape (presets).
+ */
 export function scaled(s: GameState, t: Threat): Threat {
-  const e = escalation(s);
-  const sc = (n: number) => (n > 0 ? Math.max(1, Math.round(n * e)) : 0);
-  return { thralls: sc(t.thralls), vampires: sc(t.vampires) };
+  const level = threatOf(s).level;
+  return { thralls: t.thralls, vampires: t.vampires, ...(level > 1 ? { level } : {}) };
 }
 
 export const missionAgents = (s: GameState, m: Mission) =>

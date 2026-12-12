@@ -78,6 +78,7 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
     ...(horde ? { horde: true } : {}),
     ...(dud ? { dud: true } : {}),
     difficulty: setup.difficulty,
+    threat: { level: Number(setup.threat), fallen: Number(setup.threat) - 1 },
     // A lair keeps elite guards round its elder.
     guards: lair ? 0.5 : 0,
   });

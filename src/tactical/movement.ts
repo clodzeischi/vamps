@@ -242,7 +242,14 @@ export const face = (u: Unit, to: Pt3) => {
  * that tile; given `charged` (the TU the whole move was paid), the TU of the
  * rest of the way come back.
  */
-export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleEvent[] {
+export function walk(
+  b: Battle,
+  u: Unit,
+  path: Pt3[],
+  charged?: number,
+  /** Who has already fired at it on this move (moveTogether walks a move a tile at a time). */
+  fired = new Set<string>(),
+): BattleEvent[] {
   const events: BattleEvent[] = [];
   const start: Pt3 = { x: u.x, y: u.y, z: u.z };
   const walked: Pt3[] = [];
@@ -262,7 +269,6 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
     seg = [];
     segSeen = seen(u);
   };
-  const fired = new Set<string>();
   let at: Pt3 = start,
     shown: Pt3 = start,
     doors = 0;
@@ -370,6 +376,78 @@ export function walk(b: Battle, u: Unit, path: Pt3[], charged?: number): BattleE
   }
   flush();
   if (heardAt) events.push(heardEvent(heardAt));
+  return events;
+}
+
+/** A move made with others (moveTogether): who, the way, and the TU it was charged. */
+export interface GroupMove {
+  u: Unit;
+  path: Pt3[];
+  cost: number;
+}
+
+/**
+ * Several units move at once (a pod into position: docs/design/tactical.md, Pods move as one).
+ * Each is charged its move first; then the moves advance together, a tile each in turn, so
+ * reaction fire, sight and sound happen in a fair order. One hit (it lost health on its way)
+ * stops where it is and gets the TU of the way it didn't walk back; the rest go on. One whose next
+ * tile is taken waits; after waiting MAX_WAIT rounds it stops there. Every move event carries
+ * `group`, so the playback shows them together.
+ */
+export function moveTogether(b: Battle, moves: readonly GroupMove[], group: number): BattleEvent[] {
+  const MAX_WAIT = 2;
+  const events: BattleEvent[] = [];
+  const legs = moves.map((m) => {
+    m.u.tu -= m.cost;
+    return {
+      ...m,
+      cells: tilesAlong(m.u, m.path).map((c) => c.p),
+      k: 0,
+      start: { x: m.u.x, y: m.u.y, z: m.u.z },
+      walked: [] as Pt3[],
+      doors: 0,
+      waited: 0,
+      done: false,
+      fired: new Set<string>(),
+    };
+  });
+  type Leg = (typeof legs)[number];
+  const stop = (l: Leg) => {
+    l.done = true;
+    if (l.k >= l.cells.length || !active(l.u)) return;
+    const used = pathCost(l.start, l.walked) + l.doors * TU_COST.door;
+    l.u.tu += Math.max(0, Math.floor(l.cost - used));
+  };
+  while (legs.some((l) => !l.done)) {
+    for (const l of legs) {
+      if (l.done) continue;
+      if (b.result || !active(l.u)) {
+        l.done = true;
+        continue;
+      }
+      const next = l.cells[l.k];
+      if (!next) {
+        l.done = true;
+        continue;
+      }
+      const taken = b.units.some(
+        (o) => o !== l.u && active(o) && o.x === next.x && o.y === next.y && o.z === next.z,
+      );
+      if (taken) {
+        if (++l.waited > MAX_WAIT) stop(l);
+        continue;
+      }
+      const hp = l.u.hp;
+      for (const ev of walk(b, l.u, [next], undefined, l.fired)) {
+        if (ev.kind === "move") ev.group = group;
+        if (ev.kind === "door") l.doors++;
+        events.push(ev);
+      }
+      l.walked.push(next);
+      l.k++;
+      if (l.u.hp < hp) stop(l);
+    }
+  }
   return events;
 }
 

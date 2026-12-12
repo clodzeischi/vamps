@@ -13,7 +13,7 @@ import { PERFECTI_SAMPLE, SAMPLE_HOUSES, sampleId, type SampleHouse } from "../d
 import { carriedOut } from "./defence";
 import { carried } from "../sim/people/equipment";
 import { agentName } from "../sim/core/state";
-import { missionAgents, SITE_KINDS } from "../sim/missions/common";
+import { missionAgents, SITE_KINDS, threatOf } from "../sim/missions/common";
 import { type TacticalOutcome } from "../sim/missions/plays";
 import { combatMods, researched } from "../sim/base/research";
 import { RESEARCH_EFFECTS } from "../data/research";
@@ -122,6 +122,7 @@ export function battleForDefence(s: GameState): { battle: Battle; title: string;
     kit: "tactical",
     arrival: "jet",
     difficulty: s.difficulty,
+    threat: threatOf(s),
     guards: Object.values(s.bloodlines).some((x) => x.destroyedAt !== null) ? 0.34 : 0,
     squad,
     mods: {
@@ -285,6 +286,7 @@ export function battleForMission(
     // An escape ends at the road out (the car), however the team came.
     arrival: "jet",
     difficulty: s.difficulty,
+    threat: threatOf(s),
     // Elite guards show up once the first elder has fallen.
     guards: Object.values(s.bloodlines).some((x) => x.destroyedAt !== null) ? 0.34 : 0,
     squad,

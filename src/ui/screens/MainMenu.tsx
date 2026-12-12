@@ -24,6 +24,7 @@ import {
   SKIRMISH_MISSIONS_BUILT,
   type SkirmishMission,
   type SkirmishSetup,
+  type SkirmishThreat,
 } from "../settings";
 import { nightSight } from "../../tactical/rules";
 import { THRALL_SIGHT } from "../../tactical/battle";
@@ -281,6 +282,15 @@ const MISSION_CHOICES: MissionChoice[] = (
   ] satisfies MissionChoice[]
 ).map((o) => ({ ...o, soon: !SKIRMISH_MISSIONS_BUILT.includes(o.id) }));
 
+/** The threat levels (tactical/threat.ts): what the enemy carries. */
+const THREAT_CHOICES: { id: SkirmishThreat; label: string; tip: string }[] = [
+  { id: "1", label: "I", tip: "Street thralls with pistols and SMGs; vampires with rifles" },
+  { id: "2", label: "II", tip: "Soldier thralls with rifles and vests; vampire marksmen" },
+  { id: "3", label: "III", tip: "Heavy thralls with machine guns" },
+  { id: "4", label: "IV", tip: "Rocketeers; armoured vampires" },
+  { id: "5", label: "V", tip: "No street thralls left; every house hardened" },
+];
+
 function SkirmishTab() {
   const setup = useStore((s) => s.settings.skirmish);
   const updateSettings = useStore((s) => s.updateSettings);
@@ -389,6 +399,12 @@ function SkirmishTab() {
             label: d.name,
             tip: `Thralls see ${THRALL_SIGHT[d.id]} tiles; gunfire is heard ${LOUD[d.id]} tiles off`,
           }))}
+        />
+        <Choice
+          label="Threat"
+          value={setup.threat}
+          onPick={(v) => set({ threat: v })}
+          options={THREAT_CHOICES}
         />
       </div>
       <div className="mm-actions">

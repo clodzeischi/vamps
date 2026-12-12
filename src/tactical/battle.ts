@@ -18,6 +18,7 @@
 import { rng, type Rng } from "../sim/core/rng";
 import type { DifficultyId } from "../data/difficulty";
 import type { Waves } from "./waves";
+import type { ThreatState } from "./threat";
 import type { StaffRole } from "./defence";
 import { idx, indoors, isLit, walkable, type BattleMap, type Pt3 } from "./map/map";
 import {
@@ -152,6 +153,8 @@ export interface Unit extends Pt3 {
   tier?: Tier;
   /** Enemies: a place to go and look (a sound, a comrade fallen, where an agent was), and when. */
   suspect?: Pt3 & { turn: number };
+  /** Enemies: where the house has called it (ai.ts rollCall): the muster point, or where a pod fell. */
+  rally?: Pt3;
   /** Enemies, alerted: the last turn anything kept it so (seen, heard, a comrade hit); alert fades after CALM_AFTER. */
   alertTurn?: number;
   /** A rescue's guard: the tile it never strays more than a step from (beside the prisoner). */
@@ -186,7 +189,8 @@ export interface ShotHit {
 
 export type BattleEvent =
   /** `path`: the points walked through, in straight legs (the view rounds the corners). */
-  | { kind: "move"; unit: string; path: Pt3[]; seen: boolean }
+  /** `group`: moves made together (a pod's, moveTogether), played at once up to the next act. */
+  | { kind: "move"; unit: string; path: Pt3[]; seen: boolean; group?: number }
   /**
    * A shot (or a blow): fired from `from` at `aim` (metres), each round's
    * flight ending at one of `rays`; what it hit, and the damage done. `target`:
@@ -263,6 +267,8 @@ export interface Battle {
   /** Where the team heard someone it can't see since the enemy's turn began: unit id → tile (shown, not who). */
   heard?: Record<string, Pt3>;
   bloodline: string;
+  /** What the enemy carries, waves too (threat.ts); level I if left out. */
+  threat?: ThreatState;
   /** Burning tiles (a rocket's ground, a round that ignites): index → turns left. Full fire damage. */
   fire: Record<number, number>;
   /** Incendiaries' flames (Paradise Cracked): one big fire each, burning whoever is near it by how near. */
@@ -299,6 +305,10 @@ export interface Battle {
   dud?: boolean;
   /** Waves from the map's edges (a rescue once a prisoner is freed; an escape from the start). */
   waves?: Waves;
+  /** Where the house musters when its people go quiet (ai.ts rollCall): its hideout. */
+  muster?: Pt3;
+  /** The roll call so far: pods found wiped out, and pods called in. */
+  rollCall?: { lost: number[]; called: number[] };
   /** A rescue (docs/design/levels.md): over when the team is out; won if a prisoner got out with it. */
   rescue?: boolean;
   /** An escape (evading capture): the team starts ambushed at the far end; over when it's out. */
@@ -416,6 +426,8 @@ export interface SkirmishOptions {
   guards?: number;
   /** How hard (thralls' sight, how far gunfire carries); Inquisitor if left out. */
   difficulty?: DifficultyId;
+  /** The threat level and houses fallen (threat.ts): what the enemy carries. Level I if left out. */
+  threat?: ThreatState;
 }
 
 export const DEFAULT_OPTIONS: SkirmishOptions = {

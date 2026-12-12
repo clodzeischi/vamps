@@ -210,12 +210,13 @@ describe("each operative's concealment", () => {
 
 describe("behaviour", () => {
   it("a helicopter puts every pod on guard; unseen and unheard, they stand down after two turns", () => {
-    const b = setup(field(), P(2, 10), [{ p: P(17, 10), side: "thrall" }], {
+    // 28 tiles apart: out of its sight however it turns as it looks about.
+    const b = setup(field(40), P(2, 10), [{ p: P(30, 10), side: "thrall" }], {
       arrival: "helicopter",
     });
     const t = enemies(b)[0]!;
     const a = agents(b)[0]!;
-    t.post = P(17, 10); // it holds where it is, looking away
+    t.post = P(30, 10); // it holds where it is, looking away
     t.facing = 0;
     a.ammo = 0;
     expect(t.alerted).toBe(true);

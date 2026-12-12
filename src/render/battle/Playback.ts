@@ -57,6 +57,27 @@ export class Playback {
         else await this.hearShots(rounds, did);
         continue;
       }
+      if (e.kind === "move" && e.group !== undefined) {
+        // A pod moving as one (tactical/movement.ts moveTogether): each one's steps joined into its
+        // way, all played at once, up to the next thing done (a reaction shot breaks it). Doors open
+        // as they go; what they call out is shown once they're there.
+        const ways = new Map<string, Pt3[]>();
+        const after: BattleEventLike[] = [];
+        let j = i;
+        for (; j < events.length; j++) {
+          const n = events[j]!;
+          if (n.kind === "move" && n.group === e.group) {
+            if (n.seen) ways.set(n.unit, [...(ways.get(n.unit) ?? []), ...n.path]);
+          } else if (n.kind === "door")
+            this.view.geometry.showEdges([n.at, ...(n.more ?? [])], E.DOOR);
+          else if (n.kind === "status") after.push(n);
+          else if (n.kind !== "heard") break;
+        }
+        i = j - 1;
+        await Promise.all([...ways].map(([id, way]) => this.animateMove(id, way)));
+        if (after.length) await this.play(after);
+        continue;
+      }
       if (e.kind === "move" && e.seen) await this.animateMove(e.unit, e.path);
       else if (e.kind === "death") await this.animateDeath(e.unit, e.text);
       else if (e.kind === "torpor" && e.seen)

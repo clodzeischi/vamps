@@ -44,7 +44,19 @@ import {
   inSun,
   traits,
 } from "./battle";
-import { canStand, face, fromIdx, look, pathTo, reach, walk, tuTo } from "./movement";
+import {
+  canStand,
+  face,
+  fromIdx,
+  alertPod,
+  look,
+  moveTogether,
+  pathTo,
+  reach,
+  walk,
+  tuTo,
+  type GroupMove,
+} from "./movement";
 import { attack, burst } from "./harm";
 import { commandHeal, commandReload, healPlan } from "./commands";
 import { ITEMS } from "../data/equipment";
@@ -58,26 +70,182 @@ const SUSPECT_TURNS = 4;
 
 const tierOf = (e: Unit) => TIERS[e.tier ?? (e.kind === "vampire" ? "vampire" : "thrall")];
 
-/** The whole enemy side acts, unit by unit. */
-export function enemyTurn(b: Battle): BattleEvent[] {
+/** The turn from which quiet pods start checking on the others (docs/design/tactical.md, Roll call). */
+export const ROLL_CALL_TURN = 6;
+/** The share of the house left at which everyone regroups at the hideout. */
+export const LAST_STAND = 0.25;
+/** How near a pod sent to where another fell must come to find the bodies. */
+const FIND_BODIES = 3;
+
+/**
+ * The roll call, at the start of the enemy's turn: the house notices its people going quiet and
+ * comes to look, so a fight ends because the enemy acts, not because the team searches every room.
+ * * A pod wiped out: the nearest pod still unaware goes to where it fell; finding the bodies, it's
+ *   alerted.
+ * * From ROLL_CALL_TURN, or once a pod is lost: each unaware pod sends half its people to the
+ *   muster point (the hideout), once.
+ * * Down to LAST_STAND of its people: everyone left goes to the muster point.
+ * A guard at a post stays; anyone that knows where the team is hunts it instead; waves aren't
+ * the house's roll. Nobody is shown: the team still has to see or hear them.
+ */
+export function rollCall(b: Battle): BattleEvent[] {
   const events: BattleEvent[] = [];
-  for (const e of enemies(b)) {
-    if (b.result) break;
-    if (!active(e)) continue;
-    if (asleep(b, e)) continue; // by day, a circadian-locked house sleeps
-    // What it sees as it starts (a concealed agent in its sight is found), and what it heard.
-    events.push(...look(b, e));
-    takeIn(b, e);
-    // A wave knows where it's going: the nearest of the team, or a freed prisoner.
-    if (e.wave) hunt(b, e);
-    if (!e.alerted) {
-      events.push(...unaware(b, e));
+  const muster = b.muster;
+  const house = b.units.filter((u) => u.side === "enemy" && !u.wave);
+  if (!muster || !house.length) return events;
+  const rc = (b.rollCall ??= { lost: [], called: [] });
+  const pods = new Map<number, Unit[]>();
+  for (const u of house) pods.set(u.pod, [...(pods.get(u.pod) ?? []), u]);
+  const quiet = (v: Unit) => active(v) && !v.alerted && !v.post;
+  for (const [pod, us] of pods) {
+    if (rc.lost.includes(pod) || us.some(active)) continue;
+    rc.lost.push(pod);
+    const fell = us.at(-1)!;
+    let nearest: { us: Unit[]; d: number } | null = null;
+    for (const [q, vs] of pods) {
+      if (q === pod || !vs.some(quiet)) continue;
+      const d = Math.min(...vs.filter(active).map((v) => distance(v, fell)));
+      if (!nearest || d < nearest.d) nearest = { us: vs, d };
+    }
+    for (const v of nearest?.us ?? []) if (quiet(v)) v.rally = { x: fell.x, y: fell.y, z: fell.z };
+  }
+  if (b.turn >= ROLL_CALL_TURN || rc.lost.length)
+    for (const [pod, us] of pods) {
+      if (rc.called.includes(pod) || us.some((v) => active(v) && v.alerted)) continue;
+      const q = us.filter(quiet);
+      if (!q.length) continue;
+      rc.called.push(pod);
+      q.forEach((v, k) => {
+        if (k % 2 === 0 && !v.rally) v.rally = { ...muster };
+      });
+    }
+  const left = house.filter(active).length;
+  const lastStand = house.length >= 4 && left <= house.length * LAST_STAND;
+  const knows = (v: Unit) => agents(b).some((a) => a.knownBy?.includes(v.pod));
+  for (const v of house) {
+    if (!active(v) || v.post) continue;
+    if (lastStand) v.rally = { ...muster };
+    if (!v.rally || (v.alerted && knows(v))) continue;
+    if (distance(v, v.rally) > FIND_BODIES || v.rally.z !== v.z) {
+      v.suspect = { ...v.rally, turn: b.turn };
       continue;
     }
-    events.push(...(isFeral(e) || WEAPONS[e.weapon].melee ? feral(b, e) : gunner(b, e)));
+    // There: where a pod fell, the bodies are found (its pod is alerted); at the muster point, it holds.
+    const bodies = house.some(
+      (u) => !active(u) && u.z === v.z && distance(u, v) <= FIND_BODIES + 1,
+    );
+    if (bodies && !v.alerted) events.push(...alertPod(b, v.pod, v.rally));
+    if (!lastStand) delete v.rally;
+  }
+  return events;
+}
+
+/**
+ * The whole enemy side acts. An alerted pod acts as one (after Gears Tactics: docs/design/
+ * tactical.md, Pods move as one): its members plan their moves together, move at the same time,
+ * then each attacks with what it has left. Anyone else acts alone, unit by unit.
+ */
+export function enemyTurn(b: Battle): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  const done = new Set<string>();
+  const ready = (u: Unit) => active(u) && !asleep(b, u) && !done.has(u.id); // by day, a circadian-locked house sleeps
+  events.push(...rollCall(b));
+  for (const e of enemies(b)) {
+    if (b.result) break;
+    if (!ready(e)) continue;
+    const pod = e.alerted
+      ? enemies(b).filter((u) => u.pod === e.pod && u.alerted && ready(u))
+      : [e];
+    for (const u of pod) done.add(u.id);
+    events.push(...(pod.length > 1 ? podTurn(b, pod) : alone(b, e)));
   }
   if (!b.result) events.push(...calm(b));
   return events;
+}
+
+/** What it sees as it starts (a concealed agent in its sight is found), and what it heard. */
+function wakeUp(b: Battle, e: Unit): BattleEvent[] {
+  const events = look(b, e);
+  takeIn(b, e);
+  // A wave knows where it's going: the nearest of the team, or a freed prisoner.
+  if (e.wave) hunt(b, e);
+  return events;
+}
+
+/** One enemy's turn on its own. */
+function alone(b: Battle, e: Unit): BattleEvent[] {
+  const events = wakeUp(b, e);
+  if (!e.alerted) return [...events, ...unaware(b, e)];
+  return [...events, ...act(b, e)];
+}
+
+const melee = (e: Unit) => isFeral(e) || !!WEAPONS[e.weapon].melee;
+const act = (b: Battle, e: Unit) => (melee(e) ? feral(b, e) : gunner(b, e));
+
+/**
+ * An alerted pod's turn. Each member, in turn, picks the move it would make before attacking
+ * (plannedMove), with the tiles already picked by the others taken; then they all move at once
+ * (moveTogether); then each attacks with the time it has left. A member with no move planned
+ * (one about to reload, patch itself, fall back, bend a mind, or strike) acts as it would alone.
+ */
+function podTurn(b: Battle, pod: Unit[]): BattleEvent[] {
+  const events: BattleEvent[] = [];
+  for (const u of pod) {
+    if (b.result) return events;
+    events.push(...wakeUp(b, u));
+  }
+  const moves: GroupMove[] = [];
+  const home = new Map<string, Pt3>();
+  for (const u of pod) {
+    if (!active(u)) continue;
+    const m = plannedMove(b, u);
+    if (!m) continue;
+    moves.push({ u, path: m.path, cost: m.cost });
+    // Stand it where it's going while the others plan: nobody else picks that tile.
+    home.set(u.id, { x: u.x, y: u.y, z: u.z });
+    Object.assign(u, m.path.at(-1)!);
+  }
+  for (const m of moves) Object.assign(m.u, home.get(m.u.id)!);
+  if (moves.length) events.push(...moveTogether(b, moves, b.turn * 10000 + pod[0]!.pod));
+  const moved = new Set(moves.map((m) => m.u.id));
+  for (const u of pod) {
+    if (b.result) break;
+    if (!active(u)) continue;
+    if (!moved.has(u.id)) events.push(...act(b, u));
+    else events.push(...(melee(u) ? (claw(b, u) ?? []) : gunner(b, u, true)));
+  }
+  return events;
+}
+
+/**
+ * The move an alerted unit makes before it attacks, planned with its pod (null: none, or it
+ * acts on its own). A gunner with an agent in sight: to a clearly better spot that leaves a
+ * shot (a familiar shoots from where it stands). With nobody in sight: closing on where they
+ * were seen. A feral: from cover to cover toward them, unless it can strike this turn.
+ */
+function plannedMove(b: Battle, e: Unit): { path: Pt3[]; cost: number } | null {
+  if (e.post || shaken(b, e)) return null;
+  if (melee(e)) {
+    if (clawPlan(b, e) || bender(b, e)) return null;
+    return feralStep(b, e);
+  }
+  const w = WEAPONS[e.weapon];
+  if (w.clip && e.ammo <= 0) return null;
+  if (e.hp < e.maxHp / 2 && !visibleFoes(b, e).length && healPlan(e, "medkit")) return null;
+  const familiar = e.tier === "familiar";
+  const snap = attackCost(e);
+  const foes = visibleFoes(b, e).filter((f) => f.kind !== "hostage" || f.side === "agent");
+  if (foes.length) {
+    if (familiar || e.tu < snap * 2) return null;
+    const target = bestTarget(b, e, e);
+    if ((!target || target.chance < 30) && bender(b, e)) return null;
+    const care = tierOf(e).vampire ? 1.5 : 1;
+    const best = bestSpot(b, e, e.tu - snap, care);
+    return best && best.score > score(b, e, e, care) + 10 ? best : null;
+  }
+  if (e.tu < snap + TU_PER_TILE) return null;
+  const to = familiar && !e.wave ? [] : closeOn(b, e);
+  return to.length ? approachTo(b, e, to, e.tu - snap) : null;
 }
 
 /** What it heard becomes a place to look (a familiar won't chase gunfire); a stale one is given up. */
@@ -227,7 +395,7 @@ const shaken = (b: Battle, e: Unit) => {
  * sight: close in on where they were seen (a familiar holds), else look
  * where it was sent, else hold and look about.
  */
-function gunner(b: Battle, e: Unit): BattleEvent[] {
+function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
   // Hurt, with an IFAK and nobody it knows of in sight: it patches itself up first.
   if (e.hp < e.maxHp / 2 && !visibleFoes(b, e).length && healPlan(e, "medkit")) {
     const r = commandHeal(b, e, e, "medkit");
@@ -241,7 +409,8 @@ function gunner(b: Battle, e: Unit): BattleEvent[] {
   const care = tierOf(e).vampire ? 1.5 : 1;
   // A machine gun fires bursts only.
   const snap = attackCost(e);
-  let moved = false;
+  // Moved already, with its pod: it attacks from there, or holds.
+  let moved = premoved;
   for (let guard = 0; e.tu > 0 && active(e) && !b.result && guard < 6; guard++) {
     if (w.clip && e.ammo <= 0) {
       // From what it carries; out of rounds, it can only hold (or fall back).
@@ -412,6 +581,21 @@ export function approachTo(
   return null;
 }
 
+/** The agent a vampire with a will would bend now: the weakest-willed it knows of and sees within
+ *  reach (null: it can't, or has no one to). */
+function bender(b: Battle, e: Unit): Unit | null {
+  if (e.will <= 0 || isFeral(e) || (e.dominatedOnce && !e.elder) || e.tu < tuCost("aimed"))
+    return null;
+  const marks = knownAgents(b).filter(
+    (a) =>
+      a.kind !== "drone" &&
+      !a.dominated &&
+      distance(a, e) <= DOMINATE_RANGE &&
+      sees(b, { ...e, facing: undefined }, a),
+  );
+  return marks.sort((x, y) => x.faith - y.faith)[0] ?? null;
+}
+
 /** The odds a vampire's will overcomes an agent's Faith: will + d40 against Faith + d40. */
 export function dominateChance(will: number, faith: number): number {
   let wins = 0;
@@ -434,8 +618,17 @@ function feral(b: Battle, e: Unit): BattleEvent[] {
   const bent = dominate(b, e);
   if (bent) return bent;
   if (e.post) return [];
+  if (!closeOn(b, e).length) return e.suspect ? investigate(b, e, e.tu) : scan(b, e);
+  const step = feralStep(b, e);
+  e.tu = 0;
+  return step ? walk(b, e, step.path) : [];
+}
+
+/** A feral's way toward them: the reachable spot nearer them that the fewest of them see; with
+ *  nowhere better under cover, straight at them. It takes the whole turn (`cost`: all its TU). */
+function feralStep(b: Battle, e: Unit): { path: Pt3[]; cost: number } | null {
   const to = closeOn(b, e);
-  if (!to.length) return e.suspect ? investigate(b, e, e.tu) : scan(b, e);
+  if (!to.length) return null;
   const r = reach(b, e, e.tu);
   const d0 = Math.min(...to.map((g) => distance(g, e)));
   let best: { p: Pt3; v: number } | null = null;
@@ -448,19 +641,35 @@ function feral(b: Battle, e: Unit): BattleEvent[] {
     if (!best || v > best.v) best = { p, v };
   }
   if (!best || best.v <= 0) {
-    // Nowhere better under cover: straight at them.
     const step = approachTo(b, e, to, e.tu);
-    e.tu = 0;
-    return step ? walk(b, e, step.path) : [];
+    return step ? { path: step.path, cost: e.tu } : null;
   }
   const path = pathTo(b, r, best.p);
-  e.tu = 0;
-  return path?.length ? walk(b, e, path) : [];
+  return path?.length ? { path, cost: e.tu } : null;
 }
 
 /** Claws: if an agent it knows of is in reach this turn, close and strike while the TU last. */
 function claw(b: Battle, e: Unit): BattleEvent[] | null {
+  const plan = clawPlan(b, e);
+  if (!plan) return null;
+  const { best, r } = plan;
   const events: BattleEvent[] = [];
+  const blow = tuCost("melee");
+  if (best.cost > 0) {
+    const path = pathTo(b, r, best.p)!;
+    e.tu -= best.cost;
+    events.push(...walk(b, e, path));
+    if (!active(e) || !active(best.a)) return events;
+  }
+  while (e.tu >= blow && active(e) && active(best.a) && !b.result) {
+    e.tu -= blow;
+    events.push(...attack(b, e, best.a));
+  }
+  return events;
+}
+
+/** The agent it can strike this turn, and the tile it strikes from (null: none in reach). */
+function clawPlan(b: Battle, e: Unit) {
   const blow = tuCost("melee");
   const r = reach(b, e, e.tu - blow);
   // A free tile next to an agent, cheapest first.
@@ -491,17 +700,7 @@ function claw(b: Battle, e: Unit): BattleEvent[] | null {
       }
   }
   if (!best || e.tu < best.cost + blow) return null;
-  if (best.cost > 0) {
-    const path = pathTo(b, r, best.p)!;
-    e.tu -= best.cost;
-    events.push(...walk(b, e, path));
-    if (!active(e) || !active(best.a)) return events;
-  }
-  while (e.tu >= blow && active(e) && active(best.a) && !b.result) {
-    e.tu -= blow;
-    events.push(...attack(b, e, best.a));
-  }
-  return events;
+  return { best, r };
 }
 
 /**
@@ -510,16 +709,7 @@ function claw(b: Battle, e: Unit): BattleEvent[] | null {
  * the rest of the turn. Null if it doesn't try.
  */
 function dominate(b: Battle, e: Unit): BattleEvent[] | null {
-  if (e.will <= 0 || isFeral(e) || (e.dominatedOnce && !e.elder) || e.tu < tuCost("aimed"))
-    return null;
-  const marks = knownAgents(b).filter(
-    (a) =>
-      a.kind !== "drone" &&
-      !a.dominated &&
-      distance(a, e) <= DOMINATE_RANGE &&
-      sees(b, { ...e, facing: undefined }, a),
-  );
-  const mark = marks.sort((x, y) => x.faith - y.faith)[0];
+  const mark = bender(b, e);
   if (!mark) return null;
   e.dominatedOnce = true;
   e.tu = 0;

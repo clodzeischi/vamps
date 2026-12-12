@@ -17,7 +17,8 @@ import {
   type Tier,
   type Unit,
 } from "./battle";
-import { enemyGear, unit } from "./setup";
+import { enemyGear, unit, vestArmour } from "./setup";
+import { dress } from "./threat";
 
 export interface Waves {
   /** A horde's: how many waves in all (none: they keep coming). */
@@ -119,28 +120,29 @@ function waveUnit(
   const def = TIERS[tier];
   const tr = traitsOf(b.bloodline);
   const vampire = !!def.vampire;
-  const hp = r.int(...def.hp) + (vampire ? 0 : tr.thrallHp);
+  const d = dress(r, tier, b.bloodline, b.threat ?? { level: 1, fallen: 0 }, weapon);
+  const hp = r.int(...def.hp) + (vampire ? 0 : tr.thrallHp) + d.hp;
   return unit({
     id,
     kind: vampire ? "vampire" : "thrall",
     side: "enemy",
     tier,
-    name: def.name,
+    name: d.name ?? def.name,
     ...p,
     hp,
     maxHp: hp,
-    aim: def.aim - (vampire ? b.mods.vampireAim : 0),
+    aim: def.aim + d.aim - (vampire ? b.mods.vampireAim : 0),
     will: vampire ? VAMPIRE_WILL + tr.will : 0,
-    maxTu: def.tu,
-    armour: def.armour,
-    weapon,
+    maxTu: def.tu + d.tu,
+    armour: def.armour + vestArmour(d.vest),
+    weapon: d.weapon,
     pod,
     alerted: true,
     alertTurn: b.turn,
     wave: true,
     hidden: tr.hidden,
     facing: 0,
-    ...enemyGear(weapon, r.chance(0.5), r.chance(def.ifak)),
+    ...enemyGear(d.weapon, r.chance(0.5), r.chance(d.ifak ?? def.ifak), d.vest),
   });
 }
 
