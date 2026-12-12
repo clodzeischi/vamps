@@ -9,3 +9,4 @@ local-assets/
 # Batch simulation output (npm run batch).
 reports/
 __pycache__/
+test-results/
