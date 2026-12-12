@@ -57,6 +57,8 @@ export interface Unit extends Pt3 {
   name: string;
   /** Agents and staff: a woman (the figure drawn; a sister's title). */
   female?: boolean;
+  /** Staff: their work (the figure drawn, the room they start in). */
+  role?: StaffRole;
   /** Campaign agents: their rank (data/ranks.ts), shown on their card. */
   rank?: number;
   hp: number;

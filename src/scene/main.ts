@@ -19,6 +19,7 @@
 //                              pool (a body lying in its blood), muzzle, inferno (20 tiles
 //                              burning); &live: left running, not frozen
 //   units=agent:rifle,vampire:,civilian:,thrall:pistol:crouch
+//   (staff by work: civilian::scientist:f)
 //                              figures in a row east from the tile looked at, facing the
 //                              camera: side, then the item held (blank: none), then any of
 //                              crouch, dead, torpor, down (bleeding); agents also
@@ -195,6 +196,9 @@ async function main() {
           kit: how.includes("tac") ? "tactical" : "lowvis",
           ...(how.includes("f") || how.includes("m") ? { female: how.includes("f") } : {}),
           ...(how.includes("familiar") ? { tier: "familiar" as const } : {}),
+          ...(["scientist", "engineer", "analyst"].includes(how[0] ?? "")
+            ? { role: how[0] as "scientist" | "engineer" | "analyst" }
+            : {}),
           ...(how.includes("feral") ? { tier: "feral" as const } : {}),
           ...(how.find((h) => h.startsWith("elder="))
             ? { elder: how.find((h) => h.startsWith("elder="))!.slice(6) }

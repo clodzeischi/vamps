@@ -51,5 +51,4 @@ floor, a helipad on the roof, a hangar beside it; shown as a cutaway.
   checkpoint, quarters, laboratory, workshop, containment (cells, UV bars,
   restraint chair), SIGINT centre (levels 1 and 2). Most dressing reuses
   the level props.
-* **People**: office staff as cover, scientists, engineers (the operative
-  rig in other clothes).
+* **People**: office staff as cover.

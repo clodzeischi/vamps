@@ -5,8 +5,9 @@ Every battle figure is a humanoid model on one shared Mixamo skeleton (65
 
 ## Sources
 
-* **Turnarounds**: front, left side and back in A-pose, one image each
-  (ChatGPT). Kept in `~/Downloads/vamps assets/<name>/` beside the rigged
+* **Turnarounds**: front, side and back in A-pose on one sheet (ChatGPT),
+  cut into three images, one per view (the side view, the figure facing
+  right, goes to Tripo as its **right** view). Kept in `~/Downloads/vamps assets/<name>/` beside the rigged
   FBX.
 * **Models**: Tripo, multiview to model, **Smart Mesh Nexus v2**, quads,
   face limit 1,000 (about 1,100 quads, 2,100 triangles). Texture standard,
@@ -107,8 +108,10 @@ mixer.
   headbutt clips); other vampires `vamp_m` or `vamp_f` (by `female` if set, else by id). An elder is their
   house's `elder_<bloodline>` (all six; Agnes is carcassonne's wherever she
   turns up). Base
-  staff `civilian_f` or `civilian_m` by their sex; other civilians and
-  hostages by id.
+  staff by their work and sex: scientists `scientist_<f|m>` (white lab
+  coats), engineers `engineer_<f|m>` (navy coveralls, bib overalls),
+  analysts `analyst_<f|m>` (fleece vest, field shirt and cargo trousers);
+  other civilians and hostages by id.
 * **Poses to clips** (`clipFor`): by side and by how the weapon is carried
   (rifle, pistol, unarmed: knives count as unarmed). Idle, crouch (beside
   half cover), move (the run; a vampire's walk), fire, melee (knife; a vampire's bite), throw

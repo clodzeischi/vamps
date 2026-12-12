@@ -21,6 +21,12 @@ const gltf = new GLTFLoader();
 export type Character =
   | "civilian_m"
   | "civilian_f"
+  | "scientist_m"
+  | "scientist_f"
+  | "engineer_m"
+  | "engineer_f"
+  | "analyst_m"
+  | "analyst_f"
   | "familiar"
   | "operator_lowvis_f"
   | "operator_lowvis_m"
@@ -49,7 +55,7 @@ const ELDER_FIGURES: Record<string, Character> = {
 
 /** Which character draws a unit (until the battle says more: tier). */
 export function characterOf(
-  u: Pick<UnitSpec, "id" | "side" | "kit" | "female" | "tier" | "elder">,
+  u: Pick<UnitSpec, "id" | "side" | "kit" | "female" | "tier" | "elder" | "role">,
 ): Character {
   if (u.side === "agent")
     return `operator_${u.kit === "tactical" ? "opscore" : "lowvis"}_${u.female ? "f" : "m"}`;
@@ -59,7 +65,8 @@ export function characterOf(
     return (
       (u.elder && ELDER_FIGURES[u.elder]) || ((u.female ?? hash(u.id) % 2) ? "vamp_f" : "vamp_m")
     );
-  return (u.female ?? hash(u.id) % 2) ? "civilian_f" : "civilian_m";
+  const f = u.female ?? hash(u.id) % 2;
+  return `${u.role ?? "civilian"}_${f ? "f" : "m"}`;
 }
 
 const hash = (s: string) => {

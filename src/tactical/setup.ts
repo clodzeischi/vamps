@@ -369,6 +369,7 @@ function furnishDefence(b: Battle, d: NonNullable<SkirmishOptions["defence"]>) {
         side: "neutral",
         name: s.name,
         ...(s.female !== undefined ? { female: s.female } : {}),
+        role: s.role,
         ...p,
         hp: 16,
         maxHp: 16,
