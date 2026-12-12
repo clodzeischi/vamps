@@ -219,7 +219,7 @@ export interface Aircraft {
   /** People aboard: operatives (its crew, who stay aboard) and staff riding along. */
   aboard: string[];
   flight?: Flight;
-  /** The hold: captives and crates, unloaded at the next base it lands at. */
+  /** The hold: captives and crates. At a base the captives, devices and samples go off; the kit stays aboard (unloadCargo). */
   cargo?: Cargo;
   /** Seats taken out for cargo space, each a block of the hold (absent: the kind's usual number). */
   cargoSeats?: number;

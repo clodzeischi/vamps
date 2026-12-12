@@ -28,7 +28,7 @@ describe("pieces", () => {
   });
 
   it("vehicles have their models and wrecks", () => {
-    for (const name of ["car_sedan", "car_hatchback", "pickup", "box_truck"])
+    for (const name of ["car_sedan", "car_hatchback", "pickup", "box_truck", "ambulance"])
       for (const n of [name, `${name}_wreck`]) expect(BUILT.has(n), n).toBe(true);
   });
 

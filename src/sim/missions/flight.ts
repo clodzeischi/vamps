@@ -17,7 +17,6 @@ import {
   occupantsAt,
   quartersOf,
 } from "../people/personnel";
-import { itemsSpace, storageBlocker } from "../base/storage";
 import { loadAircraft, loadBlocker, unloadCargo, type CargoPick } from "../base/transfers";
 import {
   addLog,
@@ -203,12 +202,8 @@ export function flyBlocker(
     if (!b) return "That base isn't ready.";
     // No hangar or beds free there is no bar: it waits by the base (berthAt).
     if (b.id !== a.baseId) {
+      // The kit stays aboard (unloadCargo): only captives need room there.
       if ((a.cargo?.captives.length ?? 0) > freeCells(b, s)) return `${b.name} hasn't the cells.`;
-      const space = itemsSpace(a.cargo?.items);
-      if (space > 0) {
-        const full = storageBlocker(s, b, space);
-        if (full) return full;
-      }
     }
   }
   const plan = flightPlan(s, craftId, to);
@@ -359,7 +354,7 @@ export function refuelLocally(s: GameState, craftId: string): string | null {
   return null;
 }
 
-/** On landing: at a base, refuel, unload and settle in; at a station, refuel; at a target, the team is there. */
+/** On landing: at a base, refuel, set down captives and samples (the kit stays aboard) and settle in; at a station, refuel; at a target, the team is there. */
 function land(s: GameState, a: Aircraft) {
   const f = a.flight!;
   const last = f.legs.at(-1)!;

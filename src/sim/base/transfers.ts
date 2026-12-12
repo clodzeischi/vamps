@@ -1,8 +1,9 @@
 // Moving people and things between bases (docs/design/base.md): aboard one of
 // our aircraft (loaded at a base, then flown wherever: sim/missions/flight.ts),
 // by airline (a fee a head, no aircraft needed), or crates by courier. On
-// landing at a base an aircraft unloads its hold: crates to the armoury,
-// captives to the cells, seized devices for DOMEX; her tissue home starts her clock.
+// landing at a base an aircraft sets down captives to the cells, seized devices
+// for DOMEX and tissue samples for the lab (her tissue home starts her clock);
+// the kit stays in its hold for the next mission (user).
 import { itemsSpace, storageBlocker } from "./storage";
 import { countRooms } from "./building";
 import { AIRCRAFT, type AircraftKind } from "../../data/aircraft";
@@ -18,6 +19,7 @@ import {
   addLog,
   type Agent,
   type Aircraft,
+  type Cargo,
   type GameState,
   type Installation,
   type StaffMember,
@@ -496,15 +498,28 @@ export function hourlyTransfers(s: GameState) {
   }
 }
 
-/** On landing at a base: crates to the armoury, captives to the cells kept for them. Returns what was unloaded. */
+/**
+ * On landing at a base: captives to the cells kept for them, seized devices for DOMEX, tissue
+ * samples to the lab. The kit (everything else in crates) stays in the hold, where it lies, for
+ * the next mission (user): it comes off only when dragged to the armoury. Returns what was unloaded.
+ */
 export function unloadCargo(s: GameState, c: Aircraft, base: Installation): string[] {
   const cargo = c.cargo;
-  delete c.cargo; // first, so the cells kept for these captives are free again
   if (!cargo) return [];
+  const samples = (Object.entries(cargo.items ?? {}) as [ItemId, number][]).filter(
+    ([x, n]) => n && sampleOf(x),
+  );
+  const kit = Object.fromEntries(
+    (Object.entries(cargo.items ?? {}) as [ItemId, number][]).filter(([x, n]) => n && !sampleOf(x)),
+  ) as Cargo["items"];
+  // The captives off first, so the cells kept for them are free again; the kit stays as laid.
+  if (itemCount(kit))
+    c.cargo = { captives: [], items: kit, ...(cargo.laid ? { laid: cargo.laid } : {}) };
+  else delete c.cargo;
   const out: string[] = [];
-  for (const [x, n] of Object.entries(cargo.items ?? {}) as [ItemId, number][])
-    addStock(base, x, n ?? 0);
-  if (itemCount(cargo.items)) out.push(`${itemCount(cargo.items)} items to the armoury`);
+  for (const [x, n] of samples) addStock(base, x, n);
+  const tissue = samples.reduce((t, [, n]) => t + n, 0);
+  if (tissue) out.push(`${tissue} tissue sample${tissue === 1 ? "" : "s"} to the lab`);
   let hers = false;
   for (const x of cargo.captives) {
     if (freeCells(base, s) > 0) {
@@ -517,7 +532,7 @@ export function unloadCargo(s: GameState, c: Aircraft, base: Installation): stri
     (base.devices ??= []).push(...cargo.devices);
     out.push("seized devices for DOMEX");
   }
-  if (Object.keys(cargo.items ?? {}).some((x) => sampleOf(x)?.house === AGNES)) hers = true;
+  if (samples.some(([x]) => sampleOf(x)?.house === AGNES)) hers = true;
   if (out.length) addLog(s, `${c.name} unloads at ${base.name}: ${out.join(", ")}.`);
   // Her tissue, or one of hers alive, is home: she will come for it.
   if (hers) tissueHome(s, AGNES);

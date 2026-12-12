@@ -137,7 +137,8 @@ export function vehicleBoxes(v: Vehicle, floor: number): VehicleBox[] {
 /**
  * The prop kit's model for a vehicle (scripts/build-props.py, "Vehicles"):
  * a car is a saloon or a hatchback, an SUV slot a pickup, a truck a box
- * lorry; each burnt out once wrecked. Null: drawn in boxes (a van, a container).
+ * lorry, an ambulance a box ambulance (white, never tinted); each burnt out
+ * once wrecked. Null: drawn in boxes (a container).
  */
 export function vehicleModel(v: Vehicle): string | null {
   const base =
@@ -149,7 +150,9 @@ export function vehicleModel(v: Vehicle): string | null {
         ? "pickup"
         : v.kind === "truck"
           ? "box_truck"
-          : null;
+          : v.kind === "ambulance"
+            ? "ambulance"
+            : null;
   return base && (v.wrecked ? `${base}_wreck` : base);
 }
 

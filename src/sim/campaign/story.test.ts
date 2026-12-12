@@ -33,7 +33,13 @@ import { addStock } from "../people/equipment";
 import { projectById } from "../../data/research";
 import { DAY } from "../core/time";
 import { occupantsAt, quartersOf, staffAtWork } from "../people/personnel";
-import { isCraftDeployed, isDeployed, type GameState, type Installation } from "../core/state";
+import {
+  craftById,
+  isCraftDeployed,
+  isDeployed,
+  type GameState,
+  type Installation,
+} from "../core/state";
 import { furnish } from "../base/building";
 
 const quiet = (seed = 1) => {
@@ -379,7 +385,7 @@ describe("the story", () => {
     expect(flyTo(s, jet.id, { kind: "base", id: cell.id })).toBeNull();
     playTo(s, (s.time - s.startTime) / DAY + 1);
     expect(isCraftDeployed(s, jet)).toBe(false);
-    expect(cell.armoury?.["rifle-sd"]).toBe(6);
+    expect(craftById(s, jet.id)?.cargo?.items?.["rifle-sd"]).toBe(6); // the stores stay in the hold, for the next mission
     expect(staffAtWork(s, sci.role).some((p) => p.id === sci.id)).toBe(true);
   });
 

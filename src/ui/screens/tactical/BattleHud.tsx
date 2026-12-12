@@ -110,7 +110,7 @@ export function ResultCard({
           {b.defence.sample &&
             (carriedOut(b, PERFECTI_SAMPLE)
               ? " · The Perfecti Sample got out."
-              : " · The Perfecti Sample was lost.")}
+              : " · The staff carried the Perfecti Sample out.")}
         </p>
       )}
       {b.escape && (

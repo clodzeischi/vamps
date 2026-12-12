@@ -174,9 +174,12 @@ sight.
   click aboard, and the armoury, dragged to and from the hold (double-click:
   all of a kind). Each change is checked and made at once; no Load button.
 * An aircraft is loaded at its base and flies anywhere
-  ([geoscape.md](geoscape.md), Aircraft); at another base of ours,
-  captives, kit and staff get off and operatives stay aboard as crew.
-  The receiving base needs cells and storage for them. A jet lands at any
+  ([geoscape.md](geoscape.md), Aircraft); landing at any base of ours,
+  captives (to the cells), seized devices (DOMEX), tissue samples (the lab)
+  and staff get off, and operatives stay aboard as crew. **The kit stays
+  in the hold** (user), where it lies, for the next mission: it comes off
+  only when dragged to the armoury, and a jet is sold only with its hold
+  empty. The receiving base needs cells for the captives. A jet lands at any
   base: with no hangar free it waits at an airfield by it and takes one
   when one frees or is built; people step off only while beds are free.
   **Airline transfers** move people ($3,000 a head). **Courier**: trauma

@@ -295,11 +295,17 @@ describe("the dark web", () => {
     expect(deserialize(serialize(s)).market.demand).toEqual(s.market.demand);
   });
 
-  it("sells aircraft from the hangar: full price, more with fuel tanks, less for the next one", () => {
+  it("sells aircraft from the hangar, once its hold is empty: full price, more with fuel tanks, less for the next one", () => {
     const s = quiet();
     const heli = s.aircraft.find((a) => a.kind === "jet")!;
     heli.tanks = true;
     expect(aircraftOffer(s, heli)).toBe(AIRCRAFT.jet.price + AIRCRAFT.jet.tankPrice);
+    // Kit kept aboard between missions comes out first, or it would be sold with the jet.
+    const kept = heli.cargo;
+    heli.cargo = { captives: [], items: { rifle: 2 } };
+    expect(sellAircraft(s, heli.id)).toMatch(/hold first/);
+    if (kept) heli.cargo = kept;
+    else delete heli.cargo;
     const funds = s.funds;
     expect(sellAircraft(s, heli.id)).toBeNull();
     expect(s.funds - funds).toBe(AIRCRAFT.jet.price + AIRCRAFT.jet.tankPrice);

@@ -95,6 +95,30 @@ describe("a defence", () => {
     expect(staffOut(b)).toMatchObject({ out: 3, of: 3 });
   });
 
+  it("the staff move every turn, an operator in their way or not (the way round, or as near as they can)", () => {
+    const b = base(30);
+    b.waves!.entries = [];
+    const staff = b.units.filter((u) => u.kind === "staff");
+    // An operator on the stairs, as when they hold them: on the scientist's way up, a few tiles along.
+    const sci = staff[0]!;
+    const before = { x: sci.x, y: sci.y, z: sci.z };
+    const probe = structuredClone(b);
+    endTurn(probe);
+    const way = probe.units.find((u) => u.id === sci.id)!;
+    const op = agents(b)[0]!;
+    Object.assign(op, { x: way.x, y: way.y, z: way.z });
+    for (let t = 0; t < 16 && staffOut(b).out < staffOut(b).of; t++) {
+      const at = staff.map((u) => `${u.x},${u.y},${u.z}`);
+      endTurn(b);
+      for (const a of agents(b)) a.hp = a.maxHp; // the fires
+      staff.forEach((u, i) => {
+        if (!u.evacuated) expect(`${u.x},${u.y},${u.z}`, `${u.name}, turn ${t}`).not.toBe(at[i]);
+      });
+    }
+    expect(before).not.toEqual({ x: sci.x, y: sci.y, z: sci.z });
+    expect(staffOut(b)).toMatchObject({ out: 3, of: 3 });
+  });
+
   it("held when the last wave is beaten; doomed, only the roof ends it", () => {
     const b = base(2);
     b.waves!.sent = 2;

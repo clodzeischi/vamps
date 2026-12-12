@@ -92,14 +92,20 @@ export function staffTurn(b: Battle): BattleEvent[] {
   const events: BattleEvent[] = [];
   const staff = b.units.filter((u) => u.kind === "staff" && onMap(u));
   if (!staff.length || !b.map.lz.length) return events;
-  // How far every tile is from the helipad (the way back from it).
+  // How far every tile is from the helipad (the way back from it). Going round anyone in the way
+  // (but not each other: they all move); where nobody leaves a way round, as the map lies, so
+  // they come as near as they can rather than stand still behind a unit on the stairs.
   const pad = b.map.lz[4] ?? b.map.lz[0]!;
-  const toPad = reach(b, { ...staff[0]!, ...pad, tu: 100_000 } as Unit, 100_000).cost;
+  const from = (units: Unit[]) =>
+    reach({ ...b, units }, { ...staff[0]!, ...pad, tu: 100_000 } as Unit, 100_000).cost;
+  const around = from(b.units.filter((o) => o.kind !== "staff")),
+    bare = from([]);
   for (const u of staff) {
     if (onLz(b, u)) {
       events.push(...out(u));
       continue;
     }
+    const toPad = around.has(idx(b.map, u.x, u.y, u.z)) ? around : bare;
     u.tu = u.maxTu;
     const r = reach(b, u, u.tu);
     let best: { p: Pt3; left: number } | null = null;

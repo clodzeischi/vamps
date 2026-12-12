@@ -653,6 +653,8 @@ export function sellAircraftBlocker(s: GameState, aircraftId: string): string | 
   const waiting = a.at?.kind === "field" && !!a.at.by && !!readyBase(s, a.at.by);
   if (isCraftDeployed(s, a) && !waiting) return `${a.name} is away.`;
   if (waiting && (a.aboard.length || a.cargo)) return `Set down those aboard ${a.name} first.`;
+  // Its kit stays aboard between missions (unloadCargo): sold with it, it would be lost.
+  if (a.cargo) return `Empty ${a.name}'s hold first.`;
   if (s.story.exposed) return "Nobody will deal with the Order now.";
   return null;
 }

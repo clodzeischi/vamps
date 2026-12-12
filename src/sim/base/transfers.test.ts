@@ -137,7 +137,7 @@ describe("transfers", () => {
     ).toBe(true);
   });
 
-  it("carries crates and captives into kept cells, unloading on landing", () => {
+  it("carries crates and captives into kept cells; the captives off on landing, the kit kept aboard", () => {
     const { s, padova, vienna } = setup();
     const heli = s.aircraft.find((a) => a.kind === "jet")!;
     padova.armoury = { ...padova.armoury, frag: 40 };
@@ -145,9 +145,6 @@ describe("transfers", () => {
       { id: "cap-1", kind: "thrall", bloodline: "carcassonne", takenAt: s.time, city: "Milan" },
     ];
     setRooms(vienna, "containment", 1);
-    expect(loadAircraft(s, heli.id, [], { captives: [], items: { rifle: 1 } })).toBeNull();
-    expect(flyBlocker(s, heli.id, toBase(vienna.id))).toMatch(/no storage/);
-    setRooms(vienna, "storage", 1);
     // A captive takes a seat: twelve people and the captive are over a new jet's twelve.
     const twelve = movablePeople(s, padova.id)
       .slice(0, 12)
@@ -161,9 +158,9 @@ describe("transfers", () => {
     expect(padova.captives).toHaveLength(0);
     expect(freeCells(vienna, s)).toBe(2); // one of three kept for the captive aboard
     run(s, 1);
-    expect(stockAt(vienna, "frag")).toBe(40);
     expect(vienna.captives?.map((x) => x.id)).toEqual(["cap-1"]);
-    expect(heli.cargo).toBeUndefined();
+    expect(heli.cargo).toMatchObject({ captives: [], items: { frag: 40 } }); // for the next mission
+    expect(stockAt(vienna, "frag")).toBe(0);
   });
 
   it("changes course in the air, from where it is", () => {
@@ -189,7 +186,7 @@ describe("transfers", () => {
 
   it("carries kit in the hold (its own grid, apart from the seats), and trauma kits by courier", () => {
     const { s, padova, vienna } = setup();
-    padova.armoury = { ...padova.armoury, rifle: 10, medkit: 4 }; // the founders' own kit is out of the armoury
+    padova.armoury = { ...padova.armoury, rifle: 10, medkit: 4, "sample-vampire-sahel": 1 }; // the founders' own kit is out of the armoury
     const heli = s.aircraft.find((a) => a.kind === "jet")!;
     const rifles = stockAt(padova, "rifle");
     // Seats and the hold don't share: eleven aboard, and the rifles still go in the hold.
@@ -199,14 +196,20 @@ describe("transfers", () => {
     expect(loadBlocker(s, heli.id, seven, { captives: [], items: { rifle: 9 } })).toBe(
       "It doesn't fit in the hold.",
     );
-    // Crates need a storage room at the other end.
-    expect(loadAircraft(s, heli.id, seven, { captives: [], items: { rifle: 4 } })).toBeNull();
-    expect(flyBlocker(s, heli.id, toBase(vienna.id))).toMatch(/no storage/);
-    setRooms(vienna, "storage", 1);
+    // The kit stays in the hold where it lands (no storage room needed there), samples to the lab.
+    expect(
+      loadAircraft(s, heli.id, seven, {
+        captives: [],
+        items: { rifle: 4, "sample-vampire-sahel": 1 },
+      }),
+    ).toBeNull();
     expect(flyTo(s, heli.id, toBase(vienna.id))).toBeNull();
     expect(stockAt(padova, "rifle")).toBe(rifles - 4);
     run(s, 1);
-    expect(stockAt(vienna, "rifle")).toBe(4);
+    expect(heli.cargo?.items).toEqual({ rifle: 4 });
+    expect(stockAt(vienna, "rifle")).toBe(0);
+    expect(stockAt(vienna, "sample-vampire-sahel")).toBe(1);
+    setRooms(vienna, "storage", 1);
     // Courier: only to a base with storage (it has one now); no weapons; trauma kits yes.
     expect(courierBlocker(s, padova.id, vienna.id, { rifle: 1 })).toMatch(/courier/);
     const kits = stockAt(padova, "medkit");

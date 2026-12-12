@@ -94,7 +94,7 @@ Every prop shares one material: 8 × 8 flat swatches in three textures
 (colour, roughness/metalness, glow). A face's UVs sit on one swatch's
 centre; recolouring a part means moving its UVs (swatch names in
 build-props.py). Nearest filtering, no mipmaps, so swatches don't bleed.
-Under 400 triangles a prop (cars 750, the lorry 1100), no normal or AO maps. Vehicle
+Under 400 triangles a prop (cars 750, the ambulance 1000, the lorry 1100), no normal or AO maps. Vehicle
 body panels alone use `enamel_white`, so the game can split and tint them.
 In a piece with a fire in it, the faces on `fire` (and the `lamp_warm` core
 inside) only mark where flames go: the game takes them off and burns live

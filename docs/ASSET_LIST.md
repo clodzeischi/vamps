@@ -25,7 +25,7 @@ Cover classes: **full** (walls, cars, counters, vending machines), **half**
 
 | For | Props | Pri |
 |---|---|---|
-| Blocks in the bank | office (cubicles, reception, copier, water cooler, meeting table); bar (neon); hospital (curtain rails, vending machine, signs); church (stained glass, lychgate); street (traffic lights, road signs, phone box); a van and a container | P1 |
+| Blocks in the bank | office (cubicles, reception, copier, water cooler, meeting table); bar (neon); hospital (curtain rails, vending machine, signs); church (stained glass, lychgate); street (traffic lights, road signs, phone box); a container | P1 |
 | Engine pieces | decals (graffiti, stains, road paint, blood pools and smears, drag marks), pitched roofs, interior skins (wallpaper, tile, carpet, lino), balcony railings | P1 |
 | Morgue | autopsy table, body drawers, sheet-covered corpse, instrument trays | P1 |
 | Police station | front desk behind glass, cells, interrogation room with one-way mirror, evidence shelves, patrol cars | P2 |

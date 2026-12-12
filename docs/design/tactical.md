@@ -380,8 +380,8 @@ the others set an ambush. Everyone goes in concealed, however they come.
   (`lightVolume.ts`); the moon casts real-time shadows.
 * Props on one palette material (`props.ts`; tooling.md); doors built from
   boxes (`doors.ts`); kerbs, rounded corners and road markings
-  (`kerbs.ts`); vehicles as painted models, wrecks when burnt
-  (`vehicles.ts`).
+  (`kerbs.ts`); vehicles as painted models (the ambulance always white),
+  wrecks when burnt; a shipping container still in boxes (`vehicles.ts`).
 * **Trees and hedges** (`trees.ts`): a few grown shapes stacked, turned
   and tinted per tile. A tree's crown is the storey above, shown only with
   that level (XCOM); on its own level the trunk stands cut. Crowns stop
