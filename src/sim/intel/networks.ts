@@ -10,6 +10,7 @@
 // runs out of dens before then sets up another. A found lair doesn't move:
 // the house strikes first, assaulting one of our bases until the lair is hit.
 // None of these counts is shown: the player reads where the hunt stands in words.
+import { gainOf } from "../people/aptitudes";
 import { noteActivity } from "./activity";
 import { AGNES, BLOODLINES, type BloodlineDef, bloodlineById } from "../../data/bloodlines";
 import { LORE, LORE_STEP } from "../../data/lore";
@@ -684,8 +685,8 @@ export function afterDefence(
       continue;
     }
     const line = improvementLine(a, {
-      combat: train(a, "combat", res.won ? r.int(1, 3) : r.int(0, 1)),
-      faith: train(a, "faith", r.int(0, 1)),
+      combat: train(a, "combat", gainOf(s, r, res.won ? r.int(1, 3) : r.int(0, 1))),
+      faith: train(a, "faith", gainOf(s, r, r.int(0, 1))),
     });
     if (line) improved.push(line);
     if (a.hp < a.vitality * 0.75)

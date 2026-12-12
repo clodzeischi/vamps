@@ -908,7 +908,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       {menuOpen && (
         <PauseMenu
           title="Menu"
-          saving={!!campaign}
+          saving={!!campaign && !useStore.getState().game?.brutal}
           wait={!!campaign && busy}
           onClose={() => setMenuOpen(false)}
         />

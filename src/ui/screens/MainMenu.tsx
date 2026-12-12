@@ -151,6 +151,8 @@ function NewTab() {
   const startNew = useStore((s) => s.startNew);
   const [pick, setPick] = useState<DifficultyId>("inquisitor");
   const [guidance, setGuidance] = useState(true);
+  const [brutal, setBrutal] = useState(false);
+  const begin = (d: DifficultyId) => startNew(d, guidance, brutal);
 
   return (
     <Section title="New campaign · choose your burden">
@@ -161,27 +163,39 @@ function NewTab() {
             role="radio"
             aria-checked={pick === d.id}
             className={`mm-difficulty${pick === d.id ? " active" : ""}`}
+            data-tip={d.blurb}
             onClick={() => setPick(d.id)}
-            onDoubleClick={() => startNew(d.id, guidance)}
+            onDoubleClick={() => begin(d.id)}
           >
             <span className="mm-check" aria-hidden />
             <span className="mm-difficulty-name">{d.name}</span>
-            <span className="mm-difficulty-blurb">{d.blurb}</span>
           </button>
         ))}
       </div>
       <div className="mm-actions">
-        <button
-          role="checkbox"
-          aria-checked={guidance}
-          className={`mm-toggle${guidance ? " active" : ""}`}
-          data-tip="The cardinal coaches the first weeks in his briefings, with secondary objectives. Nothing is locked; the story is the same either way."
-          onClick={() => setGuidance(!guidance)}
-        >
-          <span className="mm-check" aria-hidden />
-          Cardinal's guidance
-        </button>
-        <button className="mm-btn mm-btn-primary" onClick={() => startNew(pick, guidance)}>
+        <div className="mm-toggles">
+          <button
+            role="checkbox"
+            aria-checked={guidance}
+            className={`mm-toggle${guidance ? " active" : ""}`}
+            data-tip="The cardinal coaches the first weeks in his briefings, with secondary objectives. Nothing is locked; the story is the same either way."
+            onClick={() => setGuidance(!guidance)}
+          >
+            <span className="mm-check" aria-hidden />
+            Cardinal's guidance
+          </button>
+          <button
+            role="checkbox"
+            aria-checked={brutal}
+            className={`mm-toggle${brutal ? " active" : ""}`}
+            data-tip="No saving in battle: only on the globe. Operators and staff improve their aptitudes 10% faster."
+            onClick={() => setBrutal(!brutal)}
+          >
+            <span className="mm-check" aria-hidden />
+            Brutal
+          </button>
+        </div>
+        <button className="mm-btn mm-btn-primary" onClick={() => begin(pick)}>
           Begin the war
         </button>
       </div>

@@ -5,6 +5,7 @@
 // days, and each can fail, or backfire and make things worse. An offer lapses
 // if it isn't taken. Asset calls and disinformation (sim/intel/humint.ts) run here
 // too: one finish for every covert job, each kind with its own roll and effects.
+import { gainOf } from "../people/aptitudes";
 import { REGIONS, regionById, type City } from "../../data/regions";
 import { skillChance } from "../people/skill";
 import {
@@ -330,7 +331,7 @@ function finish(s: GameState, c: CoverUp) {
     if (!s.agents.includes(a)) continue; // taken in a trap
     backToBase(s, a);
     const line = improvementLine(a, {
-      [stat]: train(a, stat, result === "success" ? r.int(1, 2) : r.int(0, 1)),
+      [stat]: train(a, stat, gainOf(s, r, result === "success" ? r.int(1, 2) : r.int(0, 1))),
     });
     if (line) improved.push(line);
     a.missions++;

@@ -16,9 +16,9 @@
 .mm-section + .mm-section { margin-top: 16px; }
 .mm-section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
 .mm-section-title { margin: 0; flex: 1; }
-.mm-difficulties { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.mm-difficulty { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; row-gap: 4px; align-items: center; align-content: start; text-align: left; cursor: pointer; }
-.mm-difficulty-blurb { grid-column: 1 / -1; }
+.mm-difficulties { display: flex; flex-direction: column; gap: 6px; width: 280px; }
+.mm-difficulty { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; text-align: left; cursor: pointer; }
+.mm-toggles { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-right: auto; }
 .mm-check { display: inline-block; position: relative; }
 .mm-actions { display: flex; justify-content: flex-end; align-items: center; margin-top: 12px; }
 .mm-btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap; }
@@ -98,10 +98,9 @@
   background: var(--r-pressed); border-color: var(--gold-bright);
 }
 .mm .mm-difficulty-name { font-family: var(--font); font-size: 14px; letter-spacing: 0.05em; color: var(--gold-bright); }
-.mm .mm-difficulty-blurb { font-family: var(--font); font-size: 15px; line-height: 1.25; color: var(--dim); }
-.mm-difficulty .mm-check { align-self: start; margin-top: 3px; }
+.mm-difficulty .mm-check { align-self: center; }
 /* A yes/no beside the main action (the cardinal's guidance): a square check. */
-.mm-toggle { display: inline-flex; align-items: center; gap: 8px; margin-right: auto; padding: 0; background: none; border: 0; cursor: pointer; font-family: var(--font); font-size: var(--fs-body); color: var(--dim); }
+.mm-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0; background: none; border: 0; cursor: pointer; font-family: var(--font); font-size: var(--fs-body); color: var(--dim); }
 .mm-toggle:hover, .mm-toggle.active { color: var(--text); }
 .mm .mm-toggle .mm-check { border-radius: 2px; }
 .mm .mm-toggle.active .mm-check { background: radial-gradient(circle at 40% 35%, #e05a60, #8e1a22 60%, #4a0a10); border-color: #e8737a; box-shadow: 0 0 6px rgba(208, 68, 76, 0.6); }
@@ -119,7 +118,6 @@
 .mm .mm-difficulty-name { font-family: var(--font); font-weight: 600; letter-spacing: 0.02em; }
 /* The mono type scale (theme.css): the menu's prose on the same steps. */
 .mm .mm-tagline { font-size: 15px; line-height: 1.45; }
-.mm .mm-difficulty-blurb { font-size: var(--fs-body); line-height: var(--lh-body); }
 .mm .mm-prose, .mm .mm-note, .mm .mm-credits .mm-prose { font-size: var(--fs-body); line-height: var(--lh-read); }
 .mm .mm-tab, .mm .mm-btn { font-size: var(--fs-body); }
 

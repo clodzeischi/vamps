@@ -8,6 +8,7 @@ import {
   APTITUDE_MIDDLE,
   APTITUDE_ROLL,
   aptitudeIds,
+  BRUTAL_GROWTH,
   type Aptitude,
   type Aptitudes,
   type Requirement,
@@ -67,14 +68,29 @@ export function skillOn(req: Requirement, p: { aptitudes: Aptitudes }): number {
   return weight * baseSkillOn(req, p);
 }
 
-/** Aptitudes grow with the work that uses them: fast up to 75, slowly after, to 100. */
-export function growAptitudes(people: StaffMember[], req: Requirement) {
+/** How fast this campaign's people grow: BRUTAL_GROWTH in a Brutal one, else 1. */
+export const growth = (s: { brutal?: boolean }) => (s.brutal ? BRUTAL_GROWTH : 1);
+
+/** An operator's gain from one piece of work, in whole points: a Brutal campaign's extra tenth
+ *  comes as whole points by chance, so it averages BRUTAL_GROWTH times the gain. */
+export function gainOf(s: { brutal?: boolean }, r: Rng, gain: number): number {
+  if (!s.brutal || gain <= 0) return gain;
+  const extra = gain * (BRUTAL_GROWTH - 1);
+  return gain + Math.floor(extra) + (r.chance(extra % 1) ? 1 : 0);
+}
+
+/** Aptitudes grow with the work that uses them: fast up to 75, slowly after, to 100.
+ *  `rate`: the campaign's growth (growth(s)). */
+export function growAptitudes(people: StaffMember[], req: Requirement, rate = 1) {
   const { fastUntil, fastDays, slowDays } = APTITUDE_GROWTH;
   for (const e of people) {
     const apt = e.aptitudes;
     for (const [id, w] of Object.entries(req) as [Aptitude, number][]) {
       if (!w || apt[id] === undefined) continue;
-      apt[id] = Math.min(APTITUDE_CAP, apt[id]! + w / (apt[id]! < fastUntil ? fastDays : slowDays));
+      apt[id] = Math.min(
+        APTITUDE_CAP,
+        apt[id]! + (rate * w) / (apt[id]! < fastUntil ? fastDays : slowDays),
+      );
     }
   }
 }

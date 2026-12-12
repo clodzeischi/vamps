@@ -1,4 +1,5 @@
 // Resolution: running a play to its end, the debrief, sites revealed, wounds and spoils.
+import { gainOf } from "../people/aptitudes";
 import { patronServed } from "../economy/patrons";
 import { changeFeeding, FEEDING } from "../campaign/feeding";
 import { useMedkits } from "../people/equipment";
@@ -347,7 +348,7 @@ function settlePeople(s: GameState, c: Ctx, result: Result, dead: Set<string>) {
     a.missions++;
     const gains: Partial<Record<OperatorAptitude, number>> = {};
     for (const stat of c.used)
-      gains[stat] = train(a, stat, result === "success" ? r.int(1, 3) : r.int(0, 1));
+      gains[stat] = train(a, stat, gainOf(s, r, result === "success" ? r.int(1, 3) : r.int(0, 1)));
     const line = improvementLine(a, gains);
     if (line) out.improved.push(line);
     if (a.hp < a.vitality * 0.75) {

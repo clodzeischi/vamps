@@ -12,13 +12,20 @@ import { regionalContribution } from "../economy/economy";
 import { openLedger } from "../economy/ledger";
 import { CAMPAIGN_START } from "../core/time";
 
-/** `guidance`: the cardinal coaches the first weeks (sim/campaign/guidance.ts); the player's choice. */
-export function newCampaign(diff: DifficultyId, seed: number, guidance = false): GameState {
+/** `guidance`: the cardinal coaches the first weeks (sim/campaign/guidance.ts); `brutal`: no saving
+ *  in battle, faster growth (GameState.brutal). Both the player's choice. */
+export function newCampaign(
+  diff: DifficultyId,
+  seed: number,
+  guidance = false,
+  brutal = false,
+): GameState {
   const s: GameState = {
     version: STATE_VERSION,
     seed,
     rng: seed | 0,
     difficulty: diff,
+    ...(brutal ? { brutal: true } : {}),
     startTime: CAMPAIGN_START,
     time: CAMPAIGN_START,
     funds: difficulty(diff).startFunds,

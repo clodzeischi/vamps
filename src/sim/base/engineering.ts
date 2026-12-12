@@ -9,7 +9,7 @@ import { installationById } from "../core/state";
 import { APTITUDE_MIDDLE, POINTS_PER_DAY, WASTE } from "../../data/aptitudes";
 import { staffAtWork } from "../people/personnel";
 import { projectById, type ProjectDef } from "../../data/research";
-import { growAptitudes, requirementOf, skillOn } from "../people/aptitudes";
+import { growAptitudes, growth, requirementOf, skillOn } from "../people/aptitudes";
 import { synergy } from "./building";
 import type { ActiveProject, GameState, Installation } from "../core/state";
 
@@ -81,7 +81,7 @@ export function queueDays(s: GameState, a: ActiveProject): number {
 
 /** A day's work on a job makes the base's engineers better at what it uses. */
 export function growEngineers(s: GameState, base: Installation, p: ProjectDef) {
-  growAptitudes(staffAtWork(s, "engineer", base.id), requirementOf(p));
+  growAptitudes(staffAtWork(s, "engineer", base.id), requirementOf(p), growth(s));
 }
 
 /** Units still to make on a job, this one included. */

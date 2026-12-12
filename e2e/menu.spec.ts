@@ -45,6 +45,14 @@ for (const difficulty of ["Novice", "Inquisitor", "Grand"])
       .toBe(true);
   });
 
+test("a Brutal campaign is marked as one", async ({ game, page }) => {
+  await game.open();
+  await page.getByRole("checkbox", { name: "Brutal" }).click();
+  await page.getByRole("button", { name: "Begin the war" }).click();
+  await expect(page.locator(".geoscape")).toBeVisible();
+  expect(await game.read((s) => s.game!.brutal)).toBe(true);
+});
+
 test("save, quit, load, reload, export and import", async ({ game, page }) => {
   await game.load("day-30-1");
   await game.clearEvents();

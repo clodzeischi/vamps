@@ -59,7 +59,7 @@ export function Geoscape() {
       <div className="hud-objectives">
         <ObjectivesText
           title={ACT_NAMES[g.story.act]}
-          conditions={difficulty(g.difficulty).name}
+          conditions={`${difficulty(g.difficulty).name}${g.brutal ? " · Brutal" : ""}`}
           lines={objectives(g)}
         />
       </div>

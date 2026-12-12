@@ -162,6 +162,7 @@ function checkTopLevel(s: GameState) {
   for (const k of OBJECTS) need(isObject(s[k]), k);
   for (const k of NUMBERS) num(s[k], k);
   need(isDifficultyId(s.difficulty), "unknown difficulty");
+  need(s.brutal === undefined || typeof s.brutal === "boolean", "brutal");
   need(typeof s.openWar === "boolean" && typeof s.hostileWarned === "boolean", "flags");
   need(s.gameOver === null || typeof s.gameOver === "string", "gameOver");
   need(s.lastReport === null || isObject(s.lastReport), "lastReport");

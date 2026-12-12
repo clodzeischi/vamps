@@ -2,6 +2,7 @@
 // own, with its own life: held, broken, and (a thrall, under an exceptional interrogator) flipped and
 // sent back to its house as ours. Operators at the base where it's held sit with it, a session of
 // about twelve hours; what it takes is Tradecraft and Insight.
+import { gainOf } from "../people/aptitudes";
 import { bloodlineById } from "../../data/bloodlines";
 import { REGIONS, regionById } from "../../data/regions";
 import { skillChance } from "../people/skill";
@@ -208,8 +209,8 @@ function finish(
   c.sessions = (c.sessions ?? 0) + 1;
   const improved = team
     .map((a) => {
-      const tradecraft = train(a, "tradecraft", r.int(0, 1) + (ok ? 1 : 0));
-      const insight = train(a, "insight", r.int(0, 1));
+      const tradecraft = train(a, "tradecraft", gainOf(s, r, r.int(0, 1) + (ok ? 1 : 0)));
+      const insight = train(a, "insight", gainOf(s, r, r.int(0, 1)));
       return improvementLine(a, { tradecraft, insight });
     })
     .filter((x): x is string => !!x);

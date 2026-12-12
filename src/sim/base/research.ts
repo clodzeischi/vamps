@@ -36,7 +36,7 @@ import {
   staffAt,
   staffAtWork,
 } from "../people/personnel";
-import { requirementOf, growAptitudes } from "../people/aptitudes";
+import { requirementOf, growAptitudes, growth } from "../people/aptitudes";
 import { changeSupport } from "../economy/economy";
 import { genealogyLead, tagLead } from "../intel/intel";
 import { APTITUDE_CAP } from "../../data/aptitudes";
@@ -649,7 +649,7 @@ function dailyScience(s: GameState) {
   const { rate } = researchTeam(s, p);
   if (rate <= 0) return;
   a.progress = Math.min(p.points, a.progress + rate);
-  growAptitudes(staffAtWork(s, "scientist"), requirementOf(p));
+  growAptitudes(staffAtWork(s, "scientist"), requirementOf(p), growth(s));
   if (a.progress < p.points) return;
   const base =
     (a.captiveId ? readyBase(s, a.baseId) : undefined) ??

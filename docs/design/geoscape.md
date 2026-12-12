@@ -172,7 +172,8 @@ ignored real ones complete and cost support.
   the same way. A person keeps a name, a culture (where the name is from)
   and whether they're a woman; not where they were born.
 * Operators' aptitudes: Combat, Tradecraft, Insight, Faith, grown by the
-  jobs that use them. **Vitality** (HP) is separate: rolled 30–50, it
+  jobs that use them (10% more in a Brutal campaign, the extra tenth as a
+  chance of a whole point). **Vitality** (HP) is separate: rolled 30–50, it
   doesn't grow with experience, only through research and kit.
 * **HP is Vitality.** Wounds heal 6 a day (9 with field medicine). Wounded
   operatives can be sent and fight with what they have; default teams and bots

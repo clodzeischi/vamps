@@ -22,7 +22,7 @@ import { staffAtWork } from "../people/personnel";
 import { synergy } from "../base/building";
 import { bloodlineById } from "../../data/bloodlines";
 import { regionById } from "../../data/regions";
-import { aptitude, growAptitudes, skillOn } from "../people/aptitudes";
+import { aptitude, growAptitudes, growth, skillOn } from "../people/aptitudes";
 import { sigintRates } from "../core/commands";
 import { humintRates } from "./humint";
 import { findNetSite, moveSite } from "./networks";
@@ -533,7 +533,7 @@ export function addEvidence(s: GameState, lead: Lead): Evidence | null {
     text: `${disc.toUpperCase()}: ${r.pick(EVIDENCE[lead.kind === "double" ? "source" : lead.kind][disc][supports ? "for" : "against"])}`,
   };
   c.evidence.push(e);
-  growAptitudes(staffAtWork(s, "analyst"), { [disc]: 0.5, ci: 0.5 });
+  growAptitudes(staffAtWork(s, "analyst"), { [disc]: 0.5, ci: 0.5 }, growth(s));
   const follow = s.research.done.includes("advanced-signals")
     ? RESEARCH_EFFECTS.followUps
     : FOLLOW_UP_CHANCE;

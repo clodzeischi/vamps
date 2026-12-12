@@ -192,7 +192,7 @@ interface Store {
   toast: { text: string; tone: "good" | "bad"; id: number } | null;
 
   /** `guidance`: the cardinal coaches the first weeks. */
-  startNew(d: DifficultyId, guidance: boolean): void;
+  startNew(d: DifficultyId, guidance: boolean, brutal?: boolean): void;
   loadGame(g: GameState): void;
   quitToMenu(): void;
   /** To the main menu without saving: the screen crashed, and the campaign may be why. */
@@ -369,9 +369,9 @@ export const useStore = create<Store>((set, get) => {
     settings: loadSettings(),
     toast: null,
 
-    startNew(d, guidance) {
+    startNew(d, guidance, brutal = false) {
       const seed = (Math.random() * 2 ** 31) | 0;
-      get().loadGame(newCampaign(d, seed, guidance));
+      get().loadGame(newCampaign(d, seed, guidance, brutal));
     },
     loadGame(game) {
       set({
@@ -839,6 +839,9 @@ export const useStore = create<Store>((set, get) => {
     save(slot) {
       const { game } = get();
       if (!game) return;
+      // A Brutal campaign saves only on the globe.
+      if (game.brutal && get().screen === "battle")
+        return get().notify("No saving in battle.", "bad");
       get().saveBattle(); // a battle under way goes with it
       const err = saveToSlot(game, slot);
       get().notify(

@@ -18,7 +18,8 @@ interface SlotInfo {
 }
 
 function slotLabel(s: GameState) {
-  return `${formatDate(s.time)} · ${difficulty(s.difficulty).name} · ${s.installations.length} installations`;
+  const brutal = s.brutal ? " · Brutal" : "";
+  return `${formatDate(s.time)} · ${difficulty(s.difficulty).name}${brutal} · ${s.installations.length} installations`;
 }
 
 export function saveToSlot(state: GameState, slot: SlotId): string | null {

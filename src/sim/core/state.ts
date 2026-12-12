@@ -828,6 +828,8 @@ export interface GameState {
   seed: number;
   rng: number;
   difficulty: DifficultyId;
+  /** Brutal: no saving in battle; operators and staff grow BRUTAL_GROWTH times as fast (sim/people/aptitudes.ts). */
+  brutal?: boolean;
   startTime: number;
   time: number;
   funds: number;

@@ -556,7 +556,9 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
 * **Saving**: a campaign battle under way is saved with the campaign
   (autosave after every command, the whole map kept); loading goes
   straight back in. One that won't unpack restarts from its Contact event.
-  Skirmishes aren't saved.
+  Skirmishes aren't saved. A **Brutal** campaign can't be saved by hand in
+  battle (no Save or Export in its menu); the autosave still keeps the
+  battle for quitting and coming back.
 
 ## Screen and controls
 

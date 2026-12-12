@@ -12,7 +12,8 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
   of each.
 * **Four aptitudes each**, rolled 40–60 (a candidate too weak or strong
   all round is rerolled), growing with the work that uses them (about +1
-  per 15 days to 75, slower after, capped at 100).
+  per 15 days to 75, slower after, capped at 100; 10% faster in a Brutal
+  campaign).
   * Scientists: Biology, Psychology, Physics, Humanities.
   * Engineers: Ballistics, Avionics, Electronics, Chemistry.
   * Analysts: OSINT, HUMINT, SIGINT, CI.
