@@ -61,6 +61,7 @@ import { attack, burst } from "./harm";
 import { commandHeal, commandReload, healPlan } from "./commands";
 import { ITEMS } from "../data/equipment";
 import { hunt } from "./waves";
+import { isThrall, RUSH_RANGE, SPREAD, wayOf } from "./ways";
 import { adjacent, coverAgainst, COVER_PENALTY, distance, WEAPONS } from "./rules";
 
 /** How far a vampire's will reaches. */
@@ -69,6 +70,46 @@ const DOMINATE_RANGE = 10;
 const SUSPECT_TURNS = 4;
 
 const tierOf = (e: Unit) => TIERS[e.tier ?? (e.kind === "vampire" ? "vampire" : "thrall")];
+
+/** How much it values cover: vampires more than people, and each house its own way (ways.ts). */
+function careOf(b: Battle, e: Unit): number {
+  const vampire = tierOf(e).vampire;
+  const c = wayOf(b).care;
+  return (vampire ? 1.5 : 1) * ((vampire ? c?.vampires : c?.people) ?? 1);
+}
+
+/**
+ * How much of `budget` it spends closing on the team, with nobody in sight, by the house's way:
+ * a raider dashing in spends all it has; an ambush waiting for the team to come near spends none; the covering half of a bounding pod
+ * (it swaps each turn) follows at half pace, keeping the rest to fire on whatever shows.
+ */
+function huntBudget(b: Battle, e: Unit, budget: number): number {
+  if (e.wave) return budget;
+  if (dashing(b, e)) return e.tu;
+  const way = wayOf(b);
+  if (way.hold && !goals(b).some((g) => distance(g, e) <= way.hold!)) return 0;
+  if (way.bound && isThrall(e)) {
+    const pod = b.units.filter((u) => u.side === "enemy" && u.pod === e.pod && active(u));
+    if ((pod.indexOf(e) + b.turn) % 2 === 1) return Math.floor(budget / 2);
+  }
+  return budget;
+}
+
+/** A raider (ways.ts rush) still well out of range of the team: it runs in with all its time,
+ *  keeping none for a shot. */
+function dashing(b: Battle, e: Unit): boolean {
+  if (!wayOf(b).rush || !isThrall(e)) return false;
+  const to = goals(b);
+  return !!to.length && Math.min(...to.map((g) => distance(g, e))) > RUSH_RANGE * 3;
+}
+
+/** The time it may spend moving to a spot with the team in sight: enough to keep a shot, unless
+ *  it's dashing in. */
+const spotBudget = (b: Battle, e: Unit, snap: number) => (dashing(b, e) ? e.tu : e.tu - snap);
+
+/** Below this share of its best shot, a vampire bends a mind instead. */
+const bendBelow = (b: Battle, e: Unit) =>
+  (tierOf(e).vampire ? wayOf(b).stayBack?.bendBelow : undefined) ?? 30;
 
 /** The turn from which quiet pods start checking on the others (docs/design/tactical.md, Roll call). */
 export const ROLL_CALL_TURN = 6;
@@ -238,14 +279,15 @@ function plannedMove(b: Battle, e: Unit): { path: Pt3[]; cost: number } | null {
   if (foes.length) {
     if (familiar || e.tu < snap * 2) return null;
     const target = bestTarget(b, e, e);
-    if ((!target || target.chance < 30) && bender(b, e)) return null;
-    const care = tierOf(e).vampire ? 1.5 : 1;
-    const best = bestSpot(b, e, e.tu - snap, care);
+    if ((!target || target.chance < bendBelow(b, e)) && bender(b, e)) return null;
+    const care = careOf(b, e);
+    const best = bestSpot(b, e, spotBudget(b, e, snap), care);
     return best && best.score > score(b, e, e, care) + 10 ? best : null;
   }
-  if (e.tu < snap + TU_PER_TILE) return null;
+  const budget = huntBudget(b, e, e.tu - snap);
+  if (budget < TU_PER_TILE) return null;
   const to = familiar && !e.wave ? [] : closeOn(b, e);
-  return to.length ? approachTo(b, e, to, e.tu - snap) : null;
+  return to.length ? approachTo(b, e, to, budget) : null;
 }
 
 /** What it heard becomes a place to look (a familiar won't chase gunfire); a stale one is given up. */
@@ -383,7 +425,8 @@ function retreat(b: Battle, e: Unit): BattleEvent[] {
 
 /** Hurt past its tier's line, with an agent it knows of in sight? */
 const shaken = (b: Battle, e: Unit) => {
-  const line = tierOf(e).retreat;
+  const fallBack = tierOf(e).vampire && !isFeral(e) ? (wayOf(b).fallBack ?? 0) : 0;
+  const line = Math.max(tierOf(e).retreat, fallBack);
   return line > 0 && e.hp < e.maxHp * line && goals(b).some((g) => sees(b, watcher(g), e));
 };
 
@@ -405,9 +448,7 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
   const events: BattleEvent[] = [];
   const w = WEAPONS[e.weapon];
   const familiar = e.tier === "familiar";
-  // Vampires value cover more than people do.
-  const care = tierOf(e).vampire ? 1.5 : 1;
-  // A machine gun fires bursts only.
+  const care = careOf(b, e);
   const snap = attackCost(e);
   // Moved already, with its pod: it attacks from there, or holds.
   let moved = premoved;
@@ -423,7 +464,7 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
     if (foes.length) {
       const target = bestTarget(b, e, e);
       // No shot worth taking: a vampire with a will bends a mind instead.
-      if ((!target || target.chance < 30) && !moved) {
+      if ((!target || target.chance < bendBelow(b, e)) && !moved) {
         const bent = dominate(b, e);
         if (bent) return [...events, ...bent];
       }
@@ -431,7 +472,7 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
       if (!moved && !familiar && !e.post && e.tu >= snap * 2) {
         moved = true;
         const here = score(b, e, e, care);
-        const best = bestSpot(b, e, e.tu - snap, care);
+        const best = bestSpot(b, e, spotBudget(b, e, snap), care);
         if (best && best.score > here + 10) {
           e.tu -= best.cost;
           events.push(...walk(b, e, best.path));
@@ -445,8 +486,9 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
         events.push(...(!w.melee && !w.tu.snap ? burst(b, e, now.unit) : attack(b, e, now.unit)));
         continue;
       }
-      // No shot worth taking: a wave doesn't settle down to wait, it goes on after its quarry.
-      if (e.wave && !e.post && e.tu >= snap + TU_PER_TILE) {
+      // No shot worth taking: a wave doesn't settle down to wait, it goes on after its quarry; nor
+      // does a house that presses on (ways.ts).
+      if ((e.wave || wayOf(b).press) && !e.post && e.tu >= snap + TU_PER_TILE) {
         const step = approachTo(b, e, closeOn(b, e), e.tu - snap);
         if (step) {
           moved = true;
@@ -466,8 +508,14 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
     // Nobody in sight: close in on where they were seen (a familiar won't, unless it came with a
     // wave), else look where it was sent.
     const hunt = e.post || (familiar && !e.wave) ? [] : closeOn(b, e);
+    const budget = huntBudget(b, e, e.tu - snap);
+    if (hunt.length && budget < TU_PER_TILE) {
+      // Lying in wait: it covers where they'd come from.
+      events.push(...scan(b, e));
+      break;
+    }
     if (hunt.length) {
-      const step = approachTo(b, e, hunt, e.tu - snap);
+      const step = approachTo(b, e, hunt, budget);
       if (!step) break;
       e.tu -= step.cost;
       events.push(...walk(b, e, step.path));
@@ -504,10 +552,40 @@ const sunCost = (b: Battle, e: Unit, p: Pt3) =>
 /** How good a spot is: the best shot from it, less how exposed it is (×`care`) to every known agent
  *  who can see it, less the sun's cost to a vampire. */
 function score(b: Battle, e: Unit, p: Pt3, care = 1): number {
-  return spotValue(b, e, p, care) - sunCost(b, e, p);
+  return spotValue(b, e, p, care) - sunCost(b, e, p) - wayCost(b, e, p);
+}
+
+/**
+ * What the house's way (ways.ts) makes of a spot, taken off its worth: bunching up with its pod
+ * (the pod's planned spots count: podTurn stands each where it's going), a raider far from the
+ * nearest agent, a vampire of the mind too near the team.
+ */
+function wayCost(b: Battle, e: Unit, p: Pt3): number {
+  const way = wayOf(b);
+  let cost = 0;
+  if (way.spread) {
+    const near = b.units.filter(
+      (u) =>
+        u !== e &&
+        u.side === "enemy" &&
+        u.pod === e.pod &&
+        active(u) &&
+        u.z === p.z &&
+        distance(u, p) <= SPREAD,
+    ).length;
+    cost += near * way.spread;
+  }
+  const to = goals(b);
+  if (!to.length) return cost;
+  const d = Math.min(...to.map((g) => distance(g, p)));
+  if (way.rush && isThrall(e)) cost += way.rush * Math.max(0, d - RUSH_RANGE);
+  if (way.stayBack && tierOf(e).vampire)
+    cost += way.stayBack.per * Math.max(0, way.stayBack.range - d);
+  return cost;
 }
 
 function spotValue(b: Battle, e: Unit, p: Pt3, care: number): number {
+  const flank = wayOf(b).flank ?? 0;
   let shot = 0;
   let exposure = 0;
   let seen = 0;
@@ -516,7 +594,10 @@ function spotValue(b: Battle, e: Unit, p: Pt3, care: number): number {
     seen++;
     const c = coverAgainst(b.map, p, a);
     exposure += c.flanked || !c.cover ? 30 : 30 - COVER_PENALTY[c.cover]! * 0.6;
-    if (sees(b, aimingFrom(e, p), a)) shot = Math.max(shot, oddsAgainst(b, e, a, p).chance);
+    if (sees(b, aimingFrom(e, p), a)) {
+      const o = oddsAgainst(b, e, a, p);
+      shot = Math.max(shot, o.chance + (o.flanked ? flank : 0));
+    }
   }
   if (!seen) return 0;
   return shot - exposure * care;

@@ -17,7 +17,7 @@ function setup(): Battle {
   m.spawns = [{ ...P(10, 14), side: "civilian" }];
   m.lz = Array.from({ length: 9 }, () => P(2, 2));
   m.evidence = [P(6, 2), P(12, 12)];
-  const b = newSkirmish(m, 3, { ...DEFAULT_OPTIONS, arrival: "jet", dud: true });
+  const b = newSkirmish(m, 3, { ...DEFAULT_OPTIONS, dud: true });
   b.units = b.units.filter((u) => u.side !== "agent" || u.id === "a0");
   return b;
 }

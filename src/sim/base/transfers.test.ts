@@ -42,7 +42,7 @@ function setup() {
   s.story.fallAt = 8.64e15;
   s.funds = 1e8;
   const padova = s.installations.find((i) => i.kind === "base")!;
-  setStaff(s, padova, "scientist", 4); // a full helicopter's worth of people at Padova
+  setStaff(s, padova, "scientist", 4); // four people at Padova
   const vienna: Installation = {
     id: "ob-vienna",
     kind: "base",

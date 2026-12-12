@@ -147,7 +147,6 @@ export function measure(sc: Scenario, games: number) {
           .MOON ?? 0.5,
       ),
       kit: sc.kit === "civilian" ? "civilian" : sc.kit,
-      arrival: "helicopter",
       squad: squad.map((s) => ({ ...s })),
     });
     const res = playOut(b, sc.size === "lair" ? 60 : 40);

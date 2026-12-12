@@ -2,10 +2,8 @@
 //
 // The battle uses the mission's own agents (their stats and wounds), the
 // kit they flew out with, what research has given them, the site they hit
-// (its size and numbers), its bloodline, the local hour (night or day), and
-// how they came: a helicopter drops them on the map (and lifts every crate
-// out); a jet or a hired flight means arriving by road. Everyone starts
-// concealed.
+// (its size and numbers), its bloodline and the local hour (night or day).
+// They come by road from the jet's airfield, and everyone starts concealed.
 // The same mission always gets the same map.
 import { dronesRecovered } from "./drones";
 import { rankOf } from "../data/ranks";
@@ -120,7 +118,6 @@ export function battleForDefence(s: GameState): { battle: Battle; title: string;
     night,
     moon: moonPhase(s.time).lit,
     kit: "tactical",
-    arrival: "jet",
     difficulty: s.difficulty,
     threat: threatOf(s),
     guards: Object.values(s.bloodlines).some((x) => x.destroyedAt !== null) ? 0.34 : 0,
@@ -284,7 +281,6 @@ export function battleForMission(
     moon: moonPhase(s.time).lit,
     kit: m.kit,
     // An escape ends at the road out (the car), however the team came.
-    arrival: "jet",
     difficulty: s.difficulty,
     threat: threatOf(s),
     // Elite guards show up once the first elder has fallen.

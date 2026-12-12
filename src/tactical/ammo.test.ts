@@ -25,7 +25,6 @@ function setup(): Battle {
   m.lz = Array.from({ length: 9 }, () => P(3, 3));
   const b = newSkirmish(m, 5, {
     ...DEFAULT_OPTIONS,
-    arrival: "jet",
     night: true,
     bloodline: "ashgrove",
   });

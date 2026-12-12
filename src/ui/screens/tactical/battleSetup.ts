@@ -6,6 +6,7 @@ import { COVER_HALF, type Setting } from "../../../tactical/map/map";
 import { coverAround } from "../../../tactical/rules";
 import { traitsOf } from "../../../tactical/traits";
 import { newSkirmish } from "../../../tactical/setup";
+import { LOADOUTS } from "../../../tactical/loadouts";
 import { HORDE_WAVES } from "../../../tactical/waves";
 import type { BaseRoom } from "../../../tactical/map/basegen";
 import {
@@ -67,9 +68,8 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
     bloodline,
     night: setup.night,
     moon: MOONLIGHT[setup.moon],
-    kit: setup.kit,
-    // Plainclothes come by road, quietly; tactical kit by helicopter (an escape ends at the road out).
-    arrival: setup.kit === "plainclothes" || escape ? "jet" : "helicopter",
+    kit: LOADOUTS[setup.kit].posture,
+    loadout: setup.kit,
     loot: dud || escape || horde ? 0 : 3,
     hostage: rescue,
     // One to three prisoners, by the seed.
@@ -138,8 +138,8 @@ function defenceSkirmish(setup: SkirmishSetup, seed: number): Battle {
     bloodline: setup.bloodline,
     night: setup.night,
     moon: MOONLIGHT[setup.moon],
-    kit: setup.kit,
-    arrival: "jet",
+    kit: LOADOUTS[setup.kit].posture,
+    loadout: setup.kit,
     difficulty: setup.difficulty,
     defence: {
       staff: STAFF_NAMES.map((name, i) => ({

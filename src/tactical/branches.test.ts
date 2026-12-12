@@ -55,7 +55,6 @@ function setup(weaknesses: WeaknessId[] = []): Battle {
   m.lz = Array.from({ length: 9 }, () => P(3, 3));
   const b = newSkirmish(m, 5, {
     ...DEFAULT_OPTIONS,
-    arrival: "jet",
     night: true,
     bloodline: "sahel",
     strain: { silver: 1, weaknesses },
@@ -397,7 +396,6 @@ describe("ferals", () => {
     m.lz = Array.from({ length: 9 }, () => P(3, 3));
     return newSkirmish(m, 5, {
       ...DEFAULT_OPTIONS,
-      arrival: "jet",
       night: true,
       bloodline: "sahel",
       feral,

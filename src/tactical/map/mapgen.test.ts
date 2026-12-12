@@ -29,8 +29,8 @@ describe("map generator", () => {
         expect(m.w).toBe(mapSize(setting, size));
         // Every tile reachable but flat roofs with no stair up.
         expect(unreachableTiles(m).filter((p) => skinAt(m, p.x, p.y, p.z) !== "roof")).toEqual([]);
-        // Two ways in: the street (by road) and the landing ground (by helicopter).
-        for (const lz of [m.lz, m.airLz!]) {
+        // In by the street (lz), and the landing lot: both on open ground.
+        for (const lz of [m.lz, m.landing!]) {
           expect(lz).toHaveLength(9);
           for (const p of lz) expect(walkable(m, p.x, p.y, p.z)).toBe(true);
         }
@@ -38,7 +38,7 @@ describe("map generator", () => {
         expect(m.spawns.filter((s) => s.side === "vampire")).toHaveLength(2);
         const seen = reachable(m, m.lz[0]!);
         for (const s of m.spawns) expect(seen[idx(m, s.x, s.y, s.z)]).toBe(1);
-        for (const p of m.airLz!) expect(seen[idx(m, p.x, p.y, p.z)]).toBe(1);
+        for (const p of m.landing!) expect(seen[idx(m, p.x, p.y, p.z)]).toBe(1);
         // Real places: buildings with stairs, cover to hide behind; walls thin, on the edges, with doorways.
         let low = 0,
           walls = 0,
@@ -65,7 +65,7 @@ describe("map generator", () => {
       expect({ w: m.w, h: m.h }).toEqual(mapDims("urban", "nest", "long"));
       const v = m.spawns.filter((s) => s.side === "vampire");
       for (const s of v) expect(s.y).toBeLessThan(m.h / 2);
-      expect(m.airLz![0]!.y).toBeGreaterThan(m.h / 2);
+      expect(m.landing![0]!.y).toBeGreaterThan(m.h / 2);
     }
   });
 

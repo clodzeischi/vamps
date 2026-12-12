@@ -30,7 +30,6 @@ function base(waves?: number, sample = false): Battle {
   });
   return newSkirmish(map, 3, {
     ...DEFAULT_OPTIONS,
-    arrival: "jet",
     night: true,
     defence: {
       staff: [

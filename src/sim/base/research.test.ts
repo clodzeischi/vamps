@@ -669,7 +669,7 @@ describe("engineering", () => {
     expect(queueBlocker(s, sd.id, b.id)).toMatch(/Made from one H&K 416: none in the armoury/);
   });
 
-  it("makes anything an operative can carry, and builds jets as well as helicopters", () => {
+  it("makes anything an operative can carry, and builds jets", () => {
     const made = new Set(PROJECTS.map((p) => p.item).filter(Boolean));
     for (const id of ITEM_IDS)
       if (ITEMS[id].cost > 0 && !isAmmo(id)) expect(made.has(id), id).toBe(true);

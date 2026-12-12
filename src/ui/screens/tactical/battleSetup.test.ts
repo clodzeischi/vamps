@@ -15,7 +15,7 @@ function field(): BattleMap {
 }
 
 const looks = (kit: SkirmishOptions["kit"]) => {
-  const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, arrival: "jet", kit });
+  const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, kit });
   const specs = unitSpecs(b, undefined, [], false);
   expect(agents(b).length).toBeGreaterThan(1);
   expect(new Set(agents(b).map((u) => u.name.slice(0, 3))).size).toBeGreaterThan(1); // brothers and sisters
@@ -37,7 +37,7 @@ describe("agents' figures", () => {
   });
 
   it("staff are drawn as the sex they are; familiars as the familiar", () => {
-    const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, arrival: "jet" });
+    const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS });
     const staff = (id: string, female: boolean) =>
       unit({
         id,
@@ -68,7 +68,7 @@ describe("agents' figures", () => {
   });
 
   it("an elder is drawn as their house's elder (Agnes as herself, wherever she turns up)", () => {
-    const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, arrival: "jet", bloodline: "jade" });
+    const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, bloodline: "jade" });
     const v = b.units.find((u) => u.kind === "thrall")!;
     v.kind = "vampire";
     v.elder = true;
@@ -82,7 +82,7 @@ describe("agents' figures", () => {
   });
 
   it("a feral is drawn as the feral (an elder never is)", () => {
-    const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, arrival: "jet", bloodline: "jade" });
+    const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, bloodline: "jade" });
     const v = b.units.find((u) => u.kind === "thrall")!;
     v.kind = "vampire";
     v.tier = "feral";

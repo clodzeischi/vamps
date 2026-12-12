@@ -15,6 +15,7 @@
 // the queries everything else asks (who sees whom, the odds of a shot). The
 // rest is beside it: setup.ts, movement.ts, harm.ts, doors.ts, commands.ts,
 // inventory.ts and turns.ts.
+import type { LoadoutId } from "./loadouts";
 import { rng, type Rng } from "../sim/core/rng";
 import type { DifficultyId } from "../data/difficulty";
 import type { Waves } from "./waves";
@@ -389,7 +390,8 @@ export interface SkirmishOptions {
   /** The lit share of the moon (a half moon if left out). */
   moon?: number;
   kit: "civilian" | "plainclothes" | "tactical";
-  arrival: "helicopter" | "jet";
+  /** A skirmish's loadout (tactical/loadouts.ts); else the kit's own (setup.ts loadout). */
+  loadout?: LoadoutId;
   /** The campaign's agents (else four random ones). */
   squad?: SquadMember[];
   mods?: Battle["mods"];
@@ -436,7 +438,6 @@ export const DEFAULT_OPTIONS: SkirmishOptions = {
   bloodline: "carcassonne",
   night: true,
   kit: "tactical",
-  arrival: "helicopter",
 };
 
 /** Turns a vampire lies in torpor (one less for the Huaca Line). */

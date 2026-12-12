@@ -548,10 +548,10 @@ function realise(p: BlockMapPlan, seed: number, r: Rng, empty = false) {
         if (SIDES.some((s) => skinAt(m, x + DIR[s][0], y + DIR[s][1], m.ground) === "road"))
           setTile(m, x, y, m.ground, T.FLOOR, "pavement");
       }
-  // Two ways in: a helicopter drops the team on the landing ground (airLz); a team
-  // arriving by road starts where a road leaves the map, the exit farthest from the target.
+  // The team comes by road: it starts where a road leaves the map, the exit farthest from the
+  // target, else on the landing lot.
   const LZ = lotRect(p.lots[p.landing]!);
-  m.airLz = landingZone(m, { x: (LZ.x0 + LZ.x1 + 1) >> 1, y: (LZ.y0 + LZ.y1 + 1) >> 1 });
+  m.landing = landingZone(m, { x: (LZ.x0 + LZ.x1 + 1) >> 1, y: (LZ.y0 + LZ.y1 + 1) >> 1 });
   const T0 = lotRect(p.lots[p.target]!);
   const tc = { x: (T0.x0 + T0.x1) / 2, y: (T0.y0 + T0.y1) / 2 };
   let exit: Pt | null = null;
@@ -568,7 +568,7 @@ function realise(p: BlockMapPlan, seed: number, r: Rng, empty = false) {
       const d = (q: Pt) => Math.hypot(q.x - tc.x, q.y - tc.y);
       if (out && (!exit || d(at) > d(exit))) exit = at;
     }
-  m.lz = exit ? landingZone(m, exit) : m.airLz;
+  m.lz = exit ? landingZone(m, exit) : m.landing;
   return { m, buildings, nodes };
 }
 
@@ -645,7 +645,7 @@ function score(m: BattleMap, p: BlockMapPlan, target: Building): Score {
     const cost = new Map<number, number>(),
       prev = new Map<number, Pt3 | null>();
     const dq: Pt3[] = [];
-    for (const q of m.airLz ?? m.lz) {
+    for (const q of m.landing ?? m.lz) {
       cost.set(key(q), 0);
       prev.set(key(q), null);
       dq.push(q);

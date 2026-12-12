@@ -27,7 +27,7 @@ function range(): Battle {
     ...p,
     side: "thrall" as const,
   }));
-  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night: false, arrival: "jet" });
+  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night: false });
   b.units = b.units.filter((u, i) => u.side !== "agent" || i === 0);
   Object.assign(b.units[0]!, P(2, 2), { weapon: "rpg", ammo: 1, maxTu: 100, tu: 100, aim: 200 });
   for (const e of enemies(b)) Object.assign(e, { hp: 500, maxHp: 500 });
@@ -73,7 +73,7 @@ describe("rockets", () => {
   it("don't reach through walls", () => {
     const m = field();
     for (let y = 0; y < 16; y++) setTile(m, 6, y, 0, T.WALL, "brick");
-    const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night: false, arrival: "jet" });
+    const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night: false });
     const area = blastArea(b, P(5, 5), 2);
     expect(area.some(({ q }) => q.x >= 6)).toBe(false);
     expect(area.find(({ q }) => q.x === 5 && q.y === 5)!.d).toBe(0);
@@ -121,10 +121,11 @@ describe("heavy weapons in the enemy's hands", () => {
           vampires: 2,
           civilians: 2,
         });
+        m.lz = m.landing ?? m.lz; // in at the landing lot, nearer the target: in the fight sooner
         const b = newSkirmish(m, seed, {
           ...DEFAULT_OPTIONS,
           night: seed % 2 === 0,
-          arrival: "helicopter",
+          bloodline: "huaca", // no way of its own for thralls: the weapons, not a house's habits
         });
         armHeavy(b);
         // Found from the start: the enemy knows where the team is.

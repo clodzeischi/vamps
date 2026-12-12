@@ -222,8 +222,8 @@ One drawing per block serves every mission; the mission configures it:
   own frontage (pavement, forecourt, hedge and gate).
 * **The landing** is an open lot on the edge (a long map's near end); the
   **target** a structure tagged for the mission, at least half the map away
-  (or the named landmark). Two ways in: by road (where a road leaves the
-  map, farthest from the target) and by helicopter (the landing lot).
+  (or the named landmark). The team comes in by road, where a road leaves
+  the map farthest from the target, else at the landing lot.
 * **Best of 20**: candidates with ground cut off from the landing are
   thrown out; the rest are scored on **approach by exposure** (a quiet
   route crossing the street once against a fast one along it), cover along

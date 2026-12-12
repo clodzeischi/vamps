@@ -1,5 +1,6 @@
 // Per-browser preferences. Storage can be unavailable (private mode, blocked
 // site data), so every access is guarded and defaults always work.
+import type { LoadoutId } from "../tactical/loadouts";
 import type { DifficultyId } from "../data/difficulty";
 import { BLOODLINES } from "../data/bloodlines";
 import type { KeyBindings } from "./keys";
@@ -22,8 +23,8 @@ export const SKIRMISH_MISSIONS_BUILT: readonly SkirmishMission[] = [
 /** The skirmish set up in the main menu; fixed once the battle starts. */
 export interface SkirmishSetup {
   mission: SkirmishMission;
-  /** Also how the team comes (the skirmish): plainclothes by road, quietly; tactical by helicopter. */
-  kit: "plainclothes" | "tactical";
+  /** The team's loadout (tactical/loadouts.ts). Every team comes by road. */
+  kit: LoadoutId;
   /** The ground; a hospital or a supermarket is a town's, the vampires holding it. Not for a lair. */
   environment: "urban" | "rural" | "apartments" | "industrial" | "hospital" | "store";
   night: boolean;
@@ -46,7 +47,7 @@ export const MOONLIGHT = { new: 0, half: 0.5, full: 1 };
 
 const DEFAULT_SKIRMISH: SkirmishSetup = {
   mission: "den",
-  kit: "tactical",
+  kit: "heavy",
   environment: "urban",
   night: true,
   winter: false,
@@ -89,7 +90,7 @@ const CHOICES = {
   mission: SKIRMISH_MISSIONS_BUILT,
   environment: ["urban", "rural", "apartments", "industrial", "hospital", "store"],
   bloodline: BLOODLINES.map((b) => b.id),
-  kit: ["plainclothes", "tactical"],
+  kit: ["lowvis", "light", "heavy", "endgame"],
   moon: ["new", "half", "full"],
   difficulty: ["novice", "inquisitor", "grand"],
   threat: ["1", "2", "3", "4", "5"],

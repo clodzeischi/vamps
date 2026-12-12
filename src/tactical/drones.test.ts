@@ -32,7 +32,7 @@ function yard(): BattleMap {
 function setup(foe: Pt3 = P(15, 5), night = false): { b: Battle; op: Unit; foe: Unit } {
   const m = yard();
   m.spawns = [{ ...foe, side: "thrall" as const }];
-  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night, moon: 0, arrival: "jet" });
+  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night, moon: 0 });
   b.units = b.units.filter((u, i) => u.side !== "agent" || i === 0);
   const op = agents(b)[0]!;
   Object.assign(op, P(5, 5), { tu: 80, maxTu: 80 });
@@ -128,7 +128,7 @@ describe("drones", () => {
   it("the enemy hunts and shoots a drone it has found, on a real map, without trouble", () => {
     for (const seed of [3, 11, 29]) {
       const m = generateMap({ setting: "urban", size: "den", seed, thralls: 4, vampires: 2 });
-      const b = newSkirmish(m, seed, { ...DEFAULT_OPTIONS, night: true, arrival: "jet" });
+      const b = newSkirmish(m, seed, { ...DEFAULT_OPTIONS, night: true });
       const op = agents(b)[0]!;
       op.gear.stowed = [];
       stowAnywhere(op.gear, "recon-drone");

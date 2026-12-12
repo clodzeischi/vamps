@@ -312,14 +312,24 @@ function SkirmishTab() {
           onPick={(v) => set({ kit: v })}
           options={[
             {
-              id: "plainclothes",
-              label: "Plainclothes",
-              tip: "Pistols, no armour, no incendiaries. We come by road",
+              id: "lowvis",
+              label: "Low vis",
+              tip: "Suppressed pistols and SMGs under soft vests, flashbangs, a sedative, a recon drone",
             },
             {
-              id: "tactical",
-              label: "Tactical",
-              tip: "Rifles and a shotgun, armour, an incendiary each. A helicopter drops us and lifts every crate after a win",
+              id: "light",
+              label: "Light tactical",
+              tip: "Rifles, a semi-auto shotgun and a suppressed M110; STF vests and helmets, flashbangs, an M67, two drones",
+            },
+            {
+              id: "heavy",
+              label: "Heavy tactical",
+              tip: "Rifle, M249, semi-auto shotgun, M110; plate carriers and helmets, M67s and incendiaries, two drones",
+            },
+            {
+              id: "endgame",
+              label: "End-game",
+              tip: "What research brings: heavy plate, silver rounds, an M240B and a Carl Gustav, trauma kits, UV flares, a thermal sight, a motion tracker, an ISR drone",
             },
           ]}
         />

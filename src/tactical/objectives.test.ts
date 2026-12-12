@@ -23,16 +23,11 @@ function field(): BattleMap {
 }
 
 const make = (o: Partial<SkirmishOptions>) =>
-  newSkirmish(field(), 4, { ...DEFAULT_OPTIONS, arrival: "jet", night: false, ...o });
+  newSkirmish(field(), 4, { ...DEFAULT_OPTIONS, night: false, ...o });
 
 describe("objectives", () => {
-  it("a helicopter drops the team and leaves: nothing of it on the map", () => {
-    const b = make({ arrival: "helicopter" });
-    expect(b.units.filter((u) => u.side === "agent").every((u) => u.kind === "agent")).toBe(true);
-  });
-
   it("loot: picked up by walking over it; a win brings the lot, a withdrawal only what's carried out", () => {
-    const b = make({ arrival: "jet", loot: 2 });
+    const b = make({ loot: 2 });
     expect(b.loot).toHaveLength(2);
     const a = agents(b)[0]!;
     const crate = b.loot[0]!;
@@ -61,7 +56,7 @@ describe("objectives", () => {
   });
 
   it("a rescue: free the prisoner, who then moves with the team and must get out", () => {
-    const b = make({ arrival: "jet", hostage: true });
+    const b = make({ hostage: true });
     const h = b.units.find((u) => u.kind === "hostage")!;
     expect(h.side).toBe("neutral");
     const a = agents(b)[0]!;
@@ -78,7 +73,7 @@ describe("objectives", () => {
   });
 
   it("a rescue: a guard never leaves the prisoner; killing everyone doesn't end it: getting them out does", () => {
-    const b = make({ arrival: "jet", hostage: true, night: true });
+    const b = make({ hostage: true, night: true });
     const h = b.units.find((u) => u.kind === "hostage")!;
     const guard = b.units.find((u) => u.post)!;
     expect(guard).toBeDefined();
@@ -101,7 +96,7 @@ describe("objectives", () => {
   });
 
   it("a rescue's waves: from the edges once a prisoner is cut loose, every other turn, hunting the team", () => {
-    const b = make({ arrival: "jet", hostage: true, hostages: 2, night: true });
+    const b = make({ hostage: true, hostages: 2, night: true });
     expect(b.units.filter((u) => u.kind === "hostage")).toHaveLength(2);
     expect(b.waves!.entries.length).toBeGreaterThan(0);
     for (const e of b.waves!.entries)
@@ -135,7 +130,6 @@ describe("objectives", () => {
     const b = newSkirmish(m, 4, {
       ...DEFAULT_OPTIONS,
       kit: "plainclothes",
-      arrival: "jet",
       escape: true,
     });
     const team = agents(b);
@@ -159,7 +153,6 @@ describe("objectives", () => {
     m.spawns = [{ ...P(10, 10), side: "civilian" }];
     const b = newSkirmish(m, 4, {
       ...DEFAULT_OPTIONS,
-      arrival: "jet",
       horde: true,
       night: true,
       difficulty: "novice",

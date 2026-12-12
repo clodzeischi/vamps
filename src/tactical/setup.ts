@@ -8,6 +8,7 @@ import { HORDE_WAVES, newWaves } from "./waves";
 import { captiveSpot, purge, sampleSpot, staffSpot } from "./defence";
 import { distance, WEAPONS, type WeaponId } from "./rules";
 import { traitsOf } from "./traits";
+import { LOADOUTS, roleGear } from "./loadouts";
 import { dress, threatFor, tiltOf, type ThreatState } from "./threat";
 import { ELDERS } from "../data/people";
 import { ITEMS, PERFECTI_SAMPLE, type ItemId } from "../data/equipment";
@@ -85,10 +86,12 @@ export function newSkirmish(
   const threat: ThreatState = opts.threat ?? { level: threatFor(0), fallen: 0 };
   const stat = (k: "combat" | "tradecraft" | "insight" | "faith" | "vitality") =>
     r.int(...(k === "vitality" ? VITALITY_RANGE : APTITUDE_ROLL));
+  const gears = opts.loadout
+    ? LOADOUTS[opts.loadout].roles.map((role) => roleGear(role).gear)
+    : loadout(opts.kit).map((weapon) => kitGear(opts.kit, weapon));
   const squad: SquadMember[] =
     opts.squad ??
-    loadout(opts.kit).map((weapon, i) => {
-      const kit = kitGear(opts.kit, weapon);
+    gears.map((kit, i) => {
       const vitality = stat("vitality");
       // An agent's HP is their Vitality.
       const hp = vitality;
@@ -108,8 +111,6 @@ export function newSkirmish(
         tu: agentTu(combat),
       };
     });
-  // A helicopter drops the team where the map says it can (a block's roof, a works yard), when that isn't the street.
-  if (opts.arrival === "helicopter" && map.airLz?.length) map.lz = map.airLz;
   // The team lines up on the landing zone, centre first (a big team spills round it); an escape's
   // starts where it was ambushed, at the far end.
   const spots =
@@ -277,11 +278,6 @@ export function newSkirmish(
         }),
       );
     });
-  // A helicopter is heard coming in: every pod is on its guard, though nobody knows where the
-  // team set down. It fades if they see and hear nothing for CALM_AFTER turns.
-  if (opts.arrival === "helicopter")
-    for (const u of units)
-      if (u.side === "enemy") Object.assign(u, { alerted: true, alertTurn: 1 });
   const b: Battle = {
     map,
     units,

@@ -124,7 +124,7 @@ for (const save of EVENTS)
 
 test("the battle and its inventory fit a small screen", async ({ game, page, browserName }) => {
   test.skip(browserName !== "chromium", "battles run in Chromium only");
-  await skirmish(game, page, ["Town", "Tactical"]);
+  await skirmish(game, page, ["Town", "Heavy tactical"]);
   await fits(game, "the battle");
   await page.keyboard.press("i");
   await expect(page.locator(".inventory").first()).toBeVisible();

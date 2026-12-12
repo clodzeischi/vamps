@@ -160,8 +160,7 @@ lower than it was).
   or killed in its sight (silent or not), being shot at, or hearing gunfire
   or a blast; it hunts the operatives it knows of where they were last
   seen, else goes to look where it was sent (the shot, the body), else
-  holds and looks about. A helicopter puts every pod on guard, knowing
-  nothing. A pod that has seen and heard nothing for two turns stands
+  holds and looks about. A pod that has seen and heard nothing for two turns stands
   down, unless it knows of an operative or the house has lost anyone.
 * **Unaware**: looks about, goes quietly to see what it heard (without
   waking the pod), else wanders a little; a guard at a post only turns.
@@ -206,21 +205,22 @@ mission, never the calendar. Two layers, both keyed to the houses fallen
 * The auto-combat, until it's recalibrated against the bot: foes 10% tougher
   and harder-hitting a level above I (`LEVEL_STRENGTH`, combat.ts).
 
-**House identities** (`HOUSE_TILT`): each house's trait grows into a way of
-fighting, with no new models (the elder is each house's one unique figure).
+**House identities**: each house's trait grows into a way of fighting,
+with no new models (the elder is each house's one unique figure): the kit
+(`HOUSE_TILT`, threat.ts) and how the AI fights (`HOUSE_WAYS`, ways.ts).
 
-| House | Way of fighting | Kit |
-|---|---|---|
-| Ashgrove | the congregation | street thralls twice as likely, few heavies |
-| Huaca | they won't stay down | a third of its vampires come feral |
-| Carcassonne | the mind | soldiers and marksmen over street thralls |
-| Sahel | the raiders | shotguns for every gun; thralls +8 TU |
-| Jade | the ambush | suppressed guns for every gun |
-| Nullarbor | the heavy hand | presets a threat level early; heavies, rocketeers, armour |
+| House | Way of fighting | Kit | Behaviour |
+|---|---|---|---|
+| Ashgrove | the congregation | street thralls twice as likely, few heavies | spots that flank a target count more, bunching up less; less care for cover |
+| Huaca | they won't stay down | a third of its vampires come feral | a vampire falls back below half health, to rise again |
+| Carcassonne | the mind | soldiers and marksmen over street thralls | vampires keep 8 tiles off and bend a mind under a 50% shot; thralls advance in bounds (half follow at half pace, swapping each turn) and value cover more |
+| Sahel | the raiders | shotguns for every gun; thralls +8 TU | thralls want to be within 3 tiles and spread round; well out of range they run in with all their time |
+| Jade | the ambush | suppressed guns for every gun | an alerted pod with nobody in sight holds on overwatch until a known agent is within 8 tiles; cover counts more |
+| Nullarbor | the heavy hand | presets a threat level early; heavies, rocketeers, armour | with no shot worth taking they press on, like a wave; cover counts for less |
 
 Still to build: enemies throwing grenades and flying drones (the drone
-operator), the house behaviours in the AI, and each house's adaptation path
-as houses fall (the plan's steps).
+operator), and each house's adaptation path as houses fall (the plan's
+steps).
 
 ## Bots
 
@@ -416,7 +416,7 @@ the others set an ambush. Everyone goes in concealed, however they come.
 * **From blocks** ([levels.md](levels.md)): every setting but the lairs.
   Nest 40 tiles a side, den and haven 48, a rescue the long 32 × 56. Every
   tile reachable from the landing zone but flat roofs with no stair. In by
-  road (`map.lz`) or by helicopter (`map.airLz`).
+  road (`map.lz`: where a road leaves the map, else the landing lot).
 * **The hideout**: a structure tagged for the site, with a basement when
   the mission asks; a **landmark** (hospital, supermarket) when named.
   Vampires in it or below; thralls in it, nearby and outdoors; never on a
@@ -496,13 +496,13 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   mostly at a hospital or supermarket, on the long map.
 * **Weather**: snow in winter months away from the equator (`snowy()`);
   otherwise rain about one battle in four (`rainy()`).
-* In the campaign the team comes by road from our jet's airfield. Holding the
+* The team comes by road, from our jet's airfield (we have no helicopter;
+  the skirmish comes the same way). Holding the
   field (won with no enemy left standing) every crate comes home, and all
-  that lies about, however they came (the survivors carry it out between
+  that lies about (the survivors carry it out between
   them); getting out under fire (withdrawing, or a rescue won by getting the
   prisoner out with the enemy still about), only the crates operatives carry
-  out, and nothing from the ground. The helicopter arrival (rooftop drop,
-  every pod on guard) is left to the skirmish.
+  out, and nothing from the ground.
 * **Saving**: a campaign battle under way is saved with the campaign
   (autosave after every command, the whole map kept); loading goes
   straight back in. One that won't unpack restarts from its Contact event.
@@ -534,8 +534,12 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
 * **Keys**: 1–8 operatives, Tab next, Enter end turn, T shoot, M fire mode,
   L reload, U backpack, G incendiary, C sneak, I inventory, X evacuate,
   WASD pan, Q/E rotate, R/F levels.
-* **Skirmish** (main menu): mission type, loadout (plainclothes come by
-  road, tactical by helicopter), environment, time, weather, moon, enemy
+* **Skirmish** (main menu): mission type, loadout (`tactical/loadouts.ts`:
+  low vis, suppressed pistols and SMGs under soft vests, comes by road;
+  light tactical, rifles and STF vests; heavy tactical, an M249, plate
+  carriers, M67s and incendiaries; end-game, what research brings: heavy
+  plate, silver rounds, an M240B, a Carl Gustav, a thermal sight, a motion
+  tracker, an ISR drone; every team comes by road), environment, time, weather, moon, enemy
   (the bloodline), difficulty (Senses; a campaign uses its own). The mission type drives the rest: nest, den and lair
   set the site (a lair its own map), rescue a den's prisoners on the long
   map, escape an ambush across it, search a dud, hold a town against a feeding (the horde) or a base against waves (defence); and the threat level, I to V. The environment is the

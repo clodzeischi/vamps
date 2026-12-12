@@ -33,7 +33,7 @@ function setup(
 ): Battle {
   m.spawns = foes.map((f) => ({ ...f.p, side: f.side }));
   m.lz = Array.from({ length: 9 }, () => agentAt);
-  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, arrival: "jet", night: false, ...opts });
+  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night: false, ...opts });
   b.units = b.units.filter((u) => u.side !== "agent" || u.id === "a0");
   Object.assign(b.units[0]!, agentAt);
   return b;
@@ -142,10 +142,9 @@ describe("hearing", () => {
 });
 
 describe("each operative's concealment", () => {
-  it("everyone goes in concealed, by helicopter in tactical kit too", () => {
+  it("everyone goes in concealed, in tactical kit too", () => {
     const b = setup(field(), P(5, 10), [{ p: P(15, 10), side: "thrall" }], {
       kit: "tactical",
-      arrival: "helicopter",
     });
     expect(agents(b).every((a) => a.concealed)).toBe(true);
   });
@@ -209,13 +208,12 @@ describe("each operative's concealment", () => {
 });
 
 describe("behaviour", () => {
-  it("a helicopter puts every pod on guard; unseen and unheard, they stand down after two turns", () => {
+  it("a pod on guard that sees and hears nothing stands down after two turns", () => {
     // 28 tiles apart: out of its sight however it turns as it looks about.
-    const b = setup(field(40), P(2, 10), [{ p: P(30, 10), side: "thrall" }], {
-      arrival: "helicopter",
-    });
+    const b = setup(field(40), P(2, 10), [{ p: P(30, 10), side: "thrall" }]);
     const t = enemies(b)[0]!;
     const a = agents(b)[0]!;
+    Object.assign(t, { alerted: true, alertTurn: 1 }); // on guard, knowing nothing
     t.post = P(30, 10); // it holds where it is, looking away
     t.facing = 0;
     a.ammo = 0;

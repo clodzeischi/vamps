@@ -41,7 +41,7 @@ function setup(
 ): Battle {
   m.spawns = foes.map((f) => ({ ...f.p, side: f.side }));
   m.lz = Array.from({ length: 9 }, () => agentAt[0]!);
-  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, arrival: "jet", night: false, ...opts });
+  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, night: false, ...opts });
   b.units = b.units.filter((u) => u.side !== "agent" || +u.id.slice(1) < agentAt.length);
   agentAt.forEach((p, i) => Object.assign(b.units[i]!, p, { aim: 200 }));
   return b;
@@ -293,11 +293,10 @@ describe("night and concealment", () => {
   });
 
   it("a quiet team starts concealed; unseen behind a thrall's back, seen in its cone; the first shot gets the ambush bonus and gives it away", () => {
-    const quiet = { kit: "plainclothes" as const, arrival: "jet" as const };
-    // Everyone goes in concealed, by helicopter in tactical kit too.
+    const quiet = { kit: "plainclothes" as const };
+    // Everyone goes in concealed, in tactical kit too.
     const loud = setup(field(), [P(1, 1)], [{ p: P(15, 15), side: "thrall" }], {
       kit: "tactical",
-      arrival: "helicopter",
     });
     expect(agents(loud)[0]!.concealed).toBe(true);
     const b = setup(field(), [P(2, 10)], [{ p: P(12, 10), side: "thrall" }], quiet);
@@ -323,7 +322,7 @@ describe("night and concealment", () => {
   });
 
   it("concealment is each operative's: one caught, the other stays hidden, unhunted and unshot", () => {
-    const quiet = { kit: "plainclothes" as const, arrival: "jet" as const };
+    const quiet = { kit: "plainclothes" as const };
     // The thrall at (10, 10) looks west, at the first agent; the second waits behind it.
     const b = setup(field(), [P(5, 10), P(14, 10)], [{ p: P(10, 10), side: "thrall" }], quiet);
     const [caught, hidden] = agents(b) as [Unit, Unit];
@@ -354,7 +353,6 @@ describe("whole battles, every way", () => {
         bloodline: lines[seed % 6]!,
         night: seed % 2 === 0,
         kit: seed % 3 ? "tactical" : "plainclothes",
-        arrival: seed % 4 ? "helicopter" : "jet",
       };
       const map = generateMap({
         setting: seed % 2 ? "urban" : "rural",
@@ -364,8 +362,9 @@ describe("whole battles, every way", () => {
         vampires: 2,
       });
       const b = newSkirmish(map, seed, opts);
-      // A passive player the enemy knows of all along (every pod, every turn): everyone stands
-      // still with no time left. The enemy must come and finish it.
+      // A passive player the enemy knows of all along (every pod alerted, told every turn):
+      // everyone stands still with no time left. The enemy must come and finish it.
+      for (const e of enemies(b)) Object.assign(e, { alerted: true, alertTurn: 1 });
       for (let t = 0; t < 60 && !b.result; t++) {
         const pods = [...new Set(enemies(b).map((e) => e.pod))];
         for (const a of agents(b)) {

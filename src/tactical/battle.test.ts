@@ -107,7 +107,7 @@ describe("tactical rules", () => {
 function duel(m: BattleMap, agentsAt: Pt3[], enemiesAt: Pt3[]): Battle {
   m.spawns = enemiesAt.map((p) => ({ ...p, side: "thrall" as const }));
   m.lz = Array.from({ length: 9 }, (_, i) => agentsAt[i % agentsAt.length]!);
-  const b = newSkirmish(m, 3, { ...DEFAULT_OPTIONS, arrival: "jet", night: false });
+  const b = newSkirmish(m, 3, { ...DEFAULT_OPTIONS, night: false });
   // newSkirmish places four agents on the landing zone; keep one per spot asked for.
   b.units = b.units.filter((u, i) => u.side !== "agent" || i < agentsAt.length);
   agentsAt.forEach((p, i) => Object.assign(b.units[i]!, p));
@@ -455,7 +455,7 @@ describe("battle", () => {
     expect(tally.won + tally.lost).toBeGreaterThan(18);
   }, 30_000); // 24 whole battles: ~1.6 s here, past the 5 s default on CI runners
 
-  it("battles play out on the tall sites too: an apartment block (landing on the roof) and a works yard", () => {
+  it("battles play out on the tall sites too: an apartment block and a works yard", () => {
     const tally = { won: 0, lost: 0, aborted: 0, stuck: 0 };
     for (let seed = 1; seed <= 8; seed++) {
       const map = generateMap({
@@ -466,10 +466,7 @@ describe("battle", () => {
         vampires: 1,
         civilians: 1,
       });
-      const b = newSkirmish(map, seed, { ...DEFAULT_OPTIONS, arrival: "helicopter" });
-      expect(b.units.filter((u) => u.kind === "agent").every((u) => u.z === map.airLz![0]!.z)).toBe(
-        true,
-      );
+      const b = newSkirmish(map, seed, DEFAULT_OPTIONS);
       for (let t = 0; t < 40 && !b.result; t++) {
         botTurn(b);
         if (!b.result) endTurn(b);

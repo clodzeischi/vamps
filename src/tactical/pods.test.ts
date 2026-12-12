@@ -30,7 +30,7 @@ function setup(
 ): Battle {
   m.spawns = foes.map((p) => ({ ...p, side: "thrall" as const }));
   m.lz = Array.from({ length: 9 }, () => agentAt);
-  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, arrival: "jet", familiars: 0, ...opts });
+  const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, familiars: 0, ...opts });
   b.units = b.units.filter((u) => u.side !== "agent" || u.id === "a0");
   Object.assign(b.units[0]!, agentAt);
   b.side = "enemy";

@@ -17,7 +17,7 @@ for (const choices of [
   ["Escape", "Town"],
   ["Feeding", "Apartments"],
   ["Defence", "Day"],
-  ["Industrial", "Plainclothes"],
+  ["Industrial", "Low vis"],
   ["Hospital"],
   ["Supermarket", "Day"],
   ["Nest", "Industrial", "Day"],
@@ -71,7 +71,7 @@ test("a dud: nobody to fight; search the hideout, out of sight, and withdraw", a
 });
 
 test("grenades, the backpack strip and force fire", async ({ game, page }) => {
-  await skirmish(game, page, ["Town", "Tactical"]);
+  await skirmish(game, page, ["Town", "Heavy tactical"]);
   await page.keyboard.press("g");
   await expect(page.locator(".battle-throw-hint")).toBeVisible();
   for (const [x, y] of [
@@ -99,7 +99,7 @@ test("a machine gun's burst plays as a burst: six rounds in well under two secon
   game,
   page,
 }) => {
-  await skirmish(game, page, ["Town", "Tactical"]);
+  await skirmish(game, page, ["Town", "Heavy tactical"]);
   const res = await page.evaluate(async () => {
     const h = window.__skirmish;
     const b = h.b;
@@ -238,7 +238,7 @@ test("drones: launched beside the operative, flown, and an FPV goes off at the e
   game,
   page,
 }) => {
-  await skirmish(game, page, ["Town", "Tactical", "Night"]);
+  await skirmish(game, page, ["Town", "Heavy tactical", "Night"]);
   const launch = (weapon: string, item: "recon-drone" | "fpv-drone") =>
     page.evaluate(
       async ([weapon, item]) => {
@@ -271,7 +271,7 @@ test("drones: launched beside the operative, flown, and an FPV goes off at the e
   await page.screenshot({ path: "test-results/drone-recon.png" });
   game.ok("a recon drone flown");
   // The breacher's FPV: two turns, then it goes off wherever it is.
-  const fpv = await launch("shotgun", "fpv-drone");
+  const fpv = await launch("shotgun-semi", "fpv-drone");
   expect(fpv).toMatch(/^drone-/);
   await myTurn(page);
   await expect(page.locator(".squad-card .tag", { hasText: "2 TURNS" })).toBeVisible();

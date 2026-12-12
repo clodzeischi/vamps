@@ -588,12 +588,9 @@ export interface BattleMap {
   flights?: Flight[];
   /** Street dressing (the look only). */
   decor?: Decor[];
-  /**
-   * Where a helicopter drops the team instead, when it isn't where a
-   * team arriving by road starts (an apartment block's roof, a works yard):
-   * replaces lz for a helicopter arrival.
-   */
-  airLz?: Pt3[];
+  /** The landing lot's spots: where the team starts when no road leaves the map
+   *  (lz is then the same), and where the ways to the target are scored from. */
+  landing?: Pt3[];
   signs: Sign[];
   canopies: Canopy[];
   /** A dud: what was left behind in the empty hideout, to be searched (spawns.ts). */

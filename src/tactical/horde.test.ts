@@ -23,7 +23,7 @@ function town(): BattleMap {
 describe("a feeding party (the horde's waves)", () => {
   it("goes through the town after its people, familiars too, rather than waiting where it came in", () => {
     const m = town();
-    const b = newSkirmish(m, 1, { ...DEFAULT_OPTIONS, arrival: "jet", horde: true, night: true });
+    const b = newSkirmish(m, 1, { ...DEFAULT_OPTIONS, horde: true, night: true });
     b.waves!.entries = [P(2, 30)];
     b.waves!.next = b.turn;
     for (const a of agents(b)) a.concealed = false; // the house knows where the team is
@@ -49,7 +49,7 @@ describe("a feeding party (the horde's waves)", () => {
 
   it("one that sees the town's people goes for them, rather than standing on watch", () => {
     const m = town();
-    const b = newSkirmish(m, 2, { ...DEFAULT_OPTIONS, arrival: "jet", horde: true, night: true });
+    const b = newSkirmish(m, 2, { ...DEFAULT_OPTIONS, horde: true, night: true });
     const victim = b.units.find((u) => u.prey)!;
     b.waves!.entries = [P(victim.x - 5, victim.y)];
     b.waves!.next = b.turn;

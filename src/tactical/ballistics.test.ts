@@ -124,7 +124,7 @@ describe("ballistics", () => {
 function duel(m: BattleMap, agentsAt: Pt3[], enemiesAt: Pt3[], seed = 3): Battle {
   m.spawns = enemiesAt.map((p) => ({ ...p, side: "thrall" as const }));
   m.lz = Array.from({ length: 9 }, (_, i) => agentsAt[i % agentsAt.length]!);
-  const b = newSkirmish(m, seed, { ...DEFAULT_OPTIONS, arrival: "jet", night: false });
+  const b = newSkirmish(m, seed, { ...DEFAULT_OPTIONS, night: false });
   b.units = b.units.filter((u, i) => u.side !== "agent" || i < agentsAt.length);
   agentsAt.forEach((p, i) => Object.assign(b.units[i]!, p));
   for (const e of enemies(b)) Object.assign(e, { hp: 500, maxHp: 500, weapon: "pistol" });

@@ -12,7 +12,7 @@ function battle(): Battle {
     for (let x = 0; x < 20; x++) setTile(m, x, y, 0, T.FLOOR, "pavement");
   m.lz = [P(1, 1), P(2, 1), P(1, 2), P(2, 2)];
   m.spawns = [{ ...P(6, 6), side: "thrall" }];
-  return newSkirmish(m, 3, { ...DEFAULT_OPTIONS, night: false, arrival: "jet" });
+  return newSkirmish(m, 3, { ...DEFAULT_OPTIONS, night: false });
 }
 
 describe("battle log", () => {

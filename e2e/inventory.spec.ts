@@ -3,7 +3,7 @@ import { expect, skirmish, test } from "./game";
 test.describe.configure({ timeout: 240_000 });
 
 test("the inventory: dragging things about, and letting go outside", async ({ game, page }) => {
-  await skirmish(game, page, ["Town", "Tactical"]);
+  await skirmish(game, page, ["Town", "Heavy tactical"]);
   await page.keyboard.press("i");
   const win = page.locator(".inv-window");
   await expect(win).toBeVisible();

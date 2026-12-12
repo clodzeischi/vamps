@@ -1,6 +1,6 @@
 // Behaviour scenarios (docs/design/tactical.md, Bots): a stealth bot and a
 // loud bot through the same battles, with what happened counted. Run with
-//   SCENARIOS=1 npx vitest run src/tactical/scenarios.test.ts
+//   SCENARIOS=1 npx vitest run src/tactical/scenarios.test.ts (HOUSE=sahel: another house)
 // (SCENARIO_SEEDS=n for more battles each.) It prints a table; it asserts
 // only that battles were played.
 import { describe, expect, it } from "vitest";
@@ -83,16 +83,14 @@ function squad(weapons: WeaponId[], kit: "plainclothes" | "tactical"): SquadMemb
 }
 
 const STYLES = {
-  // Quiet guns, a crossbow and a knife; by road.
+  // Quiet guns, a crossbow and a knife.
   stealth: {
     kit: "plainclothes" as const,
-    arrival: "jet" as const,
     squad: squad(["rifle-sd", "rifle-sd", "crossbow", "knife"], "plainclothes"),
   },
-  // The tactical kit; by helicopter.
+  // The tactical kit.
   loud: {
     kit: "tactical" as const,
-    arrival: "helicopter" as const,
     squad: squad(loadout("tactical", 4), "tactical"),
   },
 };
@@ -136,7 +134,7 @@ function run(s: Scenario, style: keyof typeof STYLES): Tally {
       civilians: 0,
     });
     const b = newSkirmish(map, seed, {
-      bloodline: "carcassonne",
+      bloodline: process.env.HOUSE ?? "carcassonne", // HOUSE=sahel: a house's way against the bots
       night: s.night,
       ...STYLES[style],
       ...s.opts,

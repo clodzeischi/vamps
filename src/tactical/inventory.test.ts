@@ -52,7 +52,7 @@ function duel(enemyAt: Pt3 = P(8, 2)): Battle {
   const m = field();
   m.spawns = [{ ...enemyAt, side: "thrall" }];
   m.lz = Array.from({ length: 9 }, () => P(2, 2));
-  const b = newSkirmish(m, 3, { ...DEFAULT_OPTIONS, night: false, arrival: "jet" });
+  const b = newSkirmish(m, 3, { ...DEFAULT_OPTIONS, night: false });
   b.units = b.units.filter((u, i) => u.side !== "agent" || i === 0);
   Object.assign(b.units[0]!, P(2, 2), { maxTu: 100, tu: 100, aim: 200 });
   return b;
