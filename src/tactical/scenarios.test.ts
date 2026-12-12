@@ -1,6 +1,7 @@
 // Behaviour scenarios (docs/design/tactical.md, Bots): a stealth bot and a
 // loud bot through the same battles, with what happened counted. Run with
-//   SCENARIOS=1 npx vitest run src/tactical/scenarios.test.ts (HOUSE=sahel: another house)
+//   SCENARIOS=1 npx vitest run src/tactical/scenarios.test.ts (HOUSE=sahel: another house;
+//   DIFFICULTY=novice or grand: another difficulty)
 // (SCENARIO_SEEDS=n for more battles each.) It prints a table; it asserts
 // only that battles were played.
 import { describe, expect, it } from "vitest";
@@ -16,6 +17,7 @@ import { playOut } from "./bot";
 import { generateMap, type SiteSize } from "./map/mapgen";
 import type { Setting } from "./map/map";
 import type { WeaponId } from "./rules";
+import type { DifficultyId } from "../data/difficulty";
 
 declare const process: { env: Record<string, string | undefined> };
 const RUN = !!process.env.SCENARIOS;
@@ -135,6 +137,7 @@ function run(s: Scenario, style: keyof typeof STYLES): Tally {
     });
     const b = newSkirmish(map, seed, {
       bloodline: process.env.HOUSE ?? "carcassonne", // HOUSE=sahel: a house's way against the bots
+      difficulty: (process.env.DIFFICULTY ?? "inquisitor") as DifficultyId,
       night: s.night,
       ...STYLES[style],
       ...s.opts,

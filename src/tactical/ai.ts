@@ -1,4 +1,5 @@
-// The enemy's turn (docs/design/tactical.md, Enemies). Each enemy, by its
+// The enemy's turn (docs/design/tactical.md, Enemies), the unit tier of two: an alerted pod's
+// squad controller (squad.ts) gives each member its part first. Each enemy, by its
 // tier (battle.ts TIERS), on what it knows: the agents its pod has seen or
 // heard (knownAgents, hunted where they were last seen: seenAt), a place to
 // look (Unit.suspect: a sound, a comrade fallen), or nothing.
@@ -62,6 +63,17 @@ import { commandHeal, commandReload, healPlan } from "./commands";
 import { ITEMS } from "../data/equipment";
 import { hunt } from "./waves";
 import { isThrall, RUSH_RANGE, SPREAD, wayOf } from "./ways";
+import {
+  capped,
+  craftOf,
+  FLANK_CLOSE,
+  jitter,
+  misjudge,
+  newTurn,
+  orderPod,
+  ordersOf,
+  tally,
+} from "./squad";
 import { adjacent, coverAgainst, COVER_PENALTY, distance, WEAPONS } from "./rules";
 
 /** How far a vampire's will reaches. */
@@ -190,6 +202,7 @@ export function enemyTurn(b: Battle): BattleEvent[] {
   const events: BattleEvent[] = [];
   const done = new Set<string>();
   const ready = (u: Unit) => active(u) && !asleep(b, u) && !done.has(u.id); // by day, a circadian-locked house sleeps
+  newTurn(b);
   events.push(...rollCall(b));
   for (const e of enemies(b)) {
     if (b.result) break;
@@ -235,6 +248,7 @@ function podTurn(b: Battle, pod: Unit[]): BattleEvent[] {
     if (b.result) return events;
     events.push(...wakeUp(b, u));
   }
+  events.push(...orderPod(b, pod, goals(b)));
   const moves: GroupMove[] = [];
   const home = new Map<string, Pt3>();
   for (const u of pod) {
@@ -282,11 +296,11 @@ function plannedMove(b: Battle, e: Unit): { path: Pt3[]; cost: number } | null {
     if ((!target || target.chance < bendBelow(b, e)) && bender(b, e)) return null;
     const care = careOf(b, e);
     const best = bestSpot(b, e, spotBudget(b, e, snap), care);
-    return best && best.score > score(b, e, e, care) + 10 ? best : null;
+    return best && best.score > score(b, e, e, care) + stayFor(b, e) ? best : null;
   }
   const budget = huntBudget(b, e, e.tu - snap);
   if (budget < TU_PER_TILE) return null;
-  const to = familiar && !e.wave ? [] : closeOn(b, e);
+  const to = familiar && !e.wave ? [] : huntTo(b, e);
   return to.length ? approachTo(b, e, to, budget) : null;
 }
 
@@ -473,16 +487,18 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
         moved = true;
         const here = score(b, e, e, care);
         const best = bestSpot(b, e, spotBudget(b, e, snap), care);
-        if (best && best.score > here + 10) {
+        if (best && best.score > here + stayFor(b, e)) {
           e.tu -= best.cost;
           events.push(...walk(b, e, best.path));
           continue;
         }
       }
       const now = bestTarget(b, e, e);
-      if (now && now.chance >= 15 && e.tu >= snap) {
+      // One the side has attacked as often as the difficulty allows this turn: it holds instead.
+      if (now && now.chance >= 15 && e.tu >= snap && !capped(b, now.unit)) {
         e.tu -= snap;
         face(e, now.unit);
+        tally(b, now.unit);
         events.push(...(!w.melee && !w.tu.snap ? burst(b, e, now.unit) : attack(b, e, now.unit)));
         continue;
       }
@@ -507,7 +523,7 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
     moved = true;
     // Nobody in sight: close in on where they were seen (a familiar won't, unless it came with a
     // wave), else look where it was sent.
-    const hunt = e.post || (familiar && !e.wave) ? [] : closeOn(b, e);
+    const hunt = e.post || (familiar && !e.wave) ? [] : huntTo(b, e);
     const budget = huntBudget(b, e, e.tu - snap);
     if (hunt.length && budget < TU_PER_TILE) {
       // Lying in wait: it covers where they'd come from.
@@ -531,17 +547,42 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
   return events;
 }
 
-/** The best target from a spot: the highest chance to hit (never through a comrade or the prisoner). */
+/**
+ * The best target from a spot: the highest chance to hit (never through a comrade or the
+ * prisoner); by the difficulty (squad.ts CRAFT), the pod's focus and the hurt count for more,
+ * and one the side has attacked as often as it may this turn only when there's nobody else.
+ */
 function bestTarget(b: Battle, e: Unit, from: Pt3): { unit: Unit; chance: number } | null {
+  const c = craftOf(b);
+  const focus = ordersOf(b, e).focus;
   let best: { unit: Unit; chance: number; value: number } | null = null;
   for (const a of marksOf(b)) {
     if (friendInLine(b, e.side, from, a)) continue;
     if (!sees(b, aimingFrom(e, from), a, a)) continue;
     const o = oddsAgainst(b, e, a, from);
-    const value = o.chance + (o.flanked ? 15 : 0);
+    const value =
+      o.chance +
+      (o.flanked ? 15 : 0) +
+      (a.id === focus ? c.focusBonus : 0) +
+      (a.hp < a.maxHp ? c.focusBonus : 0) -
+      (capped(b, a) ? 1000 : 0);
     if (!best || value > best.value) best = { unit: a, chance: o.chance, value };
   }
   return best;
+}
+
+/** How much better a spot must be for it to move there, with the team in sight: a pod's cover
+ *  stays put unless it's much better. */
+const stayFor = (b: Battle, e: Unit) => (ordersOf(b, e).part === "cover" ? 25 : 10);
+
+/** Where it closes in with nobody in sight: a flanker round the side first (squad.ts), till
+ *  it's there or the team is near; anyone else as closeOn says. */
+function huntTo(b: Battle, e: Unit): Pt3[] {
+  const o = ordersOf(b, e);
+  const to = closeOn(b, e);
+  if (o.part !== "flank" || !o.via || !to.length) return to;
+  const near = Math.min(...to.map((g) => distance(g, e)));
+  return distance(e, o.via) > 2 && near > FLANK_CLOSE ? [o.via] : to;
 }
 
 /** What standing in the daylight is worth to a vampire choosing a spot: the bite, and no healing. */
@@ -585,7 +626,8 @@ function wayCost(b: Battle, e: Unit, p: Pt3): number {
 }
 
 function spotValue(b: Battle, e: Unit, p: Pt3, care: number): number {
-  const flank = wayOf(b).flank ?? 0;
+  const flank =
+    (wayOf(b).flank ?? 0) + (ordersOf(b, e).part === "flank" ? craftOf(b).flankBonus : 0);
   let shot = 0;
   let exposure = 0;
   let seen = 0;
@@ -610,14 +652,17 @@ function bestSpot(
   care = 1,
 ): { path: Pt3[]; score: number; cost: number } | null {
   const r = reach(b, e, budget);
-  let best: { i: number; score: number } | null = null;
+  // Each spot as it judges it (misjudged, by the difficulty); it picks among the best few.
+  const spots: { i: number; score: number }[] = [];
   for (const [i] of r.cost) {
     const p = fromIdx(b.map, i);
     if (!canStand(b, p) && !(p.x === e.x && p.y === e.y && p.z === e.z)) continue;
-    const s = score(b, e, p, care);
-    if (!best || s > best.score) best = { i, score: s };
+    spots.push({ i, score: score(b, e, p, care) + misjudge(b, e, i) });
   }
-  if (!best) return null;
+  if (!spots.length) return null;
+  spots.sort((x, y) => y.score - x.score || x.i - y.i);
+  const k = Math.min(craftOf(b).pick, spots.length);
+  const best = spots[Math.floor(jitter(b, "spot", e.id) * k)]!;
   const to = fromIdx(b.map, best.i);
   const path = pathTo(b, r, to);
   return path && path.length ? { path, score: best.score, cost: tuTo(b, r, to)! } : null;
@@ -744,6 +789,7 @@ function claw(b: Battle, e: Unit): BattleEvent[] | null {
   }
   while (e.tu >= blow && active(e) && active(best.a) && !b.result) {
     e.tu -= blow;
+    tally(b, best.a);
     events.push(...attack(b, e, best.a));
   }
   return events;

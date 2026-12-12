@@ -425,3 +425,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-11: The skirmish offers four loadouts (user): low vis, light tactical, heavy tactical, end-game (tactical/loadouts.ts), in place of plainclothes and tactical.
 - 2026-12-11: No helicopter anywhere (user): the skirmish comes by road like the campaign, whatever the loadout; the menu, comments and design docs no longer mention one.
 - 2026-12-11: The helicopter arrival is gone from the code (user): no arrival option, no pods put on guard by one; the map's airLz is now `landing`, the landing lot (the start when no road leaves the map).
+- 2026-12-11: The enemy thinks on two tiers: a squad controller per pod (focus, a flanker, the rest covering; squad.ts) over the unit controller (ai.ts); difficulty sets how clever (CRAFT: spot noise and pick, a focus-fire cap, flanking, what's telegraphed), not how strong.

@@ -185,6 +185,29 @@ lower than it was).
   a post stay; whoever knows where the team is hunts it instead. Nothing is
   shown: the team still has to see or hear them.
 
+* **Two tiers** (user, 2026-12-11; `squad.ts` the squad controller,
+  `ai.ts` the unit controller): once a turn each alerted pod reads the
+  fight and gives its members parts. It picks a **focus** (the operative
+  its guns together have the best shots at). With the team known and more
+  than 4 tiles off, it sends a **flanker**: the member furthest to one side
+  of its line to the team heads for a point 6 tiles beside where they were
+  seen, then closes in; its spots count more for a shot in the flank. The
+  rest **cover**: with the team in sight they move only for a much better
+  spot. Each member then plays its part with its own eyes. A downed
+  operative is never a target.
+* **Difficulty is how clever, not how strong** (`CRAFT`, squad.ts): a house
+  fights its own way at every difficulty; a harder one fights it better.
+
+  | | Novice | Inquisitor | Grand Inquisitor |
+  |---|---|---|---|
+  | Spot | at random among its best 3, misjudged ±12 | the best, misjudged ±4 | the best |
+  | Fire | at most 2 attacks on one operative a turn, then it holds | 3 | no cap; the focus and the hurt first |
+  | Flanker | 30% of turns, pods of 4+ | pods of 3+ | pods of 2+, two from 5 |
+  | Shown | "Flanking", "Covering" over a unit the team sees | "Flanking" | nothing |
+
+  The misjudging is a steady hash of the battle, turn, unit and tile, so
+  the battle's dice are untouched and a replay is the same.
+
 ## Threat
 
 Harder means better kit, not more bodies (user, 2026-12-11;
@@ -232,7 +255,12 @@ unwatched, holds fire while hidden, slips away once found).
 `scenarios.test.ts` (`SCENARIOS=1`) runs both through five battles six
 times and prints wins, losses, turns, operatives lost, the enemy killed,
 when they were first found, and how often pods were alerted, stood down,
-fell back. At recruit level (2026-11-29): the loud team wins 67–100% of
+fell back (`DIFFICULTY=novice|grand`, `HOUSE=`, `SCENARIO_SEEDS=`).
+Loud bot, 20 seeds, Carcassonne, after the two tiers (2026-12-11): dens
+and nests won 89% at Novice, 84% at Inquisitor, 81% at Grand (operatives
+lost 1.0, 1.05, 1.25 a battle); elite guards 0% at every difficulty.
+Targets proposed, not yet agreed: Novice 85–95%, Inquisitor 65–80%, Grand
+40–55%. At recruit level (2026-11-29): the loud team wins 67–100% of
 dens and nests (1–2 operatives lost) and half against elite guards; the
 stealth bot is found around turn 5–11, kills half to three quarters and
 mostly loses the firefight after (plainclothes; the bot is clumsy at

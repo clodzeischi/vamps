@@ -134,6 +134,8 @@ describe("house ways", () => {
     const spread = (house: string) => {
       const b = setup(house, P(4, 10), [P(20, 9), P(20, 10), P(20, 11)], "thrall", false);
       arm(b, "rifle");
+      // The house's way alone: at Novice a pod of three sends nobody round the side (squad.ts).
+      b.difficulty = "novice";
       for (const e of enemies(b)) face(e, agents(b)[0]!);
       for (let y = 2; y < 19; y += 2) setTile(b.map, 12, y, 0, T.LOW, "crate");
       enemyTurn(b);
