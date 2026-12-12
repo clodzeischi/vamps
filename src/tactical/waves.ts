@@ -1,7 +1,7 @@
 // Waves (docs/design/levels.md, Gameplays): the house sends more of its own
 // in from the map's edges, at entry points the map picks (roads first, away
-// from the landing zone). A rescue's begin once the team cuts a prisoner
-// loose; an escape's at once. A wave knows where it's going: it makes for the
+// from the landing zone). A rescue's begin a couple of turns after the team cuts a
+// prisoner loose; an escape's at once. A wave knows where it's going: it makes for the
 // nearest of the team or a freed prisoner, and never stands down.
 import { walkable, type Pt3 } from "./map/map";
 import { distance, type WeaponId } from "./rules";
@@ -55,9 +55,14 @@ export const newWaves = (entries: Pt3[], now: number | null, total?: number): Wa
 /** All of a horde's waves have come in. */
 export const wavesDone = (b: Battle) => !!b.waves?.total && b.waves.sent >= b.waves.total;
 
-/** The waves begin: the first comes in on the enemy's next move. */
+/** Turns after a prisoner is cut loose before the first wave comes in: the house takes a while to
+ *  hear of it and send its people. */
+export const WAVE_GRACE = 2;
+
+/** The waves begin (a rescue's): the first comes in WAVE_GRACE turns on, on the enemy's move. */
 export function startWaves(b: Battle) {
-  if (b.waves && b.waves.next === null && b.waves.entries.length) b.waves.next = b.turn;
+  if (b.waves && b.waves.next === null && b.waves.entries.length)
+    b.waves.next = b.turn + WAVE_GRACE;
 }
 
 /** At the start of the enemy's move: a wave comes in, if one is due. */

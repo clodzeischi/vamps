@@ -2,11 +2,13 @@ import { dressFor } from "../testing";
 import { afterEach, describe, expect, it } from "vitest";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
-import { autoResolveBattle, finishBattle } from "./battles";
+import { autoResolveBattle, battleOddsFull, finishBattle } from "./battles";
+import { playsFor } from "./plays";
 import { decide } from "./arrival";
 import { sendTeam, type TeamPlan } from "../testing";
 import { hourlyMissions } from "./missions";
 import { SITE_KINDS } from "./common";
+import { aboardAt } from "./dispatch";
 import { tactical } from "./plays";
 import { WITNESS_SECRECY } from "./resolution";
 import type { GameState, Site } from "../core/state";
@@ -104,6 +106,24 @@ describe("tactical battles in the campaign", () => {
       (x, i) => JSON.stringify(x) !== JSON.stringify(fresh.agents[i]),
     );
     expect(touched.length).toBeGreaterThan(0);
+  });
+
+  it("the odds on arrival are the battle's own: much as the contact shows them once it comes to it", () => {
+    tactical.on = true;
+    tactical.team = leftToTeam;
+    const s = strikeOnDen();
+    const m = s.missions[0]!;
+    const strike = playsFor(m).find((p) => p.id === "strike")!;
+    const before = strike.odds!(s, m, aboardAt(s, m));
+    decide(s, m.id, "strike");
+    until(s, "battle", 3);
+    // The clock stood while they decided: the battle is the one the odds were read from.
+    expect(battleOddsFull(s, m)!.won).toBeCloseTo(before, 6);
+    // Without the tactical layer (tests, the batch) the abstract fight's odds stand in.
+    delete tactical.team;
+    const fresh = strikeOnDen();
+    const abstract = strike.odds!(fresh, fresh.missions[0]!, aboardAt(fresh, fresh.missions[0]!));
+    expect(abstract).toBeGreaterThan(0);
   });
 
   it("holding a fight for the player changes nothing else in the campaign (the probe runs on a copy)", () => {

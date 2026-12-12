@@ -243,8 +243,8 @@ export function newSkirmish(
           side: "neutral",
           name: n === 1 ? "The prisoner" : `Prisoner ${i + 1}`,
           ...p,
-          hp: 18,
-          maxHp: 18,
+          hp: PRISONER_HP,
+          maxHp: PRISONER_HP,
           aim: 30,
           maxTu: ENEMY_TU.hostage,
           armour: 0,
@@ -447,6 +447,10 @@ export function kitGear(kit: SkirmishOptions["kit"], weapon: WeaponId): Gear {
 }
 
 /** The armour a vest adds on the battlescape (as kitArmour counts it). */
+/** A prisoner's health: starved and beaten, unarmoured, but holding on (it takes more than a single
+ *  hit to kill them; docs/design/levels.md, Rescue). */
+export const PRISONER_HP = 30;
+
 export const vestArmour = (vest?: ItemId) =>
   vest ? Math.round((ITEMS[vest].armour ?? 0) * 15) : 0;
 

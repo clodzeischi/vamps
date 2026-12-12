@@ -101,8 +101,6 @@ export function finishBattle(
 }
 
 type Odds = { won: number; withdrew: number; lost: number };
-/** The odds of a waiting battle, by the battle itself (made once, then kept). */
-const oddsKept = new Map<string, Odds>();
 
 /** The auto-combat's odds for a waiting battle (for the event's buttons): the share won. */
 export function battleOdds(s: GameState, m: Mission): number {
@@ -129,12 +127,5 @@ export function battleOddsFull(s: GameState, m: Mission): Odds | null {
     );
     return { won, withdrew: 0, lost: 1 - won };
   }
-  const key = `${m.id}:${b.rng}:${m.agentIds.join(",")}`;
-  let o = oddsKept.get(key);
-  if (!o) {
-    o = tactical.team.odds(s, m);
-    if (oddsKept.size > 32) oddsKept.clear();
-    oddsKept.set(key, o);
-  }
-  return o;
+  return tactical.team.odds(s, m);
 }

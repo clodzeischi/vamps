@@ -131,7 +131,8 @@ and `tactical/battle.ts` (units, TU).
 * **Rescue**: the prisoners are held beside a vampire on guard that never
   leaves its post (it fights whoever comes in reach). Cut loose, they move
   with the team; saved only if got out through the landing zone. Freeing
-  one brings waves in from the edges.
+  one brings waves in from the edges, the first two turns later
+  (`WAVE_GRACE`). A prisoner has 30 health (`PRISONER_HP`), unarmoured.
 * **Pods** wake on seeing an operative, being shot at, or hearing gunfire
   or a blast (Senses); unaware enemies patrol, alerted ones hunt from turn 4.
 
@@ -252,8 +253,20 @@ data: every gameplay (clear a site; clear a prisoner's garrison, then cut
 them loose and escort them out; get to the road out; hold the streets),
 and the whole kit (stabilize, patch under half health, reload, ISR drone,
 motion tracker, recon and FPV drones, frags at groups, incendiaries at
-vampires, UV flares by night, flashbangs at people; never through one of
-ours); it keeps near the team, and a raid that has lost half its people
+vampires, UV flares by night, flashbangs at people). It never fires
+through one of ours or the prisoner, nor a blast near them, nor pellets or
+a burst at a foe beside one (beside one, only a sure single shot, aimed);
+an FPV stops short of foes near our people. It steps round to a clean shot
+at the prisoner's guard. **The box** (user, 2026-12-12): a freed prisoner
+moves first each turn and runs for the way out as fast as it can, along
+the quickest way or a tile beside it, giving up at most two steps for the
+least exposed tile (cover counts), else cover from behind; the operatives
+take places round it two tiles out (front, back, flanks, then corners,
+paired nearest first). One with contact (an enemy seen within 12 of the
+prisoner or of it) deals with it, from a firing spot within 6 of the
+prisoner; one further off closes up to its place first, keeping a shot's
+time. (Holding the prisoner to the box's pace, or a rear guard, cost
+saves.) It keeps near the team, and a raid that has lost half its people
 withdraws once the edge has turned against it. `scenarios.test.ts`
 (`STYLES=heavy,tactician`) compares it with the loud bot.
 `tactical/bot.ts` plays the team: the loud bot (the beginner: shoots the
@@ -614,22 +627,27 @@ a fought one does (`battleOutcome`) and nothing is all or nothing:
 * Its noise costs secrecy as an unseen fight's does. The same battle left
   to the team always goes the same way.
 
-Fitted on 2,100 battles (2026-12-12): win odds by edge −2 to +2 of about 5%
-to 90%; an operative's death in a won fight 22% at edge −2 to 12% at +2;
+Fitted on 2,100 battles (2026-12-12): a raid won by edge −1 to +2 of about
+20% to 90%, a rescue 34% to 65% (15% outmatched past −1); an operative's death in a won fight 22% at edge −2 to 12% at +2;
 about half the survivors unhurt; frags used 50–70% in hard fights, 20% in
 easy ones; medkits 8–24%. Refit after changing the battle rules, the AI or
 the kit: `node scripts/autodata.mjs out.jsonl` (about 7 minutes), then
 `python3 scripts/fit-autocombat.py out.jsonl > src/tactical/autofit.ts`.
-Still on the old abstract fight (`sim/missions/combat.ts`): the plays'
-odds before a mission, a base's defence, and the headless batch.
+The plays' odds on arrival (strike, go in, hold the town) are the same
+model's, for the battle the play would be: the team aboard in its posture,
+the site, the hour, and the random state, which stands while the team
+decides, so the contact shows the same odds. Still on the old abstract
+fight (`sim/missions/combat.ts`): a base's defence, the fights inside a
+play's skill checks, and the headless batch (which has no tactical layer).
 
 ## Balance
 
 `calibrate.test.ts` (`CALIBRATE=1`) compares the loud bot with the old
-abstract fight. The tactician's battles (above) find a rescue nearly
-hopeless even against two thralls: the prisoner (18 health, unarmoured)
-rarely survives the long walk out through the waves. Revisit after human
-playtesting.
+abstract fight. Rescues: with the waves two turns behind the freeing, a
+30-health prisoner and the box, the tactician gets one out in about one
+rescue in three (2026-12-12; one in seventeen before). Most failures now
+are the team falling to the garrison (a night one with its vampire)
+before it reaches the prisoner. Revisit after human playtesting.
 
 ## Still to build
 

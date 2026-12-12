@@ -2,8 +2,9 @@
 // plays every gameplay and uses the whole kit, so the auto-combat can be fitted to what a
 // sensible team spends and suffers (sim/missions/autoresolve.ts; autodata.test.ts).
 // * What it's after, by the gameplay: clear the site (a raid); reach the prisoner, cut them loose,
-//   get everyone out (a rescue); get to the road out (an escape); hold the streets (a horde, a
-//   defence); walk the empty site and leave (a dud). A raid going badly (half the team down and
+//   get everyone out, the prisoner running for it inside a box of operatives (a rescue); get to
+//   the road out (an escape); hold the streets (a horde, a defence); walk the empty site and leave
+//   (a dud). A raid going badly (half the team down and
 //   at least as many of them standing as of us) becomes a withdrawal to the way in.
 // * Each operative, while it has time: stabilize the fallen beside it; patch itself or one
 //   beside it under half health; finish a vampire in torpor; reload; put up an ISR drone at the
@@ -21,6 +22,7 @@ import {
   agents,
   bodiesInReach,
   enemies,
+  fireMode,
   finishCost,
   friendInLine,
   isDown,
@@ -68,7 +70,7 @@ import { endTurn } from "./turns";
 import { fromIdx, reach } from "./movement";
 import { stowedOf } from "../sim/people/inventory";
 import { idx, type Pt3 } from "./map/map";
-import { coverAgainst, COVER_PENALTY, distance, WEAPONS } from "./rules";
+import { coverAgainst, COVER_PENALTY, distance, fireOf, WEAPONS } from "./rules";
 
 /** What the team is doing this turn. */
 export type Aim = "clear" | "rescue" | "extract" | "hold" | "search";
@@ -222,6 +224,94 @@ function bestThrow(b: Battle, a: Unit): { item: Throwable; at: Pt3 } | null {
   return best;
 }
 
+/** How near the target one of ours (or the prisoner, or a bystander) makes a shot a risk. */
+const NEAR_SHOT = 1.5;
+/** The chance a shot beside one of ours must have. */
+const SURE_SHOT = 60;
+
+/** Ours, the prisoner and bystanders (not `a`, nor a drone) within `r` of `p`, or just behind it
+ *  from `from` (where a miss goes on to). */
+function peopleNear(b: Battle, a: Unit, p: Pt3, r: number, from: Pt3 = a): Unit[] {
+  const dx = p.x - from.x,
+    dy = p.y - from.y;
+  const len = Math.hypot(dx, dy) || 1;
+  return b.units.filter((u) => {
+    if (u === a || !onMapOk(u) || u.z !== p.z || u.kind === "drone") return false;
+    if (!(u.side === "agent" || u.kind === "hostage" || u.kind === "civilian")) return false;
+    if (distance(u, p) <= r) return true;
+    // Behind it, along the line of fire, up to three tiles on.
+    const along = ((u.x - from.x) * dx + (u.y - from.y) * dy) / len;
+    const off = Math.abs((u.x - from.x) * dy - (u.y - from.y) * dx) / len;
+    return along > len && along <= len + 3 && off < 1;
+  });
+}
+
+/** A shot at `f` (from `from`) that can't catch one of ours: nobody in the line; no blast near
+ *  anyone; no pellets or burst (the only fire a machine gun has) beside one. */
+function safeShot(b: Battle, a: Unit, f: Unit, from: Pt3 = a): boolean {
+  if (
+    b.units.some(
+      (u) =>
+        u !== a &&
+        onMapOk(u) &&
+        u.x === from.x &&
+        u.y === from.y &&
+        u.z === from.z &&
+        u.side === "agent",
+    )
+  )
+    return false;
+  if (friendInLineFrom(b, a, from, f)) return false;
+  const fire = fireOf(a.weapon, a.loaded);
+  if (fire.blast && peopleNear(b, a, f, fire.blast.radius + 1, from).length) return false;
+  if (!peopleNear(b, a, f, NEAR_SHOT, from).length) return true;
+  return !fire.pellets && fireMode(a, "snap") !== "burst";
+}
+
+/** One of ours (or the prisoner) between `from` and `f`; `a` itself, standing elsewhere, isn't. */
+function friendInLineFrom(b: Battle, a: Unit, from: Pt3, f: Unit): boolean {
+  if (from === a) return friendInLine(b, "agent", a, f);
+  const keep = { x: a.x, y: a.y, z: a.z };
+  Object.assign(a, { x: from.x, y: from.y, z: from.z });
+  try {
+    return friendInLine(b, "agent", from, f);
+  } finally {
+    Object.assign(a, keep);
+  }
+}
+
+/**
+ * To a spot with a clean shot at the prisoner's guard, when there's none from here (the prisoner
+ * in the way, a wall between): the reachable tile that sees it with a safe shot, best odds and
+ * nearest, keeping a shot's time if it can; else toward the nearest such tile further off.
+ */
+function flankGuard(b: Battle, a: Unit, g: Unit, note: (r: BattleEvent[] | string) => boolean) {
+  const snap = shotCost(a);
+  const score = (p: Pt3) => {
+    if (unitAt(b, p) && !(p.x === a.x && p.y === a.y && p.z === a.z)) return null;
+    if (p.z !== g.z || distance(p, g) > 10) return null;
+    if (!sees(b, { ...p, kind: a.kind }, g, g) || !safeShot(b, a, g, p)) return null;
+    return oddsAgainst(b, a, g, p).chance - distance(p, g);
+  };
+  const pick = (budget: number) => {
+    const r = reach(b, a, budget);
+    let best: { p: Pt3; v: number } | null = null;
+    for (const [i] of r.cost) {
+      const p = fromIdx(b.map, i);
+      const v = score(p);
+      if (v !== null && (!best || v > best.v)) best = { p, v };
+    }
+    return best?.p ?? null;
+  };
+  const near = pick(a.tu - snap);
+  if (near) return !(near.x === a.x && near.y === a.y) && note(commandMove(b, a, near));
+  const far = pick(9999);
+  if (!far) return false;
+  const step = approachTo(b, a, [far], a.tu);
+  const to = step?.path.at(-1);
+  return !!to && note(commandMove(b, a, to));
+}
+
 /** One operative's turn. */
 function operative(b: Battle, a: Unit, aim: Aim, note: (r: BattleEvent[] | string) => boolean) {
   let moved = false;
@@ -246,10 +336,8 @@ function operative(b: Battle, a: Unit, aim: Aim, note: (r: BattleEvent[] | strin
       if (h && !guardNear(b) && !postGuard(b) && note(commandFree(b, a, h))) continue;
     }
     const w = WEAPONS[a.weapon];
-    // Never through one of ours (or the prisoner).
-    const foes = visibleFoes(b, a).filter(
-      (f) => f.side === "enemy" && !friendInLine(b, "agent", a, f),
-    );
+    // Never through one of ours (or the prisoner), nor where the shot would catch one.
+    const foes = visibleFoes(b, a).filter((f) => f.side === "enemy" && safeShot(b, a, f));
     if (w.clip && (a.ammo <= 0 || (a.ammo < w.clip / 3 && !foes.length)) && reloadPlan(a)) {
       if (note(commandReload(b, a))) continue;
     }
@@ -274,13 +362,27 @@ function operative(b: Battle, a: Unit, aim: Aim, note: (r: BattleEvent[] | strin
     if (!seen.length && aim !== "extract" && launch("recon-drone")) continue;
     const t = bestThrow(b, a);
     if (t && note(commandThrow(b, a, t.at, t.item))) continue;
+    // The prisoner's guard, with no clean shot at it from here: round to where there is one.
+    const g = aim === "rescue" ? postGuard(b) : undefined;
+    if (g && !moved && !foes.includes(g) && distance(a, g) <= 12 && a.tu >= 8) {
+      if (flankGuard(b, a, g, note)) {
+        moved = true;
+        continue;
+      }
+    }
+    // Escorting a prisoner out: the box. With nobody to shoot it takes its place round them;
+    // with contact it deals with it (below, and move: a firing spot on the leash).
+    // Off the leash, it closes up first (keeping a shot's time) even under fire.
+    const h = aim === "extract" ? escorting(b) : undefined;
+    const quiet = h && !foes.length && !contact(b, a, h);
+    if (h && !moved && (quiet || distance(a, h) > LEASH) && a.tu >= snap + 4) {
+      moved = true;
+      if (toSlot(b, a, h, a.tu - snap, note)) continue;
+    }
     // Getting out (or to the prisoner): it goes first, keeping a shot's time, then fires.
-    // Escorting a prisoner out, it keeps no more than a few tiles ahead of them.
-    const h = escorting(b);
-    const ahead = !!h && aim === "extract" && landingDistance(b, a) < landingDistance(b, h) - 3;
     // Reaching the prisoner, it fights its way to the guard rather than past it.
     const guarded = aim === "rescue" && !!guardNear(b) && foes.length > 0;
-    const going = (aim === "extract" || aim === "rescue") && !ahead && !guarded;
+    const going = (aim === "extract" || aim === "rescue") && !h && !guarded;
     if (going && !moved && a.tu >= snap + 8) {
       moved = true;
       if (aim === "extract" && toLanding(b, a, note)) continue;
@@ -290,12 +392,20 @@ function operative(b: Battle, a: Unit, aim: Aim, note: (r: BattleEvent[] | strin
     // Shoot the best target when it's worth it, or when there's no time for anything better.
     const best = foes.sort((x, y) => oddsAgainst(b, a, y).chance - oddsAgainst(b, a, x).chance)[0];
     const chance = best ? oddsAgainst(b, a, best).chance : 0;
-    if (best && a.tu >= snap && (chance >= 40 || moved || a.tu < snap * 2)) {
+    // Beside one of ours, only a sure shot, aimed if it can be.
+    const close = !!best && peopleNear(b, a, best, NEAR_SHOT).length > 0;
+    if (
+      close &&
+      chance < SURE_SHOT &&
+      oddsAgainst(b, a, best!, a, false, "aimed").chance < SURE_SHOT
+    )
+      foes.length = 0;
+    if (best && foes.length && a.tu >= snap && (chance >= 40 || moved || a.tu < snap * 2)) {
       const aimedCost = shotCost(a, "aimed");
       const aimed =
         a.tu >= aimedCost &&
-        a.tu < aimedCost + snap &&
-        oddsAgainst(b, a, best, a, false, "aimed").chance > chance + 10;
+        (close || a.tu < aimedCost + snap) &&
+        oddsAgainst(b, a, best, a, false, "aimed").chance > (close ? chance : chance + 10);
       if (note(commandShoot(b, a, best, aimed ? "aimed" : "snap"))) continue;
       break;
     }
@@ -316,14 +426,13 @@ function move(
   const snap = shotCost(a);
   const goals = goalsOf(b, aim);
   // Leaving, or reaching the prisoner, it makes for the goal unless someone's in sight with a shot.
-  // Escorting a prisoner, one well ahead of them holds (a firing spot, or where it is).
-  const h = escorting(b);
-  const ahead = !!h && aim === "extract" && landingDistance(b, a) < landingDistance(b, h) - 3;
-  const going = (aim === "extract" || aim === "rescue" || aim === "search") && !ahead;
-  if (ahead && !hasShot) return false;
+  // In the box round a prisoner: a firing spot on the leash, if there's contact; else its place.
+  const h = aim === "extract" ? escorting(b) : undefined;
+  const going = (aim === "extract" || aim === "rescue" || aim === "search") && !h;
   if (!(going && !hasShot)) {
     const r = reach(b, a, a.tu - snap);
-    const mid = middle(b);
+    const mid = h ?? middle(b);
+    const keepNear = h ? LEASH : KEEP_NEAR;
     let spot: Pt3 | null = null;
     let value = hasShot ? (spotValue(b, a, a) ?? -Infinity) + 5 : -Infinity;
     for (const [i] of r.cost) {
@@ -331,10 +440,12 @@ function move(
       if (unitAt(b, p)) continue;
       const v = spotValue(b, a, p);
       if (v === null) continue;
-      const stray = mid ? Math.max(0, distance(p, mid) - KEEP_NEAR) * 4 : 0;
+      if (h && distance(p, h) > LEASH) continue;
+      const stray = mid ? Math.max(0, distance(p, mid) - keepNear) * 4 : 0;
       if (v - stray > value) ((value = v - stray), (spot = p));
     }
     if (spot) return note(commandMove(b, a, spot));
+    if (h) return hasShot ? false : toSlot(b, a, h, a.tu - snap, note);
     if (hasShot || aim === "hold") return false;
   }
   if (!goals.length) return false;
@@ -366,7 +477,11 @@ function drone(b: Battle, d: Unit, note: (r: BattleEvent[] | string) => boolean)
     const mark = targets.filter(clear).sort((x, y) => distance(x, d) - distance(y, d))[0];
     if (!mark) return;
     const step = approachTo(b, d, [mark], d.tu);
-    if (step?.path.length) note(commandMove(b, d, step.path.at(-1)!));
+    // It goes off beside the first of them it passes: stop short of any not clear to hit.
+    const path = step?.path ?? [];
+    const stop = path.findIndex((p) => targets.some((e) => !clear(e) && distance(e, p) <= 1.5));
+    const to = (stop < 0 ? path : path.slice(0, stop)).at(-1);
+    if (to) note(commandMove(b, d, to));
     return;
   }
   // A recon drone keeps a few tiles off, watching.
@@ -421,7 +536,6 @@ const postGuard = (b: Battle) => {
     .filter((e) => !e.wave && distance(e, h) <= GARRISON)
     .sort((x, y) => distance(x, h) - distance(y, h))[0];
 };
-const landingDistance = (b: Battle, p: Pt3) => Math.min(...b.map.lz.map((q) => distance(q, p)));
 
 /** Onto a free tile of the way out, if one is in reach this turn (keeping the time to leave):
  *  approachTo stops beside a goal, not on it. */
@@ -436,7 +550,89 @@ function toLanding(b: Battle, a: Unit, note: (r: BattleEvent[] | string) => bool
   return !!free && note(commandMove(b, a, free));
 }
 
-/** A freed prisoner makes for the way out, behind the team. */
+/** How far the box stands round the prisoner. */
+const BOX = 2;
+/** How far from the prisoner one of the box goes to deal with contact. */
+const LEASH = 6;
+/** How much ground (steps of the quickest way) the prisoner gives up for a covered tile. */
+const COVER_GIVE = 2;
+/** Contact: an enemy the team sees within this of the prisoner, or of the operative. */
+const CONTACT = 12;
+
+/** The box's places round `h`, front (toward the way out) first: front, back, the flanks, then
+ *  the corners. */
+function boxSlots(b: Battle, h: Unit, n: number): Pt3[] {
+  const lz = b.map.lz.reduce((x, y) => (distance(y, h) < distance(x, h) ? y : x));
+  const len = Math.hypot(lz.x - h.x, lz.y - h.y) || 1;
+  const fx = (lz.x - h.x) / len,
+    fy = (lz.y - h.y) / len;
+  const rel = [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+    [1, 1],
+    [1, -1],
+    [-1, 1],
+    [-1, -1],
+  ];
+  return rel.slice(0, Math.max(1, n)).map(([f, s]) => ({
+    x: Math.round(h.x + BOX * (f! * fx - s! * fy)),
+    y: Math.round(h.y + BOX * (f! * fy + s! * fx)),
+    z: h.z,
+  }));
+}
+
+/** `a`'s place in the box: places and operatives paired nearest first. */
+function slotOf(b: Battle, h: Unit, a: Unit): Pt3 | null {
+  const us = ours(b);
+  const slots = boxSlots(b, h, us.length);
+  const pairs = us
+    .flatMap((u) => slots.map((s, i) => ({ u, i, d: distance(u, s) })))
+    .sort((x, y) => x.d - y.d || x.i - y.i);
+  const taken = new Set<number>();
+  const placed = new Set<Unit>();
+  for (const p of pairs) {
+    if (taken.has(p.i) || placed.has(p.u)) continue;
+    taken.add(p.i);
+    placed.add(p.u);
+    if (p.u === a) return slots[p.i]!;
+  }
+  return null;
+}
+
+/** Contact for one of the box: an enemy the team sees near the prisoner or near it. */
+const contact = (b: Battle, a: Unit, h: Unit) =>
+  seenFoes(b).some((e) => distance(e, h) <= CONTACT || distance(e, a) <= CONTACT);
+
+/** To its place in the box (or the free tile in reach nearest it). */
+function toSlot(
+  b: Battle,
+  a: Unit,
+  h: Unit,
+  budget: number,
+  note: (r: BattleEvent[] | string) => boolean,
+): boolean {
+  const slot = slotOf(b, h, a);
+  if (!slot || distance(a, slot) <= 1) return false;
+  const r = reach(b, a, Math.max(0, budget));
+  let best: { p: Pt3; d: number } | null = null;
+  for (const [i] of r.cost) {
+    const p = fromIdx(b.map, i);
+    if (unitAt(b, p)) continue;
+    const d = distance(p, slot);
+    if (!best || d < best.d) best = { p, d };
+  }
+  if (!best || best.d >= distance(a, slot)) return false;
+  return note(commandMove(b, a, best.p));
+}
+
+/**
+ * A freed prisoner runs for the way out as fast as it can, inside the box: along the quickest way,
+ * or a tile beside it: of those within COVER_GIVE steps of the furthest, the least exposed to the
+ * enemies about (cover counts), else the one with cover from behind (where the waves come from),
+ * else the furthest. The box keeps up round it.
+ */
 function prisoner(b: Battle, h: Unit, note: (r: BattleEvent[] | string) => boolean) {
   if (onLandingZone(b, h) && h.tu >= TU_COST.evacuate && note(commandEvacuate(b, h))) return;
   if (toLanding(b, h, note)) {
@@ -445,22 +641,47 @@ function prisoner(b: Battle, h: Unit, note: (r: BattleEvent[] | string) => boole
   }
   const step = closeIn(b, h, b.map.lz, h.tu);
   if (!step?.path.length) return;
-  // It keeps behind the operative nearest the way out (they lead; it follows).
-  const lead = Math.min(...ours(b).map((u) => landingDistance(b, u)));
-  const steps = step.path.filter(
-    (p) => !unitAt(b, p) && (lead <= 2 || landingDistance(b, p) >= lead + 1),
-  );
-  // Out of every enemy's sight where it can be: it dies to one hit.
-  const unseen = (p: Pt3) => !live(b).some((e) => sees(b, e, p));
-  const to = steps.filter(unseen).at(-1) ?? (unseen(h) ? undefined : steps.at(-1));
-  if (to) note(commandMove(b, h, to));
+  const r = reach(b, h, h.tu);
+  const lz = b.map.lz.reduce((x, y) => (distance(y, h) < distance(x, h) ? y : x));
+  const behind = { x: 2 * h.x - lz.x, y: 2 * h.y - lz.y, z: h.z };
+  const foes = live(b);
+  const progress = new Map<number, number>();
+  step.path.forEach((p, i) => {
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const k = idx(b.map, p.x + dx, p.y + dy, p.z);
+        if (!r.cost.has(k) || unitAt(b, fromIdx(b.map, k))) continue;
+        progress.set(k, Math.max(progress.get(k) ?? -1, i + 1 - (dx || dy ? 0.5 : 0)));
+      }
+  });
+  const furthest = Math.max(0, ...progress.values());
+  let best: { p: Pt3; v: number } | null = null;
+  for (const [k, prog] of progress) {
+    if (prog < furthest - COVER_GIVE) continue;
+    const p = fromIdx(b.map, k);
+    let exposure = 0;
+    for (const e of foes)
+      if (sees(b, e, p)) {
+        const c = coverAgainst(b.map, p, e);
+        exposure += c.flanked || !c.cover ? 25 : 25 - COVER_PENALTY[c.cover]! * 0.5;
+      }
+    const shelter = coverAgainst(b.map, p, behind).cover ? 5 : 0;
+    const v = -exposure * 10 + shelter + prog;
+    if (!best || v > best.v) best = { p, v };
+  }
+  if (best && !(best.p.x === h.x && best.p.y === h.y && best.p.z === h.z))
+    note(commandMove(b, h, best.p));
 }
 
 export function tacticianTurn(b: Battle, log?: (e: BattleEvent[]) => void) {
   if (!started.has(b)) started.set(b, ours(b).length);
   const note = (r: BattleEvent[] | string) => (typeof r === "string" ? false : (log?.(r), true));
   const aim = aimOf(b);
-  for (const a of agents(b)) {
+  // A freed prisoner moves first, as fast as it can; the box forms round where it got to.
+  const order = agents(b).sort(
+    (x, y) => Number(y.kind === "hostage") - Number(x.kind === "hostage"),
+  );
+  for (const a of order) {
     if (b.result) return;
     if (!active(a) || isDown(a)) continue;
     if (a.kind === "drone") drone(b, a, note);

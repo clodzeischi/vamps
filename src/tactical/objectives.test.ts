@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyMap, setTile, T, type BattleMap, type Pt3 } from "./map/map";
 import { agents, DEFAULT_OPTIONS, enemies, type SkirmishOptions } from "./battle";
 import { checkEnd, endTurn } from "./turns";
-import { HORDE_WAVES, WAVE_SIZE } from "./waves";
+import { HORDE_WAVES, WAVE_GRACE, WAVE_SIZE } from "./waves";
 import { commandEvacuate, commandFree, commandMove, prisonerInReach } from "./commands";
 import { newSkirmish } from "./setup";
 import { battleOutcome, lootShare } from "./campaign";
@@ -95,7 +95,7 @@ describe("objectives", () => {
     expect(battleOutcome(b).hostage).toBe("lost");
   });
 
-  it("a rescue's waves: from the edges once a prisoner is cut loose, every other turn, hunting the team", () => {
+  it("a rescue's waves: from the edges a little after a prisoner is cut loose, every other turn, hunting the team", () => {
     const b = make({ hostage: true, hostages: 2, night: true });
     expect(b.units.filter((u) => u.kind === "hostage")).toHaveLength(2);
     expect(b.waves!.entries.length).toBeGreaterThan(0);
@@ -110,6 +110,11 @@ describe("objectives", () => {
     Object.assign(a, { x: h.x - 1, y: h.y, z: h.z, tu: 100 });
     if (prisonerInReach(b, a) !== h) Object.assign(a, { x: h.x, y: h.y - 1 });
     commandFree(b, a, h);
+    // The house takes a while to send them.
+    for (let k = 0; k < WAVE_GRACE; k++) {
+      const quiet = endTurn(b);
+      expect(quiet.some((e) => e.kind === "status" && e.text === "Reinforcements")).toBe(false);
+    }
     const ev = endTurn(b);
     expect(ev.some((e) => e.kind === "status" && e.text === "Reinforcements")).toBe(true);
     const wave = b.units.filter((u) => u.wave);

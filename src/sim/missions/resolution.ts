@@ -3,7 +3,6 @@ import { patronServed } from "../economy/patrons";
 import { changeFeeding, FEEDING } from "../campaign/feeding";
 import { useMedkits } from "../people/equipment";
 import type { OperatorAptitude } from "../../data/aptitudes";
-import { fight } from "./combat";
 import { changeSupport, creditAround, PLEDGE } from "../economy/economy";
 import { rng } from "../core/rng";
 import { destroyBloodline } from "../campaign/bloodlines";
@@ -31,7 +30,7 @@ import {
   remember,
 } from "../core/state";
 import { DAY } from "../core/time";
-import { type Result, type Play, type Ctx, tactical, BattleNeeded } from "./plays";
+import { type Result, type Play, type Ctx, tactical, BattleNeeded, pendingBattle } from "./plays";
 import { battleBrief } from "./battles";
 import { missionAgents, regionName } from "./common";
 import { endMission, haulSeats } from "./haul";
@@ -83,18 +82,7 @@ function firstFight(s: GameState, m: Mission, play: Play): BattleNeeded | null {
 /** A fight waits for the player: command it, or let the team fight it out. */
 function holdBattle(s: GameState, m: Mission, play: Play, fight: BattleNeeded) {
   m.option = null;
-  m.battle = {
-    optionId: play.id,
-    rng: s.rng,
-    thralls: fight.threat.thralls,
-    vampires: fight.threat.vampires,
-    advantage: fight.advantage,
-    site: m.target.kind === "site" ? (siteById(s, m.target.id)?.kind ?? null) : null,
-    hostage: m.leadKind === "rescue",
-    ...(fight.gameplay === "dud" ? { dud: true } : {}),
-    ...(fight.gameplay === "escape" ? { escape: true } : {}),
-    ...(fight.gameplay === "horde" ? { horde: true } : {}),
-  };
+  m.battle = pendingBattle(s, m, play.id, fight);
   post(s, {
     kind: "battle",
     title: `Contact: ${m.title}`,

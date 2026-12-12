@@ -94,7 +94,8 @@ high-Tradecraft operative missions where they're the right pick.
 * **Rescue**: one to three prisoners (one in the campaign) held in the
   hideout at the far end of the long map, a vampire standing guard. Once
   the team cuts one loose (stands next to them), waves come in from the
-  edges until the team is out. Killing everyone doesn't end it: the battle
+  edges, the first two turns later, until the team is out. A prisoner has
+  30 health and no armour. Killing everyone doesn't end it: the battle
   is over when the team has evacuated, won if a prisoner got out with it
   (else a withdrawal).
 * **Escape** (evading capture): a double agent's trap sprung on an armed

@@ -12,6 +12,7 @@
 // and the outcome is read off it the way a fought battle's is (battleOutcome), so the kit left
 // on the ground, the loot and the rest follow the same rules.
 import { rng, type Rng } from "../sim/core/rng";
+import { HOUR } from "../sim/core/time";
 import type { GameState, Mission } from "../sim/core/state";
 import type { LeftToTeam } from "../sim/missions/tactical";
 import type { TacticalOutcome } from "../sim/missions/plays";
@@ -184,5 +185,25 @@ function spend(a: Unit, r: Rng, res: "won" | "out", edge: number) {
 export const leftToTeam: LeftToTeam = {
   leave: (s: GameState, m: Mission) =>
     autoResolve(battleForMission(s, m).battle, rng({ rng: (m.battle!.rng ^ 0x5bd1e995) >>> 0 })),
-  odds: (s: GameState, m: Mission) => autoOdds(battleForMission(s, m).battle),
+  odds: (s: GameState, m: Mission) => {
+    // Kept: the screens ask on every render, and each answer builds the map.
+    const { live: _, ...pending } = m.battle!;
+    const team = s.agents.filter((a) => m.agentIds.includes(a.id));
+    const key = JSON.stringify([
+      m.id,
+      pending,
+      Math.floor(s.time / HOUR),
+      team.map((a) => [a.id, a.hp, a.gear]),
+    ]);
+    let o = oddsKept.get(key);
+    if (!o) {
+      o = autoOdds(battleForMission(s, m).battle);
+      if (oddsKept.size > 64) oddsKept.clear();
+      oddsKept.set(key, o);
+    }
+    return o;
+  },
 };
+
+/** Odds already worked out, by the battle, the hour and the team as it stands. */
+const oddsKept = new Map<string, AutoOdds>();

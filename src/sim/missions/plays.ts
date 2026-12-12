@@ -49,6 +49,7 @@ import {
   SITE_KINDS,
 } from "./common";
 import { stowHaul } from "./haul";
+import { teamPosture } from "./dispatch";
 
 export type Result = "success" | "partial" | "fail" | "abort";
 type Weights = Partial<Record<OperatorAptitude, number>>;
@@ -86,7 +87,8 @@ export interface Ctx {
 }
 
 // The tactical layer's switch (tactical.ts): re-exported, where it has always been found.
-export { tactical } from "./tactical";
+import { tactical } from "./tactical";
+export { tactical };
 
 /** What a fought battle hands back to the mission. */
 export interface TacticalOutcome {
@@ -241,15 +243,56 @@ function brawl(c: Ctx, threat: Threat, advantage: number, gameplay: Gameplay = n
   return res.won;
 }
 
-const fightOdds =
-  (threat: Threat, advantage: number) => (s: GameState, m: Mission, agents: Agent[]) =>
-    winChance(
-      agents,
-      scaled(s, threat),
-      advantage,
-      m.agentIds.length + Math.round(m.arrivedAt / HOUR),
-      combatMods(s, m.kit, m.bloodline),
-    );
+/** The battle a fight is held as, for the player to command or leave to the team (resolution.ts). */
+export function pendingBattle(
+  s: GameState,
+  m: Mission,
+  optionId: string,
+  fight: BattleNeeded,
+): NonNullable<Mission["battle"]> {
+  return {
+    optionId,
+    rng: s.rng,
+    thralls: fight.threat.thralls,
+    vampires: fight.threat.vampires,
+    advantage: fight.advantage,
+    site: m.target.kind === "site" ? (siteById(s, m.target.id)?.kind ?? null) : null,
+    hostage: m.leadKind === "rescue",
+    ...(fight.gameplay === "dud" ? { dud: true } : {}),
+    ...(fight.gameplay === "escape" ? { escape: true } : {}),
+    ...(fight.gameplay === "horde" ? { horde: true } : {}),
+  };
+}
+
+/**
+ * The chance a play's fight is won, before it starts. With the tactical layer, as the battle it
+ * would be (the same map and foes: the clock stands while the team decides, so the random state is
+ * the battle's) left to `agents`; otherwise the abstract fight's (combat.ts).
+ */
+function wonOdds(
+  s: GameState,
+  m: Mission,
+  agents: Agent[],
+  optionId: string,
+  threat: Threat,
+  advantage: number,
+  gameplay: Gameplay = null,
+): number {
+  // The team as it would go in (arrival.ts decide): not yet on the mission when the plays are offered.
+  const ids = agents.map((a) => a.id);
+  const kit = teamPosture(s, ids);
+  if (tactical.team) {
+    const battle = pendingBattle(s, m, optionId, new BattleNeeded(threat, advantage, gameplay));
+    return tactical.team.odds(s, { ...m, agentIds: ids, kit, battle }).won;
+  }
+  return winChance(
+    agents,
+    threat,
+    advantage,
+    m.agentIds.length + Math.round(m.arrivedAt / HOUR),
+    combatMods(s, kit, m.bloodline),
+  );
+}
 
 /** The site behind the lead, if the thread leads anywhere (sim/intel/networks.ts). */
 function reveal(c: Ctx, chance: number) {
@@ -634,7 +677,8 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
       label: "Go in",
       detail:
         "Every hour counts. By night expect thralls and at least one of them; by day they sleep and only thralls stand guard. Combat and faith.",
-      odds: (s, m, agents) => fightOdds(rescueThreat(s, m), dark(s, m) ? 0 : 0.1)(s, m, agents),
+      odds: (s, m, agents) =>
+        wonOdds(s, m, agents, "now", scaled(s, rescueThreat(s, m)), dark(s, m) ? 0 : 0.1),
       run(c) {
         const night = dark(c.s, c.m);
         if (brawl(c, rescueThreat(c.s, c.m), night ? 0 : 0.1)) {
@@ -673,7 +717,8 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
       detail:
         "Be there when they come, after dark: hold the streets against them, wave after wave, and keep the people alive. Combat and faith; tactical kit.",
       dark: true,
-      odds: fightOdds(HORDE_THREAT, HORDE_EDGE),
+      odds: (s, m, agents) =>
+        wonOdds(s, m, agents, "hold", scaled(s, HORDE_THREAT), HORDE_EDGE, "horde"),
       run(c) {
         const won = brawl(c, HORDE_THREAT, HORDE_EDGE, "horde");
         const o = c.mode;
@@ -719,7 +764,9 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
         const site = siteById(s, m.target.id);
         if (!site) return 0;
         const t = siteThreat(s, m, site);
-        return siteOdds(s, m, agents, t.threat, t.night ? nightAdvantage(agents, m.kit) : 0.15);
+        const edge =
+          (t.night ? nightAdvantage(agents, m.kit) : 0.15) + (site.trapped ? TRAP_BONUS : 0);
+        return wonOdds(s, m, agents, "strike", t.threat, edge);
       },
       run(c) {
         const t = siteThreat(c.s, c.m, c.site!);
@@ -816,16 +863,6 @@ function followTrail(c: Ctx) {
   );
   c.clues.push(`The ${SITE_KINDS[ns.kind].name.toLowerCase()} found again in ${ns.city}`);
 }
-
-/** A site's numbers were scaled when it was revealed. */
-const siteOdds = (s: GameState, m: Mission, agents: Agent[], threat: Threat, advantage: number) =>
-  winChance(
-    agents,
-    threat,
-    advantage + (siteById(s, m.target.id)?.trapped ? TRAP_BONUS : 0),
-    m.agentIds.length + Math.round(m.arrivedAt / HOUR),
-    combatMods(s, m.kit, m.bloodline),
-  );
 
 const nightAdvantage = (agents: Agent[], kit: KitId) =>
   Math.max(-0.1, Math.min(0.2, (teamSkill(agents, "tradecraft", kit) - 45) / 150));
