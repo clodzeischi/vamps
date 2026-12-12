@@ -91,6 +91,9 @@ export { tactical } from "./tactical";
 /** What a fought battle hands back to the mission. */
 export interface TacticalOutcome {
   won: boolean;
+  /** Left to the team (tactical/autocombat.ts), not commanded: its noise costs secrecy as an
+   *  unseen fight's does. */
+  auto?: boolean;
   /** Turns it took. */
   turns: number;
   /** Agents killed. */

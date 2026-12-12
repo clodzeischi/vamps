@@ -24,7 +24,7 @@ import { ADVISORS, CARDINAL, personById, SCENES } from "../../../data/people";
 import { money, signed } from "../../format";
 import { globe } from "../../globe";
 import { focusFor, useGame, useStore } from "../../store";
-import { battleOdds } from "../../../sim/missions/battles";
+import { battleOddsFull } from "../../../sim/missions/battles";
 import { dropHaul, finishHaul, haulSeats, moveHaul } from "../../../sim/missions/haul";
 
 const HEADINGS: Partial<Record<string, string>> = {
@@ -113,7 +113,9 @@ function BattleOrders({ missionId }: { missionId: string }) {
   const auto = useStore((s) => s.autoResolve);
   const m = missionById(g, missionId);
   if (!m?.battle) return null;
-  const p = battleOdds(g, m);
+  const odds = battleOddsFull(g, m)!;
+  const p = odds.won;
+  const tenths = (x: number) => Math.round(x * 10);
   const word = p >= 0.7 ? "good" : p >= 0.45 ? "fair" : "poor";
   return (
     <div className="orders">
@@ -137,7 +139,7 @@ function BattleOrders({ missionId }: { missionId: string }) {
         data-tip={
           m.battle.dud
             ? "The team searches the place without you; what they find comes in the debrief."
-            : "The team fights it out without you; the outcome comes in the debrief."
+            : `The team fights it out without you, and spends what the fight takes: wounds, rounds, grenades, kits. In ten such fights they'd win about ${tenths(odds.won)}, get out under fire about ${tenths(odds.withdrew)}, and lose everyone about ${tenths(odds.lost)}.`
         }
       >
         <span className="order-head">

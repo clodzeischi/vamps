@@ -247,6 +247,15 @@ steps).
 
 ## Bots
 
+`tactical/tactician.ts` plays the team competently, for the auto-combat's
+data: every gameplay (clear a site; clear a prisoner's garrison, then cut
+them loose and escort them out; get to the road out; hold the streets),
+and the whole kit (stabilize, patch under half health, reload, ISR drone,
+motion tracker, recon and FPV drones, frags at groups, incendiaries at
+vampires, UV flares by night, flashbangs at people; never through one of
+ours); it keeps near the team, and a raid that has lost half its people
+withdraws once the edge has turned against it. `scenarios.test.ts`
+(`STYLES=heavy,tactician`) compares it with the loud bot.
 `tactical/bot.ts` plays the team: the loud bot (the beginner: shoots the
 best target, moves to cover) and the stealth bot (sneaks near enemies,
 keeps off every tile an enemy near can see, takes down with the knife,
@@ -573,13 +582,54 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   map, escape an ambush across it, search a dud, hold a town against a feeding (the horde) or a base against waves (defence); and the threat level, I to V. The environment is the
   ground, or a town round the hospital or supermarket the vampires hold.
 
+## Auto-combat
+
+"Leave it to the team" (user, 2026-12-12; `tactical/autocombat.ts`)
+settles the battle the player would have fought (`battleForMission`: the
+same operatives, wounds and kit, site, house, threat level, hour, ground)
+as if it had been played to the end, so its outcome comes back exactly as
+a fought one does (`battleOutcome`) and nothing is all or nothing:
+
+* **Strength edge** (`tactical/strength.ts`): each unit's harm per turn to
+  each foe (its gun and loaded round, through the foe's resistance and
+  armour; shots a turn, hit share by aim), as the share of a foe's health
+  taken off a turn; each side's square-law strength (its numbers² × that
+  rate); the edge is ln of ours over theirs (0 even). Waves to come count
+  (sent on a copy). The ground's clutter (cover beside open tiles) is read
+  too.
+* **Odds**, fitted (`scripts/fit-autocombat.py` → `tactical/autofit.ts`)
+  to the tactician's battles: won on the gameplay, the edge, night,
+  clutter and the vampire share; else lost (nobody back) or withdrawn (out
+  under fire with who's left). The contact event shows the word; its
+  tooltip the split in ten.
+* **Each operative**: dies by the odds for that result (someone always
+  comes back from a fight not lost; the dead's kit stays on the ground,
+  gathered up if the field is held); a survivor is untouched or loses a
+  share of its health; it uses each grenade, drone and kit's use, and a
+  share of its rounds, by what the tactician used in fights like it (more
+  the harder the fight).
+* **The enemy**: a raid won or a town held is cleared (the site searched,
+  a den's phones taken); otherwise a share falls. The prisoner is out with
+  a rescue won.
+* Its noise costs secrecy as an unseen fight's does. The same battle left
+  to the team always goes the same way.
+
+Fitted on 2,100 battles (2026-12-12): win odds by edge −2 to +2 of about 5%
+to 90%; an operative's death in a won fight 22% at edge −2 to 12% at +2;
+about half the survivors unhurt; frags used 50–70% in hard fights, 20% in
+easy ones; medkits 8–24%. Refit after changing the battle rules, the AI or
+the kit: `node scripts/autodata.mjs out.jsonl` (about 7 minutes), then
+`python3 scripts/fit-autocombat.py out.jsonl > src/tactical/autofit.ts`.
+Still on the old abstract fight (`sim/missions/combat.ts`): the plays'
+odds before a mission, a base's defence, and the headless batch.
+
 ## Balance
 
-`tactical/bot.ts` is a beginner bot; `calibrate.test.ts` (`CALIBRATE=1`)
-compares it with the auto-combat. Nest and den near 100% both; haven at
-night 93% bot; lair with 8 operatives 20% bot against 57% auto. At night
-against several vampires the auto-combat is kinder than the bot. Revisit
-after human playtesting.
+`calibrate.test.ts` (`CALIBRATE=1`) compares the loud bot with the old
+abstract fight. The tactician's battles (above) find a rescue nearly
+hopeless even against two thralls: the prisoner (18 health, unarmoured)
+rarely survives the long walk out through the waves. Revisit after human
+playtesting.
 
 ## Still to build
 

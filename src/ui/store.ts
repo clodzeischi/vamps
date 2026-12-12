@@ -34,9 +34,12 @@ import { autoResolveBattle, finishBattle } from "../sim/missions/battles";
 import { craftPos, send, type Dest } from "../sim/missions/flight";
 import { decide as decideSim } from "../sim/missions/arrival";
 import { tactical } from "../sim/missions/plays";
+import { leftToTeam } from "../tactical/autocombat";
 
-// In the game, fights wait for the player (tests and the batch simulator auto-resolve).
+// In the game, fights wait for the player (tests and the batch simulator auto-resolve), and one
+// left to the team is settled as the battle itself (tactical/autocombat.ts).
 tactical.on = true;
+tactical.team = leftToTeam;
 import { regionById } from "../data/regions";
 import type { GameState } from "../sim/core/state";
 import type { ItemId } from "../data/equipment";

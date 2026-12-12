@@ -12,6 +12,7 @@ import { WITNESS_SECRECY } from "./resolution";
 import type { GameState, Site } from "../core/state";
 import { DAY } from "../core/time";
 import { battleForMission } from "../../tactical/campaign";
+import { leftToTeam } from "../../tactical/autocombat";
 import { agents, enemies } from "../../tactical/battle";
 import { commandMove } from "../../tactical/commands";
 import { endTurn } from "../../tactical/turns";
@@ -75,26 +76,34 @@ function strikeOnDen(seed = 2) {
 
 afterEach(() => {
   tactical.on = false;
+  delete tactical.team;
 });
 
 describe("tactical battles in the campaign", () => {
-  it("a strike stops at the fight; auto-resolving it gives exactly what the auto-combat would have", () => {
-    const plain = strikeOnDen();
-    decide(plain, plain.missions[0]!.id, "strike");
-    const a = until(plain, "debrief", 3)!;
-
-    tactical.on = true;
-    const s = strikeOnDen();
-    decide(s, s.missions[0]!.id, "strike");
-    const e = until(s, "battle", 3)!;
-    expect(e.title).toMatch(/Contact/);
-    const m = s.missions[0]!;
-    expect(m.battle).toBeDefined();
-    expect(autoResolveBattle(s, m.id)).toBeNull();
-    const b = until(s, "debrief", 1)!;
-    expect(b.title).toBe(a.title);
-    expect(b.body).toBe(a.body);
-    expect(m.battle).toBeUndefined();
+  it("a strike stops at the fight; left to the team, it's settled as the battle would be, the same way each time", () => {
+    const left = () => {
+      tactical.on = true;
+      tactical.team = leftToTeam;
+      const s = strikeOnDen();
+      decide(s, s.missions[0]!.id, "strike");
+      const e = until(s, "battle", 3)!;
+      expect(e.title).toMatch(/Contact/);
+      const m = s.missions[0]!;
+      expect(m.battle).toBeDefined();
+      expect(autoResolveBattle(s, m.id)).toBeNull();
+      expect(m.battle).toBeUndefined();
+      return { s, debrief: until(s, "debrief", 1)! };
+    };
+    const a = left();
+    const b = left();
+    expect(b.debrief.body).toBe(a.debrief.body);
+    expect(b.s.agents).toEqual(a.s.agents);
+    // It was a fight: somebody on the team has a mark of it (a wound, a round fired, a kit used).
+    const fresh = strikeOnDen();
+    const touched = a.s.agents.filter(
+      (x, i) => JSON.stringify(x) !== JSON.stringify(fresh.agents[i]),
+    );
+    expect(touched.length).toBeGreaterThan(0);
   });
 
   it("holding a fight for the player changes nothing else in the campaign (the probe runs on a copy)", () => {

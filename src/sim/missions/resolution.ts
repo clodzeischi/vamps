@@ -145,7 +145,8 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
   const result = play.run(c);
   // On the battlescape secrecy is lost only to the civilians who saw us (user, 2026-12-05): what a
   // fight costs off-screen (its noise, a scuffle in the street) stays off-screen. Gains still count.
-  if (typeof mode === "object") c.secrecy = Math.max(0, c.secrecy);
+  // A fight left to the team (the auto-combat) costs what its noise does, as before.
+  if (typeof mode === "object" && !mode.auto) c.secrecy = Math.max(0, c.secrecy);
   witnessed(c);
   c.secrecy -= c.seen;
   settleTarget(s, c, result);

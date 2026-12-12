@@ -14,6 +14,7 @@ import {
 } from "./battle";
 import { newSkirmish, kitArmour, kitGear, loadout } from "./setup";
 import { playOut } from "./bot";
+import { playTactician } from "./tactician";
 import { generateMap, type SiteSize } from "./map/mapgen";
 import type { Setting } from "./map/map";
 import type { WeaponId } from "./rules";
@@ -95,7 +96,13 @@ const STYLES = {
     kit: "tactical" as const,
     squad: squad(loadout("tactical", 4), "tactical"),
   },
+  // The heavy tactical loadout (skirmish), played by the loud bot and by the tactician.
+  heavy: { kit: "tactical" as const, loadout: "heavy" as const },
+  tactician: { kit: "tactical" as const, loadout: "heavy" as const },
 };
+type Style = keyof typeof STYLES;
+/** STYLES=loud,tactician: which to run (default: stealth and loud). */
+const RUN_STYLES = (process.env.STYLES ?? "stealth,loud").split(",") as Style[];
 
 interface Tally {
   battles: number;
@@ -113,7 +120,7 @@ interface Tally {
 
 const COUNTED = ["Spotted!", "Hidden again", "Alerted", "Stands down", "Falls back", "Dominated!"];
 
-function run(s: Scenario, style: keyof typeof STYLES): Tally {
+function run(s: Scenario, style: Style): Tally {
   const t: Tally = {
     battles: 0,
     won: 0,
@@ -156,7 +163,10 @@ function run(s: Scenario, style: keyof typeof STYLES): Tally {
           if (e.text === "Spotted!" && !found) found = b.turn;
         }
     };
-    const res = playOut(b, style === "stealth" ? 40 : 30, style, log);
+    const res =
+      style === "tactician"
+        ? playTactician(b, 30, log)
+        : playOut(b, style === "stealth" ? 40 : 30, style === "stealth" ? "stealth" : "loud", log);
     t.battles++;
     if (res === "won") t.won++;
     if (res === "lost") t.lost++;
@@ -182,13 +192,13 @@ describe("behaviour scenarios", () => {
     () => {
       const rows: string[] = [];
       for (const s of SCENARIOS)
-        for (const style of ["stealth", "loud"] as const) {
+        for (const style of RUN_STYLES) {
           const t = run(s, style);
           const c = t.counts;
           rows.push(
             [
               s.label.padEnd(24),
-              style.padEnd(8),
+              style.padEnd(10),
               `won ${pct(t.won, t.battles)}`.padEnd(9),
               `lost ${pct(t.lost, t.battles)}`.padEnd(10),
               `turns ${avg(t.turns, t.battles)}`.padEnd(11),

@@ -2,15 +2,16 @@
 import { bringHome } from "../people/equipment";
 import { PERFECTI_SAMPLE, sampleOf, type ItemId } from "../../data/equipment";
 import { stowHaul } from "./haul";
-import { winChance } from "./combat";
-import { combatMods } from "../base/research";
 import { type GameState, type Mission, missionById } from "../core/state";
-import { HOUR } from "../core/time";
 import { SITE_KINDS, missionAgents } from "./common";
 import { type Play, playsFor, type TacticalOutcome } from "./plays";
 import { resolve } from "./resolution";
 import { suspect } from "../campaign/strains";
 import { genealogyLead } from "../intel/intel";
+import { tactical } from "./tactical";
+import { winChance } from "./combat";
+import { combatMods } from "../base/research";
+import { HOUR } from "../core/time";
 
 /** What the team is walking into, for the battle event. */
 export function battleBrief(s: GameState, m: Mission): string {
@@ -33,11 +34,18 @@ function battlePlay(m: Mission): Play | undefined {
   return m.battle ? playsFor(m).find((p) => p.id === m.battle!.optionId) : undefined;
 }
 
-/** Let the team fight it out (the auto-combat), and carry on. */
+/**
+ * Let the team fight it out (the auto-combat: tactical/autocombat.ts, set on the tactical switch
+ * by the game), and carry on. The battle they would have fought is settled as theirs, and comes
+ * back as a fought one does: who fell, each survivor's wounds, what they used, what they brought
+ * home. A dud has nothing to fight: its search is the play's own; without the battlescape, the
+ * abstract fight (combat.ts) settles it.
+ */
 export function autoResolveBattle(s: GameState, missionId: string): string | null {
   const m = missionById(s, missionId);
   const play = m && battlePlay(m);
   if (!m || !play) return "No battle waiting there.";
+  if (!m.battle!.dud && tactical.team) return finishBattle(s, missionId, tactical.team.leave(s, m));
   s.rng = m.battle!.rng;
   m.battle = undefined;
   s.events = s.events.filter((e) => !(e.kind === "battle" && e.refId === m.id));
@@ -92,17 +100,41 @@ export function finishBattle(
   return null;
 }
 
-/** The auto-combat's odds for a waiting battle (for the event's buttons). */
+type Odds = { won: number; withdrew: number; lost: number };
+/** The odds of a waiting battle, by the battle itself (made once, then kept). */
+const oddsKept = new Map<string, Odds>();
+
+/** The auto-combat's odds for a waiting battle (for the event's buttons): the share won. */
 export function battleOdds(s: GameState, m: Mission): number {
+  return battleOddsFull(s, m)?.won ?? 0;
+}
+
+/** Won, withdrawn and lost, for a waiting battle (null: none waiting). A dud has nothing to fight:
+ *  its odds are the search's, as won. */
+export function battleOddsFull(s: GameState, m: Mission): Odds | null {
   const b = m.battle;
-  if (!b) return 0;
-  // A dud: nothing to fight; the odds are the search's.
-  if (b.dud) return battlePlay(m)?.odds?.(s, m, missionAgents(s, m)) ?? 0;
-  return winChance(
-    missionAgents(s, m),
-    { thralls: b.thralls, vampires: b.vampires },
-    b.advantage,
-    m.agentIds.length + Math.round(m.arrivedAt / HOUR),
-    combatMods(s, m.kit, m.bloodline),
-  );
+  if (!b) return null;
+  if (b.dud) {
+    const won = battlePlay(m)?.odds?.(s, m, missionAgents(s, m)) ?? 0;
+    return { won, withdrew: 1 - won, lost: 0 };
+  }
+  if (!tactical.team) {
+    // The abstract fight (combat.ts): won or not.
+    const won = winChance(
+      missionAgents(s, m),
+      { thralls: b.thralls, vampires: b.vampires },
+      b.advantage,
+      m.agentIds.length + Math.round(m.arrivedAt / HOUR),
+      combatMods(s, m.kit, m.bloodline),
+    );
+    return { won, withdrew: 0, lost: 1 - won };
+  }
+  const key = `${m.id}:${b.rng}:${m.agentIds.join(",")}`;
+  let o = oddsKept.get(key);
+  if (!o) {
+    o = tactical.team.odds(s, m);
+    if (oddsKept.size > 32) oddsKept.clear();
+    oddsKept.set(key, o);
+  }
+  return o;
 }

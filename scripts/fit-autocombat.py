@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Fits the auto-combat (docs/design/tactical.md, Auto-combat) to the tactician's battles.
+
+  python3 scripts/fit-autocombat.py battles.jsonl > src/tactical/autofit.ts
+
+The battles come from src/tactical/autodata.test.ts (scripts/autodata.mjs runs it in parallel).
+Plain Python, no numpy: logistic fits by gradient descent, straight lines by least squares.
+
+What it fits, each against the strength edge (src/tactical/strength.ts):
+* the result: P(won) on the gameplay, the edge, night, clutter and the enemy's vampire share;
+  P(lost | not won) on the same (the rest withdrew);
+* each operative's death, by result (won, withdrew), on the edge and night;
+* each survivor's wounds: whether unhurt, and the share of health lost when hurt (mean, spread);
+* what the survivors used of what they carried, item by item, and of their rounds;
+* the turns it took, and the share of the enemy killed.
+"""
+import json
+import math
+import sys
+
+GAMEPLAYS = ["raid", "rescue", "escape", "horde"]
+EDGE_CAP = 3.0
+
+
+def result(r):
+    if r["result"] == "won":
+        return "won"
+    if r["result"] == "lost":
+        return "lost"
+    return "out"  # withdrew (aborted) or ran out of turns
+
+
+def edge(r):
+    return max(-EDGE_CAP, min(EDGE_CAP, r["st"]["edge"]))
+
+
+def sig(z):
+    return 1 / (1 + math.exp(-max(-30, min(30, z))))
+
+
+def logistic(X, y, l2=0.01, steps=3000, rate=0.5):
+    w = [0.0] * len(X[0])
+    n = len(X)
+    for _ in range(steps):
+        g = [0.0] * len(w)
+        for x, t in zip(X, y):
+            p = sig(sum(a * b for a, b in zip(w, x)))
+            for j, xj in enumerate(x):
+                g[j] += (p - t) * xj
+        for j in range(len(w)):
+            w[j] -= rate * (g[j] / n + l2 * w[j])
+    return [round(v, 3) for v in w]
+
+
+def line(xs, ys):
+    n = len(xs)
+    if n < 5:
+        return [round(sum(ys) / max(1, n), 3), 0.0]
+    sx, sy = sum(xs), sum(ys)
+    sxx = sum(x * x for x in xs)
+    sxy = sum(x * y for x, y in zip(xs, ys))
+    d = n * sxx - sx * sx
+    if d == 0:
+        return [round(sy / n, 3), 0.0]
+    b = (n * sxy - sx * sy) / d
+    return [round((sy - b * sx) / n, 3), round(b, 3)]
+
+
+def result_features(r):
+    return [1.0 if r["gameplay"] == g else 0.0 for g in GAMEPLAYS] + [
+        edge(r),
+        1.0 if r["night"] else 0.0,
+        r["clutter"] - 0.3,
+        r["st"]["vampires"],
+    ]
+
+
+def main(path):
+    rows = [json.loads(l) for l in open(path) if l.strip()]
+    out = {"battles": len(rows)}
+
+    X = [result_features(r) for r in rows]
+    out["won"] = logistic(X, [1 if result(r) == "won" else 0 for r in rows])
+    rest = [r for r in rows if result(r) != "won"]
+    out["lost"] = logistic(
+        [result_features(r) for r in rest], [1 if result(r) == "lost" else 0 for r in rest]
+    )
+
+    for R in ["won", "out"]:
+        mine = [r for r in rows if result(r) == R]
+        X, y = [], []
+        for r in mine:
+            for k in range(r["teamSize"]):
+                X.append([1, edge(r), 1 if r["night"] else 0])
+                y.append(1 if k < r["dead"] else 0)
+        out[f"death_{R}"] = logistic(X, y)
+        X, y, hx, hy = [], [], [], []
+        for r in mine:
+            for aid, h in r["health"].items():
+                lost = max(0, r["start"][aid] - h)
+                X.append([1, edge(r)])
+                y.append(1 if lost < 0.02 else 0)
+                if lost >= 0.02:
+                    hx.append(edge(r))
+                    hy.append(lost)
+        out[f"unhurt_{R}"] = logistic(X, y)
+        out[f"hurt_{R}"] = line(hx, hy)
+        m = sum(hy) / max(1, len(hy))
+        out[f"hurtSpread_{R}"] = round((sum((v - m) ** 2 for v in hy) / max(1, len(hy))) ** 0.5, 3)
+        xs = [edge(r) for r in mine if r["rounds"]["before"]]
+        ys = [1 - r["rounds"]["after"] / r["rounds"]["before"] for r in mine if r["rounds"]["before"]]
+        out[f"rounds_{R}"] = line(xs, ys)
+
+    for R in ["won", "out", "lost"]:
+        mine = [r for r in rows if result(r) == R]
+        out[f"turns_{R}"] = line([edge(r) for r in mine], [r["turns"] for r in mine])
+        out[f"killed_{R}"] = line(
+            [edge(r) for r in mine],
+            [
+                (r["killed"]["thralls"] + r["killed"]["vampires"]) / max(1, r["killed"]["of"])
+                for r in mine
+            ],
+        )
+
+    use = {}
+    items = sorted({i for r in rows for i in r["before"]["items"]})
+    for it in items:
+        for R in ["won", "out"]:
+            xs, ys = [], []
+            for r in rows:
+                if result(r) != R or not r["health"]:
+                    continue
+                had = r["before"]["items"].get(it, 0) * len(r["health"]) / r["teamSize"]
+                if had <= 0:
+                    continue
+                xs.append(edge(r))
+                ys.append(min(1, r["used"].get(it, 0) / had))
+            if len(xs) >= 20:
+                fit = line(xs, ys)
+                if fit != [0.0, 0.0]:
+                    use[f"{it}:{R}"] = fit
+    out["use"] = use
+
+    print("// Generated by scripts/fit-autocombat.py from the tactician's battles: don't edit by hand.")
+    print("// The auto-combat (autocombat.ts) reads it; docs/design/tactical.md, Auto-combat.")
+    print(f"export const AUTOFIT = {json.dumps(out, indent=2)} as const;")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
