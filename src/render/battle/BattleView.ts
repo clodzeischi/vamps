@@ -452,8 +452,11 @@ export class BattleView {
     this.geometry.rebuild();
     if (keepView && this.viewSet) return;
     this.viewSet = true;
-    // Look at the landing zone from the south-west, at a comfortable height.
-    const c = m.lz[4] ?? m.lz[0]!;
+    // Look at the landing zone from the south-west, at a comfortable height (with none, a base
+    // held with no way out, where the team starts; else the middle).
+    const c = m.lz[4] ??
+      m.lz[0] ??
+      m.start?.[0] ?? { x: Math.floor(m.w / 2), y: Math.floor(m.h / 2), z: m.ground };
     // Between the landing zone and the middle of the map, far enough back to see most of it.
     const target = this.geometry
       .tileCentre(c.x, c.y, c.z)
