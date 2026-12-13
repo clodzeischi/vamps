@@ -147,6 +147,10 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
 
   const dead = new Set([...(c.fought?.dead ?? []), ...c.lost]);
   for (const a of missionCraft(s, m)) a.aboard = a.aboard.filter((id) => !dead.has(id));
+  // A battle won by hand: whoever the team bound and carried out comes home, whatever the mission
+  // (a rescue's guards, a lead that came to a fight), as a raid's captives do.
+  if (!c.captive && typeof mode === "object" && !mode.auto && mode.won)
+    c.captive = mode.captured > 0 ? "vampire" : (mode.thrallsTaken ?? 0) > 0 ? "thrall" : null;
   const aboard = loadHaul(s, c);
   aboard.push(...takeDevices(s, c, result));
 

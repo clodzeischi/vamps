@@ -379,6 +379,41 @@ describe("a mission, end to end", () => {
     }
   });
 
+  it("a rescue fought by hand: a vampire the team took alive comes aboard, as from a raid", () => {
+    tactical.on = true;
+    try {
+      const s = withLead("rescue");
+      setRooms(
+        s.installations.find((i) => i.kind === "base")!,
+        "containment",
+        1,
+      );
+      sendTeam(s, plan(s, 4, "tactical"));
+      until(s, "arrival");
+      const m = s.missions[0]!;
+      expect(decide(s, m.id, "now")).toBeNull();
+      expect(until(s, "battle", 1)?.kind).toBe("battle");
+      expect(
+        finishBattle(s, m.id, {
+          won: true,
+          turns: 8,
+          dead: [],
+          health: {},
+          thrallsKilled: 3,
+          vampiresKilled: 0,
+          captured: 1,
+          lootShare: 1,
+          hostage: "saved",
+        }),
+      ).toBeNull();
+      expect(until(s, "debrief", 1)!.body).toMatch(/taken alive/);
+      const aboard = s.aircraft.flatMap((a) => a.cargo?.captives ?? []);
+      expect(aboard.map((c) => c.kind)).toEqual(["vampire"]);
+    } finally {
+      tactical.on = false;
+    }
+  });
+
   it("a break-in waits for dark: shown but closed by day, open once the team has held till night", () => {
     const s = withLead("recovery");
     sendTeam(s, plan(s, 2));

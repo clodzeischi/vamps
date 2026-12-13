@@ -166,7 +166,8 @@ in Veneto down."), never as something we knew of.
   dens find the **lair**; dens and lairs never move, and a found lair
   strikes our bases.
 * Strikes and ambushes open the battlescape (or auto-resolve). Won strikes
-  seize the bloodline's money (nest ~$100k, den ~$200k, lair ~$1.75M), and can take captives. (A haven is a
+  seize the bloodline's money (nest ~$100k, den ~$200k, lair ~$1.75M), and can take captives. Any battle won by hand (a rescue, a lead that came to a fight) brings
+  home whoever the team bound and carried out, as a strike does. (A haven is a
   skirmish size only.)
 
 ## Operatives
