@@ -33,7 +33,7 @@ research, through a **queue of tasks** (user; `sim/intel/section.ts`):
 * **Targeting** a house (its own activity across its homelands) or a region
   (anything there): points turn up leads on operations in scope that have
   none yet; where nothing is going on, nothing turns up.
-* **Source requirement** (a kind of agent in a region, [covert.md](covert.md)):
+* **Source development**, a source requirement (a kind of agent in a region, [covert.md](covert.md)):
   two candidates and it is done.
 * **Investigating** a lead (from the lead's panel: "develop" is the same
   thing): each piece of evidence says "for" or "against", more reliably by
@@ -140,8 +140,11 @@ A house takes about 6 raids; Act III needs two lesser houses destroyed,
 three on Grand (about 12 or 18 raids), then her castle, with feedings and rescues between.
 
 **UI**: the Intelligence screen's Section tab, laid out like the other work screens (ui.md,
-Structure): on the left a new task and the open leads by confidence, each with
-**Investigate**; on the right the analysts (what each aptitude does in the tooltip), the queue,
+Structure): on the left the tasking form (Targeting or Source development as
+a two-way switch, then its choices one to a row: a house or region; or the
+kind of source as three chips and the region) and the open leads by
+confidence as cards (name and **Investigate**, then channel, confidence,
+evidence, time left); on the right the analysts (what each aptitude does in the tooltip), the queue,
 numbered and draggable, each task's status, progress and what it leans on against the team) and Houses tab (the climb
 as segmented bars, what its dens gave up with an operator to put on it,
 what we know). The 3 → 2 → 1 of nests, dens and the lair is masked (user):

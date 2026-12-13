@@ -386,7 +386,9 @@ describe("the story", () => {
     playTo(s, (s.time - s.startTime) / DAY + 1);
     expect(isCraftDeployed(s, jet)).toBe(false);
     expect(craftById(s, jet.id)?.cargo?.items?.["rifle-sd"]).toBe(6); // the stores stay in the hold, for the next mission
-    expect(staffAtWork(s, sci.role).some((p) => p.id === sci.id)).toBe(true);
+    // Home, but the cell has no laboratory: no research until there is one.
+    expect(s.staff.find((p) => p.id === sci.id)?.arriveAt).toBeUndefined();
+    expect(staffAtWork(s, sci.role).some((p) => p.id === sci.id)).toBe(false);
   });
 
   it("secrecy 0 while hostage: Agnes exposes the Order and the stipend stops", () => {

@@ -79,6 +79,17 @@ describe("the jet's sheet", () => {
     expect(at()).toEqual(["10,0"]);
   });
 
+  it("away from base the hold can be rearranged, but nothing loaded, and not during the operation", () => {
+    const { s, jet, base } = home();
+    base.armoury = { ...base.armoury, rifle: 2 };
+    expect(stow(s, jet.id, "rifle", 1, { x: 12, y: 2 })).toBeNull();
+    jet.at = { kind: "field", city: "Lyon", regionId: "france_benelux" };
+    expect(stow(s, jet.id, "rifle", 1)).toMatch(/away/);
+    expect(moveInHold(s, jet.id, { x: 12, y: 2 }, { x: 0, y: 0 })).toBeNull();
+    s.missions.push({ craftIds: [jet.id], option: "now" } as (typeof s.missions)[number]);
+    expect(holdMoveBlocker(s, jet.id, { x: 0, y: 0 }, { x: 12, y: 2 })).toMatch(/fight/);
+  });
+
   it("trades seats for hold space, a 4 x 6 block a seat, only in the hangar", () => {
     const { s, jet, base } = home();
     expect([seatsOf(jet), holdOf(jet)]).toEqual([12, [16, 6]]);

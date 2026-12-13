@@ -67,7 +67,10 @@ export function runEta(
   if (!Number.isFinite(days))
     return {
       text: "no staff",
-      tip: p.kind === "engineering" ? "No engineers at the base" : "No scientists",
+      tip:
+        p.kind === "engineering"
+          ? "Paused: no engineers at work here (in transit, or the workshop isn't built)"
+          : "Paused: no scientists at work (in transit, or no laboratory built where they are)",
       bad: true,
     };
   return {

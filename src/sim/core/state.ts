@@ -340,6 +340,16 @@ export interface Lead {
   whoFemale?: boolean;
   /** A double we caught, and a meeting we turn on them: the one source lead a team goes to (sim/intel/sources.ts). */
   trap?: true;
+  /** A rescue: who is held, and where, as the lead tells it (the battle follows it). */
+  held?: Held;
+}
+
+/** Where a rescue's prisoner is held, when the lead says. */
+export type HeldPlace = "basement" | "apartments" | "hospital" | "store";
+/** A rescue's prisoner: their sex, and the place if the lead names one. */
+export interface Held {
+  female: boolean;
+  place?: HeldPlace;
 }
 
 /** A haven is a skirmish size only: in the campaign the elder's haven is the lair. */
@@ -515,6 +525,8 @@ interface PendingBattle {
   site: SiteKind | null;
   /** A rescue: the prisoner is on the map. */
   hostage?: boolean;
+  /** A rescue: who is held and where, from the lead. */
+  held?: Held;
   /** A dud: the hideout they left, to search (docs/design/levels.md). */
   dud?: boolean;
   /** An escape (evading capture): the team ambushed at the meeting, fighting its way out. */

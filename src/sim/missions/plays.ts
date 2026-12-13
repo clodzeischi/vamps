@@ -243,6 +243,9 @@ function brawl(c: Ctx, threat: Threat, advantage: number, gameplay: Gameplay = n
   return res.won;
 }
 
+const leadOf = (s: GameState, m: Mission) =>
+  m.target.kind === "lead" ? s.leads.find((l) => l.id === m.target.id) : undefined;
+
 /** The battle a fight is held as, for the player to command or leave to the team (resolution.ts). */
 export function pendingBattle(
   s: GameState,
@@ -258,6 +261,7 @@ export function pendingBattle(
     advantage: fight.advantage,
     site: m.target.kind === "site" ? (siteById(s, m.target.id)?.kind ?? null) : null,
     hostage: m.leadKind === "rescue",
+    ...(m.leadKind === "rescue" && leadOf(s, m)?.held ? { held: leadOf(s, m)!.held } : {}),
     ...(fight.gameplay === "dud" ? { dud: true } : {}),
     ...(fight.gameplay === "escape" ? { escape: true } : {}),
     ...(fight.gameplay === "horde" ? { horde: true } : {}),
@@ -681,29 +685,32 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
         wonOdds(s, m, agents, "now", scaled(s, rescueThreat(s, m)), dark(s, m) ? 0 : 0.1),
       run(c) {
         const night = dark(c.s, c.m);
+        // The prisoner as the lead told it (a woman unless it said otherwise).
+        const she = c.lead?.held?.female ?? true;
+        const her = she ? "her" : "him";
         if (brawl(c, rescueThreat(c.s, c.m), night ? 0 : 0.1)) {
           reveal(c, 0.5);
-          // On the battlescape the player saved her or not; otherwise the hours on the ground tell.
+          // On the battlescape the player saved them or not; otherwise the hours on the ground tell.
           const hours = (c.s.time - c.m.arrivedAt) / HOUR;
           if (!(prisonerSaved(c) ?? c.r.chance(Math.max(0.3, 1 - hours * 0.05)))) {
             c.support -= 0.1;
             c.text.push(
               night
-                ? "We took the place, but not in time for her."
-                : "We were too late for her. We were not too late for the thing that did it.",
+                ? `We took the place, but not in time for ${her}.`
+                : `We were too late for ${her}. We were not too late for the thing that did it.`,
             );
             return "partial";
           }
           c.support += 0.35;
           c.text.push(
             night
-              ? "We got her out. Pale, cold and alive."
-              : "She was still alive. Whoever kept her was asleep in the next room, and is not asleep any more.",
+              ? `We got ${her} out. Pale, cold and alive.`
+              : `${she ? "She" : "He"} was still alive. Whoever kept ${her} was asleep in the next room, and is not asleep any more.`,
           );
           return "success";
         }
         c.secrecy -= 2;
-        c.text.push("We could not reach her.");
+        c.text.push(`We could not reach ${her}.`);
         return "fail";
       },
     },

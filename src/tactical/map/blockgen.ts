@@ -781,8 +781,10 @@ export interface BlockMap {
 export interface BlockMapRequest {
   seed: number;
   terrain: Terrain;
-  /** Units a side of a square map (the long map is 4 × 7). */
+  /** Units a side of a square map. */
   size?: number;
+  /** The long map's length in units (4 wide; 7 if left out). */
+  length?: number;
   layout?: Layout;
   target?: Target;
   /** A particular target block (a landmark: "hospital", "supermarket"). */
@@ -799,7 +801,7 @@ export interface BlockMapRequest {
 /** Makes candidate maps and keeps the best. */
 export function blockMap(req: BlockMapRequest): BlockMap {
   const layout = req.layout ?? "square";
-  const [W, H] = layout === "long" ? [4, 7] : [req.size ?? 5, req.size ?? 5];
+  const [W, H] = layout === "long" ? [4, req.length ?? 7] : [req.size ?? 5, req.size ?? 5];
   const r = rng({ rng: req.seed >>> 0 });
   const candidates = req.candidates ?? 20;
   let best: BlockMap | null = null;

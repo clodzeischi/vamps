@@ -72,7 +72,7 @@ for (const [n, save] of [
         if (await go.count()) await go.click();
         else {
           await page.getByRole("tab", { name: "New" }).click();
-          await page.getByRole("button", { name: "Begin the war" }).click();
+          await page.getByRole("button", { name: "Inquisitor", exact: true }).click();
         }
         trail.push("continue");
         continue;

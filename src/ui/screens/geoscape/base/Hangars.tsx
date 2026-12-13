@@ -194,9 +194,9 @@ function JetSheet({ base, c }: { base: Installation; c: Aircraft }) {
     return { item: from.item, n: into ? n : -n };
   };
   const blocker = (from: Ref, to: Ref) => {
-    if (!home) return "Only at its base is the hold loaded.";
     const within = holdMove(c.id, from, to);
     if (within) return holdMoveBlocker(g, c.id, within.from, within.to);
+    if (!home) return "Only at its base is the hold loaded.";
     const x = delta(from, to);
     return x ? stowBlocker(g, c.id, x.item, x.n, holdCell(c.id, from, to)) : "";
   };
@@ -558,7 +558,7 @@ function AtBase({
         <span className="small dim">
           {home
             ? `Click someone to board ${c.name}. Drag kit between the armoury and the hold; double-click: all of a kind.`
-            : `${c.name} is away: it loads only here, in its hangar.`}
+            : `${c.name} is away: it loads only here, in its hangar. Its hold can still be rearranged.`}
         </span>
       </div>
       {home && (

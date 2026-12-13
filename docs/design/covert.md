@@ -28,6 +28,10 @@ assessment (value, betrayal risk) uses only what we know.
   the motive is known). How hard: where they stand on us; easier once we
   know their pattern of life. A good meeting may warm them a step; a bad
   one cools them; a hard one gone wrong and they walk (secrecy −1).
+* **Handlers grow** (user): HUMINT is a handler's whole job, so a meeting
+  trains every aptitude it leans on, the main one most (success 2–4, else
+  1–2; the others 1–2, else 0–1), more than a mission gives, so a
+  dedicated handler keeps up with the shooters.
 * **What agents do is their occupation's job** (the three below).
   **Informants come in two tiers** (user), never shown, set by who they are
   (`sourceTier`):

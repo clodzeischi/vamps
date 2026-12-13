@@ -158,7 +158,8 @@ function Equip({ a }: { a: Agent }) {
       blocker={away ? () => away : blocker}
       onMove={onMove}
       onUnload={away ? undefined : onUnload}
-      stores={stores.map((x) => storeView(x))}
+      // The jet's hold first, then the armoury.
+      stores={stores.map((x) => storeView(x)).reverse()}
       sheet={
         <StatSheet
           rows={[
@@ -190,7 +191,7 @@ function Equip({ a }: { a: Agent }) {
               back takes room in it.
             </span>
           )}
-          {craft && home && <span>Aboard {craft.name}: its hold is beside the armoury.</span>}
+          {craft && home && <span>Aboard {craft.name}: its hold is above the armoury.</span>}
         </>
       }
     />

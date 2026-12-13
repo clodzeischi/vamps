@@ -443,9 +443,9 @@ test("the section's tasks are added, reordered by dragging, and removed", async 
   const kinds = () => game.read((s) => s.game!.section.tasks.map((t) => t.kind));
   expect(await kinds()).toEqual(["target"]);
   // A source requirement goes in above the open-ended targeting.
-  const box = page.locator(".new-task");
-  await box.locator("select").nth(0).selectOption("source");
-  await box.locator("select").nth(2).selectOption("brazil");
+  const box = page.locator(".task-form");
+  await box.getByRole("radio", { name: "Source development" }).click();
+  await box.locator("select").selectOption("brazil");
   await box.getByRole("button", { name: "Queue", exact: true }).click();
   expect(await kinds()).toEqual(["source", "target"]);
   const rows = page.locator(".work-row.rlist-drag");

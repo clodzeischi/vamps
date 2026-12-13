@@ -431,3 +431,15 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-12: Rescues (user): the first wave comes two turns after the prisoner is freed (WAVE_GRACE), the prisoner has 30 health (was 18); the tactician no longer fires blasts, pellets or bursts near the prisoner or its own, flanks the guard for a clean shot, and its prisoner keeps moving; auto-combat refit (rescues saved about 1 in 8, was 1 in 17).
 - 2026-12-12: The tactician escorts a freed prisoner in a box (user): the prisoner runs for the way out first each turn, preferring cover by at most two steps; the operatives hold places round it, those with contact fight within 6 tiles of it; refit (rescues saved about 1 in 3).
 - 2026-12-12: New campaign: difficulties in a column, names only (blurbs in tooltips); a Brutal check: no saving in battle, operators and staff grow aptitudes 10% faster.
+- 2026-12-12: The cardinal's first contact comes through his friends in parishes worldwide, who forward tips good and bad (user): no old network of his own.
+- 2026-12-12: A finished house operation is logged for what it was, found or not ("There was a … that we didn't catch in time"), never "we knew and did nothing" (user).
+- 2026-12-12: Apartment maps a unit smaller a side, and the long map 4 × 5 there (user: clearing big multi-building apartment maps was tedious).
+- 2026-12-12: Rescue leads carry the prisoner (sex, and a place if named: basement, apartments, hospital); the battle and the debrief follow it (user: "basement" lead, store map, "she" was a man).
+- 2026-12-12: Intelligence Section tab: a tasking form (Targeting / Source development switch, one choice a row) and leads as cards, no clipped table (user).
+- 2026-12-12: Drones (launched items) are engineering jobs on Electronics, not Ballistics (user).
+- 2026-12-12: Kit window: the jet's hold above the armoury; ◀ ▶ fixed round a fixed-width name (user).
+- 2026-12-12: HUMINT meetings train every aptitude they lean on, the main one 2–4 on success, 1–2 otherwise (user: handlers fell behind the shooters).
+- 2026-12-12: No hangar button: bases come with both (the Douala cell can still add its second) (user).
+- 2026-12-12: Staff work only where their room is built; research the material for which no base holds is listed greyed with what it needs (user: research ran with staff in transit and the new lab unbuilt).
+- 2026-12-12: The jet's hold can be rearranged away from base (not during the operation); seats and loading stay home-only (user).
+- 2026-12-12: New campaign: the checks on top; clicking a difficulty starts it, no Begin button (user).

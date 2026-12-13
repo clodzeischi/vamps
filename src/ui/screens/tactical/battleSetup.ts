@@ -205,7 +205,9 @@ export function unitSpecs(
       dominated: u.dominated,
       held: heldModel(u),
       ...(u.kind === "agent" ? agentLook(u) : {}),
-      ...(u.kind === "staff" && u.female !== undefined ? { female: u.female } : {}),
+      ...((u.kind === "staff" || u.kind === "hostage") && u.female !== undefined
+        ? { female: u.female }
+        : {}),
       ...(u.role ? { role: u.role } : {}),
       ...(u.tier ? { tier: u.tier } : {}),
       ...(u.elder ? { elder: u.agnes ? "carcassonne" : b.bloodline } : {}),

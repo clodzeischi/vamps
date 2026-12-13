@@ -600,7 +600,22 @@ function TaskQueue() {
   );
 }
 
-/** Adding a task: targeting a house or region, or a source requirement. Leads are investigated from their own panel. */
+/** The two kinds of task the section is given here (leads are investigated from their own card). */
+const TASK_KINDS = [
+  {
+    id: "target",
+    label: "Targeting",
+    tip: "Broad collection: look for signs of the houses' activity and turn up leads. A house: its activity across its homelands. A region: anything there, with whatever collection we have.",
+  },
+  {
+    id: "source",
+    label: "Source development",
+    tip: `HUMINT: find ${REQUIREMENT_LEADS} candidates of a kind in a region, as source leads to make contact with and recruit.`,
+  },
+] as const;
+
+/** Tasking the section: what kind of task (targeting, or developing a source), then its focus, each
+ *  choice on its own row so nothing is squeezed. Leads are investigated from their own card below. */
 function NewTask() {
   const g = useGame();
   const command = useStore((s) => s.command);
@@ -609,31 +624,40 @@ function NewTask() {
   const [asset, setAsset] = useState<AssetKind>("informant");
   const [regionId, setRegionId] = useState("");
   const groups = [...new Set(REGIONS.map((r) => r.group))];
-  const regionOptions = groups.map((grp) => (
-    <optgroup key={grp} label={grp}>
-      {REGIONS.filter((r) => r.group === grp).map((r) => (
-        <option key={r.id} value={r.id}>
-          {r.name}
-        </option>
-      ))}
-    </optgroup>
-  ));
+  const regionOptions = (prefix: string) =>
+    groups.map((grp) => (
+      <optgroup key={grp} label={grp}>
+        {REGIONS.filter((r) => r.group === grp).map((r) => (
+          <option key={r.id} value={`${prefix}${r.id}`}>
+            {r.name}
+          </option>
+        ))}
+      </optgroup>
+    ));
   const [sk, sid] = scope.split(":");
+  const where = kind === "target" ? scope : regionId;
   return (
-    <>
-      <h4 className="section-title">New task</h4>
-      <div className="lead-box req-box new-task">
-        <select
-          className="lead-select"
-          value={kind}
-          onChange={(e) => setKind(e.target.value as "target" | "source")}
-        >
-          <option value="target">Targeting</option>
-          <option value="source">Source requirement</option>
-        </select>
-        {kind === "target" ? (
+    <section className="task-form">
+      <h4 className="section-title">Task the section</h4>
+      <div className="chips task-kinds" role="radiogroup" aria-label="Kind of task">
+        {TASK_KINDS.map((k) => (
+          <button
+            key={k.id}
+            role="radio"
+            aria-checked={kind === k.id}
+            className={`chip${kind === k.id ? " on" : ""}`}
+            data-tip={`${k.tip}\nLeans on ${leans(k.id)}.`}
+            onClick={() => setKind(k.id)}
+          >
+            {k.label}
+          </button>
+        ))}
+      </div>
+      {kind === "target" ? (
+        <label className="task-field">
+          <span className="task-label">Focus</span>
           <select className="lead-select" value={scope} onChange={(e) => setScope(e.target.value)}>
-            <option value="">Where?</option>
+            <option value="">Choose a house or region</option>
             <optgroup label="A house (all its homelands)">
               {BLOODLINES.filter((b) => !g.bloodlines[b.id]?.destroyedAt).map((b) => (
                 <option key={b.id} value={`house:${b.id}`}>
@@ -641,51 +665,54 @@ function NewTask() {
                 </option>
               ))}
             </optgroup>
-            {groups.map((grp) => (
-              <optgroup key={grp} label={grp}>
-                {REGIONS.filter((r) => r.group === grp).map((r) => (
-                  <option key={r.id} value={`region:${r.id}`}>
-                    {r.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
+            {regionOptions("region:")}
           </select>
-        ) : (
-          <>
-            <select
-              className="lead-select"
-              value={asset}
-              onChange={(e) => setAsset(e.target.value as AssetKind)}
-            >
-              {(Object.keys(ASSET_KINDS) as AssetKind[]).map((k) => (
-                <option key={k} value={k}>
+        </label>
+      ) : (
+        <>
+          <div className="task-field">
+            <span className="task-label">Source</span>
+            <div className="chips" role="radiogroup" aria-label="Kind of source">
+              {(["informant", "facilitator", "pr"] as AssetKind[]).map((k) => (
+                <button
+                  key={k}
+                  role="radio"
+                  aria-checked={asset === k}
+                  className={`chip${asset === k ? " on" : ""}`}
+                  data-tip={`${ASSET_KINDS[k].name}: ${ASSET_KINDS[k].gives}.`}
+                  onClick={() => setAsset(k)}
+                >
                   {ASSET_KINDS[k].name}
-                </option>
+                </button>
               ))}
-            </select>
+            </div>
+          </div>
+          <label className="task-field">
+            <span className="task-label">Region</span>
             <select
               className="lead-select"
               value={regionId}
               onChange={(e) => setRegionId(e.target.value)}
             >
-              <option value="">Where?</option>
-              {regionOptions}
+              <option value="">Choose a region</option>
+              {regionOptions("")}
             </select>
-          </>
-        )}
+          </label>
+        </>
+      )}
+      <div className="task-go">
         <ActionButton
           icon="findings"
           label="Queue"
-          blocker={(kind === "target" ? scope : regionId) ? null : "Choose where."}
+          blocker={where ? null : "Choose where."}
           tip={
             kind === "target"
               ? [
-                  "Look for signs of the houses' activity: turns up leads. A house: its activity across its homelands. A region: anything there, with whatever collection we have.",
+                  "Into the section's queue, below any investigations.",
                   `Leans on ${leans("target")}.`,
                 ]
               : [
-                  `Put forward ${REQUIREMENT_LEADS} ${ASSET_KINDS[asset].name.toLowerCase()} candidates there, as source leads to make contact with: ${ASSET_KINDS[asset].gives}.`,
+                  `Put forward ${REQUIREMENT_LEADS} ${ASSET_KINDS[asset].name.toLowerCase()} candidates there: ${ASSET_KINDS[asset].gives}.`,
                   `Leans on ${leans("source")}.`,
                 ]
           }
@@ -698,11 +725,12 @@ function NewTask() {
           }
         />
       </div>
-    </>
+    </section>
   );
 }
 
-/** Every open lead, most likely real first. A row shows it on the globe. */
+/** Every open lead, most likely real first, as a card: its name (shows it on the globe) and what
+ *  to do with it, then where it came from, the confidence, the evidence and the time left. */
 function LeadList() {
   const g = useGame();
   const command = useStore((s) => s.command);
@@ -718,7 +746,7 @@ function LeadList() {
     focusOn({ kind: "lead", id: l.id });
   };
   return (
-    <>
+    <section>
       <h4 className="section-title">
         Open leads <span className="tab-count">{leads.length}</span>
       </h4>
@@ -727,74 +755,70 @@ function LeadList() {
           No leads open. Task the section with targeting a house or a region.
         </p>
       ) : (
-        <div className="table section-leads">
-          <div className="tr">
-            <span className="th">Lead</span>
-            <span className="th">From</span>
-            <span className="th">Confidence estimate</span>
-            <span className="th">Evidence</span>
-            <span className="th">Cold in</span>
-            <span className="th" />
-          </div>
+        <ul className="lead-cards">
           {leads.map((l) => {
             const c = confidence(g, l);
             const ev = caseOf(g, l)?.evidence ?? [];
+            const on = working?.kind === "lead" && working.leadId === l.id;
+            const queued = !!leadTask(g, l.id);
             return (
-              <div
-                key={l.id}
-                className={`tr${working?.kind === "lead" && working.leadId === l.id ? " on" : ""}`}
-              >
-                <span className="td-name">
+              <li key={l.id} className={`lead-card${on ? " on" : ""}`}>
+                <div className="lead-card-top">
                   <button
-                    className="link-button"
+                    className="link-button lead-card-name"
                     onClick={() => show(l)}
                     data-tip="Show it on the globe"
                   >
                     {l.title}
                   </button>
-                  {working?.kind === "lead" && working.leadId === l.id ? (
-                    <span className="tag tag-good lead-tag">Working</span>
-                  ) : leadTask(g, l.id) ? (
-                    <span className="tag lead-tag">Queued</span>
-                  ) : null}
-                  {l.missionId ? <span className="tag lead-tag">Team sent</span> : null}
-                </span>
-                <span className="td-dim">{VIA_SHORT[l.via]}</span>
-                <span className="intel">
-                  <span className={`intel-bar conf${c >= 0.7 ? " high" : c < 0.35 ? " low" : ""}`}>
-                    <span style={{ width: pct(c) }} />
+                  {on ? (
+                    <span className="tag tag-good">Working</span>
+                  ) : queued ? (
+                    <span className="tag">Queued</span>
+                  ) : (
+                    <ActionButton
+                      mini
+                      icon="findings"
+                      label="Investigate"
+                      blocker={investigateBlocker(g, l.id)}
+                      tip={[
+                        "Queue it for the section, above any targeting: each piece of evidence builds or breaks the case",
+                        `Leans on ${leans("lead")}`,
+                      ]}
+                      onClick={() =>
+                        command((s) => addInvestigation(s, l.id), "Queued for the section.")
+                      }
+                    />
+                  )}
+                </div>
+                <div className="lead-card-facts small">
+                  <span className="td-dim" data-tip="How it reached us">
+                    {VIA_SHORT[l.via]}
                   </span>
-                  {pct(c)}
-                </span>
-                <span className="td-dim">
-                  {ev.length
-                    ? `${ev.filter((e) => e.supports).length} for, ${ev.filter((e) => !e.supports).length} against`
-                    : "none yet"}
-                </span>
-                <span className="td-dim">{timeLeft(l.expiresAt - g.time)}</span>
-                {leadTask(g, l.id) ? (
-                  <span />
-                ) : (
-                  <ActionButton
-                    mini
-                    icon="findings"
-                    label="Investigate"
-                    blocker={investigateBlocker(g, l.id)}
-                    tip={[
-                      "Queue it for the section, above any targeting: each piece of evidence builds or breaks the case",
-                      `Leans on ${leans("lead")}`,
-                    ]}
-                    onClick={() =>
-                      command((s) => addInvestigation(s, l.id), "Queued for the section.")
-                    }
-                  />
-                )}
-              </div>
+                  <span className="intel" data-tip="The analysts' confidence that it is real">
+                    <span
+                      className={`intel-bar conf${c >= 0.7 ? " high" : c < 0.35 ? " low" : ""}`}
+                    >
+                      <span style={{ width: pct(c) }} />
+                    </span>
+                    {pct(c)}
+                  </span>
+                  <span className="td-dim" data-tip="Evidence for and against">
+                    {ev.length
+                      ? `${ev.filter((e) => e.supports).length} for, ${ev.filter((e) => !e.supports).length} against`
+                      : "no evidence"}
+                  </span>
+                  <span className="td-dim" data-tip="Goes cold in">
+                    {timeLeft(l.expiresAt - g.time)}
+                  </span>
+                  {l.missionId ? <span className="tag">Team sent</span> : null}
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </>
+    </section>
   );
 }
 

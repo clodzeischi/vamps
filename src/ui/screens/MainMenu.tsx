@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { TRACKS } from "../../audio/music";
 import { BLOODLINES } from "../../data/bloodlines";
-import { DIFFICULTIES, type DifficultyId } from "../../data/difficulty";
+import { DIFFICULTIES } from "../../data/difficulty";
 import { SITE_KINDS } from "../../sim/missions/common";
 import { traitsOf } from "../../tactical/traits";
 import { ImportButton, SaveSlots } from "../components/SaveSlots";
@@ -120,7 +120,7 @@ export function MainMenu() {
         </section>
 
         <footer className="mm-foot">
-          <span>v0.1 · iteration 1 in progress</span>
+          <span>v1.0.0</span>
         </footer>
       </div>
     </div>
@@ -147,57 +147,47 @@ function Section({
   );
 }
 
+/** The options first, then a difficulty: clicking one starts the campaign. */
 function NewTab() {
   const startNew = useStore((s) => s.startNew);
-  const [pick, setPick] = useState<DifficultyId>("inquisitor");
   const [guidance, setGuidance] = useState(true);
   const [brutal, setBrutal] = useState(false);
-  const begin = (d: DifficultyId) => startNew(d, guidance, brutal);
 
   return (
     <Section title="New campaign · choose your burden">
-      <div className="mm-difficulties" role="radiogroup" aria-label="Difficulty">
+      <div className="mm-toggles">
+        <button
+          role="checkbox"
+          aria-checked={guidance}
+          className={`mm-toggle${guidance ? " active" : ""}`}
+          data-tip="The cardinal coaches the first weeks in his briefings, with secondary objectives. Nothing is locked; the story is the same either way."
+          onClick={() => setGuidance(!guidance)}
+        >
+          <span className="mm-check" aria-hidden />
+          Cardinal's guidance
+        </button>
+        <button
+          role="checkbox"
+          aria-checked={brutal}
+          className={`mm-toggle${brutal ? " active" : ""}`}
+          data-tip="No saving in battle: only on the globe. Operators and staff improve their aptitudes 10% faster."
+          onClick={() => setBrutal(!brutal)}
+        >
+          <span className="mm-check" aria-hidden />
+          Brutal
+        </button>
+      </div>
+      <div className="mm-difficulties">
         {DIFFICULTIES.map((d) => (
           <button
             key={d.id}
-            role="radio"
-            aria-checked={pick === d.id}
-            className={`mm-difficulty${pick === d.id ? " active" : ""}`}
+            className="mm-difficulty"
             data-tip={d.blurb}
-            onClick={() => setPick(d.id)}
-            onDoubleClick={() => begin(d.id)}
+            onClick={() => startNew(d.id, guidance, brutal)}
           >
-            <span className="mm-check" aria-hidden />
             <span className="mm-difficulty-name">{d.name}</span>
           </button>
         ))}
-      </div>
-      <div className="mm-actions">
-        <div className="mm-toggles">
-          <button
-            role="checkbox"
-            aria-checked={guidance}
-            className={`mm-toggle${guidance ? " active" : ""}`}
-            data-tip="The cardinal coaches the first weeks in his briefings, with secondary objectives. Nothing is locked; the story is the same either way."
-            onClick={() => setGuidance(!guidance)}
-          >
-            <span className="mm-check" aria-hidden />
-            Cardinal's guidance
-          </button>
-          <button
-            role="checkbox"
-            aria-checked={brutal}
-            className={`mm-toggle${brutal ? " active" : ""}`}
-            data-tip="No saving in battle: only on the globe. Operators and staff improve their aptitudes 10% faster."
-            onClick={() => setBrutal(!brutal)}
-          >
-            <span className="mm-check" aria-hidden />
-            Brutal
-          </button>
-        </div>
-        <button className="mm-btn mm-btn-primary" onClick={() => begin(pick)}>
-          Begin the war
-        </button>
       </div>
     </Section>
   );
