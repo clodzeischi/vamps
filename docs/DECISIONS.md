@@ -443,3 +443,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-12: Staff work only where their room is built; research the material for which no base holds is listed greyed with what it needs (user: research ran with staff in transit and the new lab unbuilt).
 - 2026-12-12: The jet's hold can be rearranged away from base (not during the operation); seats and loading stay home-only (user).
 - 2026-12-12: New campaign: the checks on top; clicking a difficulty starts it, no Begin button (user).
+- 2026-12-12: Since 1.0.0, saves are migrated, never refused (user): a shape change bumps STATE_VERSION and adds a step to MIGRATIONS (src/save/format.ts); saves from before 1.0 (below version 16) are still refused.

@@ -4,7 +4,14 @@ import { FACILITIES, STAFF_KINDS } from "../../data/installations";
 import { neighboursOf, REGIONS, regionById } from "../../data/regions";
 import defs from "../../data/regions.json";
 import { BLOODLINES } from "../../data/bloodlines";
-import { deserialize, serialize, SaveError } from "../../save/format";
+import {
+  deserialize,
+  FIRST_RELEASED,
+  migrate,
+  MIGRATIONS,
+  serialize,
+  SaveError,
+} from "../../save/format";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "./clock";
 import {
@@ -497,10 +504,24 @@ describe("operations and leads", () => {
 });
 
 describe("older saves", () => {
-  it("are refused, not upgraded (until 1.0)", () => {
+  it("from before 1.0 are refused", () => {
     const old = JSON.parse(serialize(newCampaign("inquisitor", 30)));
-    old.version = STATE_VERSION - 1;
-    expect(() => deserialize(JSON.stringify(old))).toThrow(/older version/);
+    old.version = FIRST_RELEASED - 1;
+    expect(() => deserialize(JSON.stringify(old))).toThrow(/before 1\.0/);
+  });
+
+  it("from 1.0 on are upgraded step by step, and every released version has a step", () => {
+    for (let v = FIRST_RELEASED; v < STATE_VERSION; v++) expect(MIGRATIONS[v]).toBeDefined();
+    // A step runs on the state it's given, in order.
+    const v = STATE_VERSION - 1;
+    const had = MIGRATIONS[v];
+    MIGRATIONS[v] = (st) => void (st.upgraded = true);
+    try {
+      expect(migrate({}, v)).toEqual({ upgraded: true });
+    } finally {
+      if (had) MIGRATIONS[v] = had;
+      else delete MIGRATIONS[v];
+    }
   });
 });
 

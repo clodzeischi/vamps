@@ -58,12 +58,31 @@ export function deserialize(text: string): GameState {
     throw new SaveError(
       "This save comes from a newer version of the game. Reload the page to update.",
     );
-  // Until 1.0, older saves aren't upgraded (docs/WEB_PORT.md, Architecture).
-  if (file.version < STATE_VERSION)
+  // Saves from before 1.0 were never upgraded and still aren't (docs/WEB_PORT.md, Saves).
+  if (file.version < FIRST_RELEASED)
     throw new SaveError(
-      "This save comes from an older version of the game and can no longer be loaded.",
+      "This save comes from a version of the game before 1.0 and can no longer be loaded.",
     );
-  return validate(file.state);
+  return validate(migrate(file.state as unknown as Record<string, unknown>, file.version));
+}
+
+/** The state version Vamps 1.0.0 shipped with: every save from it on is upgraded, never refused. */
+export const FIRST_RELEASED = 16;
+
+/**
+ * Since 1.0 a change to the saved shape bumps STATE_VERSION and adds a step here (user,
+ * 2026-12-12): MIGRATIONS[v] takes a version-v state to v + 1, in place. A save is brought up
+ * step by step to today's version, then validated as usual.
+ */
+export const MIGRATIONS: Record<number, (state: Record<string, unknown>) => void> = {};
+
+export function migrate(state: Record<string, unknown>, from: number): unknown {
+  for (let v = from; v < STATE_VERSION; v++) {
+    const step = MIGRATIONS[v];
+    if (!step) throw new SaveError(`This save can't be upgraded (no step from version ${v}).`);
+    step(state);
+  }
+  return state;
 }
 
 function num(v: unknown, what: string) {
