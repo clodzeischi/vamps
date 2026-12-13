@@ -292,7 +292,10 @@ interface Store {
   closeBaseFan(): void;
   /** An operative's kit, in a window over whatever is open (right-click on them anywhere). */
   kit: string | null;
-  openKit(agentId: string): void;
+  /** Who ◀ ▶ step through: the list the kit was opened from (a jet's cabin, a team to pick), or null:
+   *  wherever the operative is (operativesWith). */
+  kitGroup: string[] | null;
+  openKit(agentId: string, group?: string[]): void;
   closeKit(): void;
   /** Builds `kind` at `pos`: the naming dialog opens, or a toast says why not. */
   draftBuild(kind: InstallationKind, pos: LatLon, regionId: string): void;
@@ -360,6 +363,7 @@ export const useStore = create<Store>((set, get) => {
     orderMenu: null,
     baseFan: null,
     kit: null,
+    kitGroup: null,
     hoverMarkers: [],
     hoverRegion: null,
     placing: null,
@@ -394,6 +398,7 @@ export const useStore = create<Store>((set, get) => {
         orderMenu: null,
         baseFan: null,
         kit: null,
+        kitGroup: null,
         dispatchCraft: null,
         rev: get().rev + 1,
       });
@@ -513,6 +518,7 @@ export const useStore = create<Store>((set, get) => {
         orderMenu: null,
         baseFan: null,
         kit: null,
+        kitGroup: null,
         dispatchCraft: null,
       });
     },
@@ -535,6 +541,7 @@ export const useStore = create<Store>((set, get) => {
         orderMenu: null,
         baseFan: null,
         kit: null,
+        kitGroup: null,
         dispatchCraft: null,
       });
     },
@@ -803,11 +810,11 @@ export const useStore = create<Store>((set, get) => {
     closeOrderMenu() {
       set({ orderMenu: null });
     },
-    openKit(agentId) {
-      set({ kit: agentId });
+    openKit(agentId, group) {
+      set({ kit: agentId, kitGroup: group?.includes(agentId) ? group : null });
     },
     closeKit() {
-      set({ kit: null });
+      set({ kit: null, kitGroup: null });
     },
     closeBaseFan() {
       set({ baseFan: null });

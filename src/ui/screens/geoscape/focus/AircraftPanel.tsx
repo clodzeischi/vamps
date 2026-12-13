@@ -167,7 +167,10 @@ export function AircraftCard({ c }: { c: Aircraft }) {
               data-tip="Right-click: kit"
               onContextMenu={(e) => {
                 e.preventDefault();
-                openKit(p.id);
+                openKit(
+                  p.id,
+                  crew.map((x) => x.id),
+                );
               }}
             >
               <span>{agentName(p)}</span>

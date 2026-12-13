@@ -212,7 +212,9 @@ researched items are made.
   and the battle's inventory window opens over what's open: the loadout
   over the stock (drawn like the ground in battle, a stack a kind), the
   profile as a segmented bar (green to 3, red beyond), each stock item's
-  profile in its note. ◀ ▶ step through the operatives of their base; ✕ or
-  Esc closes it. Every operative's tooltip ends "Right-click: kit".
+  profile in its note. ◀ ▶ step through the group it was opened from
+  (user): a jet's cabin, a team being picked for a mission; elsewhere the
+  operatives where this one is (their team, their jet, or those at home);
+  ✕ or Esc closes it. Every operative's tooltip ends "Right-click: kit".
 * A recruit's standard issue: a pistol (loaded), 80 rounds of 9 mm ball, a soft vest. Gear
   travels and dies with the operative; consumables are used up.

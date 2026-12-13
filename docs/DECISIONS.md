@@ -447,3 +447,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-12: Stations (SIGINT, refuelling) sell from their panel for half their build cost; not with a jet there or a flight stopping there; bases aren't sold (user).
 - 2026-12-12: An ordinary assault or raid on a base is held or lost (user): staff shelter in their rooms, nothing burns, no way out by the roof (no extraction zone, no Evacuate). The burning and the run for the roof are the fall of Padova's only.
 - 2026-12-12: The base building has two ways in, front (lobby) and back (a new security hall, the ground floor's back middle, not buildable: 22 rooms); ground-floor rooms each have one door onto the lobby–core–security spine; elsewhere fusion and SIGINT rooms have one door (user).
+- 2026-12-12: The kit window's ◀ ▶ step through the group it was opened from (a jet's cabin, a mission team being picked), else the operatives where this one is, not the whole base (user).

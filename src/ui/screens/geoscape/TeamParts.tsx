@@ -87,7 +87,11 @@ export function TeamPicker({
               onClick={() => toggle(a.id)}
               onContextMenu={(e) => {
                 e.preventDefault();
-                if (!away) useStore.getState().openKit(a.id);
+                if (!away)
+                  useStore.getState().openKit(
+                    a.id,
+                    agents.filter((x) => (free ? free(x) : !isDeployed(g, x))).map((x) => x.id),
+                  );
               }}
             >
               <span className="pick-box">{on ? "✓" : ""}</span>

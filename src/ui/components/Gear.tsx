@@ -30,6 +30,7 @@ import {
 import { placeName } from "../../sim/missions/flight";
 import { canPut, cloneGear, moveWithin, slotTakes, stackCap } from "../../sim/people/inventory";
 import { isReady, type Agent, type Installation } from "../../sim/core/state";
+import { operativesWith } from "../../sim/people/personnel";
 import { airlineDays, COURIER_FEE, courierBlocker, sendByCourier } from "../../sim/base/transfers";
 import { useState } from "react";
 import { money } from "../format";
@@ -220,21 +221,28 @@ export function GearIcons({ a }: { a: Agent }) {
 }
 
 /** An operative's kit, in the inventory window over whatever is open (right-click on them anywhere):
- *  ◀ ▶ step through the operatives of their base, ✕ or Esc closes it. */
+ *  ◀ ▶ step through the list it was opened from (a jet's cabin, a team to pick), else the operatives
+ *  where this one is (operativesWith in sim/people/personnel.ts); ✕ or Esc closes it. */
 export function KitWindow() {
   const g = useGame();
   const id = useStore((s) => s.kit);
+  const group = useStore((s) => s.kitGroup);
   const openKit = useStore((s) => s.openKit);
   const closeKit = useStore((s) => s.closeKit);
   const a = g.agents.find((x) => x.id === id);
   if (!a) return null;
-  const squad = g.agents.filter((x) => x.baseId === a.baseId);
+  const listed = group?.includes(a.id)
+    ? g.agents
+        .filter((x) => group.includes(x.id))
+        .sort((u, v) => group.indexOf(u.id) - group.indexOf(v.id))
+    : null;
+  const squad = listed ?? operativesWith(g, a);
   const i = Math.max(0, squad.indexOf(a));
   return (
     <InventoryWindow
       name={agentName(a)}
       canStep={squad.length > 1}
-      onStep={(d) => openKit(squad[(i + d + squad.length) % squad.length]!.id)}
+      onStep={(d) => openKit(squad[(i + d + squad.length) % squad.length]!.id, group ?? undefined)}
       onClose={closeKit}
     >
       <Equip key={a.id} a={a} />

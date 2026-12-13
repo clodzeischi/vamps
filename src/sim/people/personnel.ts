@@ -294,6 +294,19 @@ export function dismiss(s: GameState, personId: string): string | null {
 
 export const agentsAt = (s: GameState, baseId: string) =>
   s.agents.filter((a) => a.baseId === baseId);
+/** The operatives where this one is (the kit window's ◀ ▶): their team on a mission, else those
+ *  aboard their jet, else those at home at their base (not away, not aboard a jet). */
+export function operativesWith(s: GameState, a: Agent): Agent[] {
+  const m = s.missions.find((x) => x.agentIds.includes(a.id));
+  const jet = s.aircraft.find((c) => c.aboard.includes(a.id));
+  const ids = m ? m.agentIds : jet ? jet.aboard : null;
+  if (ids) return s.agents.filter((x) => ids.includes(x.id));
+  return s.agents.filter(
+    (x) =>
+      x.baseId === a.baseId &&
+      (x === a || (!isDeployed(s, x) && !s.aircraft.some((c) => c.aboard.includes(x.id)))),
+  );
+}
 export const aircraftAt = (s: GameState, baseId: string) =>
   s.aircraft.filter((a) => a.baseId === baseId);
 /** How much of a facility a base has: hangars, beds (8 a quarters room), labs, workshops and

@@ -404,7 +404,10 @@ function Cabin({ c, home }: { c: Aircraft; home: boolean }) {
               onContextMenu={(e) => {
                 if (x.kind !== "operative") return;
                 e.preventDefault();
-                openKit(x.id);
+                openKit(
+                  x.id,
+                  seats.filter((y) => y.kind === "operative").map((y) => y.id),
+                );
               }}
             >
               <span className={`seat-name${x.bad ? " warn-text" : ""}`}>{x.name}</span>
@@ -578,7 +581,10 @@ function AtBase({
                     onContextMenu={(e) => {
                       if (x.kind !== "agent") return;
                       e.preventDefault();
-                      openKit(x.p.id);
+                      openKit(
+                        x.p.id,
+                        people.filter((y) => y.kind === "agent").map((y) => y.p.id),
+                      );
                     }}
                   >
                     <span className="seat-name">{name}</span>
