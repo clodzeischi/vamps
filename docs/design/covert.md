@@ -120,6 +120,13 @@ shows the cells; each opens its file.
   the lair as a den's intel.
 * Otherwise a thrall is **released** (to a convent hospital), a vampire
   **destroyed**. Operators in session are busy (status, Under way).
+* **Seized devices are attributed to a person** (as DOMEX is in F3EAD, user): a
+  den's phones and laptops are its lieutenant's. If we hold a vampire taken at
+  that den, they're in its detainee file; otherwise the lieutenant is a
+  **subject** (Sources, Subjects: "Den lieutenant, Brasilia"), at large, with
+  a file of his own. DOMEX is started and stopped from that file
+  ([intelligence.md](intelligence.md), Climbing); Houses shows only where it
+  stands, and Under way opens the file.
 
 ## Cover-ups
 

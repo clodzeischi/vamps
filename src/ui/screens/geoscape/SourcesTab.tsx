@@ -3,6 +3,8 @@
 // one's dossier, set out as the section's file on them: classification
 // banners, numbered paragraphs with portion marks, the unknown left plainly
 // unknown. Meetings are arranged from the foot of the file.
+import { SubjectFile } from "./sources/DomexFile";
+import { exploitOn, materials, ownerOf, subjectName } from "../../../sim/intel/exploit";
 import { regionById } from "../../../data/regions";
 import { bloodlineById } from "../../../data/bloodlines";
 import { formatDate } from "../../../sim/core/time";
@@ -82,17 +84,21 @@ export function SourcesTab() {
     ["Doubles", g.assets.filter(isCaught)],
   ];
   const held = detainees(g);
+  // Seized devices whose owner we don't hold: subjects, each with a file of their own.
+  const subjects = materials(g).filter((m) => !ownerOf(g, m));
   const det = held.find((x) => x.captive.id === picked);
-  const a = det ? undefined : (g.assets.find((x) => x.id === picked) ?? g.assets[0]);
-  const shown = det ?? (a ? undefined : held[0]);
+  const sub = det ? undefined : subjects.find((m) => m.id === picked);
+  const a = det || sub ? undefined : (g.assets.find((x) => x.id === picked) ?? g.assets[0]);
+  const shown = det ?? (a || sub ? undefined : held[0]);
+  const subject = sub ?? (a || shown ? undefined : subjects[0]);
   return (
     <div className="research-body">
       <div className="panel rlist-panel">
-        {!g.assets.length && !held.length && (
+        {!g.assets.length && !held.length && !subjects.length && (
           <p className="small dim">
             No sources yet. Make contact from a source lead, look for one around a known nest or
             den, or task the section with a source requirement. Thralls and vampires taken alive are
-            filed here too.
+            filed here too, and the den lieutenants whose phones we seize.
           </p>
         )}
         {groups
@@ -148,10 +154,37 @@ export function SourcesTab() {
             </ul>
           </section>
         )}
+        {subjects.length > 0 && (
+          <section>
+            <h4 className="section-title">
+              Subjects <span className="tab-count">{subjects.length}</span>
+            </h4>
+            <ul className="list">
+              {subjects.map((m) => (
+                <li key={m.id}>
+                  <button
+                    className={`rlist-row source-row subject${subject === m ? " on" : ""}`}
+                    onClick={() => pick(m.id)}
+                  >
+                    <span className="rlist-body">
+                      <span className="rlist-name">{subjectName(m)}</span>
+                      <span className="rlist-note">
+                        {bloodlineById(m.bloodline)?.short ?? "Unknown house"} · devices at{" "}
+                        {m.base.name}
+                        {exploitOn(g, m.id) ? " · DOMEX" : ""}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
       <div className="panel rdetail-panel">
         {a && <Dossier key={a.id} a={a} />}
         {shown && <DetaineeFile key={shown.captive.id} c={shown.captive} base={shown.base} />}
+        {subject && <SubjectFile key={subject.id} m={subject} />}
       </div>
     </div>
   );

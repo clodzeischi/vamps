@@ -12,6 +12,9 @@ import { isRegionId, REGIONS } from "../data/regions";
 import { isProjectId, projectById } from "../data/research";
 import { areAptitudes } from "../sim/people/aptitudes";
 import { clearHalls, ROOM_KINDS } from "../sim/base/building";
+import { exploitHours } from "../sim/intel/exploit";
+import { HOUR } from "../sim/core/time";
+import { reachOf } from "../data/aircraft";
 import { cargoSeatsOf, holdFits, seatsLeft } from "../sim/base/load";
 import { isCoverUpTemplate } from "../sim/campaign/coverups";
 import { isAssetKind, US_STANCES } from "../sim/intel/humint";
@@ -527,6 +530,9 @@ function settle(s: GameState) {
   const ids = (xs: readonly { id: string }[]) => new Set(xs.map((x) => x.id));
   // No room stands in a ground-floor hall (the security hall came after rooms could go there).
   for (const b of basesOf(s)) clearHalls(b);
+  // A jet on the ground at one of our bases is full (auxiliary tanks were once fitted empty).
+  for (const a of s.aircraft)
+    if (a.at?.kind === "base" && !a.flight) a.fuelNm = Math.max(a.fuelNm, reachOf(a));
   // With its base go its people, aircraft, parcels and jobs (the Order's research has no base).
   const bases = ids(basesOf(s));
   s.agents = s.agents.filter((a) => bases.has(a.baseId));
@@ -577,6 +583,12 @@ function settle(s: GameState) {
         ? s.installations.some((i) => i.devices?.some((d) => d.id === x.materialId))
         : s.installations.some((i) => i.captives?.some((c) => c.id === x.materialId))),
   );
+  // DOMEX is measured in hours now (2026-12-13): a job begun on the old, slower clock ends as a new
+  // one would.
+  for (const x of s.exploits) {
+    const a = s.agents.find((y) => y.id === x.agentId);
+    if (a) x.doneAt = Math.min(x.doneAt, x.startedAt + exploitHours(a, x.kind) * HOUR);
+  }
   // An interrogation stops if its detainee or any of its operators is gone.
   s.interrogations = s.interrogations.filter(
     (x) =>

@@ -41,18 +41,8 @@ import {
   knowledgeOf,
   lairPinpointed,
 } from "../../../sim/intel/networks";
-import {
-  exploitBlocker,
-  exploitDays,
-  exploitOn,
-  exploitOperators,
-  materials,
-  spentWhy,
-  startExploit,
-  stopExploit,
-  type Material,
-} from "../../../sim/intel/exploit";
-import { agentById, agentName } from "../../../sim/core/state";
+import { fileOf, materials } from "../../../sim/intel/exploit";
+import { domexStatus } from "./sources/DomexFile";
 import { ACT_NAMES } from "../../../sim/campaign/story";
 import type { GameState, Lead, NetSite } from "../../../sim/core/state";
 import {
@@ -253,12 +243,12 @@ function Climb({ id }: { id: string }) {
 }
 
 /**
- * What the house's dens gave up, held at our bases: phones and laptops to
- * exploit (DOMEX). An operator at the base takes it on; what comes out is
- * what the den knew of the lair. (A den's vampire is a detainee, in Sources.)
+ * What the house's dens gave up, held at our bases: phones and laptops, each in its owner's file in
+ * Sources (DOMEX is attributed to a person), where an operator is put on them. Here, where it stands.
  */
 function DenTake({ id }: { id: string }) {
   const g = useGame();
+  const openSource = useStore((s) => s.openSource);
   const held = materials(g).filter((m) => m.bloodline === id);
   if (!held.length) return null;
   return (
@@ -267,71 +257,19 @@ function DenTake({ id }: { id: string }) {
         <Icon name="domex" size={14} /> What its dens gave up
       </h4>
       {held.map((m) => (
-        <TakeRow key={m.id} m={m} />
-      ))}
-    </div>
-  );
-}
-
-function TakeRow({ m }: { m: Material }) {
-  const g = useGame();
-  const command = useStore((s) => s.command);
-  const job = exploitOn(g, m.id);
-  const spent = spentWhy(g, m);
-  const ops = exploitOperators(g, m);
-  const [pick, setPick] = useState<string>("");
-  const op = ops.find((a) => a.id === pick) ?? ops[0];
-  const what = `Phones and laptops from ${m.city}`;
-  const verb = "DOMEX";
-  const who = job ? agentById(g, job.agentId) : undefined;
-  return (
-    <div className="take-row">
-      <span className="take-what">
-        {what}
-        <span className="td-dim"> · at {m.base.name}</span>
-      </span>
-      {job ? (
-        <span className="take-job">
-          <span className="td-dim">
-            {who ? agentName(who) : "Someone"}, {timeLeft(job.doneAt - g.time)} left
+        <div key={m.id} className="take-row">
+          <span className="take-what">
+            {`The ${m.city} lieutenant's phones and laptops`}
+            <span className="td-dim"> · {domexStatus(g, m)}</span>
           </span>
           <ActionButton
             mini
-            label="Stop"
-            tip={["They stop. What they have done so far is lost."]}
-            onClick={() => command((s) => stopExploit(s, job.id))}
+            label="File"
+            tip={["Their owner's file, in Sources: put an operator on them there."]}
+            onClick={() => openSource(fileOf(g, m))}
           />
-        </span>
-      ) : spent ? (
-        <span className="td-dim take-spent">{spent}</span>
-      ) : (
-        <span className="take-job">
-          <select
-            className="lead-select"
-            value={op?.id ?? ""}
-            disabled={!ops.length}
-            onChange={(e) => setPick(e.target.value)}
-          >
-            {!ops.length && <option value="">Nobody free at {m.base.name}</option>}
-            {ops.map((a) => (
-              <option key={a.id} value={a.id}>
-                {`${agentName(a)} (${exploitDays(a, m.kind)} days)`}
-              </option>
-            ))}
-          </select>
-          <ActionButton
-            mini
-            primary
-            label={verb}
-            tip={[
-              "Days of document and media exploitation: cracking the locks, reading the messages, mapping who called whom.",
-              "What comes out is what this den knew of the lair.",
-            ]}
-            blocker={op ? exploitBlocker(g, m.id, op.id) : `Nobody is free at ${m.base.name}.`}
-            onClick={() => op && command((s) => startExploit(s, m.id, op.id))}
-          />
-        </span>
-      )}
+        </div>
+      ))}
     </div>
   );
 }

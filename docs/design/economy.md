@@ -137,7 +137,7 @@ say who they are.
   advanced trauma kit from an IFAK; the thermal sight from a helmet; the
   vampire sedative from the thralls'; every special bolt from a standard
   one. Aircraft fuel tanks are the same idea, fitted to an aircraft in its
-  hangar.
+  hangar, and filled as they go in.
 * **A market per item** and per kind of aircraft: list price × demand.
   An item's sale knocks its demand down by its value over **$120k**
   (`ITEM_MARKET_DEPTH`): one rocket launcher about 12%, a rifle 4%; an

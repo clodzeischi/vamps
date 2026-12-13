@@ -529,7 +529,14 @@ describe("the spine (docs/design/research.md)", () => {
     days(s, 120);
     expect(jet!.tanks && other!.tanks).toBe(true);
     expect(reachOf(jet!)).toBe(AIRCRAFT.jet.tankReachNm);
+    // Filled as they go in: on the ground at our base the tanks are full.
+    expect(jet!.fuelNm).toBe(AIRCRAFT.jet.tankReachNm);
     expect(queueBlocker(s, "jet-tanks", b.id)).toMatch(/jet without fuel tanks/);
+    // A save from when they were fitted empty: full again on load.
+    jet!.fuelNm = AIRCRAFT.jet.reachNm;
+    expect(deserialize(serialize(s)).aircraft.find((a) => a.id === jet!.id)!.fuelNm).toBe(
+      AIRCRAFT.jet.tankReachNm,
+    );
     expect(deserialize(serialize(s)).aircraft.find((a) => a.id === jet!.id)!.tanks).toBe(true);
   });
 

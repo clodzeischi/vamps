@@ -95,9 +95,11 @@ Clues pool **per house**:
   **vampire taken alive** there ([tactical.md](tactical.md), Taking them
   alive) is **interrogated** as a detainee ([covert.md](covert.md),
   Detainees: sessions of about 12 hours, from its file in Sources), or its
-  **phones and laptops** are exploited (**DOMEX**: Intelligence, Houses,
-  "What its dens gave up"): an operator at the base, Tradecraft, 10 days
-  for an operator of 50, 4 to 20; the devices are used up.
+  **phones and laptops** are exploited (**DOMEX**: from their owner's file
+  in Intelligence, Sources, [covert.md](covert.md); Houses shows where it
+  stands): an operator at the base, Tradecraft, 56 hours
+  for an operator of 50 (about 40 for one of 70), 24 to 112; shown in the
+  Under way list; the devices are used up.
 * Each den tells it **once**; it takes **two dens'** intel. The first:
   "We are confident that the lair is somewhere in X. We will need more
   precise intel to pinpoint it. They now know that one of theirs was

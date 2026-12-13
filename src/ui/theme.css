@@ -1415,6 +1415,9 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .den-take .take-job { display: flex; align-items: center; gap: 8px; }
 .den-take .take-spent { min-width: 0; text-align: right; }
 .den-take .take-job .lead-select { width: 250px; }
+.dossier-actions-inline { display: block; margin-top: 6px; }
+.dossier-actions-inline .take-job { display: flex; align-items: center; gap: 8px; }
+.dossier-actions-inline .take-job .lead-select { width: 250px; }
 
 /* The workshop: catalogue by shelf, the queue and the work order (base/Workshop.tsx). */
 .workshop-items { grid-template-columns: minmax(0, 1fr) auto auto auto 17ch; }
@@ -1481,6 +1484,7 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .chip.strong .chip-num { color: var(--good); }
 .chip-num { color: var(--dim); font-variant-numeric: tabular-nums; }
 .source-row.detainee.held .rlist-name { color: var(--bad); }
+.source-row.subject .rlist-name { color: var(--warn, var(--bad)); }
 .source-row.contact .rlist-name { color: var(--dim); }
 .source-row.caught .rlist-name { color: var(--bad); }
 .build-actions.dossier-actions { display: flex; flex-direction: row; flex-wrap: wrap; gap: 8px; }

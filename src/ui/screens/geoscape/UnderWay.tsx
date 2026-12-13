@@ -20,6 +20,7 @@ import { money } from "../../format";
 import { globe } from "../../globe";
 import { useGame, useStore, type BaseView, type Focus } from "../../store";
 import { timeLeft } from "../../format";
+import { fileOf, materialById, subjectName } from "../../../sim/intel/exploit";
 
 export interface Item {
   key: string;
@@ -57,6 +58,7 @@ export function underWay(
     ...projects(g),
     ...coverUps(g, nav),
     ...interrogations(g),
+    ...domex(g),
     ...healing(g, nav),
     ...mediaCampaigns(g),
   ].sort((a, b) => a.end - b.end);
@@ -243,6 +245,28 @@ function interrogations(g: GameState): Item[] {
       onClick: () => useStore.getState().openSource(x.captiveId),
     };
   });
+}
+
+/** Phones and laptops being exploited (DOMEX): opens their owner's file, where the job is. */
+function domex(g: GameState): Item[] {
+  return g.exploits
+    .filter((x) => x.kind === "domex")
+    .map((x) => {
+      const d = g.installations.flatMap((b) => b.devices ?? []).find((y) => y.id === x.materialId);
+      const a = g.agents.find((y) => y.id === x.agentId);
+      return {
+        key: x.id,
+        dot: "dot-asset",
+        title: d ? subjectName(d) : "Seized devices",
+        note: `DOMEX${a ? ` (${agentName(a)})` : ""}, ${timeLeft(x.doneAt - g.time)}`,
+        progress: frac(g.time, x.startedAt, x.doneAt),
+        end: x.doneAt,
+        onClick: () => {
+          const m = materialById(g, x.materialId);
+          if (m) useStore.getState().openSource(fileOf(g, m));
+        },
+      };
+    });
 }
 
 /** Operatives healing. */

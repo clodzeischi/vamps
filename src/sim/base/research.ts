@@ -568,6 +568,7 @@ function complete(s: GameState, p: ProjectDef, base: Installation): string[] | n
       );
       if (!c) return null; // waiting for one to land
       c.tanks = true;
+      c.fuelNm = reachOf(c); // on the ground at our base: filled as they go in
       lines.push(`${c.name} now reaches ${reachOf(c).toLocaleString("en-US")} nm.`);
       break;
     }

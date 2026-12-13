@@ -34,6 +34,8 @@ import { timeLeft } from "../../../format";
 import { agentName } from "../../../status";
 import { useGame, useStore } from "../../../store";
 import { Para, SectionFile } from "./file";
+import { DevicesPara } from "./DomexFile";
+import { materials, ownerOf } from "../../../../sim/intel/exploit";
 
 const STAGE_WORDS = { held: "Held", broken: "Broken", flipped: "Turned" } as const;
 
@@ -68,6 +70,8 @@ export function DetaineeFile({ c, base }: { c: Captive; base: Installation }) {
   const chance = purpose && teamAgents.length ? sessionChance(g, c, teamAgents, purpose) : 0;
   const hours = sessionHours(teamAgents);
   const region = regionById(c.regionId ?? "")?.name;
+  // His phones and laptops, if they came out of the den too (DOMEX is attributed to its owner).
+  const devices = materials(g).filter((m) => ownerOf(g, m)?.id === c.id);
   const toggle = (id: string) =>
     setPicked((p) =>
       p.includes(id) ? p.filter((x) => x !== id) : [...p, id].slice(-MAX_INTERROGATORS),
@@ -212,6 +216,9 @@ export function DetaineeFile({ c, base }: { c: Captive; base: Installation }) {
             ? "Broken: it has told us what it knows."
             : "Turned: it has agreed to go back to its house as ours."}
       </Para>
+      {devices.map((m) => (
+        <DevicesPara key={m.id} n={++n} m={m} />
+      ))}
       <Para n={++n} head="Assessment">
         {stage === "held"
           ? vampire
