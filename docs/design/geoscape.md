@@ -41,8 +41,9 @@ editable.
   days, $150k a month (halved again at +3).
 * **SIGINT Station**: no troops; $300k, 6 days, $80k a month. The player starts with none: Base
   Padova's SIGINT centre listens to Italy.
-* **Refuelling Station**: a quiet airstrip, $200k, 5 days, $30k a month, one
-  per region. Our aircraft route through them automatically
+* **Refuelling Station**: a quiet airstrip, $200k, 5 days, $30k a month, as
+  many per region as we like (a base and a SIGINT station are one per
+  region): an airstrip's worth is where it is, not which region it's in. Our aircraft route through them automatically
   (`sim/missions/routes.ts`), 2 hours a stop.
 
 **Selling** (user): a SIGINT or refuelling station sells from its panel

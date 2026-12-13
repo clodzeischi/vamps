@@ -5,7 +5,7 @@
 import { useEffect } from "react";
 import { INSTALLATIONS, type InstallationKind } from "../../../data/installations";
 import { regionById } from "../../../data/regions";
-import { nearestPlace, regionBuildBlocker } from "../../../sim/core/commands";
+import { nearestPlace, regionBuildBlocker, regionHasOne } from "../../../sim/core/commands";
 import { runningCostMultiplier } from "../../../sim/economy/economy";
 import { money } from "../../format";
 import { useGame, useStore } from "../../store";
@@ -55,7 +55,7 @@ export function BuildMenu() {
       ) : (
         OPTIONS.map(({ kind, label, dot }) => {
           const def = INSTALLATIONS[kind];
-          const have = g.installations.some((i) => i.regionId === menu.regionId && i.kind === kind);
+          const have = regionHasOne(g, kind, menu.regionId);
           const why = have
             ? "Already one here"
             : g.funds < def.buildCost

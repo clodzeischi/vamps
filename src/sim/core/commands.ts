@@ -29,6 +29,13 @@ export function regionBuildBlocker(s: GameState, regionId: string): string | nul
   return null;
 }
 
+/** One per region for a base or a SIGINT station: a second would add nothing. Refuelling stations aren't capped: an airstrip is a place, and another one further on shortens the legs. */
+export const onePerRegion = (kind: InstallationKind) => kind !== "fuel";
+
+/** Whether a region already has the one installation of this kind it may have. */
+export const regionHasOne = (s: GameState, kind: InstallationKind, regionId: string) =>
+  onePerRegion(kind) && s.installations.some((i) => i.regionId === regionId && i.kind === kind);
+
 export function buildBlocker(
   s: GameState,
   kind: InstallationKind,
@@ -37,7 +44,7 @@ export function buildBlocker(
   const closed = regionBuildBlocker(s, regionId);
   if (closed) return closed;
   const def = INSTALLATIONS[kind];
-  if (s.installations.some((i) => i.regionId === regionId && i.kind === kind))
+  if (regionHasOne(s, kind, regionId))
     return `There is already a ${def.name} in ${regionById(regionId)!.name}.`;
   if (s.funds < def.buildCost) return "Not enough funds.";
   return null;

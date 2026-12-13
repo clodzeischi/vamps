@@ -226,6 +226,14 @@ describe("building", () => {
     expect(coveredRegions(s).has("iberia")).toBe(false); // under construction
     play(s, 15);
     expect(coveredRegions(s).has("iberia")).toBe(true);
+    expect(buildBlocker(s, "sigint", "iberia")).toMatch(/already/);
+    // Airstrips aren't capped: a second one in a region is another place to land.
+    expect(build(s, "fuel", "iberia", { lat: 40.4, lon: -3.7 })).toBeNull();
+    expect(buildBlocker(s, "fuel", "iberia")).toBeNull();
+    expect(build(s, "fuel", "iberia", { lat: 37.4, lon: -6.0 })).toBeNull();
+    expect(
+      s.installations.filter((i) => i.regionId === "iberia" && i.kind === "fuel"),
+    ).toHaveLength(2);
   });
 
   it("suggests a name from the nearest city, and takes the player's own", () => {
