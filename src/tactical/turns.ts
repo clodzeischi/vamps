@@ -35,7 +35,8 @@ export function checkEnd(b: Battle): BattleEvent[] {
     if (!live.length) b.result = "lost";
     else if (live.every((u) => u.evacuated)) b.result = "won";
   } else if (b.defence) {
-    // Held when the last wave is beaten (never, if they don't stop); out by the roof is the base given up.
+    // Held when the last wave is beaten (never, if they don't stop); out by the roof (only in the
+    // fall: no way out of an ordinary raid) is the base given up.
     if (!live.length) b.result = "lost";
     else if (!b.defence.doomed && wavesDone(b) && !enemies(b).length) b.result = "won";
     else if (live.every((u) => u.evacuated)) b.result = "aborted";
@@ -118,8 +119,8 @@ export function endTurn(b: Battle): BattleEvent[] {
   if (b.result) return events;
   holdForReactions(b);
   unblind(b, "agent");
-  // A defence: the staff run for the roof before the enemy moves.
-  events.push(...staffTurn(b));
+  // The fall of Padova: the staff run for the roof before the enemy moves (elsewhere they shelter).
+  if (b.defence?.doomed) events.push(...staffTurn(b));
   b.side = "enemy";
   // What the team heard last time is old news: the markers start again.
   b.heard = {};

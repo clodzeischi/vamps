@@ -35,7 +35,7 @@ describe("base building", () => {
     expect(rooms.filter((r) => r.kind === "quarters")).toHaveLength(2);
     expect(rooms.filter((r) => r.kind === "lab")).toHaveLength(1);
     expect(rooms.some((r) => r.floor === 0 && r.slot === 1)).toBe(false);
-    expect(freePlaces(b)).toHaveLength(23 - rooms.length);
+    expect(freePlaces(b)).toHaveLength(22 - rooms.length);
     expect(synergy(b, "quarters")).toBeCloseTo(0.1); // the two quarters are placed as a pair
     const back = deserialize(serialize(s)).installations.find((i) => i.id === b.id)!;
     expect(back.rooms).toEqual(rooms);
@@ -54,5 +54,24 @@ describe("base building", () => {
     setStaff(s, b, "scientist", 0);
     expect(demolishRoom(s, b.id, lab)).toBeNull();
     expect(facilityCount(b, "lab")).toBe(0);
+  });
+
+  it("keeps the security hall clear: refused for building, and a room already there moves on load", () => {
+    const s = newCampaign("inquisitor", 1);
+    s.funds = 1e8;
+    const b = s.installations.find((i) => i.kind === "base")!;
+    expect(upgradeBlocker(s, b.id, "lab", { floor: 0, slot: 5 })).toBe("That room is taken.");
+    // A save from before the hall: a lab on the tile, a workshop being built on it.
+    const lab = roomsOf(b).find((r) => r.kind === "lab")!;
+    Object.assign(lab, { floor: 0, slot: 5 });
+    const before = roomsOf(b).length;
+    const back = deserialize(serialize(s)).installations.find((i) => i.id === b.id)!;
+    expect(roomsOf(back)).toHaveLength(before);
+    expect(roomsOf(back).some((r) => r.floor === 0 && r.slot === 5)).toBe(false);
+    expect(roomsOf(back).filter((r) => r.kind === "lab")).toHaveLength(1);
+    b.upgrades = [{ kind: "workshop", readyAt: s.time + 1, floor: 0, slot: 5 }];
+    const again = deserialize(serialize(s)).installations.find((i) => i.id === b.id)!;
+    expect(again.upgrades).toHaveLength(1);
+    expect(again.upgrades![0]).not.toMatchObject({ floor: 0, slot: 5 });
   });
 });

@@ -11,7 +11,7 @@ import {
 import {
   FLOOR_NAMES,
   floorsOf,
-  isEntrance,
+  hallAt,
   isRoomKind,
   pendingRoomAt,
   ROOM_KINDS,
@@ -67,10 +67,11 @@ export function Construction({ base }: { base: Installation }) {
       u = pendingRoomAt(base, p),
       bonus = bonuses.get(`${floor}:${slot}`) ?? 0;
     const chosen = sel?.floor === floor && sel.slot === slot;
-    if (isEntrance(base, p))
+    const hall = hallAt(base, p);
+    if (hall)
       return (
-        <div key={slot} className="room entrance" title="Lobby and security checkpoint">
-          Entrance
+        <div key={slot} className="room entrance" title={hall.tip}>
+          {hall.name}
         </div>
       );
     return (

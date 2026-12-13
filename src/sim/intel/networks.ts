@@ -719,7 +719,7 @@ export function assaultBase(
     fought === undefined &&
     holdDefence(s, raid ? "raid" : "assault", bloodline, base, {
       title: `${base.name} under attack`,
-      body: `${raid ? `A raiding party of ${name}` : `${name.charAt(0).toUpperCase() + name.slice(1)}`} ${raid || !name.startsWith("the ") ? "is" : "are"} at the gate of ${base.name}${raid ? "" : " in force"}. The fusion centre and the SIGINT centre are being destroyed per the drill. Staff are evacuating by the roof.`,
+      body: `${raid ? `A raiding party of ${name}` : `${name.charAt(0).toUpperCase() + name.slice(1)}`} ${raid || !name.startsWith("the ") ? "is" : "are"} at the gate of ${base.name}${raid ? "" : " in force"}. The defence team is taking position. Staff are sheltering in their rooms.`,
     })
   )
     return;

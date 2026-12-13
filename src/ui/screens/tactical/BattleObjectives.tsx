@@ -152,7 +152,7 @@ function HordeObjectives({ b, title, lineName }: { b: Battle; title: string; lin
   return <Frame b={b} title={title} lineName={lineName} lines={lines} />;
 }
 
-/** A defence: hold the base (or, doomed, buy time), get the staff out by the roof. */
+/** A defence: hold the base, the staff sheltering inside; or, doomed, buy time and get the staff out by the roof. */
 function DefenceObjectives({ b, title, lineName }: { b: Battle; title: string; lineName: string }) {
   const w = b.waves;
   const doomed = !!b.defence?.doomed;
@@ -169,25 +169,31 @@ function DefenceObjectives({ b, title, lineName }: { b: Battle; title: string; l
       : {
           text: `Hold the base: ${beaten} of ${w?.total ?? 0} waves beaten`,
           state: b.result === "won" ? "done" : undefined,
-          tip: "They come in from the edges of the map, more each time, a vampire with them from the second wave at night. The base holds when the last wave is beaten; give it up (out by the roof) and it's lost.",
+          tip: "They come in from the edges of the map, more each time, a vampire with them from the second wave at night. The base holds when the last wave is beaten. There's no way out: if the team falls, so does the base.",
         },
     ...(w && w.next !== null && (doomed || (w.total ?? 0) > w.sent) ? [wavesLine(b, "")] : []),
-    {
-      text: `Get the staff out: ${out} of ${s.length} out${dead ? `, ${dead} dead` : ""}`,
-      state: out === s.length ? "done" : dead ? "failed" : undefined,
-      optional: true,
-      tip: "Scientists, engineers and analysts: they run from cover to cover for the stairs, up to the roof and onto the helipad. You can't order them about; keep the way clear.",
-    },
-    {
-      text: "The fusion centre and the SIGINT room are burning",
-      tip: "Imminent capture procedures: what the Order knows is destroyed before it can be taken. Stay out of the fire.",
-    },
-    {
-      text: doomed
-        ? "Get out: everyone evacuates from the helipad on the roof"
-        : "Or withdraw: everyone evacuates from the helipad on the roof (the base is lost)",
-      optional: !doomed,
-    },
+    ...(doomed
+      ? [
+          {
+            text: `Get the staff out: ${out} of ${s.length} out${dead ? `, ${dead} dead` : ""}`,
+            state: out === s.length ? ("done" as const) : dead ? ("failed" as const) : undefined,
+            optional: true,
+            tip: "Scientists, engineers and analysts: they run from cover to cover for the stairs, up to the roof and onto the helipad. You can't order them about; keep the way clear.",
+          },
+          {
+            text: "The fusion centre and the SIGINT room are burning",
+            tip: "Imminent capture procedures: what the Order knows is destroyed before it can be taken. Stay out of the fire.",
+          },
+          { text: "Get out: everyone evacuates from the helipad on the roof" },
+        ]
+      : [
+          {
+            text: `Keep the staff alive: ${s.length - dead} of ${s.length}`,
+            state: dead ? ("failed" as const) : undefined,
+            optional: true,
+            tip: "Scientists, engineers and analysts shelter in their rooms. You can't order them about; the enemy will go for them.",
+          },
+        ]),
   ];
   return <Frame b={b} title={title} lineName={lineName} lines={lines} />;
 }

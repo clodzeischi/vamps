@@ -354,9 +354,14 @@ export function newSkirmish(
   return b;
 }
 
-/** A defence: the staff in their rooms, a captive in containment, the purge fires lit. */
+/**
+ * A defence: the staff in their rooms, a captive in containment. The fall of Padova (doomed): the
+ * purge fires lit, and the helipad is the way out. An ordinary raid or assault is held or lost: no
+ * fires, nobody leaves by the roof, the staff shelter where they are.
+ */
 function furnishDefence(b: Battle, d: NonNullable<SkirmishOptions["defence"]>) {
-  purge(b);
+  if (b.defence?.doomed) purge(b);
+  else b.map.lz = [];
   d.staff.forEach((s, i) => {
     const p = staffSpot(b, s.role);
     if (!p) return;

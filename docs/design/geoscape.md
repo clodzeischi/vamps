@@ -45,6 +45,11 @@ editable.
   per region. Our aircraft route through them automatically
   (`sim/missions/routes.ts`), 2 hours a stop.
 
+**Selling** (user): a SIGINT or refuelling station sells from its panel
+for half its build cost, and its running costs stop. Not while a jet is on
+the ground there or a flight still stops there. Bases aren't sold
+(`sellInstallation`, `sim/core/commands.ts`).
+
 **Detection** is the intelligence section's work
 ([intelligence.md](intelligence.md)): analysts turn up leads where they are
 pointed. Stations and agents are **collection**: rates add over sources

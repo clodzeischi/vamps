@@ -23,8 +23,13 @@ import {
   sigintRates,
   nearestPlace,
   renameInstallation,
+  sellInstallation,
+  sellInstallationBlocker,
   suggestName,
 } from "./commands";
+import { INSTALLATIONS } from "../../data/installations";
+import { installationById } from "./state";
+import { monthlyIncome } from "../economy/economy";
 import { monthEnd, runningCostMultiplier } from "../economy/economy";
 import { hourlyOperations, surfaceLead } from "../intel/operations";
 import { orderBlocker, placeOrder, TUMBLER_FEE } from "../economy/market";
@@ -254,6 +259,27 @@ describe("building", () => {
     expect(suggestName(s, "sigint", "central_europe", { lat: 47.5, lon: 19.1 })).toBe(
       "Station Budapest II",
     );
+  });
+
+  it("sells stations for half their build cost, never bases, never under a jet", () => {
+    const s = newCampaign("novice", 3);
+    s.regions.iberia!.support = 2;
+    s.installations = s.installations.filter((i) => i.regionId !== "iberia");
+    const base = s.installations.find((i) => i.kind === "base")!;
+    expect(sellInstallationBlocker(s, base.id)).toMatch(/Bases/);
+    expect(build(s, "fuel", "iberia", { lat: 40.4, lon: -3.7 })).toBeNull();
+    const strip = s.installations.at(-1)!;
+    play(s, 6); // built, so it has running costs
+    const jet = s.aircraft[0]!;
+    jet.at = { kind: "fuel", id: strip.id };
+    expect(sellInstallationBlocker(s, strip.id)).toMatch(/on the ground/);
+    jet.at = { kind: "base", id: base.id };
+    const before = s.funds;
+    const running = monthlyIncome(s).running;
+    expect(sellInstallation(s, strip.id)).toBeNull();
+    expect(s.funds - before).toBe(INSTALLATIONS.fuel.buildCost / 2);
+    expect(installationById(s, strip.id)).toBeUndefined();
+    expect(monthlyIncome(s).running).toBeLessThan(running);
   });
 });
 

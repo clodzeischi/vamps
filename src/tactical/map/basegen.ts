@@ -8,9 +8,11 @@
 // cells round the core (the stairs, every floor to the roof). A ring of eight
 // rooms a floor, each its template turned to face out; a line of two or three
 // of a kind along a side is one long room (synergy). Unbuilt: an office. The
-// ground floor's front middle is the lobby. Doors between neighbouring rooms
-// and into the core, windows in the outer walls, four ways in at street level
-// (the front doors and three more), and a helipad on the roof: the way out.
+// ground floor's front middle is the lobby, its back middle the security hall:
+// the only two ways in at street level, and every ground-floor room opens onto
+// them or the core. Upstairs and in the basement, doors between neighbouring
+// rooms and into the core (a fusion or SIGINT room has one door: doorsOf).
+// Windows in the outer walls, and a helipad on the roof (the way out of the fall).
 import { BANK } from "./blockbank";
 import {
   edgeIndex,
@@ -118,7 +120,10 @@ function groups(rooms: BaseRoom[], floor: number): Group[] {
   const kind = new Map<number, string>();
   for (let slot = 0; slot < 8; slot++) kind.set(slot, "office");
   for (const r of rooms) if (r.floor === floor) kind.set(r.slot, r.kind);
-  if (floor === 0) kind.set(1, "lobby");
+  if (floor === 0) {
+    kind.set(1, "lobby");
+    kind.set(5, "security");
+  }
   const used = new Set<number>();
   const out: Group[] = [];
   const free = (s: number[]) => s.every((x) => !used.has(x));
@@ -294,6 +299,73 @@ function facing(a: number | "core", b: number | "core"): "n" | "e" | "s" | "w" {
   return q.x > p.x ? "e" : q.x < p.x ? "w" : q.y > p.y ? "s" : "n";
 }
 
+/** Rooms with one way in (what the Order knows is kept behind a single door). */
+const ONE_DOOR = new Set(["fusion", "sigint"]);
+const MIDDLE = [1, 3, 5, 7];
+/** The ground floor's halls (sim/base/building.ts HALLS): a corner room opens onto the one beside it. */
+const HALL_OF: Record<number, number> = { 0: 1, 2: 1, 4: 5, 6: 5 };
+
+/**
+ * Where a floor's doors go, as (slot, the slot or core across): one a side at most.
+ * The ground floor: every room has one door, onto the spine (a middle room's onto the core, a
+ * corner's onto the lobby or the security hall beside it), and the halls open onto the core.
+ * Upstairs and the basement: a door between neighbours round the ring and from each middle room
+ * into the core, but a fusion or SIGINT room has one door only (onto the core if it can, else onto
+ * a neighbour that isn't one); then any room left with no way to the core gets one.
+ */
+export function doorsOf(floor: number, of: (slot: number) => Group): [number, number | "core"][] {
+  const groups = [...new Set([0, 1, 2, 3, 4, 5, 6, 7].map(of))];
+  const toCore = (g: Group) => MIDDLE.find((s) => g.slots.includes(s));
+  if (floor === 0)
+    return groups.map((g) => {
+      const m = toCore(g);
+      return m !== undefined ? [m, "core"] : [g.slots[0]!, HALL_OF[g.slots[0]!]!];
+    });
+  // The ring's borders: (slot, next slot) where two rooms meet.
+  const borders: [number, number][] = [];
+  for (let s = 0; s < 8; s++) if (of(s) !== of((s + 1) % 8)) borders.push([s, (s + 1) % 8]);
+  const one = (g: Group) => ONE_DOOR.has(g.kind);
+  const doors: [number, number | "core"][] = [];
+  // The single-door rooms first: their one door.
+  for (const g of groups.filter(one)) {
+    const m = toCore(g);
+    if (m !== undefined) doors.push([m, "core"]);
+    else {
+      const mine = borders.filter(([a, b]) => of(a) === g || of(b) === g);
+      const pick = mine.find(([a, b]) => !one(of(a) === g ? of(b) : of(a))) ?? mine[0];
+      if (pick) doors.push(pick);
+    }
+  }
+  // The rest: every border and core side neither of whose rooms is a single-door room.
+  for (const [a, b] of borders) if (!one(of(a)) && !one(of(b))) doors.push([a, b]);
+  for (const s of MIDDLE) if (!one(of(s))) doors.push([s, "core"]);
+  // Anyone shut in (between single-door rooms, away from the core): a door to a room that's reached.
+  const reached = () => {
+    const seen = new Set<Group | "core">(["core"]);
+    for (let grew = true; grew;) {
+      grew = false;
+      for (const [a, b] of doors) {
+        const u = of(a),
+          v = b === "core" ? "core" : of(b);
+        if (seen.has(u) !== seen.has(v)) {
+          seen.add(u);
+          seen.add(v);
+          grew = true;
+        }
+      }
+    }
+    return seen;
+  };
+  for (let seen = reached(); groups.some((g) => !seen.has(g)); seen = reached()) {
+    // A border between a room reached and one not, through an ordinary room if there is one.
+    const open = borders.filter(([a, b]) => seen.has(of(a)) !== seen.has(of(b)));
+    const pick = open.find(([a, b]) => !one(of(a)) && !one(of(b))) ?? open[0];
+    if (!pick) break;
+    doors.push(pick);
+  }
+  return doors;
+}
+
 /** The base's block and what the battle needs of it. */
 export function baseBlock(layout: BaseLayout): { block: BlockData; info: BaseInfo } {
   const B = new Builder();
@@ -398,20 +470,18 @@ export function baseBlock(layout: BaseLayout): { block: BlockData; info: BaseInf
       rooms.push({ kind: gr.kind, z, x0, y0, x1, y1 });
       for (const s of gr.slots) groupOf.set(`${floor}:${s}`, gr);
     }
-    // Walls between neighbouring rooms round the ring (not inside a long room), a door in each;
-    // a wall and a door between each middle room and the core.
-    for (let slot = 0; slot < 8; slot++) {
-      const next = (slot + 1) % 8;
-      if (groupOf.get(`${floor}:${slot}`) === groupOf.get(`${floor}:${next}`)) continue;
-      const side = facing(slot, next);
-      const { run, d } = cellSide(slot, side);
+    // Walls between neighbouring rooms round the ring (not inside a long room), and between each
+    // middle room and the core; doors where doorsOf puts them.
+    const of = (slot: number) => groupOf.get(`${floor}:${slot}`)!;
+    const wall = (a: number, b: number | "core") => {
+      const { run, d } = cellSide(a, facing(a, b));
       for (const p of run) B.edge(z, p.x, p.y, d[0], d[1], "wall");
-      B.doorBetween(z, run, d[0], d[1]);
-    }
-    for (const slot of [1, 3, 5, 7]) {
-      const side = facing(slot, "core");
-      const { run, d } = cellSide(slot, side);
-      for (const p of run) B.edge(z, p.x, p.y, d[0], d[1], "wall");
+    };
+    for (let slot = 0; slot < 8; slot++)
+      if (of(slot) !== of((slot + 1) % 8)) wall(slot, (slot + 1) % 8);
+    for (const slot of [1, 3, 5, 7]) wall(slot, "core");
+    for (const [a, b] of doorsOf(floor, of)) {
+      const { run, d } = cellSide(a, facing(a, b));
       B.doorBetween(z, run, d[0], d[1]);
     }
   }
@@ -426,18 +496,14 @@ export function baseBlock(layout: BaseLayout): { block: BlockData; info: BaseInf
           if (!B.edgeOf(z, p.x, p.y, d[0], d[1])) B.edge(z, p.x, p.y, d[0], d[1], "window");
         }
       }
-  // Ways in at street level: the lobby's sliding doors at the front; a door at the back and each side.
+  // The two ways in at street level: the lobby's sliding doors at the front; the security hall's door at the back.
   const front = cellSide(1, "s");
   for (const k of [3, 4]) {
     const p = front.run[k]!;
     B.edge(g, p.x, p.y, 0, 1, "slide");
   }
-  for (const [slot, side] of [
-    [5, "n"],
-    [3, "e"],
-    [7, "w"],
-  ] as const) {
-    const { run, d } = cellSide(slot, side);
+  {
+    const { run, d } = cellSide(5, "n");
     // Not where a window is.
     const spots = run.filter((_, k) => ![1, 5, 6].includes(k));
     B.doorBetween(g, spots, d[0], d[1]);

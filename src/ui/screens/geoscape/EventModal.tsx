@@ -163,7 +163,11 @@ function DefenceOrders() {
         className="action order primary"
         onClick={command}
         autoFocus
-        data-tip="Fight it on the battlescape: everyone at home in tactical kit, the base as it's built, the staff making for the roof."
+        data-tip={
+          g.defence.kind === "fall"
+            ? "Fight it on the battlescape: everyone at home in tactical kit, the base as it's built, the staff making for the roof."
+            : "Fight it on the battlescape: everyone at home in tactical kit, the base as it's built, the staff sheltering in their rooms."
+        }
       >
         <span className="order-head">
           <span className="action-title">Take command</span>

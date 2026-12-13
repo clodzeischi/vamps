@@ -2,7 +2,7 @@
 import { FACILITIES, INSTALLATIONS, type InstallationKind } from "../../data/installations";
 import { neighboursOf, placesIn, regionById } from "../../data/regions";
 import { sigintBoost } from "../base/research";
-import { angularDistance } from "./geo";
+import { angularDistance, distanceNm } from "./geo";
 import { BUILD_MIN_SUPPORT } from "../economy/economy";
 import {
   addLog,
@@ -94,6 +94,36 @@ export function renameInstallation(s: GameState, id: string, name: string): stri
   const old = inst.name;
   inst.name = name.trim();
   if (old !== inst.name) addLog(s, `${old} is renamed ${inst.name}.`);
+  return null;
+}
+
+/** What an outpost (a SIGINT or refuelling station) fetches when sold: half what it cost to build. */
+export const saleValue = (inst: Installation) => Math.round(INSTALLATIONS[inst.kind].buildCost / 2);
+
+/** Why this installation can't be sold, or null. Bases aren't sold: they hold people and aircraft. */
+export function sellInstallationBlocker(s: GameState, id: string): string | null {
+  if (s.gameOver) return "The campaign is over.";
+  const inst = installationById(s, id);
+  if (!inst) return "That installation is gone.";
+  if (inst.kind === "base") return "Bases aren't sold.";
+  const there = s.aircraft.find((a) => a.at?.kind === "fuel" && a.at.id === id);
+  if (there) return `${there.name} is on the ground there.`;
+  const through = s.aircraft.find((a) =>
+    a.flight?.legs.some((l) => l.end > s.time && distanceNm(l.to, inst.pos) < 1),
+  );
+  if (through) return `${through.name}'s flight stops there.`;
+  return null;
+}
+
+/** Sells a station: half its build cost back, and no more running costs from now on. */
+export function sellInstallation(s: GameState, id: string): string | null {
+  const why = sellInstallationBlocker(s, id);
+  if (why) return why;
+  const inst = installationById(s, id)!;
+  const paid = saleValue(inst);
+  s.installations = s.installations.filter((x) => x.id !== id);
+  s.funds += paid;
+  addLog(s, `${inst.name} sold for $${paid.toLocaleString("en-US")}.`, "good");
   return null;
 }
 

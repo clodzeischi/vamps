@@ -19,6 +19,7 @@ import type { BlockData } from "../../src/tactical/map/blocks";
 const FLOOR: Record<string, string> = {
   office: "indoor",
   lobby: "tile",
+  security: "tile",
   quarters: "indoor",
   lab: "tile",
   workshop: "concrete",
@@ -34,6 +35,7 @@ const FLOOR: Record<string, string> = {
 const NAME: Record<string, string> = {
   office: "Office",
   lobby: "Lobby",
+  security: "Security hall",
   quarters: "Quarters",
   lab: "Laboratory",
   workshop: "Workshop",
@@ -73,6 +75,17 @@ const FILLS: Record<string, Fill> = {
     P(a, "waiting_chairs", ox, 5, 1, "s");
     P(a, "filing_cabinet", ox, 7, 7, "w");
     P(a, "mailboxes", ox, 0, 6, "e");
+  },
+  // The back door's: the guard's desk facing it, the camera panels, a rack of arms, a bench.
+  security(a, ox) {
+    P(a, "desk_set_computer", ox, 1, 1, "n");
+    P(a, "control_panel", ox, 5, 1, "s");
+    P(a, "control_panel", ox, 6, 1, "s");
+    P(a, "weapon_rack", ox, 0, 7, "n");
+    P(a, "weapon_rack", ox, 1, 7, "n");
+    P(a, "bench", ox, 5, 7, "n");
+    P(a, "bench", ox, 6, 7, "n");
+    P(a, "filing_cabinet", ox, 7, 5, "w");
   },
   // Eight beds a room: four along each long wall, a wardrobe between each pair.
   quarters(a, ox) {

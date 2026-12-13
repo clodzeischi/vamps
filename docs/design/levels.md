@@ -157,35 +157,48 @@ high-Tradecraft operative missions where they're the right pick.
     floors, each a 3 × 3 grid of 8 × 8 cells: the core in the middle (the
     stairs, basement to roof), a ring of eight rooms round it, each the
     **room template** of its kind (`src/data/blocks/room-*.json`, drafted in
-    `scripts/blocks/base.ts`; an unbuilt room is an office, the ground
-    floor's front middle the lobby) turned to face out. A line of two or
+    `scripts/blocks/base.ts`; an unbuilt room is an office; the ground
+    floor's front middle the lobby, its back middle the security hall)
+    turned to face out. A line of two or
     three of a kind along a side (synergy) is one long room, its own
     template (16 or 24 wide). Templates are the inside only, the outer wall
     their north side; they keep the cross through each cell (row 3, column
     3) clear, and windows go at columns 1, 5 and 6. The builder walls the
-    cells, puts a door between neighbours round the ring and into the core
-    (wherever both sides are clear, nearest the middle), windows in the
-    outer walls, and four ways in at street level: the lobby's sliding
-    doors, and a door at the back and each side. On the roof the stair
-    house, plant, and the **helipad**: the extraction zone. No hangars.
+    cells and puts the doors (`doorsOf`; wherever both sides are clear,
+    nearest the middle), windows in the outer walls. **Doors** (user): on
+    the ground floor the lobby, the core and the security hall are a spine
+    front to back, and every room has one door, onto it (a middle room's
+    onto the core, a corner room's onto the hall beside it). Upstairs and in
+    the basement, a door between neighbours round the ring and from each
+    middle room into the core, but a **fusion centre or SIGINT room has
+    one door**: onto the core if it touches it, else onto a neighbour that
+    isn't one; a room left with no way in gets one. **Two ways in** at
+    street level (user): the lobby's sliding doors at the front, the
+    security hall's door at the back. On the roof the stair house, plant,
+    and the **helipad**. No hangars.
   * **The battle**: everyone at home in tactical kit, starting in the core
     and the lobby; waves from the edges (an assault 3/4/5 by difficulty,
-    growing as a horde's; the fall of Padova never stops). The **fusion
-    centre and the SIGINT room burn** from the first turn (imminent capture
-    procedures). The **staff** (scientists, engineers, analysts, each in
-    their own kind of room) aren't commanded: each turn, before the enemy
-    moves, each runs cover to cover for the stairs, up to the roof and onto
-    the helipad, and is out; the enemy goes for them too. A **vampire held
-    in containment** stays there, unarmed, no part of the fight, and can't
-    be taken out. **The fall**: the Perfecti Sample lies in the
+    growing as a horde's; the fall of Padova never stops). The **staff**
+    (scientists, engineers, analysts, each in their own kind of room)
+    aren't commanded, and the enemy goes for them too. A **vampire held in
+    containment** stays there, unarmed, no part of the fight, and can't be
+    taken out.
+  * **An assault or a raid** (user: the defence team is assumed to hold
+    it): the staff **shelter in their rooms**, nothing is destroyed, and
+    there's **no way out**: no extraction zone, no Evacuate. Held when the
+    last wave is beaten; the team down, the base falls and the staff inside
+    are lost with it. Held, the staff killed are lost.
+  * **The fall of Padova** (catastrophic): the **fusion centre and the
+    SIGINT room burn** from the first turn (imminent capture procedures);
+    each turn, before the enemy moves, each of the staff runs cover to
+    cover for the stairs, up to the roof and onto the helipad (the
+    extraction zone), and is out. The Perfecti Sample lies in the
     laboratory, for an operator to carry onto the helipad (it always gets
     out); from the roof the
     way out is to the runway, where the jets take their seats, operators first,
-    and wait at an airfield nearby for orders ([story.md](story.md)). Held (an assault) when the last wave is beaten; out by
-    the roof is the base given up; the fall is over only when the team is
-    out. After: the dead are gone; held, the staff killed are lost; given
-    up (or fallen), those who got out go to the refuge and the rest burn
-    with it.
+    and wait at an airfield nearby for orders ([story.md](story.md)). It
+    is over only when the team is out; those who got out go to the refuge
+    and the rest burn with it.
 
 Reinforcements and waves come from **entry points on the map's edges**
 (Phoenix Point), placed by the generator on the rim, roads first; blocks

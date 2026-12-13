@@ -50,8 +50,8 @@ export const INSTALLATIONS: Record<InstallationKind, InstallationDef> = {
   },
 };
 
-/** Rooms a base building can hold (3 floors of 8, less the entrance); the grid is the real cap. */
-const ROOM_CAP = 23;
+/** Rooms a base building can hold (3 floors of 8, less the two ground-floor halls); the grid is the real cap. */
+const ROOM_CAP = 22;
 /** Synergy (docs/design/base.md): each room in a line of 3, or in an adjacent pair, of one kind. */
 export const SYNERGY = { line: 0.2, pair: 0.1 };
 

@@ -1,11 +1,12 @@
 // A defence (docs/design/levels.md, Defence): our base, attacked. The team
-// holds it against waves from the edges while the staff get out by the roof.
-// The staff (scientists, engineers, analysts) aren't ours to command: each
-// turn, before the enemy moves, each runs from cover to cover for the stairs,
-// up to the roof and onto the helipad, and is out. A captive in containment
-// stays where it is: unarmed, no part of the fight, and nobody can take it out.
-// From the first moment the fusion centre and the SIGINT centre burn: the
-// Order destroys what it knows before it can be taken.
+// holds it against waves from the edges. The staff (scientists, engineers,
+// analysts) aren't ours to command; in an ordinary raid or assault they
+// shelter in their rooms. A captive in containment stays where it is:
+// unarmed, no part of the fight, and nobody can take it out.
+// The fall of Padova (doomed) is different: each turn, before the enemy moves,
+// each of the staff runs from cover to cover for the stairs, up to the roof and
+// onto the helipad, and is out; and from the first moment the fusion centre and
+// the SIGINT centre burn: the Order destroys what it knows before it can be taken.
 import { idx, type Pt3 } from "./map/map";
 import { coverAround } from "./rules";
 import { battleRng, onMap, type Battle, type BattleEvent, type Unit } from "./battle";

@@ -1,6 +1,6 @@
 // The base as an office building (docs/design/base.md): a basement and two
 // floors, each a 3 × 3 grid round a core (lift and stairs), so a ring of 8
-// rooms per floor. The ground floor's front middle tile is the entrance.
+// rooms per floor. The ground floor's front and back middle tiles are halls (HALLS).
 // Rooms of one kind in a straight line of 3 (a side of a floor, or a column
 // through all three floors) get the line bonus; an adjacent pair gets the
 // pair bonus; each room counts in one group at most.
@@ -54,9 +54,15 @@ export const SLOT_XY: [number, number][] = [
   [0, 2],
   [0, 1],
 ];
-const ENTRANCE: Place = { floor: 0, slot: 1 };
-export const isEntrance = (b: Installation, p: Place) =>
-  !b.cell && p.floor === ENTRANCE.floor && p.slot === ENTRANCE.slot;
+/** The ground floor's two halls, where no room goes: the lobby at the front, the security hall at
+ *  the back (the building's only two ways in). */
+export const HALLS: (Place & { name: string; tip: string })[] = [
+  { floor: 0, slot: 1, name: "Entrance", tip: "Lobby and security checkpoint: the front door" },
+  { floor: 0, slot: 5, name: "Security", tip: "Security hall: the back door" },
+];
+export const hallAt = (b: Installation, p: Place) =>
+  b.cell ? undefined : HALLS.find((h) => h.floor === p.floor && h.slot === p.slot);
+export const isEntrance = (b: Installation, p: Place) => !!hallAt(b, p);
 
 const idx = (p: Place) => (p.floor + 1) * 8 + p.slot;
 const SIDES = [
@@ -155,6 +161,23 @@ export function setRooms(b: Installation, kind: RoomKind, n: number) {
   while (countRooms(b, kind) > n) {
     const last: Room = b.rooms.filter((r) => r.kind === kind).at(-1)!;
     b.rooms = b.rooms.filter((r) => r !== last);
+  }
+}
+
+/** A room (or one being built) standing in a hall, from before the security hall: moved to where
+ *  its kind adds the most synergy, or, with no tile free, gone. Fitted on load (save/format.ts). */
+export function clearHalls(b: Installation) {
+  for (const r of roomsOf(b).filter((x) => isEntrance(b, x))) {
+    b.rooms = roomsOf(b).filter((x) => x !== r);
+    const p = bestPlace(b, r.kind);
+    if (p) b.rooms.push({ kind: r.kind, ...p });
+  }
+  for (const u of (b.upgrades ?? []).filter(
+    (x) => x.slot !== undefined && isEntrance(b, x as Place),
+  )) {
+    const p = isRoomKind(u.kind) ? bestPlace(b, u.kind) : null;
+    if (p) Object.assign(u, p);
+    else b.upgrades = b.upgrades!.filter((x) => x !== u);
   }
 }
 

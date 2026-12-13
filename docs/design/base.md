@@ -118,8 +118,10 @@ An **office building** (`sim/base/building.ts`): the Order hides in plain
 sight.
 
 * 3 × 3 × 3: a basement and two floors, the core (lift, stairs) in the
-  middle, so each floor is a ring of 8; the ground-floor front middle is
-  the fixed lobby: **23 buildable rooms**. Unbuilt rooms are ordinary
+  middle, so each floor is a ring of 8; the ground floor's front middle is
+  the lobby and its back middle the **security hall** (user: the back
+  door; `HALLS`), neither buildable: **22 buildable rooms**. A save with a
+  room on the security hall's tile has it moved on load (`clearHalls`). Unbuilt rooms are ordinary
   offices. **Hangars** stand beside it, one aircraft each, **two at most** a base
   (user, 2026-12-07).
 * **Synergy**: same-kind rooms in a line of 3 (along a side or stacked)

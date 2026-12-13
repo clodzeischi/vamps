@@ -1,5 +1,5 @@
 // A defence on the battlescape (docs/design/levels.md, Defence): our base,
-// its staff running for the roof, the purge fires lit, a captive that stays.
+// its staff sheltering (or, in the fall, running for the roof with the purge fires lit), a captive that stays.
 import { describe, expect, it } from "vitest";
 import { agents, DEFAULT_OPTIONS, enemies, type Battle } from "./battle";
 import { newSkirmish } from "./setup";
@@ -15,7 +15,7 @@ const ROOMS = [
   { kind: "containment", floor: -1, slot: 4 },
   { kind: "sigint", floor: 1, slot: 3 },
   { kind: "quarters", floor: 0, slot: 3 },
-  { kind: "lab", floor: 0, slot: 5 },
+  { kind: "lab", floor: 0, slot: 6 },
   { kind: "workshop", floor: 1, slot: 5 },
 ];
 
@@ -63,7 +63,7 @@ describe("a defence", () => {
     expect(base(3).floor.some((x) => x.item === PERFECTI_SAMPLE)).toBe(false); // an assault: none
   });
 
-  it("the team in the core and lobby; the staff in their rooms; a captive in containment; the purge alight", () => {
+  it("the team in the core and lobby; the staff in their rooms; a captive in containment", () => {
     const b = base(3);
     const lab = b.map.baseRooms!.find((r) => r.kind === "lab")!;
     const sci = b.units.find((u) => u.name === "Dr Rossi")!;
@@ -72,19 +72,38 @@ describe("a defence", () => {
     const cap = b.units.find((u) => u.held)!;
     expect(cap).toMatchObject({ kind: "vampire", side: "neutral" });
     expect(enemies(b)).not.toContain(cap);
-    for (const kind of ["fusion", "sigint"]) {
-      const r = b.map.baseRooms!.find((x) => x.kind === kind)!;
-      let burning = 0;
-      for (let y = r.y0; y <= r.y1; y++)
-        for (let x = r.x0; x <= r.x1; x++) if (b.fire[idx(b.map, x, y, r.z)]) burning++;
-      expect(burning, kind).toBeGreaterThan(0);
-    }
     expect(agents(b).every((a) => !a.concealed)).toBe(true);
-    expect(b.map.lz.every((p) => p.z > b.map.ground)).toBe(true); // the helipad, on the roof
   });
 
-  it("the staff run for the roof and get out by the helipad", () => {
+  const burning = (b: Battle, kind: string) => {
+    const r = b.map.baseRooms!.find((x) => x.kind === kind)!;
+    let n = 0;
+    for (let y = r.y0; y <= r.y1; y++)
+      for (let x = r.x0; x <= r.x1; x++) if (b.fire[idx(b.map, x, y, r.z)]) n++;
+    return n;
+  };
+
+  it("an assault: nothing burns, no way out by the roof, the staff shelter where they are", () => {
     const b = base(30);
+    b.waves!.entries = [];
+    for (const kind of ["fusion", "sigint"]) expect(burning(b, kind), kind).toBe(0);
+    expect(b.map.lz).toEqual([]);
+    const staff = b.units.filter((u) => u.kind === "staff");
+    const at = staff.map((u) => `${u.x},${u.y},${u.z}`);
+    for (let t = 0; t < 4; t++) endTurn(b);
+    expect(staff.map((u) => `${u.x},${u.y},${u.z}`)).toEqual(at);
+    expect(staffOut(b).out).toBe(0);
+  });
+
+  it("the fall: the fusion centre and SIGINT room burn; the helipad on the roof", () => {
+    const b = base();
+    for (const kind of ["fusion", "sigint"]) expect(burning(b, kind), kind).toBeGreaterThan(0);
+    expect(b.map.lz.length).toBeGreaterThan(0);
+    expect(b.map.lz.every((p) => p.z > b.map.ground)).toBe(true);
+  });
+
+  it("the fall: the staff run for the roof and get out by the helipad", () => {
+    const b = base();
     // Nobody comes for them in this test.
     b.waves!.entries = [];
     for (let t = 0; t < 16 && staffOut(b).out < staffOut(b).of; t++) {
@@ -94,8 +113,8 @@ describe("a defence", () => {
     expect(staffOut(b)).toMatchObject({ out: 3, of: 3 });
   });
 
-  it("the staff move every turn, an operator in their way or not (the way round, or as near as they can)", () => {
-    const b = base(30);
+  it("the fall: the staff move every turn, an operator in their way or not (the way round, or as near as they can)", () => {
+    const b = base();
     b.waves!.entries = [];
     const staff = b.units.filter((u) => u.kind === "staff");
     // An operator on the stairs, as when they hold them: on the scientist's way up, a few tiles along.
@@ -105,9 +124,13 @@ describe("a defence", () => {
     endTurn(probe);
     const way = probe.units.find((u) => u.id === sci.id)!;
     const op = agents(b)[0]!;
+    const home = { x: op.x, y: op.y, z: op.z };
     Object.assign(op, { x: way.x, y: way.y, z: way.z });
-    for (let t = 0; t < 16 && staffOut(b).out < staffOut(b).of; t++) {
+    for (let t = 0; t < 24 && staffOut(b).out < staffOut(b).of; t++) {
       const at = staff.map((u) => `${u.x},${u.y},${u.z}`);
+      // A ground-floor room has one door: with the operator in it there's no way round, so after a
+      // few turns of coming as near as they can, the operator steps back out of the way.
+      if (t === 6) Object.assign(op, home);
       endTurn(b);
       for (const a of agents(b)) a.hp = a.maxHp; // the fires
       staff.forEach((u, i) => {

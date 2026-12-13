@@ -281,7 +281,7 @@ const MISSION_CHOICES: MissionChoice[] = (
     {
       id: "defence",
       label: "Defence",
-      tip: "They come for one of our bases: hold it against wave after wave while the staff get out by the roof",
+      tip: "They come for one of our bases: hold it against wave after wave while the staff shelter in their rooms",
     },
   ] satisfies MissionChoice[]
 ).map((o) => ({ ...o, soon: !SKIRMISH_MISSIONS_BUILT.includes(o.id) }));

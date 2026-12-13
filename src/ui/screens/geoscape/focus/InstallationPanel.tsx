@@ -5,7 +5,16 @@ import { useState } from "react";
 import { AIRCRAFT, reachOf } from "../../../../data/aircraft";
 import { INSTALLATIONS } from "../../../../data/installations";
 import { regionById, neighboursOf } from "../../../../data/regions";
-import { MAX_NAME_LENGTH, nameBlocker, renameInstallation } from "../../../../sim/core/commands";
+import {
+  MAX_NAME_LENGTH,
+  nameBlocker,
+  renameInstallation,
+  saleValue,
+  sellInstallation,
+  sellInstallationBlocker,
+} from "../../../../sim/core/commands";
+import { money } from "../../../format";
+import type { Installation } from "../../../../sim/core/state";
 import { agentStatus, aircraftStatus } from "../../../status";
 import {
   agentsAt,
@@ -73,6 +82,30 @@ function InstallationName({ id, name }: { id: string; name: string }) {
   );
 }
 
+/** Selling a station: half its build cost back, and its running costs stop. */
+function SellStation({ inst }: { inst: Installation }) {
+  const g = useGame();
+  const command = useStore((s) => s.command);
+  const focusOn = useStore((s) => s.focusOn);
+  const why = sellInstallationBlocker(g, inst.id);
+  const price = money(saleValue(inst));
+  return (
+    <div className="build-actions">
+      <button
+        className="mini"
+        disabled={!!why}
+        data-tip={why ?? "Half what it cost to build. Its running costs stop at once."}
+        onClick={() =>
+          command((s) => sellInstallation(s, inst.id), `${inst.name} sold for ${price}.`) &&
+          focusOn(null)
+        }
+      >
+        Sell for {price}
+      </button>
+    </div>
+  );
+}
+
 export function InstallationPanel({ id }: { id: string }) {
   const g = useGame();
   const openBase = useStore((s) => s.openBase);
@@ -112,6 +145,7 @@ export function InstallationPanel({ id }: { id: string }) {
           A jet can fly on {AIRCRAFT.jet.reachNm.toLocaleString("en-US")} nm from here. Flights
           route through it on their own when it's the quickest way.
         </p>
+        <SellStation inst={inst} />
       </Panel>
     );
   }
@@ -140,6 +174,7 @@ export function InstallationPanel({ id }: { id: string }) {
           <span>Active leads</span>
           <span>{leads}</span>
         </div>
+        <SellStation inst={inst} />
       </Panel>
     );
   }

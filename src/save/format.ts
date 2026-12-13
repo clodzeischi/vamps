@@ -11,7 +11,7 @@ import { CULTURES } from "../data/names";
 import { isRegionId, REGIONS } from "../data/regions";
 import { isProjectId, projectById } from "../data/research";
 import { areAptitudes } from "../sim/people/aptitudes";
-import { ROOM_KINDS } from "../sim/base/building";
+import { clearHalls, ROOM_KINDS } from "../sim/base/building";
 import { cargoSeatsOf, holdFits, seatsLeft } from "../sim/base/load";
 import { isCoverUpTemplate } from "../sim/campaign/coverups";
 import { isAssetKind, US_STANCES } from "../sim/intel/humint";
@@ -525,6 +525,8 @@ function checkStory(s: GameState) {
  */
 function settle(s: GameState) {
   const ids = (xs: readonly { id: string }[]) => new Set(xs.map((x) => x.id));
+  // No room stands in a ground-floor hall (the security hall came after rooms could go there).
+  for (const b of basesOf(s)) clearHalls(b);
   // With its base go its people, aircraft, parcels and jobs (the Order's research has no base).
   const bases = ids(basesOf(s));
   s.agents = s.agents.filter((a) => bases.has(a.baseId));

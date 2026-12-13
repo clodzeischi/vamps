@@ -444,3 +444,6 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-12: The jet's hold can be rearranged away from base (not during the operation); seats and loading stay home-only (user).
 - 2026-12-12: New campaign: the checks on top; clicking a difficulty starts it, no Begin button (user).
 - 2026-12-12: Since 1.0.0, saves are migrated, never refused (user): a shape change bumps STATE_VERSION and adds a step to MIGRATIONS (src/save/format.ts); saves from before 1.0 (below version 16) are still refused.
+- 2026-12-12: Stations (SIGINT, refuelling) sell from their panel for half their build cost; not with a jet there or a flight stopping there; bases aren't sold (user).
+- 2026-12-12: An ordinary assault or raid on a base is held or lost (user): staff shelter in their rooms, nothing burns, no way out by the roof (no extraction zone, no Evacuate). The burning and the run for the roof are the fall of Padova's only.
+- 2026-12-12: The base building has two ways in, front (lobby) and back (a new security hall, the ground floor's back middle, not buildable: 22 rooms); ground-floor rooms each have one door onto the lobby–core–security spine; elsewhere fusion and SIGINT rooms have one door (user).

@@ -667,7 +667,8 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     : null;
   const weaponCmds = ctx ? weaponCommands(ctx) : [];
   const agentCmds = ctx ? agentCommands(ctx) : [];
-  const evacuate = ctx ? evacuateCommand(ctx) : null;
+  // No landing zone (an ordinary defence: no way out), no Evacuate.
+  const evacuate = ctx && ctx.b.map.lz.length ? evacuateCommand(ctx) : null;
   const commands = [...weaponCmds, ...agentCmds, ...(evacuate ? [evacuate] : [])];
 
   /** Esc closes what's open, innermost first; with nothing open, it opens the menu. */
