@@ -1,7 +1,7 @@
 // Smaller parts of the battlescape's screen: the level picker on the right,
 // and the result card once the battle is over.
 import { levelName, type BattleMap } from "../../../tactical/map/map";
-import { hostageFate, hostagesOut, lootShare } from "../../../tactical/campaign";
+import { devicesOut, hostageFate, hostagesOut, lootShare } from "../../../tactical/campaign";
 import { carriedOut, staffOut } from "../../../tactical/defence";
 import { PERFECTI_SAMPLE } from "../../../data/equipment";
 import type { Battle, BattleResult } from "../../../tactical/battle";
@@ -63,7 +63,7 @@ export function ResultCard({
   const taken = b.units.filter(
     (u) => u.captured || (b.result === "won" && u.sedated && u.alive),
   ).length;
-  const phones = (b.devices ?? []).some((e) => e.found);
+  const phones = devicesOut(b) > 0;
   const hostage = b.units.find((u) => u.kind === "hostage");
   const won = b.result === "won";
   const hostageSafe = hostageFate(b) === "saved";

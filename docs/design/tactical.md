@@ -310,7 +310,9 @@ vampires and dazzles people (blind a turn).
   can't be taken in battle. In the auto-combat a sedative for the kind in
   the team's kit doubles the capture odds (at most 80%).
 * **A den's phones and laptops** lie in two of its rooms; an agent walking
-  over them takes them. They, or a vampire taken alive there, are what tells
+  over them takes them, and a win with the field held (every enemy down)
+  takes them all, as it does the guns on the floor: the team searches the
+  place. Withdrawing, only those picked up come out. They, or a vampire taken alive there, are what tells
   us where the lair is ([intelligence.md](intelligence.md), Climbing); the
   auto-combat brings them out 60% of the time.
 * **Fire** (user, 2026-12-08, after Paradise Cracked): an incendiary lights

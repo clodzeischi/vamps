@@ -336,6 +336,10 @@ const LOOT_CRATES = { nest: 2, den: 3, haven: 4, lair: 5 } as const;
  * out with its prisoner, an escape) with the enemy still about is not.
  */
 export const heldField = (b: Battle) => b.result === "won" && !enemies(b).length;
+/** A den's phones and laptops that come out: all of them with the field held (the place is
+ *  searched), otherwise only those an operative picked up. */
+export const devicesOut = (b: Battle) =>
+  heldField(b) ? (b.devices ?? []).length : (b.devices ?? []).filter((e) => e.found).length;
 
 /**
  * The share of the loot that comes home: all of it if the field is held (the
@@ -390,7 +394,7 @@ export function battleOutcome(b: Battle): TacticalOutcome {
         u.alive &&
         (u.captured || (b.result === "won" && u.sedated && !u.evacuated)),
     ).length,
-    ...(b.devices ? { devices: b.devices.filter((e) => e.found).length } : {}),
+    ...(b.devices ? { devices: devicesOut(b) } : {}),
     lootShare: b.loot.length ? lootShare(b) : null,
     hostage: hostageFate(b),
     gear: Object.fromEntries(

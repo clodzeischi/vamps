@@ -449,3 +449,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-12: The base building has two ways in, front (lobby) and back (a new security hall, the ground floor's back middle, not buildable: 22 rooms); ground-floor rooms each have one door onto the lobby–core–security spine; elsewhere fusion and SIGINT rooms have one door (user).
 - 2026-12-12: The kit window's ◀ ▶ step through the group it was opened from (a jet's cabin, a mission team being picked), else the operatives where this one is, not the whole base (user).
 - 2026-12-12: Any battle won by hand brings home the vampire or thrall the team took alive, whatever the mission (a rescue dropped them before) (user bug report).
+- 2026-12-13: A den won with the field held yields its phones and laptops whether or not anyone walked over them (the team searches it, as it takes the guns); withdrawing, only those picked up (user).

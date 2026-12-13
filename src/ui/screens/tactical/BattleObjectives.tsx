@@ -60,7 +60,7 @@ export function Objectives({ b, title, lineName }: { b: Battle; title: string; l
       text: took ? "Their phones and laptops: taken" : "Take their phones and laptops",
       state: took ? "done" : undefined,
       optional: true,
-      tip: "They're somewhere in the den's rooms: walk over them to take them. They, or a vampire taken alive here, are what tells us where the lair is; burn the den with neither and what it knew is gone.",
+      tip: "They're somewhere in the den's rooms. With the den cleared the team searches it and takes them; withdrawing, only what someone walked over comes out. They, or a vampire taken alive here, are what tells us where the lair is; burn the den with neither and what it knew is gone.",
     });
   }
   if (b.loot.length)

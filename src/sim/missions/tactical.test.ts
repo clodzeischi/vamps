@@ -13,7 +13,8 @@ import { tactical } from "./plays";
 import { WITNESS_SECRECY } from "./resolution";
 import type { GameState, Site } from "../core/state";
 import { DAY } from "../core/time";
-import { battleForMission } from "../../tactical/campaign";
+import { battleForMission, battleOutcome } from "../../tactical/campaign";
+import { checkEnd } from "../../tactical/turns";
 import { leftToTeam } from "../../tactical/autocombat";
 import { agents, enemies } from "../../tactical/battle";
 import { commandMove } from "../../tactical/commands";
@@ -280,6 +281,26 @@ describe("tactical battles in the campaign", () => {
     expect(battle.loot.length).toBeGreaterThan(0);
     m.battle!.hostage = true;
     expect(battleForMission(s, m).battle.units.some((u) => u.kind === "hostage")).toBe(true);
+  });
+  it("a den won with the field held gives up its phones and laptops, picked up or not; withdrawing, only those carried", () => {
+    tactical.on = true;
+    const s = strikeOnDen();
+    decide(s, s.missions[0]!.id, "strike");
+    until(s, "battle", 3);
+    const m = s.missions[0]!;
+    const held = battleForMission(s, m).battle;
+    expect(held.devices!.length).toBeGreaterThan(0);
+    expect(held.devices!.some((e) => e.found)).toBe(false);
+    for (const u of enemies(held)) u.alive = false;
+    checkEnd(held);
+    expect(held.result).toBe("won");
+    expect(battleOutcome(held).devices).toBe(held.devices!.length);
+    const out = battleForMission(s, m).battle;
+    out.devices![0]!.found = true;
+    for (const a of agents(out)) a.evacuated = true;
+    checkEnd(out);
+    expect(out.result).toBe("aborted");
+    expect(battleOutcome(out).devices).toBe(1);
   });
   it("a battle under way is saved with the campaign and comes back as it was; a damaged one is dropped", () => {
     tactical.on = true;
