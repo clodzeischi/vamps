@@ -208,7 +208,7 @@ const STEPS: Step[] = [
     ready: (s) => s.lastReport !== null,
     title: "The first month's accounts",
     body: () =>
-      `The month's accounts are in the Ledger. The Holy See's stipend keeps Padova running and not much more. The rest comes from the regions, and depends on their support: it rises when we protect people, and falls when we fail them or when we are seen.\n\n` +
+      `The month's accounts are in the Ledger. The Holy See's stipend keeps a single base running and not much more. The rest comes from the regions, and depends on their support: it rises when we protect people, and falls when we fail them or when we are seen.\n\n` +
       `If the Order ends three months running in debt, the Holy See will close it. Manage your resources wisely.`,
   },
   {
