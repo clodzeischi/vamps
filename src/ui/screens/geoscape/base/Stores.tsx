@@ -1,5 +1,5 @@
 // Stores: the goods at a base, and sending them on by courier.
-import { GOOD_IDS, GOODS, goodKnown, shortName, stockOf } from "../../../../sim/economy/market";
+import { shortName } from "../../../../sim/economy/market";
 import { type Installation } from "../../../../sim/core/state";
 import { ActionButton } from "../../../components/ActionButton";
 import { useGame, useStore } from "../../../store";
@@ -16,7 +16,6 @@ const STORAGE_ROOM = FACILITIES.storage.holds!;
 export function Stores({ base }: { base: Installation }) {
   const g = useGame();
   const openMarket = useStore((s) => s.openMarket);
-  const goods = GOOD_IDS.filter((id) => id !== "tissue" && goodKnown(g, id));
   const cap = storageCapacity(base);
   const incoming = storageIncoming(g, base.id);
   // The space by what fills it: the armoury by shelf, what's on its way.
@@ -47,19 +46,6 @@ export function Stores({ base }: { base: Installation }) {
         </div>
       ) : (
         <p className="small dim">No storage room here: build one in Construction.</p>
-      )}
-      <h4 className="section-title">The Order's goods</h4>
-      {goods.length === 0 ? (
-        <p className="small dim">
-          Nothing produced yet. The workshops make goods once research allows.
-        </p>
-      ) : (
-        goods.map((id) => (
-          <div key={id} className="kv">
-            <span>{GOODS[id].name}</span>
-            <span>{stockOf(g, id)}</span>
-          </div>
-        ))
       )}
       <h4 className="section-title">Artifacts</h4>
       {g.market.artifacts.length === 0 ? (

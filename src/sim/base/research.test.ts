@@ -173,11 +173,16 @@ describe("staff and facilities", () => {
 });
 
 describe("research", () => {
-  it("every topic reads as a report; a topic only the Church may see is never sold", () => {
+  it("every topic reads as a report; what is sold is a releasable portion, never the file", () => {
     for (const p of PROJECTS) {
       expect(p.proposal && p.outcome && p.findings, p.id).toBeTruthy();
-      if (p.classification === "cdf" || p.classification === "opv")
-        expect(p.trade && "buyer" in p.trade, p.id).toBeFalsy();
+      // A buyer gets the paragraph marked (R), so a topic for sale must have one.
+      if (p.trade && "buyer" in p.trade) expect(p.release, p.id).toBeTruthy();
+      // Science the world already has is nobody's secret.
+      if (p.trade && "public" in p.trade)
+        expect(p.classification ?? "restricted", p.id).toBe("restricted");
+      // The portion is written with the enemy taken out: never from an OPV file.
+      if (p.release) expect(p.classification, p.id).not.toBe("opv");
       if (p.kind === "engineering") expect(p.classification, p.id).toBeUndefined();
     }
   });
@@ -746,35 +751,35 @@ describe("engineers", () => {
   it("is a queue of orders: more of the same joins its order, and the next job waits for the whole order", () => {
     const s = quiet();
     s.funds = 1e9;
-    s.research.done.push("composite-armour", "signal-analysis");
+    s.research.done.push("excimer", "signal-analysis");
     const b = padova(s);
-    engineers(s, b, 4); // 6 points a day; inserts are 25 points each
-    expect(queueJob(s, "make-inserts", b.id, 12)).toBeNull();
+    engineers(s, b, 4); // 6 points a day; a lance is 15 points
+    expect(queueJob(s, "make-excimer-lance", b.id, 12)).toBeNull();
     const ids = () => engineeringQueue(s, b.id).map((a) => `${a.projectId}×${a.count ?? 1}`);
-    expect(ids()).toEqual(["make-inserts×12"]);
-    for (let d = 0; d < 9; d++) dailyResearch(s); // 54 points: two made
-    expect(s.market.stock.inserts).toBe(2);
-    expect(ids()).toEqual(["make-inserts×10"]);
+    expect(ids()).toEqual(["make-excimer-lance×12"]);
+    for (let d = 0; d < 9; d++) dailyResearch(s); // 54 points: three made
+    expect(stockAt(b, "excimer-lance")).toBe(3);
+    expect(ids()).toEqual(["make-excimer-lance×9"]);
     expect(queueJob(s, "station-retrofit", b.id)).toBeNull();
-    expect(queueJob(s, "make-inserts", b.id)).toBeNull(); // one more joins the order, ahead of the retrofit
-    expect(ids()).toEqual(["make-inserts×11", "station-retrofit×1"]);
+    expect(queueJob(s, "make-excimer-lance", b.id)).toBeNull(); // one more joins the order, ahead of the retrofit
+    expect(ids()).toEqual(["make-excimer-lance×10", "station-retrofit×1"]);
     expect(queueBlocker(s, "station-retrofit", b.id)).toMatch(/Already/);
-    expect(queueBlocker(s, "make-inserts", b.id, 100)).toMatch(/Between 1 and 99/);
+    expect(queueBlocker(s, "make-excimer-lance", b.id, 100)).toMatch(/Between 1 and 99/);
     const q = engineeringQueue(s, b.id);
     expect(queueDays(s, q[1]!)).toBe(
       Math.ceil(
-        (11 * 25 - q[0]!.progress) / teamOn(s, b, projectById("make-inserts")!).rate +
+        (10 * 15 - q[0]!.progress) / teamOn(s, b, projectById("make-excimer-lance")!).rate +
           120 / teamOn(s, b, projectById("station-retrofit")!).rate,
       ),
     );
-    for (let d = 0; d < 35; d++) dailyResearch(s);
-    expect(s.projects.find((a) => a.projectId === "station-retrofit")!.progress).toBe(0); // still on the inserts
     for (let d = 0; d < 15; d++) dailyResearch(s);
-    expect(s.market.stock.inserts).toBe(13);
+    expect(s.projects.find((a) => a.projectId === "station-retrofit")!.progress).toBe(0); // still on the lances
+    for (let d = 0; d < 15; d++) dailyResearch(s);
+    expect(stockAt(b, "excimer-lance")).toBe(13);
     expect(ids()).toEqual(["station-retrofit×1"]);
     // Orders can be cut, and jobs reordered.
-    expect(queueJob(s, "make-inserts", b.id, 5)).toBeNull();
-    const ins = s.projects.find((a) => a.projectId === "make-inserts")!;
+    expect(queueJob(s, "make-excimer-lance", b.id, 5)).toBeNull();
+    const ins = s.projects.find((a) => a.projectId === "make-excimer-lance")!;
     expect(setQuantity(s, ins.id, 2)).toBeNull();
     expect(setQuantity(s, ins.id, 0)).toMatch(/abandon/);
     // Dragged in the list: to any place, the rest keeping their order.
@@ -795,8 +800,8 @@ describe("engineers", () => {
     const s = quiet();
     const b = padova(s);
     engineers(s, b, 4);
-    s.research.done.push("composite-armour");
-    expect(startProject(s, "make-inserts", b.id)).toBeNull();
+    s.research.done.push("excimer");
+    expect(startProject(s, "make-excimer-lance", b.id)).toBeNull();
     s.funds = 1_000;
     dailyResearch(s);
     dailyResearch(s);
@@ -810,10 +815,9 @@ describe("engineers", () => {
   it("grows the aptitudes a job uses, fast to 75 and slowly to 100", () => {
     const s = quiet();
     s.funds = 1e9;
-    s.research.done.push("composite-armour");
     const b = padova(s);
     const [e] = engineers(s, b, 1, 60);
-    expect(queueJob(s, "make-inserts", b.id, 99)).toBeNull();
+    expect(queueJob(s, "make-9mm-ball", b.id, 99)).toBeNull();
     days(s, 30);
     expect(e!.aptitudes!.ballistics).toBeCloseTo(62); // +1 per 15 days
     expect(e!.aptitudes!.chemistry).toBe(60); // unused, unchanged

@@ -24,8 +24,9 @@ productive or turns up leads ([intelligence.md](intelligence.md)).
   outcome and a classification (base.md, "The research screen"). Shown as
   the section's files (user): a proposal is one marked paragraph; done, a
   **final report** memo (for the Cardinal Prefect, from the Director of
-  Research): Findings, Assessment, Applications, each portion-marked
-  ((R), (CDF), (OPV)), banners top and bottom.
+  Research): Findings, Assessment, Applications, and where there is one a
+  **Release**, each portion-marked ((R), (CDF), (OPV)), banners top and
+  bottom.
 * **Findings are cut and dry** (user): what was found, in a few
   sentences. A topic with history behind it (the Archives, Palaeography's
   sequels, the Fournier register, the Family Tree) adds a full write-up to
@@ -55,6 +56,31 @@ the Root Strain, from the tree, her strain and her house's blood (the
 Perfecti Sample carried out of Padova). Act III: the bolts used on her. Without the Montségur silencer, Agnes heals 15 a turn, rises after
 one turn of torpor and can't be finished; an auto-resolved strike on her
 lair fails without one.
+
+## Classification and release
+
+User, 2026-12-13: a topic is marked by what it says, not by what it is
+worth. Because it deals with vampires, **Vampire Physiology is CDF ONLY**;
+only the Congregation and above may know vampire specifics. What makes it
+sellable is a portion mark, not a lower banner.
+
+* A report is **CDF ONLY** if its findings turn on what the enemy is: the
+  provirus, their light sensitivity, their senses, their blood, their
+  domination, the houses' traffic. **OPV ONLY** for targeting-grade work
+  (each house's Strain). **RESTRICTED** for science that stands on its own:
+  trauma medicine, armour, optics, signal processing.
+* Science the world already has (`trade: { public: true }`) can't be
+  classified above restricted: it is nobody's secret.
+* A topic with a civil application carries a **Release (R)** paragraph
+  (`release` in `data/research.ts`): the same work with the enemy taken
+  out, named for what the buyer thinks they are getting — an anonymous
+  donor series, a porphyria variant, a sleep-disorder cohort, three
+  published network datasets. It says plainly what was held back.
+* **Only the (R) portion is sold** ([economy.md](economy.md)): the Order
+  never puts a CDF file on the dark web, and a topic without a release
+  paragraph can't be sold at any price. Six topics have one: Vampire
+  Physiology I, Porphyrin photochemistry, Pheromone resistance,
+  Haematology, Network science, Chronobiology.
 
 ## Tissue samples
 
@@ -138,8 +164,7 @@ lasers (excimer lance) · Pulsed xenon (Sparkle) · Pyrotechnics (magnesium
 shells).
 
 **Armour**: Composite armour → Bite-resistant weave (UHMWPE vest) →
-Shear-thickening fluid (STF vest) → Boron carbide (heavy plate); Lantern
-suit (LED arrays + STF).
+Shear-thickening fluid (STF vest) → Boron carbide (heavy plate).
 
 **Senses and sleep**: Sensory physiology (strobe, flashbang) ·
 Thermoregulation (thermal sight) · Torpor metabolism (finishing costs
@@ -204,7 +229,6 @@ from the start, and ours once we've sold the research and it's got out
 | Strobe / flashbang | dazzle or stun (see the weaknesses) |
 | Lumen lamp, excimer lance | UV: no armour, ×1.6 on band, what they drop is ash; lamp 4 tiles, lance 20 |
 | UHMWPE vest, STF vest, heavy plate | armour 0.2 (claws −30%), 0.35 concealable, 0.55 |
-| Lantern suit | armour 0.4; a vampire clawing the wearer is burned; vampires go for others first |
 | Night optics, thermal sight | helmet slot, no armour: sight in the dark; vampires seen day or night |
 | Motion tracker, ISR drone | show enemies near for a turn; the open ground round for 3 turns |
 | Haem serum | heals 25, then 5 a turn for 3 |

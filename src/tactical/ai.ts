@@ -60,7 +60,6 @@ import {
 } from "./movement";
 import { attack, burst } from "./harm";
 import { commandHeal, commandReload, healPlan } from "./commands";
-import { ITEMS } from "../data/equipment";
 import { hunt } from "./waves";
 import { isThrall, RUSH_RANGE, SPREAD, wayOf } from "./ways";
 import {
@@ -801,12 +800,7 @@ function clawPlan(b: Battle, e: Unit) {
   const r = reach(b, e, e.tu - blow);
   // A free tile next to an agent, cheapest first.
   let best: { p: Pt3; a: Unit; cost: number } | null = null;
-  // They learn to keep off the Lantern suit: anyone else first.
-  const lantern = (a: Unit) => !!(a.gear.armour && ITEMS[a.gear.armour].lantern);
-  const marks = [...marksOf(b)].sort((x, y) => +lantern(x) - +lantern(y));
-  const clean = marks.some((a) => !lantern(a));
-  for (const a of marks) {
-    if (best && lantern(a) && clean) break;
+  for (const a of marksOf(b)) {
     if (adjacent(b.map, e, a)) {
       best = { p: e, a, cost: 0 };
       break;

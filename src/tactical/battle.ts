@@ -515,8 +515,6 @@ export const SPARKLE = { radius: 2, damage: [20, 30] as const };
 /** An M67: fragments out to `radius`, in full on its tile, `falloff` of it a ring out, and so on;
  *  blast harm (vampires shrug off a quarter), armour counts. Loud; no fire. */
 export const FRAG = { radius: 2, damage: [20, 36] as const, falloff: [1, 0.65, 0.35] as const };
-/** The Lantern suit: burn to a vampire that claws the wearer. */
-export const LANTERN_BURN = 10;
 
 /** Agnes, unsilenced: she heals this much a turn and rises after a single turn of torpor. */
 export const AGNES_HEAL = 15;

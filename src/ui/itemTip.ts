@@ -116,7 +116,6 @@ export function itemTipLines(item: ItemId, c: ItemTipContext = {}): string[] {
         d.optics === "night" ? "Sees in the dark" : "Sees body heat through smoke and dark",
       ),
     );
-  if (d.lantern) out.push(tipBullet("A vampire that claws the wearer is burned"));
   if (d.consumable && d.use) out.push(tipBullet("Used up when used"));
   if (c.note) out.push(c.note);
   out.push(tipProse(d.description));

@@ -47,7 +47,6 @@ export type ItemId =
   | "lumen-365"
   | "lumen-405"
   | "excimer-lance"
-  | "lantern-suit"
   | "night-optics"
   | "thermal-sight"
   | "motion-tracker"
@@ -133,8 +132,6 @@ interface ItemDef {
   regen?: { per: number; turns: number };
   /** Head-mounted optics (the helmet slot): night optics or a thermal sight. */
   optics?: "night" | "thermal";
-  /** The Lantern suit: a vampire that claws the wearer is burned. */
-  lantern?: boolean;
   description: string;
 }
 
@@ -668,19 +665,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     description:
       "Xenon-chloride excimer laser, 308 nm. A silent beam out to 20 tiles that burns vampires and ignores armour; 60% more damage to a house sensitive to UVB. Barely marks people but dazzles them for one turn. Four shots per capacitor.",
   },
-  "lantern-suit": {
-    id: "lantern-suit",
-    name: "Lantern suit",
-    slot: "armour",
-    size: [2, 3],
-    kit: "tactical",
-    cost: 40_000,
-    armour: 0.4,
-    lantern: true,
-    requires: "lantern-suit",
-    description:
-      "Body armour lined with ultraviolet emitters that fire when struck. A vampire that claws the wearer is burned, and vampires learn to target someone else.",
-  },
   "night-optics": {
     id: "night-optics",
     name: "Night optics",
@@ -801,7 +785,6 @@ const PROFILE: Partial<Record<ItemId, number>> = {
   "lumen-365": 2,
   "lumen-405": 2,
   "heavy-plate": 3,
-  "lantern-suit": 3,
 };
 export function profileOf(item: ItemId): number {
   const d = ITEMS[item];

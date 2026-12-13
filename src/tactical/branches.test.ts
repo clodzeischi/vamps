@@ -11,7 +11,6 @@ import {
   HAEMOLYTIC,
   STROBE,
   UV_ON_BAND,
-  LANTERN_BURN,
   inReach,
   tileIndex,
   sees,
@@ -315,19 +314,13 @@ describe("light, fire and serum", () => {
     expect(vamp(c).alive).toBe(false);
   });
 
-  it("magnesium sets the one hit alight; the Lantern suit burns the vampire that claws it", () => {
+  it("magnesium sets the one hit alight", () => {
     const b = setup();
     const a = agents(b)[0]!;
     a.weapon = "shotgun";
     a.loaded = "12g-incendiary";
     wound(b, a, thrall(b), 5, false);
     expect(b.fire[tileIndex(b, thrall(b))]).toBe(1);
-    a.gear.armour = "lantern-suit";
-    const v = vamp(b);
-    v.weapon = "claws";
-    const hp = v.hp;
-    wound(b, v, a, 5, false);
-    expect(v.hp).toBe(hp - LANTERN_BURN);
   });
 
   it("haem serum heals 25, then 5 a turn for three turns", () => {

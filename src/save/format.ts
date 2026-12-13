@@ -77,7 +77,42 @@ export const FIRST_RELEASED = 16;
  * 2026-12-12): MIGRATIONS[v] takes a version-v state to v + 1, in place. A save is brought up
  * step by step to today's version, then validated as usual.
  */
-export const MIGRATIONS: Record<number, (state: Record<string, unknown>) => void> = {};
+export const MIGRATIONS: Record<number, (state: Record<string, unknown>) => void> = {
+  /** 16 → 17: the Lantern suit and the made-to-sell goods are gone (docs/DECISIONS.md,
+   *  2026-12-13). Drop the suit wherever it is worn or stored, the goods from the market, and the
+   *  jobs and topics that made them. */
+  16(state) {
+    const gone = new Set([
+      "lantern-suit",
+      "make-lantern-suit",
+      "make-plasma",
+      "make-blockers",
+      "make-sterilisers",
+      "make-inserts",
+    ]);
+    const market = state.market as
+      { stock?: Record<string, unknown>; demand?: Record<string, unknown> } | undefined;
+    for (const g of ["plasma", "blockers", "sterilisers", "inserts"]) {
+      delete market?.stock?.[g];
+      delete market?.demand?.[g];
+    }
+    for (const i of (state.installations ?? []) as { armoury?: Record<string, unknown> }[])
+      delete i.armoury?.["lantern-suit"];
+    for (const a of (state.agents ?? []) as {
+      gear?: { armour?: string; stowed?: { item?: string }[] };
+    }[]) {
+      if (a.gear?.armour === "lantern-suit") delete a.gear.armour;
+      if (a.gear?.stowed) a.gear.stowed = a.gear.stowed.filter((x) => x.item !== "lantern-suit");
+    }
+    state.projects = ((state.projects ?? []) as { projectId?: string }[]).filter(
+      (p) => !gone.has(p.projectId ?? ""),
+    );
+    for (const key of ["research", "engineering"]) {
+      const part = state[key] as { done?: string[] } | undefined;
+      if (part?.done) part.done = part.done.filter((id) => !gone.has(id));
+    }
+  },
+};
 
 export function migrate(state: Record<string, unknown>, from: number): unknown {
   for (let v = from; v < STATE_VERSION; v++) {

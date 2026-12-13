@@ -692,10 +692,7 @@ function workshopWork(s: GameState, base: Installation, share: number) {
  *  is. False if it has to wait (a jet with no hangar to go to). */
 function unitDone(s: GameState, a: ActiveProject, p: ProjectDef, base: Installation): boolean {
   let lines: string[] | null = [];
-  if (p.product) {
-    s.market.stock[p.product] = (s.market.stock[p.product] ?? 0) + 1;
-    lines.push(`${s.market.stock[p.product]} in stores.`);
-  } else if (p.item) {
+  if (p.item) {
     // A job that uses up part of a sample: without the sample, it waits.
     // No room in storage: it waits on the bench (said once).
     if (itemSpace(p.item, p.yields ?? 1) > storageFree(s, base)) {

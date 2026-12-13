@@ -25,8 +25,8 @@ that is now Novice 4.7, Inquisitor 3.5, Grand 3.3:
 
 "At starting opinion" is Act II income before the bloodlines wear support
 down (pinned by `sim/economy/market.test.ts`). "Without trying" is the campaign bot's
-median Act II month; "good financial play" the tycoon bot's (goods, arms
-dealing, research sales), its income plus its dark web sales (`npm run
+median Act II month; "good financial play" the tycoon bot's (tissue,
+arms dealing, releases and their royalties), its income plus its dark web sales (`npm run
 batch`, 100 games, 24 months, 2026-11-29).
 
 Funding was rebalanced on 2026-11-29 (user): regional contributions doubled
@@ -92,22 +92,42 @@ list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
   proof: −4 Novice, −5 Inquisitor, −7 Grand Inquisitor (about 40, 50
   and 70 quiet days to win back; −10 to −20 was too harsh, user). Not for
   sale in Act I: the tissue is the Perfecti's ([story.md](story.md)).
-* **Products** made to order in the workshops (into stores; the workshop
-  never mentions selling them), no secrecy cost: synthetic plasma
-  (Haematology), pheromone blockers (Pheromone resistance), UV sterilisers
-  (Porphyrin photochemistry), ceramic inserts (Composite armour). Costs
-  and prices in `GOODS` (`sim/economy/market.ts`).
-* **Demand** per market (tissue, products, artifacts): a sale pays price ×
+* **No made-to-sell goods** (user, 2026-12-13): the workshops once made
+  synthetic plasma, pheromone blockers, UV sterilisers and ceramic inserts
+  for no other purpose than money. Nothing used them, so it was a chore to
+  stay afloat. They are gone; **royalties** replace them, and the workshops
+  make only what we issue or sell as arms.
+* **Demand** per market (tissue, artifacts): a sale pays price ×
   demand, then knocks it down (10–20%); it recovers 1% a day (floor 10%).
   About 1.5–3 units a month each at full price.
 * **Equipment** from a base's armoury (not what operatives carry), and
   **aircraft** from a Hangar: see Arms dealing.
-* **Research**: what only we know (topics with a `buyer`), sold once, to
-  pharmaceutical companies through cutouts, defence contractors, data
-  brokers. We keep it. Vampire science costs secrecy (0.3–0.5).
-  30–60 days later it is **public**: the log says so, our goods made from it
-  fetch half (others make them too), and items that need it appear on the
-  Buy tab.
+* **Research**: the **releasable portion** of what only we know (topics
+  with a `buyer` and a `release`: research.md, "Classification and
+  release"), sold once, to pharmaceutical companies through cutouts,
+  defence contractors, data brokers. The file itself is CDF and never
+  leaves; the buyer gets the paragraph marked (R), the same science with
+  the enemy taken out. We keep it all. Vampire science costs secrecy
+  (0.3–0.5).
+  30–60 days later it is **public**: the log says so, and items that need
+  it appear on the Buy tab.
+
+### Released research
+
+User, 2026-12-13: the Order earns from its science by letting it out, not
+by running a factory. A release pays twice.
+
+* **The lump sum** when the (R) portion goes to its buyer: $1,500 a point
+  × difficulty, once.
+* **Royalties** every month end after that, because the licensee ships
+  product: **15%** of the list price while the science is still ours
+  alone, **5%** once it is public and others make it too, for **12 months**
+  from the release (`ROYALTY_SHARE`, `ROYALTY_PUBLIC`, `ROYALTY_MONTHS`).
+  A licence that has run its course pays nothing.
+* Royalties show as their own line in the monthly report and in Details,
+  and on the Sell tab under each released topic. All six releasable topics
+  held at once are worth roughly $250k a month at Inquisitor, falling as
+  each goes public and ending a year after its release.
 * **Artifacts**: dens (30%) and havens (60%) sometimes hold one
   ($120–500k); every lair gives its line's treasure ($1–1.6M). Six named
   pieces per line. Sell (secrecy −0.5) or return it where it was taken
@@ -133,7 +153,7 @@ say who they are.
 * **Feeder items** (`FEEDERS`): the better thing is made from the plainer,
   taken from the base's armoury when ordered, given back if the order is
   cut. A suppressed pistol, MPX or H&K 416 from the plain one; STF vest from a
-  soft vest; heavy plate and the Lantern suit from a tactical vest; the
+  soft vest; heavy plate from a tactical vest; the
   advanced trauma kit from an IFAK; the thermal sight from a helmet; the
   vampire sedative from the thralls'; every special bolt from a standard
   one. Aircraft fuel tanks are the same idea, fitted to an aircraft in its

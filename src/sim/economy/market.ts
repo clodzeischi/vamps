@@ -71,46 +71,6 @@ export const GOODS: Record<GoodId, GoodDef> = {
     secrecy: 5, // by difficulty: goodSecrecy
     story: true,
   },
-  plasma: {
-    id: "plasma",
-    name: "Synthetic plasma",
-    unit: "batch",
-    buyer: "pharmaceutical companies (trauma and transfusion)",
-    price: 200_000,
-    drop: 0.2,
-    secrecy: 0,
-    requires: "haematology",
-  },
-  blockers: {
-    id: "blockers",
-    name: "Pheromone blockers",
-    unit: "batch",
-    buyer: "police and private security, sold as an anti-sedation spray",
-    price: 150_000,
-    drop: 0.15,
-    secrecy: 0,
-    requires: "pheromones",
-  },
-  sterilisers: {
-    id: "sterilisers",
-    name: "UV sterilisers",
-    unit: "consignment",
-    buyer: "hospital groups (surface and air sterilisation)",
-    price: 120_000,
-    drop: 0.15,
-    secrecy: 0,
-    requires: "uv-weaponry",
-  },
-  inserts: {
-    id: "inserts",
-    name: "Ceramic inserts",
-    unit: "consignment",
-    buyer: "police forces and security contractors",
-    price: 80_000,
-    drop: 0.1,
-    secrecy: 0,
-    requires: "composite-armour",
-  },
 };
 export const GOOD_IDS = Object.keys(GOODS) as GoodId[];
 export const isGoodId = (x: unknown): x is GoodId => typeof x === "string" && x in GOODS;
@@ -195,21 +155,14 @@ const priceScale = (s: GameState) => difficulty(s.difficulty).marketPrices;
 
 export const demandOf = (s: GameState, k: MarketKey) => s.market.demand[k] ?? 1;
 
-/** Full price of a good now (before demand). */
-function basePrice(s: GameState, id: GoodId): number {
-  if (id !== "tissue")
-    return GOODS[id].price * (leaked(s, GOODS[id].requires) ? LEAKED_GOOD_PRICE : 1);
-  return TISSUE_PRICES.find(([r]) => r === null || s.research.done.includes(r))![1];
-}
+/** Full price of a good now (before demand). Only one good is ours to sell: their tissue. */
+const basePrice = (s: GameState, _id: GoodId): number =>
+  TISSUE_PRICES.find(([r]) => r === null || s.research.done.includes(r))![1];
 
-/** Secrecy a sale costs: tissue's by difficulty (a sample is proof), the rest their own. */
-export const goodSecrecy = (s: GameState, id: GoodId) =>
-  id === "tissue" ? difficulty(s.difficulty).tissueSecrecy : GOODS[id].secrecy;
+/** Secrecy a sale costs: a sample is proof, so it is heavy, and set by difficulty. */
+export const goodSecrecy = (s: GameState, _id: GoodId) => difficulty(s.difficulty).tissueSecrecy;
 
 const round = (n: number) => Math.round(n / 1_000) * 1_000;
-/** Research of ours that is out now (not science everyone always had). */
-const leaked = (s: GameState, id?: string) =>
-  !!id && !!s.market.sold?.[id] && s.market.sold[id]!.publicAt <= s.time;
 
 /** What a unit fetches at full demand, on this difficulty. */
 export const fullPrice = (s: GameState, id: GoodId) => round(basePrice(s, id) * priceScale(s));
@@ -234,16 +187,9 @@ const saleSamples = (s: GameState) =>
     );
 
 /** Units on hand. Tissue is the samples in our stores. */
-export function stockOf(s: GameState, id: GoodId): number {
-  if (id === "tissue") return saleSamples(s).reduce((t, x) => t + x.n, 0);
-  return s.market.stock[id] ?? 0;
+export function stockOf(s: GameState, _id: GoodId): number {
+  return saleSamples(s).reduce((t, x) => t + x.n, 0);
 }
-
-/** A good we can sell (or make) at all. */
-export const goodKnown = (s: GameState, id: GoodId) =>
-  !GOODS[id].requires ||
-  s.research.done.includes(GOODS[id].requires!) ||
-  s.engineering.done.includes(GOODS[id].requires!);
 
 /** Act I: the samples are hers, and selling one would lead her to Padova. */
 export const TISSUE_HELD =
@@ -263,11 +209,9 @@ export function sellGood(s: GameState, id: GoodId): string | null {
   if (why) return why;
   const g = GOODS[id];
   const paid = offerFor(s, id);
-  if (id === "tissue") {
-    // From the biggest pile, so the laboratories keep one of each.
-    const { b, x } = saleSamples(s).sort((a, c) => c.n - a.n)[0]!;
-    addStock(b, x, -1);
-  } else s.market.stock[id] = (s.market.stock[id] ?? 0) - 1;
+  // From the biggest pile, so the laboratories keep one of each.
+  const { b, x } = saleSamples(s).sort((a, c) => c.n - a.n)[0]!;
+  addStock(b, x, -1);
   s.market.demand[id] = Math.max(DEMAND_FLOOR, demandOf(s, id) - g.drop);
   s.funds += paid;
   s.market.earned += paid;
@@ -357,8 +301,45 @@ export function findArtifact(
 export const RESEARCH_PRICE_PER_POINT = 1_500;
 /** Days from selling research to its being out in the world. */
 export const LEAK_DAYS: [number, number] = [30, 60];
-/** A good whose research is public: others make it too, and it fetches this share. */
-export const LEAKED_GOOD_PRICE = 0.5;
+/** Royalties (docs/design/economy.md, "Released research"): a licensee that has our released
+ *  portion ships product and pays every month — this share of the list price while the science is
+ *  still ours alone, less once it is public and others make it too, for this many months from the
+ *  release. The Order earns from its science by letting it out, not by running a factory. */
+export const ROYALTY_SHARE = 0.15;
+export const ROYALTY_PUBLIC = 0.05;
+export const ROYALTY_MONTHS = 12;
+const ROYALTY_DAYS = ROYALTY_MONTHS * 30;
+
+/** What a released topic pays this month; 0 once the licence has run its course. */
+export function royaltyOf(s: GameState, id: string): number {
+  const sold = s.market.sold?.[id];
+  if (!sold || s.time >= sold.soldAt + ROYALTY_DAYS * DAY) return 0;
+  return round(researchPrice(s, id) * (sold.publicAt <= s.time ? ROYALTY_PUBLIC : ROYALTY_SHARE));
+}
+
+/** Every licence that still pays, biggest first. */
+export const royalties = (s: GameState) =>
+  Object.keys(s.market.sold ?? {})
+    .map((id) => ({ id, paid: royaltyOf(s, id) }))
+    .filter((r) => r.paid > 0)
+    .sort((a, b) => b.paid - a.paid);
+
+/** What every live licence pays in a month. */
+export const royaltiesDue = (s: GameState) => royalties(s).reduce((t, r) => t + r.paid, 0);
+
+/** Month end: the licensees pay. */
+export function payRoyalties(s: GameState): number {
+  const due = royalties(s);
+  const total = royaltiesDue(s);
+  if (!total) return 0;
+  s.funds += total;
+  addLog(
+    s,
+    `Royalties on our released research: $${total.toLocaleString("en-US")} from ${due.length} licence${due.length === 1 ? "" : "s"}.`,
+    "good",
+  );
+  return total;
+}
 
 /** Research for sale or sold: list price, either way. */
 export const researchPrice = (s: GameState, id: string) =>
@@ -377,20 +358,23 @@ export const infoForSale = (s: GameState) =>
     (p) => p.trade && "public" in p.trade && !researched(s, p.id) && prereqsMet(s, p),
   );
 
-/** Research of ours that someone would pay for: done, ours alone, not yet sold. */
+/** Research of ours that someone would pay for: done, ours alone, and with a portion that can be
+ *  released (data/research.ts, `release`). What is sold is that portion, never the file. */
 export const researchToSell = (s: GameState) =>
-  PROJECTS.filter((p) => p.trade && "buyer" in p.trade && researched(s, p.id));
+  PROJECTS.filter((p) => p.trade && "buyer" in p.trade && p.release && researched(s, p.id));
 
 export function sellResearchBlocker(s: GameState, id: string): string | null {
   const p = projectById(id);
   if (!p?.trade || "public" in p.trade) return "Common knowledge: nobody pays for it.";
+  if (!p.release) return "No part of it can be released: it is all vampire specifics.";
   if (!researched(s, id)) return "We don't know it yet.";
   if (s.market.sold?.[id]) return "Sold already. Nobody pays twice for the same data.";
   if (s.story.exposed) return "Nobody will deal with the Order now.";
   return null;
 }
 
-/** Sells a topic's data. It stays ours to use; in a month or two it is public. */
+/** Sells a topic's releasable portion, the paragraph marked (R). The file stays ours, and so does
+ *  what the portion leaves out; in a month or two the portion is public. */
 export function sellResearch(s: GameState, id: string): string | null {
   const why = sellResearchBlocker(s, id);
   if (why) return why;
@@ -405,7 +389,7 @@ export function sellResearch(s: GameState, id: string): string | null {
   s.market.earned += paid;
   addLog(
     s,
-    `Sold our ${p.name.toLowerCase()} data to ${trade.buyer.split(",")[0]} for $${paid.toLocaleString("en-US")}.`,
+    `Released the unclassified portion of our ${p.name.toLowerCase()} work to ${trade.buyer.split(",")[0]} for $${paid.toLocaleString("en-US")}.`,
     "good",
   );
   if (trade.secrecy) changeSecrecy(s, -trade.secrecy, "our research sold on");

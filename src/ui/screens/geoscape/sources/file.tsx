@@ -30,7 +30,7 @@ export function Para({
   return (
     <p className="dossier-para">
       <span className="dossier-num">{n}.</span>
-      <span className="dossier-mark">({mark})</span>
+      <span className={`dossier-mark m-${mark}`}>({mark})</span>
       <span>
         {head && <b className="dossier-head">{head}.</b>}{" "}
         {unknown ? <span className="dossier-unknown">Not yet established.</span> : children}

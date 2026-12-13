@@ -2,7 +2,6 @@
 import { tipLines } from "../../../components/Tooltip";
 import { FACILITIES } from "../../../../data/installations";
 import { regionById } from "../../../../data/regions";
-import { GOOD_IDS, stockOf } from "../../../../sim/economy/market";
 import {
   agentsAt,
   aircraftAt,
@@ -64,7 +63,6 @@ export function tiles(g: GameState, base: Installation): Tile[] {
   const cells = cont * FACILITIES.containment.holds!;
   const held = base.captives?.length ?? 0;
   const engineering = projectsAt(g, base.id, "engineering").length;
-  const goods = GOOD_IDS.filter((id) => id !== "tissue").reduce((t, id) => t + stockOf(g, id), 0);
   const pending = base.upgrades?.length ?? 0;
   const parts = (xs: (string | false)[]) => xs.filter(Boolean).join(" · ");
   const out: (Tile | false)[] = [
@@ -129,10 +127,8 @@ export function tiles(g: GameState, base: Installation): Tile[] {
         : "no storage",
       fill: storageCapacity(base) ? storageUsed(base) / storageCapacity(base) : null,
       note:
-        parts([
-          goods > 0 && `${goods} goods`,
-          g.market.artifacts.length > 0 && `${g.market.artifacts.length} artifacts`,
-        ]) || "kit, goods",
+        parts([g.market.artifacts.length > 0 && `${g.market.artifacts.length} artifacts`]) ||
+        "kit and samples",
       built: storageCapacity(base) > 0,
     },
     {

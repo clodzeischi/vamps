@@ -9,7 +9,7 @@ import { bloodlineById } from "../../../data/bloodlines";
 import { ITEM_IDS, ITEMS, type ItemId } from "../../../data/equipment";
 import { AIRCRAFT, type AircraftKind } from "../../../data/aircraft";
 import { stockAt } from "../../../sim/people/equipment";
-import { projectById, PROJECTS, type ProjectDef } from "../../../data/research";
+import { projectById, type ProjectDef } from "../../../data/research";
 import { regionById } from "../../../data/regions";
 import { byGroup } from "../../../data/itemGroups";
 import {
@@ -17,15 +17,14 @@ import {
   artifactOffer,
   DEMAND_RECOVERY,
   demandOf,
-  fullPrice,
   GOOD_IDS,
+  royaltyOf,
+  ROYALTY_MONTHS,
   GOODS,
-  goodKnown,
   infoForSale,
   itemOnSale,
   itemPrice,
   lotOf,
-  LEAKED_GOOD_PRICE,
   offerFor,
   orderBlocker,
   orderTotal,
@@ -47,7 +46,6 @@ import {
   SHIPPING_HOURS,
   shortName,
   stockOf,
-  topicPublic,
   TUMBLER_FEE,
   aircraftCount,
   type Order,
@@ -450,30 +448,9 @@ function Good({ id }: { id: GoodId }) {
   const g = useGame();
   const command = useStore((s) => s.command);
   const def = GOODS[id];
-  const known = goodKnown(g, id);
-  const line = PROJECTS.find((p) => p.product === id);
-  if (!known) {
-    return (
-      <div className="project choice static blocked">
-        <span className="project-head">
-          <span className="project-name">{def.name}</span>
-          <span className="project-eta">
-            {money(fullPrice(g, id))} a {def.unit}
-          </span>
-        </span>
-        <span className="project-text">
-          Needs {projectById(def.requires!)?.name ?? def.requires} before our workshops can make it.
-        </span>
-      </div>
-    );
-  }
   const stock = stockOf(g, id);
   const why = sellBlocker(g, id);
   const offer = offerFor(g, id);
-  const running = line
-    ? g.projects.filter((a) => a.projectId === line.id).reduce((t, a) => t + (a.count ?? 1), 0)
-    : 0;
-  const leaked = def.requires && g.market.sold?.[def.requires] && topicPublic(g, def.requires);
   return (
     <div className="project choice static">
       <span className="project-head">
@@ -483,14 +460,9 @@ function Good({ id }: { id: GoodId }) {
         </span>
       </span>
       <span className="project-text">
-        Buyer: {def.buyer}.
-        {id === "tissue"
-          ? " The vampires' and ferals' tissue samples in our stores (never an elder's). Worth more the more our labs understand it; the samples are also what vampire research needs."
-          : running
-            ? ` ${running} more on order in our workshops.`
-            : ` Made in our workshops, to order (Engineering, ${line?.name}).`}
-        {leaked &&
-          ` Our research is out: others make it too, and it fetches ${pct(LEAKED_GOOD_PRICE)} of what it did.`}
+        Buyer: {def.buyer}. The vampires' and ferals' tissue samples in our stores (never an
+        elder's). Worth more the more our labs understand it; the samples are also what vampire
+        research needs.
         {goodSecrecy(g, id) > 0 && ` Each sale: Secrecy −${goodSecrecy(g, id)}.`}
       </span>
       <span className="project-starts">
@@ -516,16 +488,16 @@ function ResearchSale({ p }: { p: ProjectDef }) {
   const sold = g.market.sold?.[p.id];
   const why = sellResearchBlocker(g, p.id);
   const price = researchPrice(g, p.id);
-  const made = [
-    ...GOOD_IDS.filter((x) => GOODS[x].requires === p.id).map((x) => GOODS[x].name.toLowerCase()),
-    ...ITEM_IDS.filter((x) => ITEMS[x].requires === p.id).map((x) => ITEMS[x].name.toLowerCase()),
-  ];
+  const made = ITEM_IDS.filter((x) => ITEMS[x].requires === p.id).map((x) =>
+    ITEMS[x].name.toLowerCase(),
+  );
+  const royalty = royaltyOf(g, p.id);
   const days = sold ? Math.max(0, Math.ceil((sold.publicAt - g.time) / DAY)) : 0;
   return (
     <div
       className={`tr${sold ? " td-dim" : ""}`}
       data-tip={tipLines(
-        `Buyer: ${trade.buyer}. We keep it; they get a copy.`,
+        `Buyer: ${trade.buyer}. They get the portion marked (R) in the report; the file stays ours.`,
         made.length > 0 && `Once it gets out, others make ${made.join(" and ")} too.`,
         trade.secrecy > 0 && `Secrecy −${trade.secrecy}.`,
         sold
@@ -533,20 +505,23 @@ function ResearchSale({ p }: { p: ProjectDef }) {
             ? `Out in the world in about ${days} day${days === 1 ? "" : "s"}.`
             : "Out in the world now."
           : "Public a month or two after it's sold.",
+        royalty > 0
+          ? `The licensee pays ${money(royalty)} a month while it ships, ${ROYALTY_MONTHS} months from the release${days ? "" : " (less now that others make it too)"}.`
+          : sold && "The licence has run its course: no more royalties.",
       )}
     >
       <span className="td-name">
         <Icon name={hasIcon(p.id) ? p.id : "research"} size={16} /> {p.name}
       </span>
-      <span className="td-dim">{sold ? (days ? "sold" : "public") : "data"}</span>
-      <span>{sold ? "" : money(price)}</span>
+      <span className="td-dim">{sold ? (days ? "released" : "public") : "(R) portion"}</span>
+      <span>{sold ? (royalty > 0 ? `${money(royalty)} a month` : "") : money(price)}</span>
       {sold ? (
         <span />
       ) : (
         <button
           className="mini primary"
           disabled={!!why}
-          data-tip={why ?? `Sell the data for ${money(price)}`}
+          data-tip={why ?? `Release the (R) portion for ${money(price)}`}
           onClick={() => command((s) => sellResearch(s, p.id))}
         >
           Sell
@@ -664,11 +639,11 @@ function SellTab() {
   return (
     <>
       <p className="small dim research-note">
-        Careful with selling research: it may affect our operational security.
+        Only the portion marked (R) ever leaves the building, and even that costs us security.
       </p>
       <div className="research-grid">
         <div className="research-col">
-          <h4 className="section-title">Goods</h4>
+          <h4 className="section-title">Stores</h4>
           <div className="project-list">
             {GOOD_IDS.map((id) => (
               <Good key={id} id={id} />

@@ -97,7 +97,7 @@ mixer.
   bone lengths. animations.glb holds only rotations and the hips' travel.
 
 * **Who wears what** (`characterOf`): agents by their armour and
-  title: a `tactical` armour item (plate carrier, heavy plate, lantern suit)
+  title: a `tactical` armour item (plate carrier, heavy plate)
   draws `operator_opscore_<f|m>`, any other armour or none
   `operator_lowvis_<f|m>`; a sister (Sr.) is `_f`, a brother or father (Br.,
   Fr.) `_m` (`agentLook` in battleSetup.ts sets the spec's `kit` and

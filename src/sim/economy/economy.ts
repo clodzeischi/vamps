@@ -24,6 +24,7 @@ import {
 } from "../core/state";
 import { formatDate } from "../core/time";
 import { closeLedger } from "./ledger";
+import { payRoyalties, royaltiesDue } from "./market";
 import { PATRON } from "./patrons";
 
 /** $ per funding point per month at full support (see regions.json). */
@@ -186,9 +187,12 @@ export function monthlyIncome(s: GameState) {
   /** Media is paid daily; this is the full month at current campaigns. */
   const media = monthlyMediaCost(s);
   const humint = monthlyHumintCost(s);
+  /** What the licences of our released research will pay at month end. */
+  const royalties = royaltiesDue(s);
   return {
     stipend,
     regional,
+    royalties,
     running,
     upkeep,
     aircraft,
@@ -196,7 +200,8 @@ export function monthlyIncome(s: GameState) {
     rooms,
     media,
     humint,
-    net: stipend + regional - running - upkeep - aircraft - staff - rooms - media - humint,
+    net:
+      stipend + regional + royalties - running - upkeep - aircraft - staff - rooms - media - humint,
   };
 }
 
@@ -208,6 +213,8 @@ export function monthEnd(s: GameState) {
   const pledges = reviewPledges(s);
   const market = Math.round(s.market.earned);
   s.market.earned = 0;
+  // Licensees of what we released pay for the month (docs/design/economy.md, "Released research").
+  const royalties = payRoyalties(s);
   // Media campaigns were paid day by day; everything else is settled now.
   s.funds += stipend + regional - running - upkeep - aircraft - staff - rooms - humint;
   const media = Math.round(s.mediaSpent);
@@ -270,6 +277,7 @@ export function monthEnd(s: GameState) {
     rooms,
     humint,
     market,
+    royalties,
     pledges,
     media,
     balance: s.funds,

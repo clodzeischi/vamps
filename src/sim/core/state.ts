@@ -25,7 +25,7 @@ import type { LatLon } from "./time";
 import type { PackedBattle } from "../../tactical/save";
 import type { Room } from "../base/building";
 
-export const STATE_VERSION = 16;
+export const STATE_VERSION = 17;
 
 interface RegionState {
   /** -5 (backs the vampires) .. +5 (backs the OPV). Shown rounded. */
@@ -46,7 +46,7 @@ interface RegionState {
 }
 
 /** Goods sold on the dark web (sim/economy/market.ts). */
-export type GoodId = "tissue" | "plasma" | "blockers" | "sterilisers" | "inserts";
+export type GoodId = "tissue";
 
 /** A piece of a bloodline's hoarded history, taken in a raid. */
 export interface Artifact {
@@ -826,6 +826,8 @@ interface MonthlyReport {
   humint?: number;
   /** Dark web sales. */
   market?: number;
+  /** Royalties on research we released (sim/economy/market.ts). */
+  royalties?: number;
   /** Regions that changed their pledge at this review: $/month gained or lost. */
   pledges?: { regionId: string; delta: number }[];
   media: number;

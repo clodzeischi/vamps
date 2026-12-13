@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { setStaff } from "../people/personnel";
 import { PAY_AT_MIDDLE } from "../../data/agents";
 import { AIRCRAFT } from "../../data/aircraft";
 import { DIFFICULTIES, type DifficultyId } from "../../data/difficulty";
@@ -19,14 +18,17 @@ import {
   dailyMarket,
   DEMAND_RECOVERY,
   findArtifact,
-  fullPrice,
   goodSecrecy,
   GOODS,
   infoForSale,
   itemOnSale,
   itemPrice,
   LEAK_DAYS,
-  LEAKED_GOOD_PRICE,
+  royaltyOf,
+  royaltiesDue,
+  payRoyalties,
+  ROYALTY_SHARE,
+  ROYALTY_MONTHS,
   offerFor,
   onOrder,
   orderTotal,
@@ -59,9 +61,8 @@ import { addStock } from "../people/equipment";
 import { ITEMS, PERFECTI_SAMPLE } from "../../data/equipment";
 import { stockAt } from "../people/equipment";
 import { hourlyTransfers } from "../base/transfers";
-import { dailyResearch, queueJob, startProject } from "../base/research";
-import { projectById } from "../../data/research";
-import { flatAptitudes } from "../people/aptitudes";
+import { startProject } from "../base/research";
+import { PROJECTS } from "../../data/research";
 import { DAY, HOUR } from "../core/time";
 
 const quiet = (diff: DifficultyId = "inquisitor", seed = 1) => {
@@ -161,25 +162,6 @@ describe("the dark web: goods and artifacts", () => {
     expect(s.market.earned).toBe(known);
   });
 
-  it("makes goods to order, into stores", () => {
-    const s = quiet();
-    s.research.done.push("haematology");
-    const b = padova(s);
-    setStaff(s, b, "engineer", 4);
-    for (const p of s.staff) if (p.role === "engineer") p.aptitudes = flatAptitudes("engineer");
-    expect(queueJob(s, "make-plasma", b.id, 5)).toBeNull();
-    const funds = s.funds;
-    for (let d = 0; d < 20; d++) dailyResearch(s);
-    // Four engineers at 1.5 a day, 45 points a batch: a batch every 8 days, two in 20, the third under way.
-    expect(stockOf(s, "plasma")).toBe(2);
-    expect(s.projects.find((p) => p.projectId === "make-plasma")!.count).toBe(3);
-    // Materials as the work is done: two batches and most of a third (a little less as they learn).
-    expect(funds - s.funds).toBeGreaterThan(2.5 * 60_000);
-    expect(funds - s.funds).toBeLessThanOrEqual(3 * 60_000);
-    expect(sellGood(s, "plasma")).toBeNull();
-    expect(stockOf(s, "plasma")).toBe(1);
-  });
-
   it("finds artifacts in raids: a lair gives up its treasure, which can be sold or handed back", () => {
     const s = quiet();
     const found = findArtifact(s, "huaca", "lair", "brazil", "São Paulo");
@@ -201,37 +183,43 @@ describe("the dark web: goods and artifacts", () => {
     expect(s.regions.brazil!.support).toBeGreaterThan(support);
   });
 
-  // What "good financial acumen" is worth: a workshop of ten engineers on all four lines, selling
-  // only while buyers are keen. Net of materials and salaries, a month (docs/design/economy.md).
-  const wellRun = (diff: DifficultyId) => {
+  // What releasing our science is worth: every topic with a portion we can release, released, and
+  // the licensees paying month by month (docs/design/economy.md, "Released research").
+  const released = (diff: DifficultyId) => {
     const s = quiet(diff);
-    s.research.done.push("composite-armour", "uv-weaponry", "pheromones", "haematology");
-    const b = padova(s);
-    setStaff(s, b, "engineer", 10);
-    setStaff(s, b, "scientist", 0);
-    const start = s.funds;
-    const days = 120;
-    for (let d = 0; d < days; d++) {
-      // An order for each good whose shelf is nearly empty.
-      for (const id of ["make-plasma", "make-blockers", "make-sterilisers", "make-inserts"])
-        if (
-          !s.projects.some((a) => a.projectId === id) &&
-          stockOf(s, projectById(id)!.product!) < 2
-        )
-          expect(queueJob(s, id, b.id, 2)).toBeNull();
-      dailyResearch(s);
-      dailyMarket(s);
-      for (const id of ["plasma", "blockers", "sterilisers", "inserts"] as const)
-        while (stockOf(s, id) > 0 && (s.market.demand[id] ?? 1) >= 0.85) sellGood(s, id);
-    }
-    return (s.funds - start) / (days / 30) - 10 * 20_000;
+    for (const p of PROJECTS) if (p.release) s.research.done.push(p.id);
+    for (const p of researchToSell(s)) expect(sellResearch(s, p.id)).toBeNull();
+    return royaltiesDue(s);
   };
-  it("pays a well-run workshop about half a base a month, or more", () => {
-    const [n, i, g] = (["novice", "inquisitor", "grand"] as const).map(wellRun);
-    expect(i).toBeGreaterThan(350_000);
-    expect(i).toBeLessThan(700_000);
+  it("pays royalties on released research, month by month, and by difficulty", () => {
+    const [n, i, g] = (["novice", "inquisitor", "grand"] as const).map(released);
+    expect(i).toBeGreaterThan(150_000);
+    expect(i).toBeLessThan(400_000);
     expect(n).toBeGreaterThan(i!);
     expect(g).toBeLessThan(i!);
+  });
+
+  it("pays a licence less once the science is public, and nothing after a year", () => {
+    const s = quiet();
+    s.research.done.push("vampire-physiology", "haematology");
+    expect(sellResearch(s, "haematology")).toBeNull();
+    const exclusive = royaltyOf(s, "haematology");
+    expect(exclusive).toBe(
+      Math.round((researchPrice(s, "haematology") * ROYALTY_SHARE) / 1_000) * 1_000,
+    );
+    s.time = s.market.sold!.haematology!.publicAt;
+    const public_ = royaltyOf(s, "haematology");
+    expect(public_).toBeGreaterThan(0);
+    expect(public_).toBeLessThan(exclusive);
+    // Month end pays what is due, and says so.
+    const funds = s.funds;
+    expect(payRoyalties(s)).toBe(public_);
+    expect(s.funds - funds).toBe(public_);
+    expect(s.log.some((l) => /Royalties on our released research/.test(l.text))).toBe(true);
+    // A year from the release the licence has run its course.
+    s.time = s.market.sold!.haematology!.soldAt + ROYALTY_MONTHS * 30 * DAY;
+    expect(royaltyOf(s, "haematology")).toBe(0);
+    expect(payRoyalties(s)).toBe(0);
   });
 
   it("is priced by difficulty", () => {
@@ -243,8 +231,7 @@ describe("the dark web: goods and artifacts", () => {
   it("survives a save", () => {
     const s = quiet();
     s.research.done.push("haematology");
-    s.market.stock.plasma = 2;
-    s.market.demand.plasma = 0.4;
+    s.market.demand.tissue = 0.4;
     findArtifact(s, "jade", "lair", "japan_korea", "Tokyo");
     s.regions.brazil!.pledge = 1.3;
     const t = deserialize(serialize(s));
@@ -375,30 +362,31 @@ describe("the dark web", () => {
     }
   });
 
-  it("buys our research once, at a cost in secrecy; a month or two later it's out, and our goods fetch less", () => {
+  it("buys our research once, at a cost in secrecy; a month or two later it's out", () => {
     const s = quiet();
     expect(sellResearchBlocker(s, "haematology")).toMatch(/don't know/);
     expect(sellResearchBlocker(s, "field-medicine")).toMatch(/Common knowledge/);
+    // A topic with nothing releasable in it is never on the tab, whatever a buyer would pay.
+    expect(sellResearchBlocker(s, "perfecti-strain")).toMatch(/Common knowledge|released/);
     s.research.done.push("vampire-physiology", "haematology");
     expect(researchToSell(s).map((p) => p.id)).toEqual(["vampire-physiology", "haematology"]);
-    const before = fullPrice(s, "plasma");
     const [funds, secrecy] = [s.funds, s.secrecy];
     expect(sellResearch(s, "haematology")).toBeNull();
     expect(s.funds - funds).toBe(researchPrice(s, "haematology"));
     expect(researchPrice(s, "haematology")).toBe(180 * RESEARCH_PRICE_PER_POINT);
     expect(s.secrecy).toBeLessThan(secrecy);
+    // What went out is the portion marked (R), not the file.
+    expect(s.log.some((l) => /Released the unclassified portion/.test(l.text))).toBe(true);
     expect(sellResearch(s, "haematology")).toMatch(/Sold already/);
     const sold = s.market.sold!.haematology!;
     expect(sold.publicAt - sold.soldAt).toBeGreaterThanOrEqual(LEAK_DAYS[0] * DAY);
     expect(sold.publicAt - sold.soldAt).toBeLessThanOrEqual(LEAK_DAYS[1] * DAY);
     expect(topicPublic(s, "haematology")).toBe(false);
-    expect(fullPrice(s, "plasma")).toBe(before);
     s.time = sold.publicAt;
     dailyMarket(s);
     expect(topicPublic(s, "haematology")).toBe(true);
     expect(s.market.sold!.haematology!.out).toBe(true);
     expect(s.log.some((l) => /haematology data is out/.test(l.text))).toBe(true);
-    expect(fullPrice(s, "plasma")).toBe(before * LEAKED_GOOD_PRICE);
     // It survives a save.
     expect(deserialize(serialize(s)).market.sold).toEqual(s.market.sold);
   });

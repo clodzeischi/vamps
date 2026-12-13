@@ -426,6 +426,7 @@ function MonthlyReport({ r }: { r: Report }) {
       <Line label={`Holy See stipend${stipendNote}`} amount={r.stipend} />
       <Line label="Regional contributions" amount={r.regional} />
       {(r.market ?? 0) > 0 && <Line label="Dark web" amount={r.market!} />}
+      {(r.royalties ?? 0) > 0 && <Line label="Royalties" amount={r.royalties!} />}
       <Line label="Installations" amount={r.running} spent />
       <Line label="Operative upkeep" amount={r.upkeep ?? 0} spent />
       <Line label="Aircraft" amount={r.aircraft ?? 0} spent />

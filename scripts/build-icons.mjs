@@ -148,7 +148,6 @@ const ICONS = {
   "lamp-battery": "battery-pack",
   "excimer-lance": "laser-gun",
   "lance-capacitor": "car-battery",
-  "lantern-suit": "armor-upgrade",
   "night-optics": "night-vision",
   "thermal-sight": "heat-haze",
   "motion-tracker": "radar-sweep",

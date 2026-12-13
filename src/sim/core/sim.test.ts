@@ -536,6 +536,27 @@ describe("older saves", () => {
     expect(() => deserialize(JSON.stringify(old))).toThrow(/before 1\.0/);
   });
 
+  it("from 16 lose the Lantern suit and the made-to-sell goods", () => {
+    const old = JSON.parse(serialize(newCampaign("inquisitor", 30)));
+    old.version = 16;
+    const b = old.state.installations.find((i: { kind: string }) => i.kind === "base");
+    b.armoury["lantern-suit"] = 2;
+    old.state.agents[0].gear = { armour: "lantern-suit", stowed: [{ item: "lantern-suit" }] };
+    old.state.market.stock.plasma = 3;
+    old.state.market.demand.inserts = 0.4;
+    old.state.research.done.push("lantern-suit");
+    old.state.projects.push({ id: "p1", projectId: "make-plasma", baseId: b.id, progress: 0 });
+    const s = deserialize(JSON.stringify(old));
+    const base = s.installations.find((i) => i.kind === "base")!;
+    expect(Object.keys(base.armoury ?? {})).not.toContain("lantern-suit");
+    expect(s.agents[0]!.gear!.armour).toBeUndefined();
+    expect(s.agents[0]!.gear!.stowed).toEqual([]);
+    expect(s.market.stock).toEqual({});
+    expect(s.market.demand).toEqual({});
+    expect(s.research.done).not.toContain("lantern-suit");
+    expect(s.projects).toEqual([]);
+  });
+
   it("from 1.0 on are upgraded step by step, and every released version has a step", () => {
     for (let v = FIRST_RELEASED; v < STATE_VERSION; v++) expect(MIGRATIONS[v]).toBeDefined();
     // A step runs on the state it's given, in order.

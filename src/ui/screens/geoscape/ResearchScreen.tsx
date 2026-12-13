@@ -380,6 +380,11 @@ function Report({
           <Para n={++k} head="Applications" mark={pm}>
             <span className="report-applies">{p.outcome}</span>
           </Para>
+          {p.release && (
+            <Para n={++k} head="Release" mark={PORTION_MARKS.restricted}>
+              {p.release}
+            </Para>
+          )}
         </>
       ) : (
         <Para n={++k} head="Proposal" mark={pm}>

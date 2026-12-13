@@ -93,7 +93,7 @@ import {
 } from "../base/research";
 import { engineeringQueue } from "../base/engineering";
 import { researchBlocked, researchQueue } from "../base/science";
-import { projectById, type ProjectDef } from "../../data/research";
+import { type ProjectDef } from "../../data/research";
 import {
   demandOf,
   GOOD_IDS,
@@ -111,7 +111,6 @@ import {
   itemMarket,
   lotOf,
   researchToSell,
-  GOODS,
   stockOf,
 } from "../economy/market";
 import {
@@ -490,11 +489,9 @@ const PRIORITY = [
 function trade(s: GameState, st: BotStats) {
   const short = s.funds < reserve(s);
   if (tycoon) {
-    // Research data: anything no trade good depends on (selling those halves the good's price).
-    const needed = new Set(GOOD_IDS.map((g) => GOODS[g].requires));
+    // Release the portion marked (R): the lump sum, and royalties every month after.
     for (const p of researchToSell(s))
-      if (!needed.has(p.id) && !s.market.sold?.[p.id] && !sellResearch(s, p.id))
-        bump(st, "sold_research");
+      if (!s.market.sold?.[p.id] && !sellResearch(s, p.id)) bump(st, "sold_research");
   }
   const keen = tycoon ? 0.7 : 0.85;
   for (const id of GOOD_IDS) {
@@ -548,26 +545,15 @@ function queueProjects(
   };
   const options = visibleProjects(s, kind).sort((a, b) => rank(a.id) - rank(b.id));
   for (const base of bases) {
-    const busy = engineeringQueue(s, base.id).some((a) => !projectById(a.projectId)?.product);
+    const busy = engineeringQueue(s, base.id).length > 0;
     if (kind === "engineering" && busy) continue;
     if (kind === "research" && researchQueue(s).filter((a) => !researchBlocked(s, a)).length >= 2)
       continue;
     for (const p of options) {
       if (p.id === "build-jet") continue;
       if (p.cost && s.funds < p.cost + reserve(s)) continue;
-      // One line per product, and only while the shelf is nearly empty.
-      if (p.product) {
-        const stocked = stockOf(s, p.product) >= 2;
-        const running = s.projects.some((a) => a.projectId === p.id);
-        if (
-          tycoon
-            ? stockOf(s, p.product) >= 3 || running
-            : stocked || running || demandOf(s, p.product) < 0.5
-        )
-          continue;
-      }
       if (projectBlocker(s, p.id, base.id)) continue;
-      const error = p.product ? queueJob(s, p.id, base.id, 2) : startProject(s, p.id, base.id);
+      const error = startProject(s, p.id, base.id);
       if (!error) bump(st, `started_${kind}`);
       break;
     }

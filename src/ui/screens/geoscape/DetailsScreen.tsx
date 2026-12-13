@@ -76,7 +76,8 @@ function Funds() {
   const lastNet = r
     ? r.stipend +
       r.regional +
-      (r.market ?? 0) -
+      (r.market ?? 0) +
+      (r.royalties ?? 0) -
       r.running -
       r.upkeep -
       r.aircraft -
@@ -119,6 +120,12 @@ function Funds() {
             label="Dark web (so far)"
             now={g.market.earned}
             last={r ? (r.market ?? 0) : undefined}
+          />
+          <Line
+            label="Royalties"
+            now={m.royalties}
+            last={r ? (r.royalties ?? 0) : undefined}
+            note="What licensees of the research we released pay each month."
           />
           <Line label="Installations" now={m.running} last={r?.running} cost />
           <Line label="Operative upkeep" now={m.upkeep} last={r?.upkeep} cost />

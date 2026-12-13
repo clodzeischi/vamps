@@ -67,7 +67,7 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
 ## The workshop screen
 
 `base/Workshop.tsx`, laid out like the other work screens (ui.md,
-Structure): the base's engineers across the top; the catalogue on the left, by shelf (the item groups of `data/itemGroups.ts`, then Aircraft, Goods,
+Structure): the base's engineers across the top; the catalogue on the left, by shelf (the item groups of `data/itemGroups.ts`, then Aircraft,
 Upgrades), each job with what it leans on and its specification in its
 tooltip; on the right the queue (drag to reprioritise, change how many,
 abandon), then the **work order**, worked like the dark web's cart (how
@@ -92,10 +92,16 @@ the order over the catalogue.
   done, **Findings** (the hard-science world-building) and **Outcome**
   (the effect, plainly). Work orders say what they deliver up front.
 * **Classification** (every file, one banner look: ui.md, "Files"):
-  `RESTRICTED` grey (can be sold on the dark web; the default), `CDF ONLY`
-  red (general vampire matters, the Church's internal business), `OPV
+  `RESTRICTED` grey (nothing in it says what the enemy is; the default),
+  `CDF ONLY` red (vampire specifics, the Church's internal business), `OPV
   ONLY` yellow (highly sensitive: HUMINT sources, SIGINT traffic,
-  targeting). CDF and OPV are never sold.
+  targeting). A file carries the **highest marking of its paragraphs**, and
+  each paragraph its own portion mark.
+* **Release** (research.md, "Classification and release"): a topic whose
+  science has a civil use carries one more paragraph, **Release (R)**,
+  under a CDF banner: the same work written with every trace of the enemy
+  taken out. That paragraph, and only it, is what a buyer gets
+  ([economy.md](economy.md)). No file is ever sold whole.
 * **Done**: a short notice only ("New item available in the workshop",
   "New research available"); the findings are read in the research screen.
 
@@ -195,7 +201,7 @@ sight.
   first; the rest stays behind. Captives take seats. With several aircraft,
   the **Haul** window shares captives between them; one that doesn't fit
   is let go (a vampire destroyed).
-* Goods and artifacts are an Order-wide stock. No pilots; losing an
+* Artifacts are an Order-wide stock. No pilots; losing an
   aircraft loses everything aboard.
 
 ## Equipment

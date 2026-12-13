@@ -58,7 +58,6 @@ import {
   asleep,
   unstoppable,
   UV_ON_BAND,
-  LANTERN_BURN,
   VAMPIRE_SEDATION,
 } from "./battle";
 import { silverRemarkable } from "../data/strains";
@@ -331,20 +330,12 @@ export function wound(
       if (clot) seen.push(...notice(b, "slow-clotting", t, "It bleeds like the living"));
     }
   }
-  // The Lantern suit lights when struck: the vampire that clawed burns.
-  const lit =
-    s.kind === "vampire" &&
-    WEAPONS[s.weapon].melee &&
-    t.gear?.armour &&
-    ITEMS[t.gear.armour].lantern
-      ? uvBurn(b, s, LANTERN_BURN)
-      : [];
   const down = t.hp <= 0 ? downed(b, t, crit, overkill) : [];
   // A sedative bolt: after the hit, whatever it does.
   const under = a?.sedates && t.alive ? sedate(b, t, a.sedates) : [];
   return {
     hit: { unit: t.id, damage, crit },
-    events: [...seen, ...down, ...under, ...lit],
+    events: [...seen, ...down, ...under],
   };
 }
 

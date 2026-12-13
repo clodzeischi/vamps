@@ -52,12 +52,11 @@ import {
 } from "../work";
 
 /** The shelf a job is listed on: its item's group, or aircraft, goods, upgrades. */
-const SHELVES = [...ITEM_GROUPS.map((g) => g.name), "Aircraft", "Goods", "Upgrades"];
+const SHELVES = [...ITEM_GROUPS.map((g) => g.name), "Aircraft", "Upgrades"];
 function shelfOf(p: ProjectDef): string {
   if (p.item) return ITEM_GROUPS.find((g) => g.id === itemGroup(p.item!))!.name;
   if (p.needs === "free-hangar" || p.needs === "jet-tanks" || p.needs === "jet-surgery")
     return "Aircraft";
-  if (p.product) return "Goods";
   return "Upgrades";
 }
 

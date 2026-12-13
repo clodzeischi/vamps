@@ -7,7 +7,6 @@
 // give; the findings and the plain outcome once it's done.
 
 import type { Requirement } from "./aptitudes";
-import type { GoodId } from "../sim/core/state";
 import { ITEMS, ITEM_IDS, type ItemId } from "./equipment";
 import { BLOODLINES } from "./bloodlines";
 import { AMMO, AMMO_IDS, CALIBRES } from "./ammo";
@@ -32,10 +31,11 @@ export type Need =
   | `sample:${string}`
   /** An elder's tissue sample of this house. */
   | `elder:${string}`;
-/** A file's marking (research reports, the section's files). `restricted`: could be sold on the dark
- *  web. `cdf`: general vampire matters and the Church's internal business, for the Congregation's eyes
- *  only. `opv`: highly sensitive, the Order's alone (HUMINT sources, SIGINT traffic, targeting). Unset
- *  on a research topic: restricted. */
+/** A file's marking (research reports, the section's files), and a paragraph's. `restricted`: nothing
+ *  in it says what the enemy is, so it can be released. `cdf`: vampire specifics and the Church's
+ *  internal business, for the Congregation's eyes only. `opv`: highly sensitive, the Order's alone
+ *  (HUMINT sources, SIGINT traffic, targeting). A file carries the highest marking of its paragraphs;
+ *  unset on a research topic: restricted. */
 export type Classification = "restricted" | "cdf" | "opv";
 
 export const CLASSIFICATION_WORDS: Record<Classification, string> = {
@@ -65,6 +65,10 @@ export interface ProjectDef {
   findings: string;
   /** Research: the report's assessment and recommendation, in the section's voice (shown once done). */
   assessment?: string;
+  /** Research: the releasable portion, marked (R) in the report however the rest is marked: the same
+   *  science written with every trace of the enemy taken out, as a civil application. This paragraph,
+   *  and only this, is what a buyer gets (`trade.buyer`), so a topic sold must have one. */
+  release?: string;
   classification?: Classification;
   /** Staff-days of work. */
   points: number;
@@ -83,8 +87,6 @@ export interface ProjectDef {
   room?: StudyRoom;
   /** Can be done again (interrogations); engineering ones are ordered in quantity. */
   repeatable?: boolean;
-  /** Goods: each unit made goes into the Order's stores (the dark web's Sell tab; sim/economy/market.ts). */
-  product?: GoodId;
   /** Equipment: each unit made goes into the base's armoury. */
   item?: ItemId;
   /** How many a unit of work makes (rounds: a batch, data/ammo.ts); one if left out. */
@@ -217,7 +219,7 @@ const WRITTEN: ProjectDef[] = [
     points: 180,
     cost: 0,
     requires: ["vampire-physiology"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "We know what they are. We do not yet know why fire and daylight destroy them when bullets do not, or what the sleep is that takes them when they are badly hurt. We propose a second, longer study: their skin under light, and their bodies in torpor.",
     findings:
@@ -235,7 +237,7 @@ const WRITTEN: ProjectDef[] = [
     points: 150,
     cost: 0,
     requires: ["vampire-physiology-2"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "The infection passed from the condemned to their guards in 1244. Before we culture it, we need to be able to hold it: the protocols, the suits and the airlocks of a maximum-containment laboratory.",
     findings:
@@ -410,6 +412,7 @@ const WRITTEN: ProjectDef[] = [
     points: 100,
     cost: 0,
     requires: ["archives-1"],
+    classification: "cdf",
     proposal:
       "Ignatius's Exercises trained Jesuits to notice what moves in their own minds. The depositions of 1244 describe guards whose will was taken from them. We propose to adapt the Exercises as training in attention, for operatives who will face that.",
     findings:
@@ -427,6 +430,7 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["vampire-physiology"],
     needs: "thrall-captive",
+    classification: "cdf",
     proposal:
       "A thrall without its master's blood goes into something like withdrawal. Study one held in containment: what it craves, how long it lasts, and what it would do to be free of it.",
     findings:
@@ -444,6 +448,7 @@ const WRITTEN: ProjectDef[] = [
     points: 150,
     cost: 0,
     requires: ["spiritual-exercises", "thrall-dependence"],
+    classification: "cdf",
     proposal:
       "Our operatives come back from the field changed, and the thralls we free go back to families that do not know what happened to them. We propose a pastoral programme for both, and a chapel to house it.",
     findings:
@@ -461,7 +466,7 @@ const WRITTEN: ProjectDef[] = [
     points: 150,
     cost: 0,
     requires: ["vampire-physiology-2"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "They hunt at night, so their eyes and ears must be extraordinary. What is extraordinary is also easily overloaded. We propose to measure both.",
     findings:
@@ -479,7 +484,7 @@ const WRITTEN: ProjectDef[] = [
     points: 200,
     cost: 0,
     requires: ["haematology"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "The injection we use to finish them in torpor gels their blood. If it could be delivered from a distance, by a round or a bolt, we could finish them in the fight.",
     findings:
@@ -515,6 +520,7 @@ const WRITTEN: ProjectDef[] = [
     points: 150,
     cost: 0,
     requires: ["vampire-physiology-2"],
+    classification: "cdf",
     proposal:
       "In torpor the heart slows to a few beats a minute. Where the blood goes, and how fast, tells us where an injection works fastest.",
     findings:
@@ -532,6 +538,7 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["torpor-metabolism"],
     needs: "vampire-material",
+    classification: "cdf",
     proposal:
       "Their blood breaks down every anaesthetic we have in seconds. Something it can't break down, given in the great veins where torpor pools the blood, should keep one of them under for as long as it takes to carry it out.",
     findings:
@@ -549,7 +556,7 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["pheromones"],
     needs: "vampire-captive",
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "When a vampire takes a mind, a signal passes between them: chemical, acoustic or visual. We do not know which. With one in containment we can watch it try, and measure what it does.",
     findings:
@@ -566,6 +573,7 @@ const WRITTEN: ProjectDef[] = [
     points: 200,
     cost: 0,
     requires: ["spiritual-exercises", "domination-neurology"],
+    classification: "cdf",
     proposal:
       "Ignatius's rules for the discernment of spirits teach a person to tell a movement of their own mind from one pressed on them. Joined to what we now know of domination, they could teach an operative to come back from it sooner.",
     findings:
@@ -582,7 +590,7 @@ const WRITTEN: ProjectDef[] = [
     points: 220,
     cost: 0,
     requires: ["haematology", "vampire-physiology-2"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "Their repair rebuilds a shattered bone in a night. If we can isolate the factors that drive it, a dose of them might do for our operatives in minutes what a hospital does in weeks.",
     findings:
@@ -600,7 +608,7 @@ const WRITTEN: ProjectDef[] = [
     points: 120,
     cost: 0,
     requires: ["vampire-physiology-2"],
-    classification: "restricted",
+    classification: "cdf",
     proposal: "Fire is the one thing that reliably finishes them. A shotgun shell can carry fire.",
     findings:
       "Magnesium burns hotter than anything they can heal through, and a shell can carry enough of it to ignite a target for several seconds. Against their tissue, several seconds is lethal.",
@@ -616,7 +624,7 @@ const WRITTEN: ProjectDef[] = [
     points: 200,
     cost: 0,
     requires: ["uv-weaponry"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "A camera flash is a xenon lamp emptying a capacitor in a millisecond. Built big, with the glass that stops ultraviolet taken out, the same lamp would be a flash of the light that burns them.",
     findings:
@@ -634,7 +642,7 @@ const WRITTEN: ProjectDef[] = [
     points: 250,
     cost: 0,
     requires: ["uv-weaponry"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "Ultraviolet LEDs are made by the million for curing nail varnish and sterilising water. Packed tightly behind a lens and driven far past their rating, they could make a beam.",
     findings:
@@ -651,7 +659,7 @@ const WRITTEN: ProjectDef[] = [
     points: 450,
     cost: 0,
     requires: ["led-arrays"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "LEDs cannot reach the deepest ultraviolet. An excimer laser, of the kind that reshapes corneas, reaches 308 nanometres and carries it as far as the eye can see.",
     findings:
@@ -661,24 +669,6 @@ const WRITTEN: ProjectDef[] = [
     outcome: "The workshops can make the excimer lance and its capacitors.",
   },
   {
-    id: "lantern-suit",
-    kind: "research",
-    name: "Lantern suit",
-    skills: { physics: 1 },
-    points: 400,
-    cost: 0,
-    requires: ["led-arrays", "stf"],
-    classification: "restricted",
-    proposal:
-      "They claw at whoever is closest. Armour that lit up when struck would teach them not to.",
-    findings:
-      "Panels of UV diodes behind the plates, wired to pressure sensors: a blow lights them for one second, directed at the attacker. In trials, subjects stopped striking after the first exposure.",
-    assessment:
-      "Armour that answers a blow with light. In trials, subjects stopped striking after the first exposure. Recommend issue to operatives who lead into rooms.",
-    outcome:
-      "The workshops can make the Lantern suit: armour that burns the vampire that claws it.",
-  },
-  {
     id: "thermoregulation",
     kind: "research",
     name: "Thermoregulation",
@@ -686,6 +676,7 @@ const WRITTEN: ProjectDef[] = [
     points: 120,
     cost: 0,
     requires: ["vampire-physiology-2"],
+    classification: "cdf",
     proposal:
       "A body that barely needs oxygen barely needs heat. If they run cold, a thermal camera should show it.",
     findings:
@@ -753,6 +744,7 @@ const WRITTEN: ProjectDef[] = [
     points: 200,
     cost: 0,
     requires: ["doppler"],
+    classification: "cdf",
     proposal:
       "A thrall we release goes home. If it carried a tag it didn't know about, it would take us with it.",
     findings:
@@ -771,7 +763,7 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["vampire-physiology-2"],
     needs: "feral-sample",
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "Some of them come at us like animals: no guns, no words, no will to bend anyone. The sample we took from one is unlike the others. We propose to find out what hunger does to them.",
     findings:
@@ -788,7 +780,7 @@ const WRITTEN: ProjectDef[] = [
     points: 250,
     cost: 0,
     requires: ["feral-neuropathology", "haematology"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "If hunger makes them feral, then taking the haem out of their blood should do the same, at once, to a vampire that has eaten well.",
     findings:
@@ -805,6 +797,7 @@ const WRITTEN: ProjectDef[] = [
     points: 150,
     cost: 0,
     requires: ["feral-neuropathology", "forensic-pathology"],
+    classification: "cdf",
     proposal:
       "A feeding leaves a body, sooner or later, and bodies go into the public record: coroners' reports, death notices, the statistics. A hungry house leaves more of them.",
     findings:
@@ -844,9 +837,8 @@ const WRITTEN: ProjectDef[] = [
     findings:
       "A claw strike delivers around 60 joules on a contact patch the size of a fingertip: well under a pistol round, but on a smaller area and for ten times as long. Aramid weave alone stretches and lets it through. A thin boron-carbide face, bonded to twelve plies of aramid with a polyurethane interlayer, spreads the load before the weave sees it. The panel is under two kilograms and does not show under a jacket. It is also, incidentally, a very good rifle insert.",
     assessment:
-      "The panel stops a claw and a rifle round alike, and conceals under a jacket. Its value to the security market is considerable, and its sale would not compromise the Order. Recommend limited production for sale, and further work on armour for our own operatives.",
-    outcome:
-      "The workshops can make ceramic inserts to sell. Lighter and stronger armour can now be studied.",
+      "The panel stops a claw and a rifle round alike, and conceals under a jacket. It is ordinary materials science, known outside the Order and classified no higher than restricted. Recommend further work on armour for our own operatives.",
+    outcome: "Lighter and stronger armour can now be studied.",
   },
   {
     id: "signal-analysis",
@@ -875,7 +867,9 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["signal-analysis"],
     trade: { buyer: "a private intelligence contractor that sells to hedge funds", secrecy: 0 },
-    classification: "restricted",
+    release:
+      "Prepared for release as graph theory: how a covert network leaves a hole where its centre should be, and the method that finds it from traffic alone. Our own case material is replaced with three published datasets. No house, nest or den appears in the released text, and the rhythm that makes our version work is cut out of it.",
+    classification: "cdf",
     proposal:
       "Now that we know what a nest's rhythm looks like, the harder question is what it looks like when it is trying not to be seen. The older houses have been hiding for centuries and their thralls are trained to keep normal hours. We propose to model the traffic that is missing: who never calls whom, and what that silence says.",
     findings:
@@ -893,7 +887,9 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["signal-analysis", "vampire-physiology"],
     trade: { buyer: "a data broker working for three governments at once", secrecy: 0 },
-    classification: "restricted",
+    release:
+      "Prepared for release as chronobiology: a free-running rhythm of 24 hours 40 minutes, entrained by darkness alone, its drift in the weeks around midsummer, and how to find the same signature in call records and card payments. Presented as a cohort of fifty subjects with a sleep disorder. The released text does not describe the subjects.",
+    classification: "cdf",
     proposal:
       "Their bodies keep a clock that no human shift worker keeps: the same nocturnal rhythm for decades, through every season. If we know that clock exactly, we can look for it in phone traffic, card payments and camera footage.",
     findings:
@@ -910,7 +906,7 @@ const WRITTEN: ProjectDef[] = [
     points: 220,
     cost: 0,
     requires: ["advanced-signals"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "The older houses encrypt everything, with schemes their thralls set up decades ago and never changed. Old schemes have old weaknesses.",
     findings:
@@ -927,7 +923,7 @@ const WRITTEN: ProjectDef[] = [
     points: 200,
     cost: 0,
     requires: ["advanced-signals"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "A source who lies, or speaks under duress, shows it: in the voice, the skin, the eyes. A thrall's tells are different again. We propose to measure both, so our analysts can tell a true report from a planted one.",
     findings:
@@ -977,7 +973,7 @@ const WRITTEN: ProjectDef[] = [
     points: 250,
     cost: 0,
     requires: ["forensic-pathology", "provirus"],
-    classification: "restricted",
+    classification: "cdf",
     proposal:
       "The houses turn people they know: brothers, cousins, children. A sample's human DNA, run against the public genealogy databases, could name a relative still living outside.",
     findings:
@@ -1033,7 +1029,9 @@ const WRITTEN: ProjectDef[] = [
       buyer: 'a biotech start-up\'s "longevity" programme, through a shell company',
       secrecy: 0.5,
     },
-    classification: "restricted",
+    release:
+      "Prepared for release as a study of an uncharacterised integrated retrovirus in human tissue: the provirus's effect on tissue repair, the haem-synthesis defect it imposes, the porphyrin load in the skin, and the metabolic shutdown that follows when repair outruns supply. The tissue is described as an anonymous European donor series; the released text names no host population, no origin and no cause of death, and gives the photosensitivity as a porphyria variant. The silver findings are held back.",
+    classification: "cdf",
     proposal:
       "The Order has fought them for eight hundred years and has never once put one under a microscope. What we know is folklore and field notes. With tissue on the table we propose a full post-mortem, histology and blood chemistry, starting with the questions our operatives ask: why fire and sunlight work, why bullets do not, and what the sleep is.",
     findings:
@@ -1123,15 +1121,17 @@ const WRITTEN: ProjectDef[] = [
       buyer: "a defence contractor's directed-energy group, through a consultancy",
       secrecy: 0.3,
     },
-    classification: "restricted",
+    release:
+      "Prepared for release as photochemistry: the absorption bands of free porphyrins between 300 and 410 nanometres, the finding that damage scales with intensity rather than total dose, and the engineering of both a millisecond flash and a steady source at those bands. Written as sterilisation and phototherapy work. No biological target is named, and nothing in it says what the light was built to burn.",
+    classification: "cdf",
     proposal:
       "Sunlight kills them, slowly. A hand torch does nothing at all. Somewhere between the two is a light we could carry. We propose to find which wavelengths their porphyrins absorb, at what intensity they burn, and whether anything that bright can be made small enough to load.",
     findings:
       "Their porphyrins absorb hardest in the near ultraviolet, between 300 and 410 nanometres, and the damage scales with intensity, not total dose. A flash of a few milliseconds at the right band does more than an hour of noon sun. A steady glow at that band does less, but it does it for as long as the lamp lasts: none of them will walk into it. A canister of UV diodes and a battery, thrown like a grenade, makes ground they will not cross. The same light, in a cabinet, sterilises a theatre in under a minute.",
     assessment:
-      "A steady light at the right band makes ground they will not enter. This gives a team control of a doorway or a corridor. Recommend UV flares for every team, and sale of the sterilisers to hospitals.",
+      "A steady light at the right band makes ground they will not enter. This gives a team control of a doorway or a corridor. Recommend UV flares for every team, and that the lamp be licensed to the hospital trade.",
     outcome:
-      "The workshops can make UV flares, which vampires won't enter, and UV sterilisers to sell.",
+      "The workshops can make UV flares, which vampires won't enter. The lamp can be released: a licensee sells it as a steriliser and pays us for it.",
   },
   {
     id: "pheromones",
@@ -1145,7 +1145,9 @@ const WRITTEN: ProjectDef[] = [
       buyer: "a contract lab doing sedation research for a pharmaceutical company",
       secrecy: 0.4,
     },
-    classification: "restricted",
+    release:
+      "Prepared for release as receptor pharmacology: a volatile steroid related to androstenone that binds the vomeronasal and olfactory receptors and produces a brief freeze response, and the competitive blocker that occupies them first. Given as work on a synthesised compound. The released text does not say where it was obtained, in whom it was observed, or what the subjects were doing when it took them.",
+    classification: "cdf",
     proposal:
       "Survivors describe the same thing: a smell, sweet and faintly metallic, and then they could not move. Our operatives report it too, in the moment before they are hit. We propose to isolate whatever they breathe out, find what it does to us, and find out whether it can be blocked.",
     findings:
@@ -1167,15 +1169,17 @@ const WRITTEN: ProjectDef[] = [
         "pharmaceutical companies, through cutouts: the anticoagulant data alone is worth a fortune",
       secrecy: 0.5,
     },
-    classification: "restricted",
+    release:
+      "Prepared for release as haematology: a modified haemoglobin recovered from donor plasma that binds oxygen more tightly and gives it up more slowly in the muscle, the peptide anticoagulant found with it, and the synthetic plasma built from both. The donors are described as a trauma series. Nothing in the released text says what they survived, or what was in the wound.",
+    classification: "cdf",
     proposal:
       "Their blood does things to ours. Transfusions from the victims of a feeding behave strangely in the lab: they clot late and carry oxygen for longer than they should. We propose a study of what in their blood survives in a victim's, and whether any of it could be turned to our use.",
     findings:
       "The victims' red cells carry a modified haemoglobin, picked up from the feeder's saliva, that binds oxygen more tightly and gives it up more slowly in the muscle. In small amounts it is harmless and lasts the life of the cell. A course of injections of the purified protein, given to a volunteer, raised her endurance and her tolerance of blood loss measurably within a month. The same work gives us a synthetic plasma that clots on demand.",
     assessment:
-      "A protein taken from their victims makes our operatives harder to kill. The effect is lasting. Recommend the course for every operative and every recruit, and sale of the synthetic plasma.",
+      "A protein taken from their victims makes our operatives harder to kill. The effect is lasting. Recommend the course for every operative and every recruit, and that the plasma work be licensed out.",
     outcome:
-      "Every operative, and every recruit, gains 5 vitality. The workshops can make synthetic plasma to sell.",
+      "Every operative, and every recruit, gains 5 vitality. The plasma work can be released: a licensee makes and sells it, and pays us for it.",
   },
   // ----- Engineering -----
   {
@@ -1482,20 +1486,6 @@ const WRITTEN: ProjectDef[] = [
     findings: "Excimer lances in the armoury.",
   },
   {
-    id: "make-lantern-suit",
-    kind: "engineering",
-    name: "Lantern suits",
-    skills: { electronics: 0.5, ballistics: 0.5 },
-    points: 40,
-    cost: 40000,
-    requires: ["lantern-suit"],
-    repeatable: true,
-    item: "lantern-suit",
-    outcome: "Lantern suits, into the armoury.",
-    proposal: "Plates over STF, lined with UV panels on pressure switches.",
-    findings: "Lantern suits in the armoury.",
-  },
-  {
     id: "make-night-optics",
     kind: "engineering",
     name: "Night optics",
@@ -1581,64 +1571,6 @@ const WRITTEN: ProjectDef[] = [
     findings: "A surgical module is fitted.",
   },
   // ----- Goods, made in quantity into stores (sold, if anyone thinks to, on the dark web: sim/economy/market.ts) -----
-  {
-    id: "make-plasma",
-    kind: "engineering",
-    name: "Synthetic plasma",
-    skills: { chemistry: 1 },
-    points: 45,
-    cost: 60_000,
-    requires: ["haematology"],
-    repeatable: true,
-    product: "plasma",
-    outcome: "Synthetic plasma, a batch at a time, into stores.",
-    proposal: "A clotting, oxygen-carrying plasma built on what their blood taught us.",
-    findings: "The synthetic plasma is made and in stores.",
-  },
-  {
-    id: "make-blockers",
-    kind: "engineering",
-    name: "Pheromone blockers",
-    skills: { chemistry: 1 },
-    points: 40,
-    cost: 45_000,
-    requires: ["pheromones"],
-    repeatable: true,
-    product: "blockers",
-    outcome: "Pheromone blockers, a batch at a time, into stores.",
-    proposal:
-      "Our nasal spray, without the incense, for police who keep finding victims who didn't run.",
-    findings: "The pheromone blockers are made and in stores.",
-  },
-  {
-    id: "make-sterilisers",
-    kind: "engineering",
-    name: "UV sterilisers",
-    skills: { electronics: 1 },
-    points: 30,
-    cost: 35_000,
-    requires: ["uv-weaponry"],
-    repeatable: true,
-    product: "sterilisers",
-    outcome: "UV sterilisers, a batch at a time, into stores.",
-    proposal:
-      "Our munitions research, turned into lamps that clean an operating theatre in a minute.",
-    findings: "The UV sterilisers are made and in stores.",
-  },
-  {
-    id: "make-inserts",
-    kind: "engineering",
-    name: "Ceramic inserts",
-    skills: { ballistics: 1 },
-    points: 25,
-    cost: 25_000,
-    requires: ["composite-armour"],
-    repeatable: true,
-    product: "inserts",
-    outcome: "Ceramic inserts, a batch at a time, into stores.",
-    proposal: "Body-armour plates on the pattern of our own.",
-    findings: "The ceramic inserts are made and in stores.",
-  },
   ...AMMO_PROJECTS,
 ];
 
@@ -1662,7 +1594,6 @@ const FEEDERS: Partial<Record<ItemId, Partial<Record<ItemId, number>>>> = {
   "m110-sd": { m110: 1 },
   "stf-vest": { "soft-vest": 1 },
   "heavy-plate": { "tactical-vest": 1 },
-  "lantern-suit": { "tactical-vest": 1 },
   "trauma-kit-adv": { medkit: 1 },
   "thermal-sight": { helmet: 1 },
   "vampire-sedative": { sedative: 1 },
