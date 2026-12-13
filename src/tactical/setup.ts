@@ -242,6 +242,8 @@ export function newSkirmish(
           kind: "hostage",
           side: "neutral",
           name: n === 1 ? "The prisoner" : `Prisoner ${i + 1}`,
+          // The first is the one the lead was about.
+          ...(i === 0 && opts.heldFemale !== undefined ? { female: opts.heldFemale } : {}),
           ...p,
           hp: PRISONER_HP,
           maxHp: PRISONER_HP,

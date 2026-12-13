@@ -316,11 +316,18 @@ export const staffAt = (s: GameState, b: Installation, kind: StaffRole): number 
 export const occupantsAt = (s: GameState, baseId: string): number =>
   agentsAt(s, baseId).filter((p) => !p.unhoused).length +
   staffOf(s, baseId).filter((p) => !p.unhoused).length;
-/** Staff of a role at work: not in transit, at a base that stands (at that base, if given). */
+/** Staff of a role at work: not in transit, at a base that stands and has their room built (a
+ *  laboratory, a workshop, a fusion cell); at that base, if given. */
 export function staffAtWork(s: GameState, role: StaffRole, baseId?: string): StaffMember[] {
   const ready = new Set(
     s.installations
-      .filter((b) => b.kind === "base" && isReady(s, b) && (!baseId || b.id === baseId))
+      .filter(
+        (b) =>
+          b.kind === "base" &&
+          isReady(s, b) &&
+          (!baseId || b.id === baseId) &&
+          facilityCount(b, STAFF[role].facility) > 0,
+      )
       .map((b) => b.id),
   );
   return s.staff.filter((p) => p.role === role && !staffAway(s, p) && ready.has(p.baseId));

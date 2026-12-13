@@ -125,9 +125,10 @@ blood-red edge), *key* (raised buttons and tabs), *lit* (the chosen tab),
 headings, icons, what's chosen and the main button, never frames.** A
 button repeated down a list (Recruit, Hire) is plain, not gold. The
 main menu is a tabbed console (New, Load, Skirmish, Settings, Credits).
-New lists the three difficulties in a column, names only (the blurb in a
-tooltip), with two checks under them: Cardinal's guidance and Brutal (no
-saving in battle, aptitudes grow 10% faster).
+New has two checks on top, Cardinal's guidance and Brutal (no saving in
+battle, aptitudes grow 10% faster), then the three difficulties in a
+column, names only (the blurb in a tooltip): clicking one starts the
+campaign, no separate Begin button.
 
 * **Font**: system monospace everywhere, no web fonts; type scale at the
   end of `theme.css`, nothing under 11 px.

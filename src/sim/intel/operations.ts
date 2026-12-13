@@ -5,7 +5,7 @@
 // finishes undisturbed costs support in its region. The intelligence section
 // finds them (sim/intel/intel.ts: stations and assets are its collection), and
 // volunteers come forward on their own; a real lead left to expire costs
-// extra support (we knew, and did nothing).
+// extra support. Either way the log says afterwards what it was.
 
 import { changeFeeding, FEEDING } from "../campaign/feeding";
 import { noteActivity } from "./activity";
@@ -35,6 +35,7 @@ import {
   type GameState,
   type Lead,
   type LeadKind,
+  type HeldPlace,
   type Operation,
   type OperationKind,
   LeadVia,
@@ -115,6 +116,8 @@ interface LeadTemplate {
   /** The channels the story could have come by (it says intercepts, or a priest passed it on); all if unset. */
   by?: LeadVia[];
   who?: { role: string; asset: AssetKind; female?: boolean };
+  /** A rescue: who is held (their sex, if the text says) and where (if it names a place). */
+  held?: { female?: boolean; place?: HeldPlace };
 }
 
 const TEMPLATES: Record<Exclude<LeadKind, "double">, LeadTemplate[]> = {
@@ -189,21 +192,25 @@ const TEMPLATES: Record<Exclude<LeadKind, "double">, LeadTemplate[]> = {
     {
       title: "Missing three days, {city}",
       text: "A missing-person case in {city} fits a feeding pattern: missing three days, phone registering on the same block every night. She may still be alive.",
+      held: { female: true },
     },
     {
       title: "The guest of honour, {city}",
-      text: 'A teenager in {city} disappeared after a casting call. Intercepts refer to "the guest of honour". Estimated time remaining: one day.',
+      text: 'A young woman in {city} disappeared after a casting call. Intercepts refer to "the guest of honour". Estimated time remaining: one day.',
       by: ["sigint"],
+      held: { female: true },
     },
     {
       title: "The basement, {city}",
       text: "Neighbours in {city} report screaming from a basement that does not appear on the property deeds.",
       by: ["humint", "osint"],
+      held: { place: "basement" },
     },
     {
       title: "Dismissed by police, {city}",
       text: "A parishioner in {city} reported her mother missing and was sent home by police. The parish priest followed it up: the mother's last call came from a building sold last month, for cash.",
       by: ["humint"],
+      held: { female: true },
     },
   ],
   feeding: [
@@ -229,15 +236,18 @@ const NEWS_TEMPLATES: Record<NewsKind, LeadTemplate[]> = {
   rescue: [
     {
       title: "Missing, {city}",
-      text: "Local news in {city} leads with a missing woman, 26, last seen leaving a night shift. Police have found her car. Her phone still connects from within the city, only at night. Time is measured in hours.",
+      text: "Local news in {city} leads with a missing woman, 26, last seen leaving a night shift at the hospital. Police have found her car in its car park. Her phone still connects from within the city, only at night. Time is measured in hours.",
+      held: { female: true },
     },
     {
-      title: "Child abducted, {city}",
-      text: "Every channel in {city} is showing the same school photograph: a boy taken from a bus stop, a white van on a doorbell camera. The van is registered to a company that does not exist.",
+      title: "Student abducted, {city}",
+      text: "Every channel in {city} is showing the same photograph: a student, 19, taken from a bus stop, a white van on a doorbell camera. The van is registered to a company that does not exist.",
+      held: { female: false },
     },
     {
       title: "The top two floors, {city}",
       text: "Live from {city}: a police cordon around an apartment block. Residents say no one has come down from the top two floors in three days. Police are waiting for a negotiator. There will be no negotiation.",
+      held: { place: "apartments" },
     },
   ],
   feeding: [
@@ -395,6 +405,15 @@ export function composeLead(
         : ""),
     missionId: null,
     via,
+    // A rescue: the prisoner as the story has them (the sex, when it doesn't say, by the lead's number).
+    ...(k === "rescue"
+      ? {
+          held: {
+            female: template.held?.female ?? s.nextId % 2 === 0,
+            ...(template.held?.place ? { place: template.held.place } : {}),
+          },
+        }
+      : {}),
     ...(profile
       ? {
           who: profile.role,
@@ -456,13 +475,24 @@ function finishOperation(s: GameState, op: Operation, ignored: boolean) {
   if (ignored) {
     patronFailed(s, op.regionId);
     creditRegion(s, op.regionId, PLEDGE.ignored);
-    addLog(
-      s,
-      `We knew about ${op.city}, and did nothing. Support in ${regionById(op.regionId)?.name} falls.`,
-      "bad",
-    );
   }
+  // Undetected or not, the damage shows afterwards: say what it was.
+  const what = `${withArticle(`${b.short} ${OP_NAMES[op.kind]}`)} in ${op.city}`;
+  const region = regionById(op.regionId)?.name ?? op.city;
+  addLog(
+    s,
+    ignored
+      ? `The lead went cold: ${what} ran its course before we acted. Support in ${region} down.`
+      : `There was ${what} that we didn't catch in time. Support in ${region} down.`,
+    "bad",
+  );
 }
+
+const OP_NAMES: Record<OperationKind, string> = {
+  feeding: "feeding ring",
+  recruitment: "recruitment cell",
+  infiltration: "infiltration",
+};
 
 /** Hourly: launch operations, expire leads, finish operations. */
 export function hourlyOperations(s: GameState) {

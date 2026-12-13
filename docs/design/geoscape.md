@@ -94,7 +94,10 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   Hangars ([base.md](base.md)): people and captives 1 seat each, of 16;
   seats taken out in the hangar give the **hold**, 4 × 6 cells a seat
   (a new jet: 12 seats, 16 × 6), where each item takes its
-  inventory size and rounds go by the stack. Staff ride only to bases. A sedated **vampire captive dies 24 h after being taken**
+  inventory size and rounds go by the stack. Away from base, seats and
+  hold can't change and nothing is loaded, but **what's in the hold can be
+  rearranged** (to make room for a swap of an operator's kit), except
+  during the operation itself. Staff ride only to bases. A sedated **vampire captive dies 24 h after being taken**
   if not yet in a cell; a human keeps.
 * **Airline** travel is admin only: staff and transfers between bases, and
   operators going to source meetings. No mission is flown by airline.
@@ -117,7 +120,10 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
 Bloodlines run **operations** (feeding, infiltration, harvest, PR, supply,
 recruitment) in their homelands (`sim/intel/operations.ts`). Found ones become
 **leads** with a lifetime, each real or noise with an honest confidence;
-ignored real ones complete and cost support.
+ignored real ones complete and cost support. Every operation that runs its
+course, found or not, is logged afterwards for what it was ("There was a
+Perfecti recruitment cell in Vicenza that we didn't catch in time. Support
+in Veneto down."), never as something we knew of.
 
 * Lead kinds: capture and interrogate, volunteer source, double agent (an
   ambush posing as a source), surveillance, recovery, rescue (often a
@@ -175,7 +181,10 @@ ignored real ones complete and cost support.
   jobs that use them (10% more in a Brutal campaign, the extra tenth as a
   chance of a whole point). **Vitality** (HP) is separate: rolled 30–50, it
   doesn't grow with experience, only through research and kit.
-* **HP is Vitality.** Wounds heal 6 a day (9 with field medicine). Wounded
+* **HP is Vitality.** Battle wounds carry over to the campaign; trauma
+  kits left after a fight patch the worst; wounds heal 6 a day (9 with
+  field medicine), but not aboard a jet away from home without a surgical
+  module. Wounded
   operatives can be sent and fight with what they have; default teams and bots
   pick only the fit.
 * Upkeep, not salary (vows of poverty), by aptitude like everyone's pay

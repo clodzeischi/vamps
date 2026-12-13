@@ -54,11 +54,21 @@ export interface MapRequest {
 
 /** Units a side of a square block map: 5 (40 tiles) for a nest, 6 (48) for a den or haven, 7 (56) round a lair. */
 const UNITS: Record<SiteSize, number> = { nest: 5, den: 6, haven: 6, lair: 7 };
+/** The long map (an extraction): 4 units wide, this long. */
+const LONG = 7;
+/** Apartments are tall, every building storeys to clear: their maps are a unit smaller a side, and
+ *  the long map shorter, so going door to door doesn't become a chore (user, 2026-12-12). */
+const TALL_LESS = 1;
+const TALL_LONG = 5;
+const tall = (setting: Setting) => setting === "apartments";
+/** Units a side of a square map, and the long map's length, for a setting. */
+const unitsOf = (setting: Setting, size: SiteSize) => UNITS[size] - (tall(setting) ? TALL_LESS : 0);
+const lengthOf = (setting: Setting) => (tall(setting) ? TALL_LONG : LONG);
 /** A map's width and height in tiles. */
 export const mapDims = (setting: Setting, size: SiteSize, layout: Layout = "square") => {
   if (setting === "lair") return { w: UNITS.lair * U, h: UNITS.lair * U };
-  if (layout === "long") return { w: 4 * U, h: 7 * U };
-  return { w: UNITS[size] * U, h: UNITS[size] * U };
+  if (layout === "long") return { w: 4 * U, h: lengthOf(setting) * U };
+  return { w: unitsOf(setting, size) * U, h: unitsOf(setting, size) * U };
 };
 /** A square map's side in tiles. */
 export const mapSize = (setting: Setting, size: SiteSize) => mapDims(setting, size).w;
@@ -187,7 +197,8 @@ function fromBlocks(req: MapRequest): BattleMap {
   const { m, buildings } = blockMap({
     seed: req.seed,
     terrain,
-    size: UNITS[req.size],
+    size: unitsOf(req.setting, req.size),
+    length: lengthOf(req.setting),
     layout: req.layout ?? "square",
     target: req.size === "lair" ? "haven" : req.size,
     targetId:

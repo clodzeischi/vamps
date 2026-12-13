@@ -732,7 +732,7 @@ function cardinalsContact(s: GameState) {
   announceLead(
     s,
     lead,
-    `When I was a young operative, I ran a small but productive network of sources. Some of them still reach out occasionally. One of them has told us they may have found a Perfecti nest here in Europe.` +
+    `I still have friends in parishes all over the world. They may not fully know what it is we do, but they are friends of the Order, and from time to time they will forward us tips and leads. Some will be good, some bad: pay attention to the analysts' confidence.\n\nThe first has come in already. A parishioner here in Europe may have found a Perfecti nest.` +
       (s.story.guidance
         ? `\n\nOpen a file on them from the lead, then send one operative in civilian clothes to the first meeting. A first meeting is mostly listening: who they are, what they saw, whether they can be trusted.`
         : ""),

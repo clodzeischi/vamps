@@ -199,9 +199,17 @@ export function battleForMission(
           : "haven";
   // Where: a rescue is mostly from a hospital or a supermarket in town; otherwise
   // mostly town or country, now and then an apartment block or a works yard.
+  // Where the lead says they're held, the map is that place.
   const roll = seed % 20;
+  const place = pending.held?.place;
   const landmark: "hospital" | "store" | undefined =
-    pending.hostage && roll < 14 ? (roll % 2 ? "hospital" : "store") : undefined;
+    place === "hospital" || place === "store"
+      ? place
+      : pending.hostage && !place && roll < 14
+        ? roll % 2
+          ? "hospital"
+          : "store"
+        : undefined;
   // An escape is from a meeting in town (a café, a flat): mostly the town, now and then the flats.
   const setting: Setting =
     size === "lair"
@@ -212,13 +220,17 @@ export function battleForMission(
           : "apartments"
         : landmark
           ? "urban"
-          : roll < 11
-            ? "urban"
-            : roll < 13
-              ? "apartments"
-              : roll < 15
-                ? "industrial"
-                : "rural";
+          : place === "apartments"
+            ? "apartments"
+            : place === "basement"
+              ? "urban"
+              : roll < 11
+                ? "urban"
+                : roll < 13
+                  ? "apartments"
+                  : roll < 15
+                    ? "industrial"
+                    : "rural";
   // People about (more in town, far more by day); a dud's neighbours at home. A horde: the town's
   // people, out on the streets, the ones the team is there to keep alive.
   const night = isNight(s.time, m.pos.lon);
@@ -244,7 +256,12 @@ export function battleForMission(
     ...(pending.site === "den" && !pending.dud ? { devices: DEN_DEVICES } : {}),
     ...(pending.escape ? { start: missionAgents(s, m).length } : {}),
     ...(pending.horde ? { horde: true } : {}),
-    basement: pending.site ? pending.site !== "nest" || seed % 2 === 0 : false,
+    basement:
+      place === "basement"
+        ? true
+        : pending.site
+          ? pending.site !== "nest" || seed % 2 === 0
+          : false,
     landmark,
     // A rescue or an escape is an extraction: the long map, in (or ambushed) at one end, out at the other.
     layout: (pending.hostage || pending.escape) && size !== "lair" ? "long" : "square",
@@ -288,6 +305,7 @@ export function battleForMission(
     squad,
     loot: pending.site && !pending.dud ? LOOT_CRATES[pending.site] : 0,
     hostage: !!pending.hostage,
+    ...(pending.held ? { heldFemale: pending.held.female } : {}),
     ...(pending.dud ? { dud: true } : {}),
     ...(pending.escape ? { escape: true } : {}),
     ...(pending.horde ? { horde: true } : {}),

@@ -6,6 +6,7 @@
 // if it isn't taken. Asset calls and disinformation (sim/intel/humint.ts) run here
 // too: one finish for every covert job, each kind with its own roll and effects.
 import { gainOf } from "../people/aptitudes";
+import type { OperatorAptitude } from "../../data/aptitudes";
 import { REGIONS, regionById, type City } from "../../data/regions";
 import { skillChance } from "../people/skill";
 import {
@@ -326,13 +327,22 @@ function finish(s: GameState, c: CoverUp) {
       : rollCoverUp(c, p, r);
 
   const stat = primaryStat(c.weights);
+  const won = result === "success";
   const improved: string[] = [];
   for (const a of agents) {
     if (!s.agents.includes(a)) continue; // taken in a trap
     backToBase(s, a);
-    const line = improvementLine(a, {
-      [stat]: train(a, stat, gainOf(s, r, result === "success" ? r.int(1, 2) : r.int(0, 1))),
-    });
+    const gains: Partial<Record<OperatorAptitude, number>> = {};
+    if (source || asset) {
+      // HUMINT is the handler's whole job: every aptitude it leans on grows, the main one most,
+      // and even a bad meeting teaches something (user, 2026-12-12).
+      for (const k of Object.keys(c.weights) as OperatorAptitude[]) {
+        const main = k === stat;
+        const n = won ? (main ? r.int(2, 4) : r.int(1, 2)) : main ? r.int(1, 2) : r.int(0, 1);
+        gains[k] = train(a, k, gainOf(s, r, n));
+      }
+    } else gains[stat] = train(a, stat, gainOf(s, r, won ? r.int(1, 2) : r.int(0, 1)));
+    const line = improvementLine(a, gains);
     if (line) improved.push(line);
     a.missions++;
   }

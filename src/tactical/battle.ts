@@ -407,6 +407,8 @@ export interface SkirmishOptions {
   hostage?: boolean;
   /** A rescue's prisoners (1 if left out). */
   hostages?: number;
+  /** A rescue: the prisoner is a woman (true), a man (false), or either (left out). */
+  heldFemale?: boolean;
   /** An escape (evading capture): the team starts concealed at the map's `start` (an alley); waves from the start, searching. */
   escape?: boolean;
   /** A horde (a feeding): no hideout; the town's people about; waves from the edges, a set number. */

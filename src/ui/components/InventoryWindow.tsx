@@ -38,7 +38,9 @@ export function InventoryWindow({
             >
               ◀
             </button>
-            <span>{name}</span>
+            <span className="inv-name" title={name}>
+              {name}
+            </span>
             <button
               className="mini"
               disabled={!canStep}

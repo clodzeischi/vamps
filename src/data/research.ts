@@ -1689,7 +1689,7 @@ const GENERATED: ProjectDef[] = ITEM_IDS.filter(
     skills:
       d.use === "heal" || d.use === "inject" || d.use === "throw"
         ? { chemistry: 1 }
-        : d.use === "device"
+        : d.use === "device" || d.use === "launch"
           ? { electronics: 1 }
           : { ballistics: 1 },
     points: 1,

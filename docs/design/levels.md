@@ -92,7 +92,11 @@ high-Tradecraft operative missions where they're the right pick.
   and Tradecraft check (`DUD`, `sim/missions/plays.ts`). In skirmish:
   "Dud".
 * **Rescue**: one to three prisoners (one in the campaign) held in the
-  hideout at the far end of the long map, a vampire standing guard. Once
+  hideout at the far end of the long map, a vampire standing guard. In
+  the campaign the battle follows the lead: the prisoner is the man or
+  woman it describes, and a place it names (a basement, an apartment
+  block, a hospital) is the map; otherwise mostly a hospital or a
+  supermarket in town. Once
   the team cuts one loose (stands next to them), waves come in from the
   edges, the first two turns later, until the team is out. A prisoner has
   30 health and no armour. Killing everyone doesn't end it: the battle
@@ -211,7 +215,9 @@ One drawing per block serves every mission; the mission configures it:
 ## The generator
 
 * **A unit of 8 tiles.** Blocks are 8 × 8 to 16 × 16; maps 5 units a side
-  (nest), 6 (den, haven), or 4 × 7 long (extraction).
+  (nest), 6 (den, haven), or 4 × 7 long (extraction). **Apartments** are a
+  unit smaller a side and 4 × 5 long: every building there is storeys to
+  clear door to door, and a big map of them was a chore (user).
 * **Roads first, as the dividers**: one unit wide, all road (parking, two
   lanes, parking; a country lane is dirt between verges), by rule: one
   across, two parallel, a T, a Z, an L, a cross; a long map one the length

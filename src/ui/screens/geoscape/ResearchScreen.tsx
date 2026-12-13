@@ -3,8 +3,8 @@
 // its days at today's staff and what it leans on; on the right the team, the queue, then the chosen
 // project: what it takes and how to start it, over its report (a research proposal, findings
 // once done).
-// Projects whose prerequisites aren't met, or whose material (a sample, a captive) no base holds,
-// are hidden.
+// Projects whose prerequisites aren't met are hidden; those whose material (a sample, a captive)
+// or room no base holds are listed greyed out, with what they need.
 import {
   PORTION_MARKS,
   STUDY_ROOM_WORDS,
@@ -63,6 +63,7 @@ function ListItem({
   done,
   days,
   note,
+  off,
   show,
 }: {
   p: ProjectDef;
@@ -70,13 +71,16 @@ function ListItem({
   done?: boolean;
   days?: { text: string; tip: string };
   note?: string;
+  /** Why it can't be started yet (greyed out). */
+  off?: string;
   show: (id: string) => void;
 }) {
   const g = useGame();
   return (
     <li>
       <button
-        className={`rlist-row${selected ? " on" : ""}${done ? " done" : ""}`}
+        className={`rlist-row${selected ? " on" : ""}${done ? " done" : ""}${off ? " off" : ""}`}
+        data-tip={off}
         onClick={() => show(p.id)}
       >
         <Icon name={iconOf(p)} size={22} />
@@ -106,10 +110,9 @@ function Catalogue({ selected, show }: { selected: string | null; show: (id: str
   const g = useGame();
   const visible = visibleProjects(g, "research");
   const queued = new Set(researchQueue(g).map((a) => a.projectId));
-  const plain = visible.filter(
-    (p) => needMetSomewhere(g, p) && (p.repeatable || !queued.has(p.id)),
-  );
-  const hidden = visible.filter((p) => !needMetSomewhere(g, p)).length;
+  const open = visible.filter((p) => p.repeatable || !queued.has(p.id));
+  const plain = open.filter((p) => needMetSomewhere(g, p));
+  const waiting = open.filter((p) => !needMetSomewhere(g, p));
   const done = PROJECTS.filter((p) => p.kind === "research" && researched(g, p.id));
   return (
     <nav className="rlist">
@@ -138,11 +141,23 @@ function Catalogue({ selected, show }: { selected: string | null; show: (id: str
           })}
         </ul>
       )}
-      {hidden > 0 && (
-        <p className="small dim">
-          {hidden === 1 ? "One more project needs" : `${hidden} more projects need`} something no
-          base holds yet: a tissue sample or a captive.
-        </p>
+      {waiting.length > 0 && (
+        <>
+          <h4 className="section-title">
+            Not yet possible <span className="tab-count">{waiting.length}</span>
+          </h4>
+          <ul className="list">
+            {waiting.map((p) => (
+              <ListItem
+                key={p.id}
+                p={p}
+                show={show}
+                selected={selected === p.id}
+                off={p.needs ? needWords(p.needs) : "Not yet possible"}
+              />
+            ))}
+          </ul>
+        </>
       )}
       {done.length > 0 && (
         <>

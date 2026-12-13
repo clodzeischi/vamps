@@ -76,7 +76,7 @@ right one to cover first. Scripted beats (`BEATS`, each plays once):
 | When | Beat |
 |---|---|
 | Day 0 | "OPV's Standing Orders", the cardinal's overview: the war, why only her, and the breakthrough that gives us a chance at her. With guidance: speak to Dr. Lehmann and begin the archives |
-| A day after the guidance's word on intelligence (day 5 without guidance) | **The cardinal's contact**: a low-tier source of his own, placed near one of her nests (a random one, anywhere in Europe), a walk-in to meet with one operative. The first good meeting tells the nest |
+| A day after the guidance's word on intelligence (day 5 without guidance) | **The cardinal's contact**: a low-tier source, a parishioner passed on by one of his friends in the parishes (who forward tips, good and bad: mind the analysts' confidence), placed near one of her nests (a random one, anywhere in Europe), a walk-in to meet with one operative. The first good meeting tells the nest |
 | Day 10 | "Out of reach": every line in Europe converges on Agnes and the Serpenta Sigil, and there the trail ends (no "her name is Agnes" reveal) |
 | Her tissue first home | "No small matter": the cardinal's worry that she will notice, and no more |
 

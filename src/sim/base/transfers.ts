@@ -277,10 +277,14 @@ export function stow(s: GameState, aircraftId: string, item: ItemId, n: number, 
 }
 
 /** Moving a crate within the hold, from where it lies to another cell: why not, or null. */
+/** Its team is fighting (or the operation is under way) right now. */
+const craftInBattle = (s: GameState, c: { id: string }) =>
+  s.missions.some((m) => m.craftIds.includes(c.id) && (m.option || m.battle));
 export function holdMoveBlocker(s: GameState, aircraftId: string, from: HoldCell, to: HoldCell) {
   const c = craftById(s, aircraftId);
   if (!c) return "No such aircraft.";
-  if (isCraftDeployed(s, c)) return "Only at its base is the hold loaded.";
+  // Rearranging what's already aboard is allowed anywhere: room made in the field, to swap kit.
+  if (craftInBattle(s, c)) return "Not during the fight.";
   const laid = packHold(c, c.cargo?.items).laid;
   const piece = laid.find((l) => l.x === from.x && l.y === from.y);
   if (!piece) return "Nothing there.";

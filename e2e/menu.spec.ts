@@ -18,7 +18,7 @@ test("a key is rebound, works, and goes back to its default", async ({ game, pag
   await page.keyboard.press("p");
   await expect(row.getByRole("button")).toHaveText("P");
   await page.getByRole("tab", { name: "New" }).click();
-  await page.getByRole("button", { name: "Begin the war" }).click();
+  await page.getByRole("button", { name: "Inquisitor", exact: true }).click();
   await game.clearEvents();
   await page.keyboard.press("p");
   expect(await game.read((s) => s.overlay?.kind)).toBe("operations");
@@ -28,10 +28,9 @@ for (const difficulty of ["Novice", "Inquisitor", "Grand"])
   test(`a new campaign: ${difficulty}`, async ({ game, page }) => {
     await game.open();
     await page
-      .getByRole("radio", { name: new RegExp(difficulty) })
+      .getByRole("button", { name: new RegExp(difficulty) })
       .first()
       .click();
-    await page.getByRole("button", { name: "Begin the war" }).click();
     await expect(page.locator(".geoscape")).toBeVisible();
     await game.clearEvents();
     for (let i = 0; i < 3; i++) await page.keyboard.press("Equal");
@@ -48,7 +47,7 @@ for (const difficulty of ["Novice", "Inquisitor", "Grand"])
 test("a Brutal campaign is marked as one", async ({ game, page }) => {
   await game.open();
   await page.getByRole("checkbox", { name: "Brutal" }).click();
-  await page.getByRole("button", { name: "Begin the war" }).click();
+  await page.getByRole("button", { name: "Inquisitor", exact: true }).click();
   await expect(page.locator(".geoscape")).toBeVisible();
   expect(await game.read((s) => s.game!.brutal)).toBe(true);
 });

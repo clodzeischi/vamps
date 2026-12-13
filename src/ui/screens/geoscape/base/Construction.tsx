@@ -176,7 +176,8 @@ export function Construction({ base }: { base: Installation }) {
               {hangarsOf(base)} of {FACILITIES.hangar.max}, one aircraft each
             </span>
           </div>
-          <ExpandButton base={base} kind="hangar" />
+          {/* Bases come with both; only the Douala cell starts with one. */}
+          {hangarsOf(base) < FACILITIES.hangar.max && <ExpandButton base={base} kind="hangar" />}
           {pending.length > 0 && <h4 className="section-title">Under way</h4>}
           {pending.map((u, i) => (
             <div key={i} className="kv">
