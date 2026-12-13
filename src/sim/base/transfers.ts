@@ -196,6 +196,10 @@ const loadNow = (c: Aircraft) => ({
 export function boardBlocker(s: GameState, aircraftId: string, personId: string) {
   const c = craftById(s, aircraftId);
   if (!c) return "No such aircraft.";
+  // One jet at a time: someone aboard another gets off it there first (dispatch, which sets a
+  // whole crew with loadAircraft, still takes them across).
+  const other = s.aircraft.find((x) => x !== c && x.aboard.includes(personId));
+  if (other) return `Aboard ${other.name}: off it first.`;
   const { ids, pick } = loadNow(c);
   const next = ids.includes(personId) ? ids.filter((x) => x !== personId) : [...ids, personId];
   return loadBlocker(s, aircraftId, next, pick);

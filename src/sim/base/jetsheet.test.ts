@@ -35,6 +35,20 @@ describe("the jet's sheet", () => {
     expect(jet.aboard).toEqual([]);
   });
 
+  it("boards nobody who is aboard another jet: they get off that one first", () => {
+    const { s, jet, base } = home();
+    const other = { ...jet, id: "second", name: "Second", aboard: [] as string[] };
+    s.aircraft.push(other);
+    const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;
+    expect(toggleAboard(s, jet.id, a.id)).toBeNull();
+    expect(toggleAboard(s, other.id, a.id)).toMatch(/off it first/);
+    expect(jet.aboard).toEqual([a.id]);
+    expect(other.aboard).toEqual([]);
+    expect(toggleAboard(s, jet.id, a.id)).toBeNull();
+    expect(toggleAboard(s, other.id, a.id)).toBeNull();
+    expect(other.aboard).toEqual([a.id]);
+  });
+
   it("stows kit from the armoury into the hold and back, rounds by the stack, as much as fits", () => {
     const { s, jet, base } = home();
     base.armoury = { ...base.armoury, rifle: 10, "9mm-ball": 500 };

@@ -453,3 +453,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-13: DOMEX takes hours, not days: 56 h for Tradecraft 50 (about 40 h for 70), 24–112; jobs under way are shortened on load; DOMEX shows in the Under way list (user).
 - 2026-12-13: Auxiliary fuel tanks are filled when fitted; a jet on the ground at a base is topped up on load (user bug report: 2,600 of 3,600 nm).
 - 2026-12-13: DOMEX is attributed to a person and lives in Sources: a den's devices are its lieutenant's, in the detainee file of a vampire held from that den, else a subject's file (Sources, Subjects); Houses keeps only a status line (user).
+- 2026-12-13: In the hangar, people aboard one jet aren't offered for another; boarding them there is refused until they get off the first (dispatch still moves crews) (user).

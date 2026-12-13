@@ -178,6 +178,8 @@ sight.
   closes up. Under the tabs, apart, **At (base)**: people and captives to
   click aboard, and the armoury, dragged to and from the hold (double-click:
   all of a kind). Each change is checked and made at once; no Load button.
+  Someone aboard one jet isn't in the pool for another (user): they get off
+  the first jet before boarding a second (dispatch still moves a crew).
 * An aircraft is loaded at its base and flies anywhere
   ([geoscape.md](geoscape.md), Aircraft); landing at any base of ours,
   captives (to the cells), seized devices (DOMEX), tissue samples (the lab)

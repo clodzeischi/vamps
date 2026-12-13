@@ -538,7 +538,8 @@ function AtBase({
   const g = useGame();
   const command = useStore((s) => s.command);
   const openKit = useStore((s) => s.openKit);
-  const aboard = new Set(c.aboard);
+  // Anyone aboard a jet (this one or another) isn't in the pool: one jet at a time.
+  const aboard = new Set(g.aircraft.flatMap((x) => x.aboard));
   const people = home ? movablePeople(g, base.id).filter((x) => !aboard.has(x.p.id)) : [];
   const captives = home ? (base.captives ?? []).filter((x) => !questioning(g, x.id)) : [];
   const armoury: StoreView = {
