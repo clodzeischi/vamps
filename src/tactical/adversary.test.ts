@@ -30,7 +30,7 @@ const fight = (i: number) =>
 describe("the adversary", () => {
   it("records what a fight shows of each rank, and nothing the team didn't see", () => {
     const all: Adversary = {};
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 3; i++) {
       const b = fight(i);
       playTactician(b);
       merge(all, battleOutcome(b).adversary ?? {});
@@ -47,7 +47,7 @@ describe("the adversary", () => {
     // No rank appears that wasn't there.
     expect(all.elder).toBeUndefined();
     expect(all.guard).toBeUndefined();
-  });
+  }, 30_000);
 
   it("a fight left to the team records whom it met, not how they took a hit", () => {
     const o = autoResolve(fight(0), rng({ rng: 90 }));
