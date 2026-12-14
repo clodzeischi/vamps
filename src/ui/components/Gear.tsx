@@ -198,16 +198,34 @@ function Equip({ a }: { a: Agent }) {
       // The jet's hold first, then the armoury.
       stores={stores.map((x) => storeView(x, true, command, g)).reverse()}
       sheet={
-        <StatSheet
-          rows={[
-            ["Health", `${Math.round(a.hp)}/${a.vitality}`],
-            ...traitsOf("operator")
-              .filter((x) => x.id !== "vitality")
-              .map((x): [string, string] => [x.name, `${traitValue(a, x.id)}`]),
-            ["Missions", `${a.missions}`],
-            ["Kills", `${a.kills}`],
-          ]}
-        />
+        // The quick kits under the operative's sheet, beside the slots they fill: nothing above them
+        // changes size, so they stay put when clicked (ui.md).
+        <div className="inv-col">
+          <StatSheet
+            rows={[
+              ["Health", `${Math.round(a.hp)}/${a.vitality}`],
+              ...traitsOf("operator")
+                .filter((x) => x.id !== "vitality")
+                .map((x): [string, string] => [x.name, `${traitValue(a, x.id)}`]),
+              ["Missions", `${a.missions}`],
+              ["Kills", `${a.kills}`],
+            ]}
+          />
+          <div className="inv-kits">
+            {KITS.map((k) => (
+              <ActionButton
+                key={k.kit}
+                label={k.label}
+                tip={[
+                  k.tip,
+                  `From ${stores.map((x) => x.name).join(" and ") || "nowhere in reach"}`,
+                ]}
+                blocker={away}
+                onClick={() => command((s) => issueBest(s, a.id, k.kit))}
+              />
+            ))}
+          </div>
+        </div>
       }
       header={
         <>
@@ -216,18 +234,9 @@ function Equip({ a }: { a: Agent }) {
               className="loadout-profile"
               data-tip="Everything they carry goes with them. Each item adds to their profile: more for each civilian who sees them, and thralls spot them further off. A team's posture (civilian, plainclothes, tactical) follows from the highest profile in it."
             >
-              Profile <ProfileBar n={profile} /> {KIT[postureOf([a])].name}
+              Profile <ProfileBar n={profile} />{" "}
+              <span className="loadout-posture">{KIT[postureOf([a])].name}</span>
             </span>
-            {KITS.map((k) => (
-              <ActionButton
-                key={k.kit}
-                mini
-                label={k.label}
-                tip={[k.tip, stores[0] ? `From ${stores[0].name}` : null]}
-                blocker={away}
-                onClick={() => command((s) => issueBest(s, a.id, k.kit))}
-              />
-            ))}
           </span>
           {away && (
             <span>{away} Their kit changes at home, or aboard their aircraft between jobs.</span>

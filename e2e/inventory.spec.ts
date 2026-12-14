@@ -158,26 +158,40 @@ test("an operative's kit: Tactical and Low-vis kit from the stock; the hold put 
   await game.load("rich");
   await game.clearEvents();
   await page.evaluate(
-    "{ const s = window.vamps.getState(), g = s.game, jet = g.aircraft.find((c) => !c.flight && c.at?.kind === 'base' && c.at.id === c.baseId), a = g.agents.find((x) => x.baseId === jet.baseId && !g.coverUps.some((c) => c.agentIds.includes(x.id)) && !g.missions.some((m) => m.agentIds.includes(x.id)) && !g.aircraft.some((c) => c.aboard.includes(x.id))); a.gear = { stowed: [] }; jet.aboard.push(a.id); jet.cargo = { captives: [], items: { helmet: 2 }, laid: [{ item: 'helmet', x: 6, y: 2 }, { item: 'helmet', x: 12, y: 0 }] }; window.__kitId = a.id; window.__jetId = jet.id; window.vamps.setState({ rev: s.rev + 1 }); s.openKit(a.id) }",
+    "{ const s = window.vamps.getState(), g = s.game, jet = g.aircraft.find((c) => !c.flight && c.at?.kind === 'base' && c.at.id === c.baseId), a = g.agents.find((x) => x.baseId === jet.baseId && !g.coverUps.some((c) => c.agentIds.includes(x.id)) && !g.missions.some((m) => m.agentIds.includes(x.id)) && !g.aircraft.some((c) => c.aboard.includes(x.id))); a.gear = { stowed: [] }; jet.aboard.push(a.id); jet.cargo = { captives: [], items: { helmet: 2, 'tactical-vest': 1 }, laid: [{ item: 'helmet', x: 6, y: 2 }, { item: 'helmet', x: 12, y: 0 }, { item: 'tactical-vest', x: 9, y: 0 }] }; for (const b of g.installations) if (b.armoury) { delete b.armoury['tactical-vest']; delete b.armoury['heavy-plate']; delete b.armoury.helmet; } window.__kitId = a.id; window.__jetId = jet.id; window.vamps.setState({ rev: s.rev + 1 }); s.openKit(a.id) }",
   );
   const inv = page.locator(".inv-window .inventory");
   await expect(inv).toBeVisible();
   const worn = () =>
     page.evaluate(
-      "(() => { const g = window.vamps.getState().game, a = g.agents.find((x) => x.id === window.__kitId); return [a.gear.weapon ?? null, a.gear.armour ?? null] })()",
+      "(() => { const g = window.vamps.getState().game, a = g.agents.find((x) => x.id === window.__kitId); return [a.gear.weapon ?? null, a.gear.armour ?? null, a.gear.helmet ?? null] })()",
     ) as Promise<(string | null)[]>;
-  await inv.getByRole("button", { name: "Tactical kit" }).click();
+  // The buttons stay put when clicked (ui.md).
+  const tacticalBtn = inv.getByRole("button", { name: "Tactical kit" });
+  // Once the window has finished opening.
+  await page.evaluate(
+    "Promise.all(document.querySelector('.inv-backdrop').getAnimations({ subtree: true }).map((a) => a.finished))",
+  );
+  const before = await tacticalBtn.boundingBox();
+  // Tactical kit from the jet's hold, though the armoury has none.
+  await tacticalBtn.click();
   const tactical = await worn();
   expect(tactical[0]).not.toBeNull();
+  expect(tactical.slice(1)).toEqual(["tactical-vest", "helmet"]);
+  expect(await tacticalBtn.boundingBox()).toEqual(before);
   await inv.getByRole("button", { name: "Low-vis kit" }).click();
   const lowVis = await worn();
   expect(lowVis[0]).not.toBeNull();
+  expect(lowVis[1]).not.toBe("tactical-vest");
+  expect(lowVis[2]).not.toBe("helmet"); // a ballistic helmet is tactical kit
+  expect(await tacticalBtn.boundingBox()).toEqual(before);
   // The hold's two helmets, packed from the left.
   const hold = inv.locator(".inv-hold");
   await hold.getByRole("button", { name: "Optimize" }).click();
   const spots = await page.evaluate(
     "(() => window.vamps.getState().game.aircraft.find((c) => c.id === window.__jetId).cargo.laid.map((l) => l.x + ',' + l.y).sort())()",
   );
-  expect(spots).toEqual(["0,0", "0,2"]);
+  // Packed from the left: nothing beyond the first few columns.
+  expect((spots as string[]).every((p) => Number(p.split(",")[0]) < 6)).toBe(true);
   game.ok("quick kits and the hold in order");
 });

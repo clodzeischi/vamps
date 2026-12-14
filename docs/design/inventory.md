@@ -42,9 +42,12 @@ the M110 2 × 4 and 2 × 5 with its can, the machine guns and the rocket launche
   **Optimize** packs the hold from the left, filling the gaps; **Sort**
   lays like items together, each kind in its own columns (gaps allowed).
 * **Quick kits** (user): the kit window's **Low-vis kit** and **Tactical
-  kit** put on the best weapon, armour and helmet the stock in reach has
-  for that posture (`issueBest`), with rounds and, if it allows them,
-  grenades and a medkit; what the posture wouldn't carry goes back.
+  kit** put on the best weapon, armour and helmet every store in reach
+  has for that posture (`issueBest`: the jet's hold first, then the
+  armoury), with rounds and, if it allows them, grenades and a medkit;
+  what the posture wouldn't carry goes back, and a worn piece swapped out
+  lies where the new one came from. They sit under the operative's sheet,
+  beside the slots they fill, where nothing they change can move them.
 
 ## Profile (user)
 

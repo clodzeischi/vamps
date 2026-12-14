@@ -5,6 +5,7 @@ import { newCampaign } from "../campaign/campaign";
 import {
   fromArmoury,
   gearOf,
+  issueBest,
   kitStores,
   standardIssue,
   stockAt,
@@ -208,6 +209,24 @@ describe("the hold, put in order and rearranged (user)", () => {
     expect(fromArmoury(s, a.id, "helmet", { slot: "helmet" }, jet.id, { x: 0, y: 0 })).toBeNull();
     expect(toArmoury(s, a.id, { slot: "helmet" }, jet.id, { x: 12, y: 4 })).toBeNull();
     expect(lying(jet).filter((x) => x.startsWith("helmet"))).toContain("helmet@12,4");
+  });
+
+  it("Tactical kit takes the best from the jet's hold when the armoury has none", () => {
+    const { s, jet, base } = home();
+    const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;
+    a.gear = { ...standardIssue(), stowed: [] };
+    delete a.gear.helmet;
+    for (const x of ["tactical-vest", "heavy-plate", "helmet", "stf-vest"] as const)
+      delete base.armoury![x];
+    base.armoury = { ...base.armoury, "tactical-vest": 1, helmet: 1 };
+    expect(toggleAboard(s, jet.id, a.id)).toBeNull();
+    stow(s, jet.id, "tactical-vest", 1, { x: 6, y: 0 });
+    stow(s, jet.id, "helmet", 1, { x: 0, y: 0 });
+    expect(issueBest(s, a.id, "tactical")).toBeNull();
+    expect(gearOf(a).armour).toBe("tactical-vest");
+    expect(gearOf(a).helmet).toBe("helmet");
+    // The soft vest went back where the tactical one lay.
+    expect(lying(jet)).toContain("soft-vest@6,0");
   });
 
   it("lifting a crate takes that one, not another of its kind", () => {

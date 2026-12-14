@@ -7,6 +7,13 @@
 * **Labels only** on tabs, tiles and buttons; cost, time, consequences and
   why it's blocked go in the tooltip (`TooltipLayer`). Blocked buttons
   stay hoverable. Buttons whose label changes keep a fixed width.
+* **A button never moves when it's clicked** (user, 2026-12-13): nothing
+  its click changes may shift it, or shift the button next to it. Put
+  buttons where text or content that changes can't push them (not after a
+  line whose length follows the state; fixed widths where they must sit
+  inline); a window that grows hangs from its top rather than being
+  centred. The kit window's quick kits sit under the operative's sheet
+  for this reason.
 * **Item tooltips are cards** (user: not a wall of text; `ui/itemTip.ts`):
   the name, a dim line of group, size and kit, figures as rows with
   coloured values (profile green to red, harm red, price gold), effects as

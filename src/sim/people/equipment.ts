@@ -447,14 +447,22 @@ const score = {
   helmet: (x: ItemId) => ITEMS[x].armour ?? 0,
 } satisfies Record<WornSlot, (x: ItemId) => number>;
 
-/** Kits an operative out for a posture (the bots' quartermaster, and the loadout's Low-vis and Tactical
- *  kit buttons): what that posture wouldn't carry goes back to the stock (the armoury at home, else the
- *  hold of the jet they're aboard), then the best it has for it (keeping what's already better), with
- *  magazines. */
+/** Kits an operative out for a posture (the bots' quartermaster, and the kit window's Low-vis and
+ *  Tactical kit buttons): what that posture wouldn't carry goes back to the first store in reach (the
+ *  armoury at home, else the jet's hold), then the best that every store in reach has for it (the hold
+ *  of the jet they're aboard first; keeping what's already better), with magazines. A worn piece
+ *  swapped out goes back where the new one came from. */
 export function issueBest(s: GameState, agentId: string, kit: KitId): string | null {
-  const at = kitAt(s, agentId);
+  const at = kitStores(s, agentId);
   if (typeof at === "string") return at;
-  const { a, stock: st } = at;
+  const a = at.a;
+  // Taken from the jet's hold first (their kit rides with them), then the armoury.
+  const stores = [...at.stores].sort((x, y) => (y.craft ? 1 : 0) - (x.craft ? 1 : 0));
+  const count = (x: ItemId) => stores.reduce((t, st) => t + st.count(x), 0);
+  const from = (x: ItemId) => stores.find((st) => st.count(x) > 0)!;
+  /** In a hold, the cell the crate taken lies at: what's swapped out lies there (as with a drag). */
+  const cellIn = (st: Stock, x: ItemId) =>
+    st.craft ? spotsNow(st.craft).find((p) => p.item === x) : undefined;
   const g0 = gearRef(a);
   for (const slot of WORN)
     if (g0[slot] && !allowedWith(g0[slot]!, kit)) toArmoury(s, a.id, { slot });
@@ -462,7 +470,7 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
     if (!allowedWith(x.item, kit)) toArmoury(s, a.id, { in: x.in, x: x.x, y: x.y });
   const best = (slot: WornSlot, current?: ItemId) => {
     const options = (Object.keys(ITEMS) as ItemId[]).filter(
-      (x) => ITEMS[x].slot === slot && allowedWith(x, kit) && x !== "knife" && st.count(x) > 0,
+      (x) => ITEMS[x].slot === slot && allowedWith(x, kit) && x !== "knife" && count(x) > 0,
     );
     const pick = options.sort(
       (x, y) => score[slot](y) - score[slot](x) || ITEMS[y].cost - ITEMS[x].cost,
@@ -472,25 +480,27 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
   };
   for (const slot of WORN) {
     const x = best(slot, gearOf(a)[slot]);
-    if (x) equip(s, a.id, slot, x);
+    if (x) fromArmoury(s, a.id, x, { slot }, from(x).id, cellIn(from(x), x));
   }
   // Rounds for the weapon in hand (it loaded, and two loads more: the type there's most of), an
   // M67 and an incendiary with tactical kit, a medkit: while there's room.
   const gun = gearOf(a).weapon;
   const cal = calibreOf(gun);
   if (gun && cal) {
-    const kinds = ammoOf(cal).filter((x) => st.count(x) > 0 && allowedWith(x, kit));
+    const kinds = ammoOf(cal).filter((x) => count(x) > 0 && allowedWith(x, kit));
     const pick =
-      kinds.find((x) => x === gearOf(a).loaded) ??
-      kinds.sort((x, y) => st.count(y) - st.count(x))[0];
+      kinds.find((x) => x === gearOf(a).loaded) ?? kinds.sort((x, y) => count(y) - count(x))[0];
     if (pick) {
-      if (!gearOf(a).ammo) fromArmoury(s, a.id, pick, { slot: "weapon" });
-      const want = clipOf(gun) * 2 - countOf(gearOf(a), pick);
-      if (want > 0) {
-        const g = gearRef(a);
+      if (!gearOf(a).ammo) fromArmoury(s, a.id, pick, { slot: "weapon" }, from(pick).id);
+      let want = clipOf(gun) * 2 - countOf(gearOf(a), pick);
+      for (const st of stores) {
+        if (want <= 0) break;
         const n = Math.min(want, st.count(pick));
-        const left = stowRounds(g, pick, n);
+        if (n <= 0) continue;
+        const left = stowRounds(gearRef(a), pick, n);
         st.add(pick, -(n - left));
+        want -= n - left;
+        if (left) break; // no more room
       }
     }
   }
@@ -498,9 +508,9 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
   const have: Partial<Record<ItemId, number>> = {};
   for (const want of wants) {
     have[want] = (have[want] ?? 0) + 1;
-    if (countOf(gearOf(a), want) >= have[want]! || !allowedWith(want, kit) || st.count(want) <= 0)
+    if (countOf(gearOf(a), want) >= have[want]! || !allowedWith(want, kit) || count(want) <= 0)
       continue;
-    fromArmoury(s, a.id, want);
+    fromArmoury(s, a.id, want, undefined, from(want).id);
   }
   return null;
 }

@@ -463,3 +463,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-13: Jets on the ground anywhere (base, station, target, airfield) open out like a base: the place in the middle, a circle per jet on a line; the fan unfolds and folds back, animated (user).
 - 2026-12-13: The counterintelligence front no longer hardens as houses fall (the others still do); SIGINT evidence is right 80% of the time, not 70%, so a station settles a case (user).
 - 2026-12-13: SIGINT a little stronger (0.6 a station) and a third as strong next door; the hold keeps pieces where they're dropped, swaps keep places, Optimize and Sort put it in order; Low-vis and Tactical kit buttons in the kit window (user).
+- 2026-12-13: A button never moves when clicked (ui.md principle); the quick kits draw from every store in reach (the hold first) and sit under the operative's sheet; the kit window hangs from the top (user).
