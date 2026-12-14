@@ -8,10 +8,11 @@ import type { MapOverlay } from "./overlays";
 import {
   craftById,
   installationById,
-  jetsAt,
   leadById,
   missionById,
   siteById,
+  type Aircraft,
+  type Berth,
 } from "../sim/core/state";
 import { create } from "zustand";
 import type { Battle } from "../tactical/battle";
@@ -76,6 +77,31 @@ export type Focus = {
   kind: "lead" | "installation" | "site" | "mission" | "coverup" | "aircraft" | "asset";
   id: string;
 };
+
+/** Where jets stand on the ground, as one key a place: a base, a station, a target or an airfield. */
+export const berthKey = (b: Berth) =>
+  b.kind === "field" ? `field:${b.city}:${b.regionId}` : `${b.kind}:${b.id}`;
+
+/** Our jets on the ground, by where they stand. */
+export function groundedJets(g: GameState): Map<string, Aircraft[]> {
+  const out = new Map<string, Aircraft[]>();
+  for (const a of g.aircraft) {
+    if (a.flight || !a.at) continue;
+    const key = berthKey(a.at);
+    out.set(key, [...(out.get(key) ?? []), a]);
+  }
+  return out;
+}
+
+/** The place a picked id opens out to, if jets stand there: a jet on the ground, or a base,
+ *  station or target with jets on it. */
+function fanOf(g: GameState, ground: Map<string, Aircraft[]>, id: string): string | null {
+  const a = g.aircraft.find((x) => x.id === id);
+  if (a) return !a.flight && a.at ? berthKey(a.at) : null;
+  for (const kind of ["base", "fuel", "lead", "site"] as const)
+    if (ground.has(`${kind}:${id}`)) return `${kind}:${id}`;
+  return null;
+}
 
 /** Which kind of thing an id belongs to, if it still exists. */
 export function focusFor(g: GameState, id: string): Focus | null {
@@ -287,9 +313,9 @@ interface Store {
     land: { pos: LatLon; regionId: string } | null;
   } | null;
   closeOrderMenu(): void;
-  /** A base with jets on the ground, clicked: it opens into the base and a circle per jet. */
-  baseFan: string | null;
-  closeBaseFan(): void;
+  /** A place with our jets on the ground (berthKey), clicked: it opens into the place and a circle per jet. */
+  fan: string | null;
+  closeFan(): void;
   /** An operative's kit, in a window over whatever is open (right-click on them anywhere). */
   kit: string | null;
   /** Who ◀ ▶ step through: the list the kit was opened from (a jet's cabin, a team to pick), or null:
@@ -361,7 +387,7 @@ export const useStore = create<Store>((set, get) => {
     picker: null,
     buildMenu: null,
     orderMenu: null,
-    baseFan: null,
+    fan: null,
     kit: null,
     kitGroup: null,
     hoverMarkers: [],
@@ -396,7 +422,7 @@ export const useStore = create<Store>((set, get) => {
         picker: null,
         buildMenu: null,
         orderMenu: null,
-        baseFan: null,
+        fan: null,
         kit: null,
         kitGroup: null,
         dispatchCraft: null,
@@ -516,7 +542,7 @@ export const useStore = create<Store>((set, get) => {
         picker: null,
         buildMenu: null,
         orderMenu: null,
-        baseFan: null,
+        fan: null,
         kit: null,
         kitGroup: null,
         dispatchCraft: null,
@@ -539,7 +565,7 @@ export const useStore = create<Store>((set, get) => {
         picker: null,
         buildMenu: null,
         orderMenu: null,
-        baseFan: null,
+        fan: null,
         kit: null,
         kitGroup: null,
         dispatchCraft: null,
@@ -577,7 +603,7 @@ export const useStore = create<Store>((set, get) => {
       set({
         selection: { pos, regionId: regionByIndex(regionIndex)?.id ?? null },
         focus: null,
-        baseFan: null,
+        fan: null,
       });
     },
     focusOn(focus) {
@@ -592,7 +618,7 @@ export const useStore = create<Store>((set, get) => {
         // An aircraft is a card beside the globe, which stays live for its orders; the rest a dialog.
         focusOpen: focus.kind !== "aircraft",
         picker: null,
-        baseFan: null,
+        fan: null,
         selection: { pos: thing.pos, regionId: regionById(thing.regionId) ? thing.regionId : null },
       });
     },
@@ -723,18 +749,22 @@ export const useStore = create<Store>((set, get) => {
       const g = get().game;
       if (!g) return;
       const known = ids.filter((id) => focusFor(g, id));
+      // Jets on the ground and the place they stand at are one thing to click: it opens out.
+      const ground = groundedJets(g);
+      const fans = new Set(known.map((id) => fanOf(g, ground, id)));
+      const [only] = fans;
+      if (known.length && fans.size === 1 && only)
+        return set({ picker: null, orderMenu: null, fan: only });
       if (known.length > 1) return set({ picker: { x, y, ids: known } });
       const f = known[0] ? focusFor(g, known[0]) : null;
-      set({ picker: null, orderMenu: null });
-      if (f?.kind === "installation" && jetsAt(g, f.id).length) return set({ baseFan: f.id });
-      set({ baseFan: null });
+      set({ picker: null, orderMenu: null, fan: null });
       if (f) get().focusOn(f);
     },
     orderAt(ids, land, x, y) {
       const { game, focus } = get();
       if (!game) return;
       set({ picker: null });
-      set({ buildMenu: null, orderMenu: null, baseFan: null });
+      set({ buildMenu: null, orderMenu: null, fan: null });
       const craft = focus?.kind === "aircraft" ? focus.id : null;
       // No aircraft to order: empty land offers what can be built there.
       if (!craft) {
@@ -816,8 +846,8 @@ export const useStore = create<Store>((set, get) => {
     closeKit() {
       set({ kit: null, kitGroup: null });
     },
-    closeBaseFan() {
-      set({ baseFan: null });
+    closeFan() {
+      set({ fan: null });
     },
     draftBuild(kind, pos, regionId) {
       const { game } = get();

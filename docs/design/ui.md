@@ -64,11 +64,14 @@
 * **Aircraft** (after Phoenix Point and X-COM; user, 2026-12-06): an
   **Aircraft** roster tops the left column, every jet always there. A base
   with jets on the ground wears a small jet icon per jet at its top right
-  (user). Clicking that base **opens it out**: the base in the middle and
-  a circle per jet, each joined to it by a line, names beneath; the base
-  opens its screen, a jet selects it (a click away folds it back; a base
-  without jets opens its dialog as before). Picking a jet (fan, roster,
-  or the jet on the globe) selects it: its rings show and its **card**
+  (user). Clicking a place where jets stand on the ground (a base, a
+  refuelling station, a target, an airfield; user, 2026-12-13) **opens it
+  out**: the place in the middle and a circle per jet, each joined to it by
+  a line, names beneath. It unfolds from the middle and folds back into it,
+  animated both ways (user). The middle opens the base's screen (a
+  station's or target's panel; an airfield has none), a jet selects it (a
+  click away folds it back; a place without jets opens its dialog as
+  before). Picking a jet (fan or roster) selects it: its rings show and its **card**
   sits in the left column, not in a dialog, so the globe stays live.
   **Right-click** (or Ctrl-click) with it selected opens a small menu at
   the pointer: **Go to** each destination there (a lead, a site, a base,

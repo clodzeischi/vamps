@@ -1691,7 +1691,8 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .marker-pick-body { display: flex; flex-direction: column; min-width: 0; }
 .marker-pick-kind { font-size: var(--fs-small); color: var(--dim); }
 .marker-pick-label { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Jets on the ground at a base, over the globe (BaseJets): badges, and the base opened out. */
+/* Our jets on the ground, over the globe (JetFans): badges at a base, and a place opened out.
+   The fan unfolds from the middle (lines grow, jets slide out along them) and folds back into it. */
 .base-jets { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 .base-jets-anchor { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .base-jets-badges {
@@ -1699,26 +1700,47 @@ button.row-button.kv.small { font-size: var(--fs-small); }
   color: var(--gold-bright); background: rgba(5, 4, 10, 0.72); border: 1px solid rgba(232, 201, 135, 0.45);
   filter: drop-shadow(0 0 3px #000);
 }
-.base-fan { position: absolute; left: 0; top: 0; animation: fade-in 0.15s var(--ease); }
-.base-fan-lines { position: absolute; left: 0; top: 0; overflow: visible; }
-.base-fan-lines line { stroke: #f0d08a; stroke-width: 2; }
-.base-fan-lines line.under { stroke: rgba(0, 0, 0, 0.8); stroke-width: 5; }
-.base-fan-node {
+.jet-fan { position: absolute; left: 0; top: 0; }
+.jet-fan-lines { position: absolute; left: 0; top: 0; overflow: visible; }
+.jet-fan-lines g { transform-origin: 0 0; animation: jet-fan-line-out 0.2s var(--ease) calc(var(--i) * 30ms) backwards; }
+.jet-fan-lines line { stroke: #f0d08a; stroke-width: 2; }
+.jet-fan-lines line.under { stroke: rgba(0, 0, 0, 0.8); stroke-width: 5; }
+.jet-fan-node {
   position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer; padding: 0;
   display: grid; place-items: center; border-radius: 50%;
   background: radial-gradient(circle at 50% 35%, #2c2735, #0d0b12); color: var(--gold-bright);
   border: 1.5px solid var(--gold); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.7);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.base-fan-node:hover { border-color: var(--gold-bright); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 0 12px rgba(232, 201, 135, 0.55); }
-.base-fan-base { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
-.base-fan-jet { width: 36px; height: 36px; margin: -18px 0 0 -18px; color: var(--text); }
-.base-fan-label {
+.jet-fan-node:hover { border-color: var(--gold-bright); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6), 0 0 12px rgba(232, 201, 135, 0.55); }
+.jet-fan-hub { width: 44px; height: 44px; margin: -22px 0 0 -22px; animation: jet-fan-hub-out 0.16s var(--ease) backwards; }
+.jet-fan-jet {
+  width: 36px; height: 36px; margin: -18px 0 0 -18px; color: var(--text);
+  transform: translate(var(--x), var(--y));
+  animation: jet-fan-jet-out 0.22s var(--ease) calc(var(--i) * 30ms) backwards;
+}
+.jet-fan-label {
   position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); white-space: nowrap;
   font-size: var(--fs-micro); letter-spacing: 0.04em; color: var(--text); text-shadow: 0 1px 2px #000, 0 0 6px #000;
   pointer-events: none;
 }
-.base-fan-base-label { top: 26px; color: var(--gold-bright); }
+.jet-fan-hub-label { top: 26px; color: var(--gold-bright); animation: fade-in 0.2s var(--ease) 0.08s backwards; }
+.jet-fan.folding { pointer-events: none; }
+.jet-fan.folding .jet-fan-node { pointer-events: none; }
+.jet-fan.folding .jet-fan-lines g { animation: jet-fan-line-in 0.15s var(--ease) forwards; }
+.jet-fan.folding .jet-fan-jet { animation: jet-fan-jet-in 0.15s var(--ease) forwards; }
+.jet-fan.folding .jet-fan-hub { animation: jet-fan-hub-in 0.17s var(--ease) forwards; }
+.jet-fan.folding .jet-fan-hub-label { animation: jet-fan-fade-out 0.1s var(--ease) forwards; }
+@keyframes jet-fan-line-out { from { transform: scale(0); } }
+@keyframes jet-fan-line-in { to { transform: scale(0); } }
+@keyframes jet-fan-jet-out { from { transform: translate(0, 0) scale(0.35); opacity: 0; } }
+@keyframes jet-fan-jet-in { to { transform: translate(0, 0) scale(0.35); opacity: 0; } }
+@keyframes jet-fan-hub-out { from { transform: scale(0.6); opacity: 0; } }
+@keyframes jet-fan-hub-in { to { transform: scale(0.6); opacity: 0; } }
+@keyframes jet-fan-fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .jet-fan *, .jet-fan-lines g { animation-duration: 1ms !important; animation-delay: 0s !important; }
+}
 /* Menus at the pointer on the globe, on a right click: BuildMenu (no jet selected), OrderMenu (a jet). */
 .globe-menu { position: fixed; z-index: 70; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
 .globe-menu-head {

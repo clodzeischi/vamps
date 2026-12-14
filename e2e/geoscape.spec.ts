@@ -189,20 +189,38 @@ test("a base with jets wears them; clicked, it opens out into the base and its j
   await expect(page.locator(".base-jets-badges .icon")).toHaveCount(2);
   await page.waitForTimeout(1200);
   await page.mouse.click(720, 450);
-  const fan = page.locator(".base-fan");
-  await expect(fan.locator(".base-fan-base")).toBeVisible();
-  await expect(fan.locator(".base-fan-jet")).toHaveCount(2);
+  const fan = page.locator(".jet-fan");
+  await expect(fan.locator(".jet-fan-hub")).toBeVisible();
+  await expect(fan.locator(".jet-fan-jet")).toHaveCount(2);
   // The base opens its screen.
-  await fan.locator(".base-fan-base").click();
+  await fan.locator(".jet-fan-hub").click();
   await expect(page.locator(".base-view")).toBeVisible();
   await page.keyboard.press("Escape");
   // A jet is selected: its card, and no dialog.
   await page.mouse.click(720, 450);
-  await fan.locator(".base-fan-jet").first().click();
+  await fan.locator(".jet-fan-jet").first().click();
   await expect(fan).toHaveCount(0);
   await expect(page.locator(".aircraft-card")).toBeVisible();
   expect(await game.read((s) => s.focus?.kind)).toBe("aircraft");
   game.ok("a base opened out");
+});
+
+test("jets waiting at an airfield open out round it, and fold back", async ({ game, page }) => {
+  await game.load("day-0");
+  await game.clearEvents();
+  // Both jets on the ground at Venice's airfield, a little way from Padova.
+  await page.evaluate(
+    "{ const st = window.vamps.getState(), g = st.game, home = g.installations.find((i) => i.kind === 'base'); for (const a of g.aircraft) { a.at = { kind: 'field', city: 'Venice', regionId: home.regionId }; a.pos = { lat: 45.5, lon: 12.35 }; } window.vamps.setState({ rev: st.rev + 1 }); st.focusOn(null); st.pickMarkers([g.aircraft[0].id], 0, 0); }",
+  );
+  const fan = page.locator(".jet-fan");
+  await expect(fan.locator(".jet-fan-hub")).toBeVisible();
+  await expect(fan.locator(".jet-fan-jet")).toHaveCount(2);
+  await expect(fan.locator(".jet-fan-hub-label")).toHaveText("Venice");
+  // A click elsewhere folds it back.
+  await page.mouse.click(60, 450);
+  await expect(fan).toHaveClass(/folding/);
+  await expect(fan).toHaveCount(0);
+  game.ok("an airfield opened out");
 });
 
 test("a jet: picked in the roster, a right click says where it can go; loaded on its sheet", async ({
