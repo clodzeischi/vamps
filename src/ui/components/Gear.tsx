@@ -3,12 +3,14 @@
 // operative's profile, gear icons, the courier.
 import { isAmmo } from "../../data/ammo";
 import { ITEM_IDS, ITEMS, profileOf, type ItemId } from "../../data/equipment";
-import { KIT } from "../../data/kit";
+import { KIT, type KitId } from "../../data/kit";
+import type { HoldOrder } from "../../sim/base/load";
 import {
   agentProfile,
   carried,
   fromArmoury,
   gearOf,
+  issueBest,
   kitStores,
   moveGear,
   PLAINCLOTHES_PROFILE,
@@ -20,6 +22,8 @@ import {
   type Stock,
 } from "../../sim/people/equipment";
 import {
+  arrangeBlocker,
+  arrangeHold,
   holdMoveBlocker,
   holdOf,
   moveInHold,
@@ -68,6 +72,8 @@ export function ProfileBar({ n, max = 12 }: { n: number; max?: number }) {
 /** How many a drag from a store carries: a stack of rounds (all of one lifted from a hold), else one. */
 const dragCount = (r: { store: string; item: ItemId; count?: number }, have: number) =>
   isAmmo(r.item) ? (r.count ?? Math.min(have, stackCap(r.item))) : 1;
+/** The hold cell a store end of a drag is at, if it's a hold's. */
+const cellOf = (r: Ref) => ("store" in r && r.x !== undefined ? { x: r.x, y: r.y! } : undefined);
 
 /** Moving things between an agent's loadout and the stores within reach (the armoury, their jet's
  *  hold): what's allowed, and doing it. Between two stores (at home, the armoury and the hold) it loads
@@ -92,7 +98,8 @@ function useStoreMoves(a: Agent, stores: Stock[]) {
       const x = across(from, to);
       return stowBlocker(g, x.craft, from.item, x.n, holdCell(x.craft, from, to));
     }
-    if ("store" in to) return "store" in from ? "" : toArmouryBlocker(g, a.id, from, to.store);
+    if ("store" in to)
+      return "store" in from ? "" : toArmouryBlocker(g, a.id, from, to.store, cellOf(to));
     if ("store" in from) {
       // Rounds: a stack onto the gun loads it, onto a stack of their own kind merges (fromArmoury says if not).
       if (isAmmo(from.item))
@@ -110,16 +117,22 @@ function useStoreMoves(a: Agent, stores: Stock[]) {
         if (within) return command((s) => moveInHold(s, from.store, within.from, within.to));
         const x = across(from, to);
         command((s) => stow(s, x.craft, from.item, x.n, holdCell(x.craft, from, to)));
-      } else command((s) => fromArmoury(s, a.id, from.item, to, from.store));
-    } else if ("store" in to) command((s) => toArmoury(s, a.id, from, to.store));
+      } else command((s) => fromArmoury(s, a.id, from.item, to, from.store, cellOf(from)));
+    } else if ("store" in to) command((s) => toArmoury(s, a.id, from, to.store, cellOf(to)));
     else command((s) => moveGear(s, a.id, from, to, split));
   };
   const onUnload = () => command((s) => unloadGear(s, a.id));
   return { gear, blocker, onMove, onUnload };
 }
 
-/** A store as the inventory draws it: the armoury a stack a kind, a hold its grid. */
-export function storeView(st: Stock, note = true): StoreView {
+/** A store as the inventory draws it: the armoury a stack a kind, a hold its grid (`command`: with its
+ *  Optimize and Sort buttons). */
+export function storeView(
+  st: Stock,
+  note = true,
+  command?: ReturnType<typeof useStore.getState>["command"],
+  g?: ReturnType<typeof useGame>,
+): StoreView {
   return {
     id: st.id,
     name: st.craft ? `${st.craft.name}'s hold` : "The armoury",
@@ -137,10 +150,32 @@ export function storeView(st: Stock, note = true): StoreView {
             x,
             y,
           })),
+          ...(command && g
+            ? {
+                arrange: {
+                  blocker: (o: HoldOrder) => arrangeBlocker(g, st.id, o),
+                  run: (o: HoldOrder) => command((s) => arrangeHold(s, st.id, o)),
+                },
+              }
+            : {}),
         }
       : {}),
   };
 }
+
+/** The loadout's two quick kits: the best the stock has for a posture (issueBest). */
+const KITS: { kit: KitId; label: string; tip: string }[] = [
+  {
+    kit: "plainclothes",
+    label: "Low-vis kit",
+    tip: "The best concealable weapon and armour in stock, with rounds and a medkit; anything louder goes back",
+  },
+  {
+    kit: "tactical",
+    label: "Tactical kit",
+    tip: "The best weapon and armour in stock, with rounds, grenades and a medkit",
+  },
+];
 
 /** The equip panel: an operative's loadout over the stores within reach, and the profile it gives them. */
 function Equip({ a }: { a: Agent }) {
@@ -150,6 +185,7 @@ function Equip({ a }: { a: Agent }) {
   const away = typeof at === "string" ? at : null;
   const stores = typeof at === "string" ? [] : at.stores;
   const { gear, blocker, onMove, onUnload } = useStoreMoves(a, stores);
+  const command = useStore((s) => s.command);
   const craft = stores.find((x) => x.craft)?.craft;
   const home = stores.some((x) => x.id === "armoury");
   const profile = agentProfile(a);
@@ -160,7 +196,7 @@ function Equip({ a }: { a: Agent }) {
       onMove={onMove}
       onUnload={away ? undefined : onUnload}
       // The jet's hold first, then the armoury.
-      stores={stores.map((x) => storeView(x)).reverse()}
+      stores={stores.map((x) => storeView(x, true, command, g)).reverse()}
       sheet={
         <StatSheet
           rows={[
@@ -182,6 +218,16 @@ function Equip({ a }: { a: Agent }) {
             >
               Profile <ProfileBar n={profile} /> {KIT[postureOf([a])].name}
             </span>
+            {KITS.map((k) => (
+              <ActionButton
+                key={k.kit}
+                mini
+                label={k.label}
+                tip={[k.tip, stores[0] ? `From ${stores[0].name}` : null]}
+                blocker={away}
+                onClick={() => command((s) => issueBest(s, a.id, k.kit))}
+              />
+            ))}
           </span>
           {away && (
             <span>{away} Their kit changes at home, or aboard their aircraft between jobs.</span>

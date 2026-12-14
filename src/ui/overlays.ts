@@ -60,7 +60,7 @@ export const OVERLAYS: OverlayDef[] = [
   {
     id: "sigint",
     label: "SIGINT coverage",
-    tip: "Where our stations and SIGINT centres listen: strong at home, faint next door",
+    tip: "Where our stations and SIGINT centres listen: strong at home, a third as strong next door",
     key: [
       { color: BLUE, text: "a station here" },
       { color: [0.15, 0.37, 0.5], text: "heard from next door" },
@@ -69,7 +69,10 @@ export const OVERLAYS: OverlayDef[] = [
       if (coveredRegions(g).has(id))
         return { tint: { color: BLUE, k: 1 }, text: "SIGINT: a station here" };
       if ((sigintRates(g).get(id) ?? 0) > 0)
-        return { tint: { color: BLUE, k: 0.35 }, text: "SIGINT: faint, from next door" };
+        return {
+          tint: { color: BLUE, k: 0.35 },
+          text: "SIGINT: from next door, a third as strong",
+        };
       return { tint: null, text: "no SIGINT" };
     },
   },

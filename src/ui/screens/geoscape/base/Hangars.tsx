@@ -14,6 +14,8 @@ import {
   captiveBlocker,
   cargoSeatsOf,
   holdCells,
+  arrangeBlocker,
+  arrangeHold,
   holdMoveBlocker,
   holdOf,
   movablePeople,
@@ -465,6 +467,7 @@ function Refit({ c }: { c: Aircraft }) {
  *  send it all back to the armoury. */
 function Hold({ c, home, drag }: { c: Aircraft; home: boolean; drag: DragState }) {
   const command = useStore((s) => s.command);
+  const g = useGame();
   const items = c.cargo?.items ?? {};
   const hold: StoreView = {
     id: c.id,
@@ -474,6 +477,10 @@ function Hold({ c, home, drag }: { c: Aircraft; home: boolean; drag: DragState }
       .map(([item, count]) => ({ item, count })),
     grid: holdOf(c),
     laid: packHold(c, items).laid.map(({ p, x, y }) => ({ item: p.item, count: p.count, x, y })),
+    arrange: {
+      blocker: (o) => arrangeBlocker(g, c.id, o),
+      run: (o) => command((s) => arrangeHold(s, c.id, o)),
+    },
   };
   const cells = holdCells(c, items);
   const samples = useMemo(

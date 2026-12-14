@@ -394,14 +394,16 @@ export interface Piece {
   id?: string;
 }
 
-/** Packs pieces into a grid `cols` wide, the tallest first, each at the first cell it fits, row by row.
- *  With `rows`, what finds no room is `left` (in packing order); `fixed`, pieces already in place
- *  (not returned), whose cells are taken. Deterministic: what's shown is what's checked. */
+/** Packs pieces into a grid `cols` wide, the tallest first, each at the first cell it fits, row by row
+ *  (`byColumn`: column by column, from the left, for a bounded grid). With `rows`, what finds no room
+ *  is `left` (in packing order); `fixed`, pieces already in place (not returned), whose cells are
+ *  taken. Deterministic: what's shown is what's checked. */
 export function packGrid<P extends Piece>(
   pieces: readonly P[],
   cols: number,
   rows = Infinity,
   fixed: readonly { p: Piece; x: number; y: number }[] = [],
+  byColumn = false,
 ): { laid: { p: P; x: number; y: number }[]; left: P[] } {
   const laid: { p: P; x: number; y: number }[] = [];
   const left: P[] = [];
@@ -428,9 +430,14 @@ export function packGrid<P extends Piece>(
   for (const p of sorted) {
     const [w, h] = sizeOf(p.item);
     let spot: [number, number] | null = null;
-    // Unbounded, a free row always comes (if it's narrow enough).
-    for (let y = 0; w <= cols && y + h <= rows && !spot; y++)
-      for (let x = 0; x + w <= cols && !spot; x++) if (free(x, y, w, h)) spot = [x, y];
+    if (byColumn && rows !== Infinity) {
+      for (let x = 0; x + w <= cols && !spot; x++)
+        for (let y = 0; y + h <= rows && !spot; y++) if (free(x, y, w, h)) spot = [x, y];
+    } else {
+      // Unbounded, a free row always comes (if it's narrow enough).
+      for (let y = 0; w <= cols && y + h <= rows && !spot; y++)
+        for (let x = 0; x + w <= cols && !spot; x++) if (free(x, y, w, h)) spot = [x, y];
+    }
     if (!spot) {
       left.push(p);
       continue;

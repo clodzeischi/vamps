@@ -34,6 +34,17 @@ the M110 2 × 4 and 2 × 5 with its can, the machine guns and the rocket launche
   jet, as on its sheet). The hold is a grid: what goes back must fit;
   tissue samples stay in their cold box. Not while at work on the ground,
   nor on a covert job (user).
+* **In the hold** (user, 2026-12-13): a piece put in the hold lies on the
+  cell it's dropped on, and the crate lifted is the one taken. Dropped on a
+  crate it can swap with (a hold crate onto a worn slot, a worn piece onto
+  a crate that goes in that slot, a crate onto another crate), the two
+  change places: the outgoing piece lies where the incoming one lay.
+  **Optimize** packs the hold from the left, filling the gaps; **Sort**
+  lays like items together, each kind in its own columns (gaps allowed).
+* **Quick kits** (user): the kit window's **Low-vis kit** and **Tactical
+  kit** put on the best weapon, armour and helmet the stock in reach has
+  for that posture (`issueBest`), with rounds and, if it allows them,
+  grenades and a medkit; what the posture wouldn't carry goes back.
 
 ## Profile (user)
 

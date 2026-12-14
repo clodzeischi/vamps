@@ -18,6 +18,8 @@ import {
   type Place,
   type WornSlot,
 } from "../../sim/people/inventory";
+import type { HoldOrder } from "../../sim/base/load";
+import { ActionButton } from "./ActionButton";
 import { CELL, ItemBox, layoutGround, type GroundItem } from "./ItemBox";
 import { useItemDrag, type Held } from "./useItemDrag";
 
@@ -57,7 +59,15 @@ export interface StoreView {
   grid?: [number, number];
   /** A grid's pieces where they lie (else packed here): rounds by the stack. */
   laid?: { item: ItemId; count?: number; x: number; y: number }[];
+  /** A hold's Optimize and Sort buttons: why each can't be done now, and doing it. */
+  arrange?: { blocker: (order: HoldOrder) => string | null; run: (order: HoldOrder) => void };
 }
+
+/** A hold's two ways of being put in order, as buttons. */
+const ORDERS: { order: HoldOrder; label: string; tip: string }[] = [
+  { order: "optimize", label: "Optimize", tip: "Pack everything from the left, filling the gaps" },
+  { order: "sort", label: "Sort", tip: "Lay like items together, each kind in its own columns" },
+];
 
 interface InventoryProps {
   gear: Gear;
@@ -400,6 +410,20 @@ export function StoreBox({
       <div className="inv-box-title">
         {store.name}
         {title}
+        {store.arrange && (
+          <span className="inv-arrange">
+            {ORDERS.map((o) => (
+              <ActionButton
+                key={o.order}
+                mini
+                label={o.label}
+                tip={[o.tip]}
+                blocker={store.arrange!.blocker(o.order)}
+                onClick={() => store.arrange!.run(o.order)}
+              />
+            ))}
+          </span>
+        )}
       </div>
       <div className={grid ? "" : "inv-ground-scroll"}>
         <div

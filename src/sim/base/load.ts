@@ -3,7 +3,7 @@
 // weigh a jet's hold as well.
 import { AMMO, CALIBRES, isAmmo } from "../../data/ammo";
 import { AIRCRAFT } from "../../data/aircraft";
-import { sampleOf, type ItemId } from "../../data/equipment";
+import { ITEMS, sampleOf, type ItemId } from "../../data/equipment";
 import { packGrid, piecesOf, sizeOf, type Piece } from "../people/inventory";
 import type { Aircraft, Cargo, HoldSpot } from "../core/state";
 
@@ -103,3 +103,81 @@ export function holdCells(a: Fit, items: Partial<Record<ItemId, number>> | undef
   }, 0);
   return { used, total: w * h };
 }
+
+/** How the player can have a hold put in order: `optimize` packs everything from the left, the gaps
+ *  filled; `sort` lays like items together, each kind from the column after the last (gaps allowed). */
+export type HoldOrder = "optimize" | "sort";
+/** The order kinds are laid in by `sort`: weapons, armour, helmets, rounds, the rest; then by name. */
+const sortKey = (x: ItemId) =>
+  ITEMS[x].slot === "weapon"
+    ? 0
+    : ITEMS[x].slot === "armour"
+      ? 1
+      : ITEMS[x].slot === "helmet"
+        ? 2
+        : isAmmo(x)
+          ? 3
+          : 4;
+/** The hold's places in that order, or null if it can't be done (a piece would find no room). */
+export function arrangedSpots(
+  a: Fit,
+  items: Partial<Record<ItemId, number>> | undefined,
+  order: HoldOrder,
+): HoldSpot[] | null {
+  const [w, h] = holdOf(a);
+  const solid = Object.fromEntries(
+    Object.entries(items ?? {}).filter(([x]) => inHold(x as ItemId)),
+  ) as Partial<Record<ItemId, number>>;
+  const pieces = piecesOf(solid);
+  if (order === "optimize") {
+    const packed = packGrid<Piece>(pieces, w, h, [], true);
+    return packed.left.length ? null : spotsOf(packed.laid);
+  }
+  const kinds = [...new Set(pieces.map((p) => p.item))].sort(
+    (x, y) => sortKey(x) - sortKey(y) || ITEMS[x].name.localeCompare(ITEMS[y].name),
+  );
+  const laid: Laid[] = [];
+  let start = 0;
+  for (const kind of kinds) {
+    const group = pieces
+      .filter((p) => p.item === kind)
+      .sort((p, q) => (q.count ?? 1) - (p.count ?? 1));
+    const [iw, ih] = sizeOf(kind);
+    let right = start;
+    for (const p of group) {
+      // From the kind's first column, column by column; failing that, any gap to the left of it.
+      let spot: [number, number] | null = null;
+      for (const from of [start, 0])
+        for (let x = from; x + iw <= w && !spot; x++)
+          for (let y = 0; y + ih <= h && !spot; y++)
+            if (!laid.some((l) => overlaps(l, x, y, iw, ih))) spot = [x, y];
+      if (!spot) return null;
+      laid.push({ p, x: spot[0], y: spot[1] });
+      if (spot[0] >= start) right = Math.max(right, spot[0] + iw);
+    }
+    start = right;
+  }
+  return spotsOf(laid);
+}
+
+/** What a piece of `item` dropped at a cell of the hold lands on: nothing (null), the one crate it
+ *  covers, or "blocked" (off the edge, or over more than one). */
+export function landing(
+  a: Fit,
+  items: Partial<Record<ItemId, number>> | undefined,
+  item: ItemId,
+  at: { x: number; y: number },
+): HoldSpot | null | "blocked" {
+  const [w, h] = holdOf(a),
+    [iw, ih] = sizeOf(item);
+  if (at.x < 0 || at.y < 0 || at.x + iw > w || at.y + ih > h) return "blocked";
+  const hit = packHold(a, items).laid.filter((l) => overlaps(l, at.x, at.y, iw, ih));
+  if (!hit.length) return null;
+  return hit.length === 1 ? { item: hit[0]!.p.item, x: hit[0]!.x, y: hit[0]!.y } : "blocked";
+}
+/** Whether these items all fit in the hold with pieces at these places first. */
+export const fitsWith = (
+  a: Fit,
+  items: Partial<Record<ItemId, number>> | undefined,
+  spots: readonly HoldSpot[],
+) => !packHold(a, items, spots).left.length;

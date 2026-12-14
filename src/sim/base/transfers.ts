@@ -44,9 +44,12 @@ export {
   holdFits,
   holdCells,
   packHold,
+  type HoldOrder,
 } from "./load";
 import {
   LOAD,
+  arrangedSpots,
+  type HoldOrder,
   cargoSeatsOf,
   emptyColumns,
   itemCount,
@@ -284,25 +287,70 @@ export function stow(s: GameState, aircraftId: string, item: ItemId, n: number, 
 /** Its team is fighting (or the operation is under way) right now. */
 const craftInBattle = (s: GameState, c: { id: string }) =>
   s.missions.some((m) => m.craftIds.includes(c.id) && (m.option || m.battle));
+/** Where a crate lifted from `from` and dropped at `to` would go: its new place, and the one crate
+ *  it lands on, if any, which takes the lifted one's old place (a swap); null if it can't. */
+function holdDrop(c: Aircraft, from: HoldCell, to: HoldCell) {
+  const laid = packHold(c, c.cargo?.items).laid;
+  const piece = laid.find((l) => l.x === from.x && l.y === from.y);
+  if (!piece) return "Nothing there.";
+  const others = laid.filter((l) => l !== piece);
+  if (spotClear(c, others, piece.p.item, to.x, to.y)) return { laid, piece, other: null };
+  // Onto one other crate: the two change places, if each fits where the other was.
+  const [w, h] = sizeOf(piece.p.item);
+  const hit = others.filter((l) => {
+    const [lw, lh] = sizeOf(l.p.item);
+    return l.x < to.x + w && to.x < l.x + lw && l.y < to.y + h && to.y < l.y + lh;
+  });
+  if (hit.length !== 1) return "No room there.";
+  const other = hit[0]!;
+  const rest = others.filter((l) => l !== other);
+  const moved = { ...piece, x: other.x, y: other.y };
+  if (!spotClear(c, rest, piece.p.item, other.x, other.y)) return "No room there.";
+  if (!spotClear(c, [...rest, moved], other.p.item, piece.x, piece.y)) return "No room there.";
+  return { laid, piece, other };
+}
 export function holdMoveBlocker(s: GameState, aircraftId: string, from: HoldCell, to: HoldCell) {
   const c = craftById(s, aircraftId);
   if (!c) return "No such aircraft.";
   // Rearranging what's already aboard is allowed anywhere: room made in the field, to swap kit.
   if (craftInBattle(s, c)) return "Not during the fight.";
-  const laid = packHold(c, c.cargo?.items).laid;
-  const piece = laid.find((l) => l.x === from.x && l.y === from.y);
-  if (!piece) return "Nothing there.";
-  const others = laid.filter((l) => l !== piece);
-  return spotClear(c, others, piece.p.item, to.x, to.y) ? null : "No room there.";
+  const d = holdDrop(c, from, to);
+  return typeof d === "string" ? d : null;
 }
+/** Moves a crate within the hold; dropped on another crate, the two change places (user). */
 export function moveInHold(s: GameState, aircraftId: string, from: HoldCell, to: HoldCell) {
   const why = holdMoveBlocker(s, aircraftId, from, to);
   if (why) return why;
   const c = craftById(s, aircraftId)!;
-  const laid = packHold(c, c.cargo?.items).laid;
-  c.cargo!.laid = spotsOf(laid).map((p) =>
-    p.x === from.x && p.y === from.y ? { ...p, x: to.x, y: to.y } : p,
+  const d = holdDrop(c, from, to);
+  if (typeof d === "string") return d;
+  // The swapped crate takes the lifted one's old place; the lifted one, the swapped one's.
+  const there = d.other ? { x: d.other.x, y: d.other.y } : to;
+  c.cargo!.laid = d.laid.map((l) =>
+    l === d.piece
+      ? { item: l.p.item, ...there }
+      : l === d.other
+        ? { item: l.p.item, x: d.piece.x, y: d.piece.y }
+        : { item: l.p.item, x: l.x, y: l.y },
   );
+  pinHold(c);
+  return null;
+}
+
+/** Why the hold can't be put in order now, or null. */
+export function arrangeBlocker(s: GameState, aircraftId: string, order: HoldOrder) {
+  const c = craftById(s, aircraftId);
+  if (!c) return "No such aircraft.";
+  if (craftInBattle(s, c)) return "Not during the fight.";
+  if (!packHold(c, c.cargo?.items).laid.length) return "The hold is empty.";
+  return arrangedSpots(c, c.cargo?.items, order) ? null : "It won't pack any other way.";
+}
+/** Puts the hold in order: packed from the left (optimize), or like with like (sort). */
+export function arrangeHold(s: GameState, aircraftId: string, order: HoldOrder) {
+  const why = arrangeBlocker(s, aircraftId, order);
+  if (why) return why;
+  const c = craftById(s, aircraftId)!;
+  c.cargo!.laid = arrangedSpots(c, c.cargo?.items, order)!;
   pinHold(c);
   return null;
 }

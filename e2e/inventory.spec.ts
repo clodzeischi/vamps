@@ -150,3 +150,34 @@ test("an operative's kit, by a right click in Personnel: from the stock to the p
   await expect(page.locator(".inv-window")).toHaveCount(0);
   await expect(page.locator(".base-view")).toBeVisible();
 });
+
+test("an operative's kit: Tactical and Low-vis kit from the stock; the hold put in order", async ({
+  game,
+  page,
+}) => {
+  await game.load("rich");
+  await game.clearEvents();
+  await page.evaluate(
+    "{ const s = window.vamps.getState(), g = s.game, jet = g.aircraft.find((c) => !c.flight && c.at?.kind === 'base' && c.at.id === c.baseId), a = g.agents.find((x) => x.baseId === jet.baseId && !g.coverUps.some((c) => c.agentIds.includes(x.id)) && !g.missions.some((m) => m.agentIds.includes(x.id)) && !g.aircraft.some((c) => c.aboard.includes(x.id))); a.gear = { stowed: [] }; jet.aboard.push(a.id); jet.cargo = { captives: [], items: { helmet: 2 }, laid: [{ item: 'helmet', x: 6, y: 2 }, { item: 'helmet', x: 12, y: 0 }] }; window.__kitId = a.id; window.__jetId = jet.id; window.vamps.setState({ rev: s.rev + 1 }); s.openKit(a.id) }",
+  );
+  const inv = page.locator(".inv-window .inventory");
+  await expect(inv).toBeVisible();
+  const worn = () =>
+    page.evaluate(
+      "(() => { const g = window.vamps.getState().game, a = g.agents.find((x) => x.id === window.__kitId); return [a.gear.weapon ?? null, a.gear.armour ?? null] })()",
+    ) as Promise<(string | null)[]>;
+  await inv.getByRole("button", { name: "Tactical kit" }).click();
+  const tactical = await worn();
+  expect(tactical[0]).not.toBeNull();
+  await inv.getByRole("button", { name: "Low-vis kit" }).click();
+  const lowVis = await worn();
+  expect(lowVis[0]).not.toBeNull();
+  // The hold's two helmets, packed from the left.
+  const hold = inv.locator(".inv-hold");
+  await hold.getByRole("button", { name: "Optimize" }).click();
+  const spots = await page.evaluate(
+    "(() => window.vamps.getState().game.aircraft.find((c) => c.id === window.__jetId).cargo.laid.map((l) => l.x + ',' + l.y).sort())()",
+  );
+  expect(spots).toEqual(["0,0", "0,2"]);
+  game.ok("quick kits and the hold in order");
+});

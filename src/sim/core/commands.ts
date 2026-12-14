@@ -185,9 +185,9 @@ export function build(
 }
 
 /** SIGINT listening strength, as a daily detection rate: a station hears its own
- *  region well and its neighbours faintly. Stations add up. */
-const SIGINT_OWN_RATE = 0.5;
-const SIGINT_NEIGHBOUR_RATE = 0.015;
+ *  region well and its neighbours a third as well (user). Stations add up. */
+const SIGINT_OWN_RATE = 0.6;
+const SIGINT_NEIGHBOUR_RATE = SIGINT_OWN_RATE / 3;
 
 /** Daily detection rate per region, summed over every ready SIGINT station. */
 export function sigintRates(s: GameState): Map<string, number> {

@@ -11,7 +11,7 @@ import {
   STANDARD_ISSUE,
   type ItemId,
 } from "../../data/equipment";
-import { holdFits, pinHold } from "../base/load";
+import { fitsWith, holdFits, landing, packHold, pinHold, spotsOf } from "../base/load";
 import type { KitId } from "../../data/kit";
 import {
   allItems,
@@ -34,6 +34,7 @@ import {
   WORN,
   type Gear,
   type Place,
+  slotTakes,
   type Stowed,
   type WornSlot,
 } from "./inventory";
@@ -133,15 +134,6 @@ export const itemKnown = (s: GameState, item: ItemId) =>
   s.engineering.done.includes(ITEMS[item].requires!);
 
 // Buying is on the dark web (sim/economy/market.ts): a cart, shipped to a base in 40 hours.
-
-/** An agent at their base, not away (the bots' quartermaster works only there). */
-function atHome(s: GameState, agentId: string): { a: Agent; b: Installation } | string {
-  const a = agentById(s, agentId);
-  if (!a) return "No such operative.";
-  if (isDeployed(s, a)) return `${a.name} is away.`;
-  const b = readyBase(s, a.baseId);
-  return b ? { a, b } : "Not at an operational base.";
-}
 
 /** Where an operative takes kit from and puts it back: their base's armoury at home, or the hold of
  *  the aircraft they're aboard away from home (docs/design/inventory.md). */
@@ -255,18 +247,72 @@ const returned = (x: { item: ItemId; count?: number; loaded?: ItemId; ammo?: num
     number,
   ][];
 
+/** A cell of a hold: where a crate lies, or where one is dropped. */
+type Cell = { x: number; y: number };
+const spotsNow = (c: Aircraft) => spotsOf(packHold(c, c.cargo?.items).laid);
+/** The crate of `item` lying at `at` is the one that leaves the hold next (not whichever packs last). */
+function liftFrom(c: Aircraft, item: ItemId, at: Cell) {
+  if (!c.cargo) return;
+  const spots = spotsNow(c);
+  const i = spots.findIndex((p) => p.item === item && p.x === at.x && p.y === at.y);
+  if (i >= 0) c.cargo.laid = spots.filter((_, k) => k !== i);
+}
+/** The next piece of `item` put in the hold lies at `at`. */
+function layAt(c: Aircraft, item: ItemId, at: Cell) {
+  (c.cargo ??= { captives: [] }).laid = [{ item, x: at.x, y: at.y }, ...spotsNow(c)];
+}
+/** The hold's items with these added (negative: taken out). */
+function withItems(c: Aircraft, more: [ItemId, number][]) {
+  const next = { ...(c.cargo?.items ?? {}) };
+  for (const [x, n] of more) {
+    next[x] = (next[x] ?? 0) + n;
+    if (next[x]! <= 0) delete next[x];
+  }
+  return next;
+}
+
+/** What's at a place in a loadout, dropped on a cell of a hold: where it lies (null: wherever there's
+ *  room), and the crate it lands on if that crate goes where it came from (a worn slot's), which comes
+ *  out in its place: a swap (user). Dropped on what it can't swap with, it goes wherever there's room. */
+function holdReturn(c: Aircraft, g: Gear, from: Place, at: Cell) {
+  const there = itemAt(g, from)!;
+  const on = landing(c, c.cargo?.items, there.item, at);
+  const back = returned(there);
+  if (on === null) {
+    const spots = [{ item: there.item, ...at }, ...spotsNow(c)];
+    if (fitsWith(c, withItems(c, back), spots)) return { lay: at, swap: null };
+  }
+  if (
+    on &&
+    on !== "blocked" &&
+    "slot" in from &&
+    slotTakes(from.slot, on.item) &&
+    !isAmmo(on.item)
+  ) {
+    const next = withItems(c, [...back, [on.item, -1]]);
+    const spots = spotsNow(c).filter((p) => !(p.item === on.item && p.x === on.x && p.y === on.y));
+    const lay = { x: on.x, y: on.y };
+    if (fitsWith(c, next, [{ item: there.item, ...lay }, ...spots])) return { lay, swap: on };
+    if (fitsWith(c, next, spots)) return { lay: null, swap: on };
+  }
+  return { lay: null, swap: null };
+}
+
 /** Takes one from the stock (the armoury, or the hold) into a place in a loadout. A worn item already
- *  there goes back to the stock, its rounds too. */
+ *  there goes back to the stock, its rounds too: from a hold (`at`, the cell the piece was lifted
+ *  from), it lies where the piece taken out lay (user). */
 export function fromArmoury(
   s: GameState,
   agentId: string,
   item: ItemId,
   to?: Place,
   storeId?: string,
+  cell?: Cell,
 ): string | null {
   const at = kitAt(s, agentId, storeId);
   if (typeof at === "string") return at;
   const { a, stock: st } = at;
+  const c = cell && st.craft ? st.craft : null;
   if (item === "knife") return "Every operative has one.";
   if (st.count(item) <= 0) return `None in ${st.name}.`;
   const g = gearRef(a);
@@ -303,21 +349,32 @@ export function fromArmoury(
     st.add(item, -(n - left));
     return null;
   }
+  let taken = false;
+  const take = () => {
+    if (c) liftFrom(c, item, cell!);
+    st.add(item, -1);
+    taken = true;
+  };
   if (!to) {
     if (!stowAnywhere(g, item)) return "No room for it.";
   } else {
     if ("slot" in to && ITEMS[item].slot !== to.slot) return "That doesn't go there.";
     if ("slot" in to && g[to.slot]) {
-      // What was worn goes back to the stock, with the rounds in it.
+      // What was worn goes back to the stock, with the rounds in it: from a hold, where this lay.
       const worn = itemAt(g, to)!;
       if (!st.fits([...returned(worn), [item, -1]])) return `No room in ${st.name}.`;
       const old = takeOut(g, to)!;
+      if (c) {
+        take();
+        const spots = [{ item: old.item, ...cell! }, ...spotsNow(c)];
+        if (fitsWith(c, withItems(c, returned(old)), spots)) layAt(c, old.item, cell!);
+      }
       for (const [x, n] of returned(old)) st.add(x, n);
     }
     if (!canPut(g, item, to)) return "It doesn't fit there.";
     putIn(g, item, to);
   }
-  st.add(item, -1);
+  if (!taken) take();
   return null;
 }
 
@@ -327,29 +384,43 @@ export function toArmouryBlocker(
   agentId: string,
   from: Place,
   storeId?: string,
+  cell?: Cell,
 ): string | null {
   const at = kitAt(s, agentId, storeId);
   if (typeof at === "string") return at;
   const there = itemAt(gearOf(at.a), from);
   if (!there) return "Nothing there.";
+  const c = at.stock.craft;
+  if (c && cell && holdReturn(c, gearOf(at.a), from, cell).swap) return null;
   return at.stock.fits(returned(there)) ? null : `No room in ${at.stock.name}.`;
 }
 
-/** Puts what's at a place in a loadout back in the stock (the armoury, or the hold if there's room). */
+/** Puts what's at a place in a loadout back in the stock (the armoury, or the hold if there's room).
+ *  Into a hold at a cell (`cell`), it lies there; dropped on a crate that goes where it came from, the
+ *  two change places (user). */
 export function toArmoury(
   s: GameState,
   agentId: string,
   from: Place,
   storeId?: string,
+  cell?: Cell,
 ): string | null {
+  const why = toArmouryBlocker(s, agentId, from, storeId, cell);
+  if (why) return why;
   const at = kitAt(s, agentId, storeId);
   if (typeof at === "string") return at;
+  const st = at.stock;
   const g = gearRef(at.a);
-  const there = itemAt(g, from);
-  if (!there) return "Nothing there.";
-  if (!at.stock.fits(returned(there))) return `No room in ${at.stock.name}.`;
+  const c = st.craft;
+  const plan = c && cell ? holdReturn(c, g, from, cell) : null;
+  if (plan?.swap) {
+    liftFrom(c!, plan.swap.item, plan.swap);
+    st.add(plan.swap.item, -1);
+  }
   const out = takeOut(g, from)!;
-  for (const [x, n] of returned(out)) at.stock.add(x, n);
+  if (plan?.lay) layAt(c!, out.item, plan.lay);
+  for (const [x, n] of returned(out)) st.add(x, n);
+  if (plan?.swap) putIn(g, plan.swap.item, from);
   return null;
 }
 
@@ -376,12 +447,14 @@ const score = {
   helmet: (x: ItemId) => ITEMS[x].armour ?? 0,
 } satisfies Record<WornSlot, (x: ItemId) => number>;
 
-/** Kits an operative out for a posture (the bots' quartermaster): what that posture wouldn't carry goes
- *  back to the armoury, then the best the armoury has for it (keeping what's already better), with magazines. */
+/** Kits an operative out for a posture (the bots' quartermaster, and the loadout's Low-vis and Tactical
+ *  kit buttons): what that posture wouldn't carry goes back to the stock (the armoury at home, else the
+ *  hold of the jet they're aboard), then the best it has for it (keeping what's already better), with
+ *  magazines. */
 export function issueBest(s: GameState, agentId: string, kit: KitId): string | null {
-  const at = atHome(s, agentId);
+  const at = kitAt(s, agentId);
   if (typeof at === "string") return at;
-  const { a, b } = at;
+  const { a, stock: st } = at;
   const g0 = gearRef(a);
   for (const slot of WORN)
     if (g0[slot] && !allowedWith(g0[slot]!, kit)) toArmoury(s, a.id, { slot });
@@ -389,7 +462,7 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
     if (!allowedWith(x.item, kit)) toArmoury(s, a.id, { in: x.in, x: x.x, y: x.y });
   const best = (slot: WornSlot, current?: ItemId) => {
     const options = (Object.keys(ITEMS) as ItemId[]).filter(
-      (x) => ITEMS[x].slot === slot && allowedWith(x, kit) && x !== "knife" && stockAt(b, x) > 0,
+      (x) => ITEMS[x].slot === slot && allowedWith(x, kit) && x !== "knife" && st.count(x) > 0,
     );
     const pick = options.sort(
       (x, y) => score[slot](y) - score[slot](x) || ITEMS[y].cost - ITEMS[x].cost,
@@ -406,18 +479,18 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
   const gun = gearOf(a).weapon;
   const cal = calibreOf(gun);
   if (gun && cal) {
-    const kinds = ammoOf(cal).filter((x) => stockAt(b, x) > 0 && allowedWith(x, kit));
+    const kinds = ammoOf(cal).filter((x) => st.count(x) > 0 && allowedWith(x, kit));
     const pick =
       kinds.find((x) => x === gearOf(a).loaded) ??
-      kinds.sort((x, y) => stockAt(b, y) - stockAt(b, x))[0];
+      kinds.sort((x, y) => st.count(y) - st.count(x))[0];
     if (pick) {
       if (!gearOf(a).ammo) fromArmoury(s, a.id, pick, { slot: "weapon" });
       const want = clipOf(gun) * 2 - countOf(gearOf(a), pick);
       if (want > 0) {
         const g = gearRef(a);
-        const n = Math.min(want, stockAt(b, pick));
+        const n = Math.min(want, st.count(pick));
         const left = stowRounds(g, pick, n);
-        addStock(b, pick, -(n - left));
+        st.add(pick, -(n - left));
       }
     }
   }
@@ -425,7 +498,7 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
   const have: Partial<Record<ItemId, number>> = {};
   for (const want of wants) {
     have[want] = (have[want] ?? 0) + 1;
-    if (countOf(gearOf(a), want) >= have[want]! || !allowedWith(want, kit) || stockAt(b, want) <= 0)
+    if (countOf(gearOf(a), want) >= have[want]! || !allowedWith(want, kit) || st.count(want) <= 0)
       continue;
     fromArmoury(s, a.id, want);
   }

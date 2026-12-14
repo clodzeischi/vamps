@@ -1783,6 +1783,8 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .inv-store { min-width: 0; }
 .inv-store .inv-ground-scroll { max-height: 210px; }
 .inv-hold .inv-grid { background-color: rgba(0, 0, 0, 0.35); }
+.inv-store > .inv-box-title { display: flex; align-items: center; gap: 6px; min-height: 22px; }
+.inv-arrange { margin-left: auto; display: flex; gap: 4px; text-transform: none; letter-spacing: normal; }
 .inv-store { width: 100%; }
 .inv-stores:has(> .inv-store + .inv-store) .inv-ground-scroll { max-height: 140px; }
 .hangar-view { display: flex; flex-direction: column; min-width: 0; }

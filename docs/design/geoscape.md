@@ -54,8 +54,8 @@ the ground there or a flight still stops there. Bases aren't sold
 **Detection** is the intelligence section's work
 ([intelligence.md](intelligence.md)): analysts turn up leads where they are
 pointed. Stations and agents are **collection**: rates add over sources
-(`sigintRates` in `sim/core/commands.ts`: a station in the region 0.5, next door
-0.015, a base's SIGINT centre as a station; `humintRates`: an informant
+(`sigintRates` in `sim/core/commands.ts`: a station in the region 0.6, next door
+a third of that (user), a base's SIGINT centre as a station; `humintRates`: an informant
 0.2), and decide how often a lead comes by SIGINT or HUMINT rather than
 OSINT, which is mostly noise. Unfound operations still do their damage.
 

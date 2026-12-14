@@ -2,8 +2,17 @@
 // aboard a jet at home reaching into both the armoury and its hold.
 import { describe, expect, it } from "vitest";
 import { newCampaign } from "../campaign/campaign";
-import { fromArmoury, gearOf, kitStores, stockAt, toArmoury } from "../people/equipment";
 import {
+  fromArmoury,
+  gearOf,
+  kitStores,
+  standardIssue,
+  stockAt,
+  toArmoury,
+} from "../people/equipment";
+import {
+  arrangeBlocker,
+  arrangeHold,
   holdCells,
   holdMoveBlocker,
   holdOf,
@@ -78,8 +87,8 @@ describe("the jet's sheet", () => {
     expect(stow(s, jet.id, "rifle", 1, { x: 13, y: 0 })).toBe("No room there.");
     expect(stow(s, jet.id, "rifle", 1)).toBeNull();
     expect(at()).toEqual(["0,0", "12,2"]);
-    // Moved within the hold; not onto the other.
-    expect(holdMoveBlocker(s, jet.id, { x: 12, y: 2 }, { x: 1, y: 1 })).toBe("No room there.");
+    // Moved within the hold; not off its edge.
+    expect(holdMoveBlocker(s, jet.id, { x: 12, y: 2 }, { x: 15, y: 0 })).toBe("No room there.");
     expect(moveInHold(s, jet.id, { x: 12, y: 2 }, { x: 14, y: 0 })).toBeNull();
     expect(at()).toEqual(["0,0", "14,0"]);
     // Someone boarding leaves the hold as it is; the one taken out leaves the other in place.
@@ -143,5 +152,74 @@ describe("the jet's sheet", () => {
     expect(gearOf(a).helmet).toBe("helmet");
     expect(toArmoury(s, a.id, { slot: "helmet" }, "armoury")).toBeNull();
     expect(stockAt(base, "helmet")).toBe(2);
+  });
+});
+
+/** Where each crate lies: "item@x,y", sorted. */
+const lying = (jet: Parameters<typeof packHold>[0] & { cargo?: { items?: object } }) =>
+  packHold(jet, (jet.cargo?.items ?? {}) as Parameters<typeof packHold>[1])
+    .laid.map((l) => `${l.p.item}@${l.x},${l.y}`)
+    .sort();
+
+describe("the hold, put in order and rearranged (user)", () => {
+  it("Optimize packs everything from the left; Sort lays like with like, a kind to its columns", () => {
+    const { s, jet, base } = home();
+    base.armoury = { ...base.armoury, rifle: 2, helmet: 2 };
+    expect(arrangeBlocker(s, jet.id, "optimize")).toBe("The hold is empty.");
+    stow(s, jet.id, "helmet", 1, { x: 6, y: 4 });
+    stow(s, jet.id, "rifle", 1, { x: 10, y: 0 });
+    stow(s, jet.id, "helmet", 1, { x: 1, y: 0 });
+    stow(s, jet.id, "rifle", 1, { x: 14, y: 2 });
+    expect(arrangeHold(s, jet.id, "optimize")).toBeNull();
+    expect(lying(jet)).toEqual(["helmet@0,4", "helmet@2,4", "rifle@0,0", "rifle@2,0"]);
+    expect(arrangeHold(s, jet.id, "sort")).toBeNull();
+    expect(lying(jet)).toEqual(["helmet@4,0", "helmet@4,2", "rifle@0,0", "rifle@2,0"]);
+  });
+
+  it("a crate dropped on another changes places with it", () => {
+    const { s, jet, base } = home();
+    base.armoury = { ...base.armoury, rifle: 1, helmet: 1 };
+    stow(s, jet.id, "helmet", 1, { x: 0, y: 0 });
+    stow(s, jet.id, "rifle", 1, { x: 4, y: 0 });
+    expect(moveInHold(s, jet.id, { x: 0, y: 0 }, { x: 4, y: 1 })).toBeNull();
+    expect(lying(jet)).toEqual(["helmet@4,0", "rifle@0,0"]);
+  });
+
+  it("from the loadout, a piece lies where it's dropped; a swap leaves the outgoing where the incoming lay", () => {
+    const { s, jet, base } = home();
+    const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;
+    a.gear = { ...standardIssue(), stowed: [] };
+    delete a.gear.helmet;
+    base.armoury = { ...base.armoury, "tactical-vest": 1, helmet: 2 };
+    expect(toggleAboard(s, jet.id, a.id)).toBeNull();
+    stow(s, jet.id, "tactical-vest", 1, { x: 6, y: 0 });
+    // The tactical vest from the hold onto them: the soft vest lies where it was.
+    expect(
+      fromArmoury(s, a.id, "tactical-vest", { slot: "armour" }, jet.id, { x: 6, y: 0 }),
+    ).toBeNull();
+    expect(gearOf(a).armour).toBe("tactical-vest");
+    expect(lying(jet)).toEqual(["soft-vest@6,0"]);
+    // Their vest dropped on the soft vest in the hold: the two change places.
+    expect(toArmoury(s, a.id, { slot: "armour" }, jet.id, { x: 6, y: 1 })).toBeNull();
+    expect(gearOf(a).armour).toBe("soft-vest");
+    expect(lying(jet)).toEqual(["tactical-vest@6,0"]);
+    // Dropped on an empty cell, it lies there, not in the next gap.
+    stow(s, jet.id, "helmet", 2, { x: 0, y: 0 });
+    expect(fromArmoury(s, a.id, "helmet", { slot: "helmet" }, jet.id, { x: 0, y: 0 })).toBeNull();
+    expect(toArmoury(s, a.id, { slot: "helmet" }, jet.id, { x: 12, y: 4 })).toBeNull();
+    expect(lying(jet).filter((x) => x.startsWith("helmet"))).toContain("helmet@12,4");
+  });
+
+  it("lifting a crate takes that one, not another of its kind", () => {
+    const { s, jet, base } = home();
+    const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;
+    a.gear = { ...standardIssue(), stowed: [] };
+    delete a.gear.helmet;
+    base.armoury = { ...base.armoury, helmet: 2 };
+    expect(toggleAboard(s, jet.id, a.id)).toBeNull();
+    stow(s, jet.id, "helmet", 1, { x: 0, y: 0 });
+    stow(s, jet.id, "helmet", 1, { x: 8, y: 0 });
+    expect(fromArmoury(s, a.id, "helmet", { slot: "helmet" }, jet.id, { x: 8, y: 0 })).toBeNull();
+    expect(lying(jet)).toEqual(["helmet@0,0"]);
   });
 });

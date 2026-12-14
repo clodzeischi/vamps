@@ -435,7 +435,7 @@ describe("operations and leads", () => {
     expect(s.operations.length).toBeGreaterThan(5);
   });
 
-  it("hears its own region well, neighbours faintly, and stations add up", () => {
+  it("hears its own region well, neighbours a third as well, and stations add up", () => {
     const s = newCampaign("inquisitor", 6);
     s.installations = s.installations.filter((i) => i.kind !== "sigint");
     const station = (regionId: string, n: number) =>
@@ -454,7 +454,7 @@ describe("operations and leads", () => {
     const near = r.get("eastern_europe")!;
     expect(detectionChance(own)).toBeGreaterThan(0.35);
     expect(near).toBeGreaterThan(0);
-    expect(detectionChance(near)).toBeLessThan(0.1);
+    expect(near).toBeCloseTo(own / 3);
     expect(r.has("iberia")).toBe(false); // not a neighbour
     expect(neighboursOf("france_benelux")).not.toContain("brazil"); // French Guiana doesn't count
     // Two in the region double it; one next door adds to it.

@@ -119,7 +119,7 @@ export function RegionPanel() {
         {covered
           ? `◉ Covered by SIGINT${ownStations > 1 ? ` (${ownStations} stations)` : ""}: vampire activity here surfaces as leads. Each operation: ${pct} a day.`
           : rate > 0
-            ? `◎ Faint SIGINT from a neighbouring station: some vampire activity here may surface as leads. Each operation: ${pct} a day.`
+            ? `◎ SIGINT from a neighbouring station, a third as strong: some vampire activity here may surface as leads. Each operation: ${pct} a day.`
             : human > 0
               ? `◉ No SIGINT, but our agents here hear things. Each operation: ${pct} a day.`
               : "○ No SIGINT coverage: we'll only hear of what happens here if someone comes forward."}
