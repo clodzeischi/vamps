@@ -14,7 +14,8 @@ import { DISPATCHES } from "./story";
 const AGNES_KNOWN = ELDER_BIO_INTEL;
 
 /** A file in the Archive: `house:<id>`, `research:<project>` or `dispatch:<n>`. */
-export type ArchiveKey = `house:${string}` | `research:${string}` | `dispatch:${number}`;
+export type ArchiveKey =
+  "adversary" | `house:${string}` | `research:${string}` | `dispatch:${number}`;
 
 export interface HouseFile {
   id: string;
@@ -63,8 +64,12 @@ export function archiveKeyOf(projectId: string): ArchiveKey | null {
   return lineage ? `house:${lineage[1]}` : null;
 }
 
+/** The Adversary is on file once the team has met any of them. */
+export const hasAdversary = (g: GameState) => Object.keys(g.adversary).length > 0;
+
 /** Every file in the Archive now, first to last as the screen lists them. */
 export const archiveKeys = (g: GameState): ArchiveKey[] => [
+  ...(hasAdversary(g) ? (["adversary"] as const) : []),
   ...archiveHouses(g).map((f): ArchiveKey => `house:${f.id}`),
   ...archiveResearch(g).map((id): ArchiveKey => `research:${id}`),
   ...archiveDispatches(g).map((_, i): ArchiveKey => `dispatch:${i}`),

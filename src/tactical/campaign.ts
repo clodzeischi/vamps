@@ -35,7 +35,9 @@ import {
   enemies,
   type Battle,
   type SquadMember,
+  survey,
 } from "./battle";
+import type { Adversary } from "./adversary";
 import { kitArmour, newSkirmish } from "./setup";
 import type { Setting } from "./map/map";
 import { generateMap, type SiteSize } from "./map/mapgen";
@@ -179,7 +181,14 @@ export function defenceOutcome(b: Battle): DefenceOutcome {
       .length,
     vampiresKilled: b.units.filter((u) => u.kind === "vampire" && u.side === "enemy" && !u.alive)
       .length,
+    adversary: learned(b),
   };
+}
+
+/** What the team learned of the enemy's ranks, with a last look round as it ends. */
+function learned(b: Battle): Adversary {
+  survey(b);
+  return structuredClone(b.adversary ?? {});
 }
 
 /** The battle a mission's pending fight becomes. */
@@ -424,6 +433,7 @@ export function battleOutcome(b: Battle): TacticalOutcome {
       : // Withdrawing (or out under fire), a recon drone still flying comes out with the team.
         dronesRecovered(b),
     noticed: [...(b.noticed ?? [])],
+    adversary: learned(b),
     ...(b.dud
       ? {
           evidence: {

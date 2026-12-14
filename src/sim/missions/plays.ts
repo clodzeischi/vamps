@@ -1,4 +1,5 @@
 // Plays: what a team can do on arrival, by lead kind, and the checks and fights behind them.
+import type { Adversary } from "../../tactical/adversary";
 import type { Gear } from "../people/inventory";
 import type { Suspicion } from "../core/state";
 import {
@@ -121,6 +122,8 @@ export interface TacticalOutcome {
   recovered?: ItemId[];
   /** The house's weaknesses the team saw at work (sim/campaign/strains.ts). */
   noticed?: Suspicion[];
+  /** What the team learned of the enemy's ranks (tactical/adversary.ts). */
+  adversary?: Adversary;
   /** A dud: what was left behind, and how much of it the team found. */
   evidence?: { found: number; of: number };
   /** Civilians who saw the team (none counted in a horde: the townspeople know what they saw). */

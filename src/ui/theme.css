@@ -1836,3 +1836,19 @@ button.jet-tab.empty { cursor: pointer; }
 
 /* The Archive (ArchiveScreen.tsx): a house's dossier carries its elder's portrait at the right. */
 .archive-portrait { float: right; margin: 0 0 10px 16px; }
+/* The Adversary: a card a rank met, its picture a still of its battle figure. */
+.adv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin-top: 8px; }
+.adv-card { border: 1px solid var(--line-soft); background: var(--panel-raised); padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.adv-pic { height: 200px; display: grid; place-items: center; margin-bottom: 6px; border: 1px solid var(--line-soft);
+  background: radial-gradient(ellipse at 50% 35%, #2b2833 0%, #141219 70%, #0c0b10 100%); overflow: hidden; }
+.adv-pic img { height: 100%; width: auto; filter: grayscale(0.55) contrast(1.1) brightness(1.2); }
+.adv-pic span { color: var(--dim); font-size: 28px; }
+.adv-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; }
+.adv-name { color: var(--gold-bright); text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--fs-body); }
+.adv-seen { color: var(--dim); font-size: var(--fs-small); }
+.adv-row { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-small); line-height: var(--lh-body); }
+.adv-label { color: var(--dim); flex: none; }
+.adv-value { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adv-harm { border-top: 1px solid var(--line-soft); margin-top: 4px; padding-top: 4px; }
+.adv-weak { color: var(--good); }
+.adv-tough { color: var(--warn); }

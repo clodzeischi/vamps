@@ -36,6 +36,7 @@ import {
   friendInLine,
   spotEvidence,
   unitProfile,
+  surveyStep,
 } from "./battle";
 import type { DifficultyId } from "../data/difficulty";
 import { openDoor } from "./doors";
@@ -453,6 +454,7 @@ export function moveTogether(b: Battle, moves: readonly GroupMove[], group: numb
 
 /** Enemies who see this agent find it (out of concealment); an unaware one wakes its pod. */
 export function wakeWhoSpots(b: Battle, a: Unit): BattleEvent[] {
+  surveyStep(b, a);
   const events: BattleEvent[] = [];
   // A civilian who sees one of ours is a witness: secrecy after, by the highest profile they saw.
   if (b.witnesses)
@@ -475,6 +477,7 @@ export function wakeWhoSpots(b: Battle, a: Unit): BattleEvent[] {
 
 /** What an enemy sees of the team: every agent in its sight is found, and an unaware enemy's pod wakes. */
 export function look(b: Battle, e: Unit): BattleEvent[] {
+  surveyStep(b, e);
   if (e.side !== "enemy" || !active(e)) return [];
   const found = agents(b).filter((a) => detects(b, e, a));
   if (!found.length) return [];

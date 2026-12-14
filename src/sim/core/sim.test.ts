@@ -565,6 +565,13 @@ describe("older saves", () => {
     expect(s.projects).toEqual([]);
   });
 
+  it("from 17 start an empty Adversary", () => {
+    const old = JSON.parse(serialize(newCampaign("inquisitor", 30)));
+    old.version = 17;
+    delete old.state.adversary;
+    expect(deserialize(JSON.stringify(old)).adversary).toEqual({});
+  });
+
   it("from 1.0 on are upgraded step by step, and every released version has a step", () => {
     for (let v = FIRST_RELEASED; v < STATE_VERSION; v++) expect(MIGRATIONS[v]).toBeDefined();
     // A step runs on the state it's given, in order.

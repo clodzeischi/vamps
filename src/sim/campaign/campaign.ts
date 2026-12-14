@@ -61,6 +61,7 @@ export function newCampaign(
     engineering: { done: [] },
     projects: [],
     bloodlines: newBloodlineStates(seed),
+    adversary: {},
     story: newStory(CAMPAIGN_START, seed, guidance),
     assets: [],
     market: newMarket(),

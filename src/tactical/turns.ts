@@ -15,7 +15,9 @@ import {
   AGNES_HEAL,
   TIERS,
   inSun,
+  survey,
 } from "./battle";
+import { healed } from "./adversary";
 import { burn, dropLoot } from "./harm";
 import { holdForReactions } from "./commands";
 import { rehide } from "./movement";
@@ -60,6 +62,7 @@ export function checkEnd(b: Battle): BattleEvent[] {
 /** The start of a side's turn: fire burns whoever stands in it; the sun finds vampires outdoors; torpor wears off. */
 function startOfTurn(b: Battle, side: "agent" | "enemy"): BattleEvent[] {
   const events: BattleEvent[] = [];
+  survey(b);
   for (const u of b.units.filter((x) => x.side === side && onMap(x))) {
     const heat = heatAt(b, u);
     if (heat > 0) events.push(...burn(b, u, "fire", heat));
@@ -134,8 +137,13 @@ export function endTurn(b: Battle): BattleEvent[] {
     if (e.feralTurns && --e.feralTurns === 0) delete e.feralTurns;
     // A vampire's blood repairs it (not in torpor, not once silenced, not out in the daylight).
     const regen = e.tier ? TIERS[e.tier].regen : 0;
-    if (regen && !e.torpor && !e.silenced && !inSun(b, e) && e.hp < e.maxHp)
+    if (regen && !e.torpor && !e.silenced && !inSun(b, e) && e.hp < e.maxHp) {
+      const was = e.hp;
       e.hp = Math.min(e.maxHp, e.hp + regen);
+      // A full tick, in sight: what it heals a turn (topping up near full tells nothing).
+      if (e.hp - was === regen && seenByAgents(b, e, e))
+        healed((b.adversary ??= {}), e, b.bloodline, regen);
+    }
   }
   events.push(...startOfTurn(b, "enemy"));
   if (!b.result) events.push(...enemyTurn(b));

@@ -20,6 +20,7 @@ import { ITEMS } from "../data/equipment";
 import { isAmmo } from "../data/ammo";
 import { active, enemies, onMap, type Battle, type Unit } from "./battle";
 import { dropLoot } from "./harm";
+import { spot } from "./adversary";
 import { battleForMission, battleOutcome } from "./campaign";
 import { foesToFace } from "./autokit";
 import { clutter, strengthOf } from "./strength";
@@ -110,6 +111,9 @@ export function autoResolve(b: Battle, r: Rng): TacticalOutcome {
   const cleared = res === "won" && (g === "raid" || g === "horde");
   const share = clamp(line(AUTOFIT[`killed_${res}`], edge), 0, 1);
   const theirs = enemies(b).filter(onMap);
+  // The team met them all: their ranks, health and kit go on the record (how they took a hit
+  // was nobody's to watch).
+  for (const e of theirs) spot((b.adversary ??= {}), (b.sighted ??= []), e, b.bloodline);
   const n = cleared ? theirs.length : Math.round(theirs.length * share);
   for (const e of r.shuffle(theirs).slice(0, n)) {
     e.alive = false;

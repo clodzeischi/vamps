@@ -112,6 +112,11 @@ export const MIGRATIONS: Record<number, (state: Record<string, unknown>) => void
       if (part?.done) part.done = part.done.filter((id) => !gone.has(id));
     }
   },
+  /** 17 → 18: the Adversary, what battles teach of the enemy's ranks (docs/DECISIONS.md,
+   *  2026-12-13). Nothing learned yet. */
+  17(state) {
+    state.adversary ??= {};
+  },
 };
 
 export function migrate(state: Record<string, unknown>, from: number): unknown {
@@ -169,6 +174,7 @@ const OBJECTS = [
   "section",
   "networks",
   "bloodlines",
+  "adversary",
   "nextOperation",
   "media",
   "market",

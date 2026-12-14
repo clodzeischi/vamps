@@ -10,6 +10,7 @@ import {
   archiveHouses,
   archiveKeys,
   archiveResearch,
+  hasAdversary,
   houseFile,
   type ArchiveKey,
 } from "../../../sim/campaign/archive";
@@ -18,6 +19,7 @@ import { Icon, type IconName } from "../../components/Icon";
 import { Portrait } from "../../components/Portrait";
 import { useGame, useStore } from "../../store";
 import { Para, SectionFile } from "./sources/file";
+import { AdversaryFile } from "./AdversaryFile";
 
 const ORG = "Ordo Potestatis Vera · The Archive";
 
@@ -145,6 +147,7 @@ function Dispatch({ n }: { n: number }) {
 }
 
 function FileView({ k }: { k: ArchiveKey }) {
+  if (k === "adversary") return <AdversaryFile />;
   const [kind, id] = k.split(":") as [string, string];
   if (kind === "house") return <HouseDossier id={id} />;
   if (kind === "research") return <ResearchFile id={id} />;
@@ -163,6 +166,20 @@ export function ArchiveScreen() {
     <div className="control-section archive-view">
       <div className="research-body">
         <nav className="panel rlist-panel rlist">
+          {hasAdversary(g) && (
+            <>
+              <h4 className="section-title">Adversary</h4>
+              <ul className="list">
+                <Row
+                  k="adversary"
+                  icon="interrogate-vampire"
+                  name="The Adversary"
+                  note={`${Object.keys(g.adversary).length} ranks met`}
+                  selected={shown === "adversary"}
+                />
+              </ul>
+            </>
+          )}
           <h4 className="section-title">
             Houses <span className="tab-count">{houses.length}</span>
           </h4>

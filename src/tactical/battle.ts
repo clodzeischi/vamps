@@ -43,8 +43,9 @@ import { estimate, spread, type M3, type RayEnd, type ShotMode } from "./ballist
 import { traitsOf, type BloodlineTraits } from "./traits";
 import type { Band, WeaknessId } from "../data/strains";
 import { ITEMS, profileOf } from "../data/equipment";
-import type { AmmoId } from "../data/ammo";
+import type { AmmoId, DamageClass } from "../data/ammo";
 import type { Suspicion } from "../sim/core/state";
+import { spot, tested, type Adversary } from "./adversary";
 import { type ItemId } from "../data/equipment";
 import { allItems, CONTAINERS, type Gear } from "../sim/people/inventory";
 
@@ -295,6 +296,9 @@ export interface Battle {
   strain?: BattleStrain;
   /** What the team has seen of it at work, for the Bloodlines screen. */
   noticed?: Suspicion[];
+  /** What the team has learned of the enemy's ranks this battle (adversary.ts), and who's been counted. */
+  adversary?: Adversary;
+  sighted?: string[];
   /** A motion tracker's sweep: unit id → the turn through which it is shown. */
   tracked?: Record<string, number>;
   /** ISR drones overhead: where, and the turn through which they watch. */
@@ -613,6 +617,30 @@ export function notice(b: Battle, what: Suspicion, u: Unit, text: string): Battl
   const first = !(b.noticed ?? []).includes(what);
   if (first) (b.noticed ??= []).push(what);
   return first ? [{ kind: "status", unit: u.id, text, seen: true }] : [];
+}
+
+/** Every enemy in the team's sight goes on the record (adversary.ts). */
+export function survey(b: Battle) {
+  for (const e of b.units)
+    if (e.side === "enemy" && onMap(e) && seenByAgents(b, e, e))
+      spot((b.adversary ??= {}), (b.sighted ??= []), e, b.bloodline);
+}
+
+/** A step taken: an agent records the enemies it now sees; an enemy, itself if the team sees it. */
+export function surveyStep(b: Battle, u: Unit) {
+  const rec = (b.adversary ??= {});
+  const counted = (b.sighted ??= []);
+  if (u.side === "agent") {
+    for (const e of b.units)
+      if (e.side === "enemy" && onMap(e) && sees(b, u, e, e)) spot(rec, counted, e, b.bloodline);
+  } else if (u.side === "enemy" && seenByAgents(b, u, u)) spot(rec, counted, u, b.bloodline);
+}
+
+/** A hit on `t` in the team's sight: what it took per point of this class (and its armour, where that counted). */
+export function record(b: Battle, t: Unit, cls: DamageClass, taken: number, armour?: number) {
+  if (t.side !== "enemy" || !seenByAgents(b, t, t)) return;
+  spot((b.adversary ??= {}), (b.sighted ??= []), t, b.bloodline);
+  tested(b.adversary, t, b.bloodline, cls, taken, armour);
 }
 
 /** Turns a circadian-locked house sleeps through by day. */

@@ -1,4 +1,5 @@
 // Battles: a mission's fight played on the battlescape (tactical layer) or auto-resolved.
+import { merge } from "../../tactical/adversary";
 import { bringHome } from "../people/equipment";
 import { PERFECTI_SAMPLE, sampleOf, type ItemId } from "../../data/equipment";
 import { stowHaul } from "./haul";
@@ -93,6 +94,7 @@ export function finishBattle(
     outcome = { ...outcome, recovered };
   }
   for (const w of outcome.noticed ?? []) suspect(s, m.bloodline, w);
+  if (outcome.adversary) merge(s.adversary, outcome.adversary);
   s.rng = m.battle!.rng;
   m.battle = undefined;
   s.events = s.events.filter((e) => !(e.kind === "battle" && e.refId === m.id));

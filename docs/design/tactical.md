@@ -209,6 +209,29 @@ lower than it was).
   The misjudging is a steady hash of the battle, turn, unit and tile, so
   the battle's dice are untouched and a replay is the same.
 
+### The Adversary (user)
+
+What we know of the enemy's ranks is what our teams have seen; there is
+no autopsy (thralls are still people). `tactical/adversary.ts`, kept in
+`GameState.adversary`, read in the Archive's **Adversary** page: a card
+for each rank met, with its battle figure drawn as a still
+(`render/adversary/portrait.ts`).
+
+* **Met**: a rank goes on the record once one is in the team's sight (each
+  step, each turn's start, a turn to face; and a last look as the battle
+  ends): its full health, what it carried and wore, a count.
+* **Hit**: a hit in sight records the harm it took per point of that class
+  (ballistic, fire, blast, UV, haemolytic, silver), and for a round armour
+  counts against, its armour. People's UV reads "None" (it blinds them).
+* **Healing**: a vampire seen to heal a full tick at its turn's start.
+* **Ranges, not flavours**: one card a rank. Houses, kit and the hardening
+  move the numbers, and the record widens to cover what was seen (silver
+  ×1.0–1.6 across houses, armour 2–10 with and without plate). A house's
+  own weaknesses (thin skin and the rest) and on-band UV are left out: they
+  are the house's, on its page in Intel.
+* **Left to the team** (auto-combat): the ranks met go on the record, not
+  how they took a hit.
+
 ## Threat
 
 Harder means better kit, not more bodies (user, 2026-12-11;

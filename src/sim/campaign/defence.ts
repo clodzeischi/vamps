@@ -6,6 +6,7 @@
 // same code settles it, from the same random state; a fought battle hands it
 // who died, how hurt the rest are, how many waves were held and which staff
 // got out by the roof.
+import { merge, type Adversary } from "../../tactical/adversary";
 import { issueBest } from "../people/equipment";
 import {
   addLog,
@@ -36,6 +37,8 @@ export interface DefenceOutcome {
   sampleOut?: boolean;
   thrallsKilled: number;
   vampiresKilled: number;
+  /** What the team learned of the enemy's ranks (tactical/adversary.ts). */
+  adversary?: Adversary;
 }
 
 /** Everyone at the base fit to fight (not out in the field). */
@@ -132,6 +135,7 @@ function settle(s: GameState, o: DefenceOutcome | null): string | null {
   const d = s.defence;
   if (!d) return "No attack waiting.";
   const base = s.installations.find((i) => i.id === d.baseId);
+  if (o?.adversary) merge(s.adversary, o.adversary);
   s.rng = d.rng;
   delete s.defence;
   s.events = s.events.filter((e) => e.kind !== "defence");

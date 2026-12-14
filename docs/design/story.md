@@ -291,6 +291,9 @@ Data in `data/people.ts` (elders), `data/lore.ts` (chronicles) and
 **The Archive** (user) is where the lore is read: its own screen (key 7),
 the section's files, nothing to act on. It holds:
 
+* **Adversary**: the enemy's ranks as our teams have met them, a card
+  each with a still of its figure and the ranges seen in battle
+  ([tactical.md](tactical.md), The Adversary). Shown once any are met.
 * **Houses**: a dossier per house, growing by one entry per page (a raid,
   snatch or questioning; `knowledgeOf`; nothing says what is still to
   come): history and the elder's name, then portrait and bio, methods

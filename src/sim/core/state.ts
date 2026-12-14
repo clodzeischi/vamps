@@ -23,9 +23,10 @@ import type { Asset, AssetKind } from "../intel/humint";
 import type { Gear } from "../people/inventory";
 import type { LatLon } from "./time";
 import type { PackedBattle } from "../../tactical/save";
+import type { Adversary } from "../../tactical/adversary";
 import type { Room } from "../base/building";
 
-export const STATE_VERSION = 17;
+export const STATE_VERSION = 18;
 
 interface RegionState {
   /** -5 (backs the vampires) .. +5 (backs the OPV). Shown rounded. */
@@ -876,6 +877,8 @@ export interface GameState {
   /** Each house's network: lair, dens, nests, and the clues we hold (sim/intel/networks.ts). */
   networks: Record<string, HouseNetwork>;
   bloodlines: Record<string, BloodlineState>;
+  /** The enemy's ranks as the team has met them in battle (tactical/adversary.ts; the Archive's Adversary). */
+  adversary: Adversary;
   /** Bases a house may strike for a while, lair found or not: a flight traced, one of ours made to
    *  talk (sim/campaign/fronts.ts). */
   exposures?: { bloodline: string; baseId: string; until: number }[];

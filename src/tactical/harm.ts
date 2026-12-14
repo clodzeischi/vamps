@@ -55,6 +55,7 @@ import {
   isFeral,
   weak,
   notice,
+  record,
   asleep,
   unstoppable,
   UV_ON_BAND,
@@ -166,6 +167,7 @@ export function burn(b: Battle, t: Unit, why: "fire" | "sun", heat = 1): BattleE
     return [{ kind: "death", unit: t.id, text: "Ash" }];
   }
   const straw = why === "fire" && vampire && weak(b, "thin-skin");
+  if (why === "fire") record(b, t, "fire", 1 - resistanceOf(b, t, "fire"));
   let damage =
     why === "sun"
       ? Math.max(1, Math.round(SUN_DAMAGE * traits(b).sun))
@@ -274,9 +276,11 @@ export function wound(
         damage *
         (band && b.strain?.band === band ? UV_ON_BAND : 1) *
         (1 - resistanceOf(b, t, "uv"));
+      record(b, t, "uv", 1 - resistanceOf(b, t, "uv"));
       const events = uvBurn(b, t, Math.max(1, Math.round(harm)));
       return { hit: { unit: t.id, damage: before - Math.max(0, t.hp), crit }, events };
     }
+    record(b, t, "uv", 0);
     const dazzled: BattleEvent[] = [];
     if (active(t)) {
       t.blind = Math.max(t.blind ?? 0, t.side === b.side ? 2 : 1);
@@ -288,6 +292,9 @@ export function wound(
   const vest = t.gear?.armour ? ITEMS[t.gear.armour].claws : undefined;
   if (vest !== undefined && s.kind === "vampire" && WEAPONS[s.weapon].melee) damage *= vest;
   const a = f.ammo;
+  // What the team learns of it: as it was before a silencer strips its armour.
+  record(b, t, f.class, 1 - resistanceOf(b, t, f.class), f.armour > 0 ? t.armour : undefined);
+  if (f.fire) record(b, t, "fire", 1 - resistanceOf(b, t, "fire"));
   // A silencer of its own house (the Montségur silencer, for Agnes): its armour goes, and it stays down.
   const silenced =
     !!a?.silences && vampire && !t.silenced && a.silences === (t.agnes ? "agnes" : b.bloodline);
