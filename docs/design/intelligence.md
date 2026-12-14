@@ -55,7 +55,9 @@ them, CI 0 adds half again).
 **Collection** sets the discipline a lead comes by: OSINT anywhere (crude),
 SIGINT from a station in the region, HUMINT from agents there
 ([covert.md](covert.md)). Real share by discipline: OSINT 30%, HUMINT 55%,
-SIGINT 75%, volunteers 60%. Stations don't pass leads on their own; volunteers
+SIGINT 75%, volunteers 60%. Each piece of evidence is right this often
+(before CI): OSINT 60%, HUMINT 65%, SIGINT 80% (user: a station's
+intercepts settle a case; open sources barely move it). Stations don't pass leads on their own; volunteers
 come forward, and a high-tier informant reports operations near them
 ([covert.md](covert.md)).
 A lead's story fits the channel it came by (only SIGINT says "intercepts";

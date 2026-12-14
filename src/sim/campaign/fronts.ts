@@ -1,7 +1,7 @@
 // The fronts (docs/design/story.md, the fronts). From Act II the lesser houses
 // serve Agnes as three fronts, each a head and (but one) a lieutenant. While
 // its head lives a front hurts the Order everywhere; each house that falls
-// makes the fronts still standing bite harder. A head's lair is found only
+// makes the fronts still standing bite harder (all but counterintelligence). A head's lair is found only
 // through its lieutenant: winning the lieutenant's lair brings out what
 // pinpoints it (sim/intel/networks.ts). The penalties themselves live where
 // they bite: support (here, daily), refuelling (flight.ts), doubles and false
@@ -23,6 +23,8 @@ export interface FrontDef {
   name: string;
   head: string;
   lieutenant?: string;
+  /** Bites as hard at the end as at the fall: the houses that fall don't harden it (user). */
+  steady?: true;
 }
 
 export const FRONTS: Record<FrontId, FrontDef> = {
@@ -33,13 +35,13 @@ export const FRONTS: Record<FrontId, FrontDef> = {
     lieutenant: "huaca",
   },
   logistics: { id: "logistics", name: "logistics", head: "nullarbor", lieutenant: "sahel" },
-  ci: { id: "ci", name: "counterintelligence", head: "jade" },
+  ci: { id: "ci", name: "counterintelligence", head: "jade", steady: true },
 };
 
 /** The elders whose blood the Root Strain needs: the three heads (data/research.ts). */
 export const HEADS = Object.values(FRONTS).map((f) => f.head);
 
-/** How much harder every front still standing bites for each lesser house fallen. Tune. */
+/** How much harder every front still standing bites for each lesser house fallen (but a steady one). Tune. */
 export const FRONT_ESCALATION = 0.25;
 
 /** The front a house serves, and whether as its head. */
@@ -62,9 +64,11 @@ export function standingLieutenant(s: GameState, head: string): string | null {
 export const frontActive = (s: GameState, id: FrontId) =>
   s.story.act >= 2 && !isDestroyed(s, FRONTS[id].head);
 
-/** How hard a front bites now: 0 if it isn't at work, 1 at the fall, more for each lesser house fallen. */
+/** How hard a front bites now: 0 if it isn't at work, 1 at the fall, more for each lesser house
+ *  fallen (counterintelligence stays at 1). */
 export function frontPressure(s: GameState, id: FrontId): number {
   if (!frontActive(s, id)) return 0;
+  if (FRONTS[id].steady) return 1;
   const fallen = BLOODLINES.filter((b) => b.id !== AGNES && isDestroyed(s, b.id)).length;
   return 1 + FRONT_ESCALATION * fallen;
 }

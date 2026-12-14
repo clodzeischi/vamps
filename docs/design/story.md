@@ -247,7 +247,9 @@ first guesses, to tune).
   fall's report and the log, their files closed.
 * **The fronts escalate** (user): each house that falls (a lieutenant
   too) makes every front still standing bite harder, the line's survivors
-  grow bolder (+0.25 to every penalty above per lesser house fallen). The natural order: the Americas first (their influence does
+  grow bolder (+0.25 to every penalty above per lesser house fallen).
+  Counterintelligence is the exception (user, 2026-12-13): the Jade bite
+  as hard at the end as at the fall, never harder. The natural order: the Americas first (their influence does
   the most harm in the long run), which hardens logistics and
   counterintelligence; then Africa and Australia, near and needed for the
   freedom to fly into Asia; Jade last, against counterintelligence at its

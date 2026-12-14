@@ -85,7 +85,7 @@ describe("the fronts", () => {
     expect(orders.body).toMatch(/influence operations/);
   });
 
-  it("each front stands until its head falls, and bites harder for every house fallen", () => {
+  it("each front stands until its head falls, and bites harder for every house fallen (but CI)", () => {
     const s = quiet();
     expect(frontPressure(s, "ci")).toBe(0); // Act I: none yet
     theFall(s);
@@ -93,8 +93,10 @@ describe("the fronts", () => {
     expect(doublesFactor(s)).toBe(2);
     expect(priorFactor(s)).toBeCloseTo(0.75);
     destroyBloodline(s, "huaca"); // a lieutenant counts
-    expect(frontPressure(s, "ci")).toBeCloseTo(1.25);
     expect(frontPressure(s, "influence")).toBeCloseTo(1.25);
+    // Counterintelligence doesn't harden: the Jade are as hard at the end as at the fall (user).
+    expect(frontPressure(s, "ci")).toBe(1);
+    expect(priorFactor(s)).toBeCloseTo(0.75);
     destroyBloodline(s, "jade");
     expect(frontPressure(s, "ci")).toBe(0);
     expect(doublesFactor(s)).toBe(1);

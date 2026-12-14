@@ -74,7 +74,7 @@ export const FIX_POINTS = 3;
 /** OSINT works anywhere: its weight against a region's SIGINT and HUMINT collection. */
 const OSINT_WEIGHT = 0.25;
 /** How much a piece of evidence says (P(for | real)), by discipline, before CI. */
-const DIAGNOSTIC: Record<Discipline, number> = { osint: 0.6, humint: 0.65, sigint: 0.7 };
+const DIAGNOSTIC: Record<Discipline, number> = { osint: 0.6, humint: 0.65, sigint: 0.8 };
 /** CI at 100 adds this much to it (at 0, takes it away); the bounds. */
 const CI_DIAGNOSTIC = 0.15;
 const DIAGNOSTIC_RANGE: [number, number] = [0.55, 0.9];
