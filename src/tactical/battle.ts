@@ -551,11 +551,8 @@ export const SUN_DAMAGE = 4;
 /** Is this vampire out in the daylight (no regeneration, the sun's bite)? */
 export const inSun = (b: Battle, u: Pt3 & { kind: string }) =>
   u.kind === "vampire" && !b.night && !indoors(b.map, u);
-/** A vampire (claws in rules.ts). Tuned against the auto-combat (tactical/calibrate.test.ts). */
-export const VAMPIRE = { hp: 48, aim: 65 };
-
-/** A lair's eldest: tougher, surer, stronger-willed, and it dominates every turn it can't claw. */
-export const ELDER = { hp: 120, aim: 85, will: 20, armour: 6 };
+/** The Eldest's will over a vampire's (its health, aim and armour are its rank's, TIERS). */
+export const ELDER_WILL = 20;
 
 /** Jade Court: seen only within this many tiles until it strikes. */
 const HIDDEN_RANGE = 5;
