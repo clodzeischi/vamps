@@ -545,9 +545,15 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       setOwed({ ...due });
       let actor: string | null = null;
       // A shot plays as one piece with its burst's rounds and all they did, so it lands at once.
+      // A pod moving as one is one piece too: the camera goes to the first of it seen, once.
       for (const piece of playbackPieces(events)) {
+        const group = piece[0]!.kind === "move" && piece[0]!.group !== undefined;
+        let followed = false;
         for (const e of piece) {
-          actor = followEnemy(e, actor);
+          if (!group || (!followed && e.kind === "move" && e.seen)) {
+            actor = followEnemy(e, actor);
+            followed = group;
+          }
           if (e.kind === "heard") v.addHeard(e.at);
           if (e.kind === "turn") {
             stamp.current = { turn: e.turn, side: e.side };

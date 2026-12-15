@@ -93,6 +93,15 @@ scripts/        data builders, Blender scripts, batch runner, screenshots
   battle under way is saved with the campaign; skirmishes aren't.
 * Tests: Vitest beside the code (`*.test.ts`), deterministic seeds.
 
+## Todo
+
+1. Rewrite some house material.
+2. Rework research to telegraph its benefits more obviously.
+3. Balance the rate of incidents against the rate of science.
+4. Possibly add modular character models.
+5. Smarter pod positioning (positions in cover picked as a squad), without
+   making battles harder: an elite few against many outclassed enemies.
+
 ## Open questions
 
 * **Open war, the rest**: whether the houses escalate as secrecy falls,
