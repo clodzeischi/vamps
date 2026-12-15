@@ -34,10 +34,10 @@ describe("kit from the hold, away from home", () => {
     expect(fromArmoury(s, a.id, "556-ball")).toBeNull();
     expect(jet.cargo!.items!["556-ball"] ?? 0).toBeLessThan(60);
     expect(stockAt(base, "556-ball")).toBe(armoury);
-    // The helmet back into the hold: a crate aboard.
-    expect(toArmoury(s, a.id, { slot: "helmet" })).toBeNull();
-    expect(gearOf(a).helmet).toBeUndefined();
-    expect(jet.cargo!.items!.helmet).toBe(1);
+    // The plate carrier back into the hold: a crate aboard.
+    expect(toArmoury(s, a.id, { slot: "armour" })).toBeNull();
+    expect(gearOf(a).armour).toBeUndefined();
+    expect(jet.cargo!.items!["tactical-vest"]).toBe(1);
     // Nothing that isn't there.
     expect(fromArmoury(s, a.id, "m249")).toMatch(/None in .*hold/);
   });
@@ -48,8 +48,8 @@ describe("kit from the hold, away from home", () => {
     const cells = holdCells(jet, {}).total;
     jet.cargo!.items = { "556-ball": 240 * cells };
     expect(holdCells(jet, jet.cargo!.items).used).toBe(cells);
-    expect(toArmoury(s, crew[0]!.id, { slot: "helmet" })).toMatch(/No room/);
-    expect(gearOf(crew[0]!).helmet).toBeDefined();
+    expect(toArmoury(s, crew[0]!.id, { slot: "armour" })).toMatch(/No room/);
+    expect(gearOf(crew[0]!).armour).toBeDefined();
   });
 
   it("is closed while the team is at work, and on a covert job with no aircraft", () => {

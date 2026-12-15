@@ -77,7 +77,7 @@ export function BattleInventory({
       <Inventory
         gear={me.gear}
         handAmmo={me.ammo}
-        locked={["armour", "helmet"]}
+        locked={["armour", "head"]}
         blocker={blocker}
         cost={cost}
         onMove={onMove}

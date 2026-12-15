@@ -323,12 +323,12 @@ function SkirmishTab() {
             {
               id: "light",
               label: "Light tactical",
-              tip: "Rifles, a semi-auto shotgun and a suppressed M110; STF vests and helmets, flashbangs, an M67, two drones",
+              tip: "Rifles, a semi-auto shotgun and a suppressed M110; STF vests, flashbangs, an M67, two drones",
             },
             {
               id: "heavy",
               label: "Heavy tactical",
-              tip: "Rifle, M249, semi-auto shotgun, M110; plate carriers and helmets, M67s and incendiaries, two drones",
+              tip: "Rifle, M249, semi-auto shotgun, M110; plate carriers, M67s and incendiaries, two drones",
             },
             {
               id: "endgame",

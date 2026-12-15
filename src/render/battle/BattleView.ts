@@ -89,6 +89,14 @@ export interface UnitSpec {
   held?: string;
   /** Agents: what they wear, by their armour (a plate carrier: tactical; else low-vis). */
   kit?: "tactical" | "lowvis";
+  /** Agents: what they wear on the head (its item: night-optics, thermal-sight, uas-goggles). */
+  head?: string;
+  /** The head gear over the eyes (night optics at night, the goggles with a drone up); else up. */
+  lowered?: boolean;
+  /** Agents: a long gun in the backpack, slung across the back (its model). */
+  slung?: string;
+  /** Agents: the best trauma kit carried, on the back of the belt (its item). */
+  belt?: string;
   /** Agents and staff: a woman (a sister); others (or left out) by chance. */
   female?: boolean;
   /** Staff: their work (each has a figure of its own). */

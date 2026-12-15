@@ -26,7 +26,7 @@ import type { PackedBattle } from "../../tactical/save";
 import type { Adversary } from "../../tactical/adversary";
 import type { Room } from "../base/building";
 
-export const STATE_VERSION = 18;
+export const STATE_VERSION = 19;
 
 interface RegionState {
   /** -5 (backs the vampires) .. +5 (backs the OPV). Shown rounded. */

@@ -347,12 +347,12 @@ describe("sensing gear", () => {
     Object.assign(v, { x: 13, y: 3 });
     b.moon = 0;
     const plain = sees(b, a, v, v);
-    a.gear.helmet = "night-optics";
+    a.gear.head = "night-optics";
     expect(plain).toBe(false);
     expect(sees(b, a, v, v)).toBe(true);
     v.hidden = true;
     expect(sees(b, a, v, v)).toBe(false);
-    a.gear.helmet = "thermal-sight";
+    a.gear.head = "thermal-sight";
     expect(sees(b, a, v, v)).toBe(true);
   });
 

@@ -26,6 +26,8 @@ export function kitOf(b: Battle, only?: string[]): KitCount {
       }
       const d = ITEMS[x.item];
       if (!d.use) continue;
+      // A drone flown by hand flies only with UAS goggles on.
+      if (d.use === "launch" && u.gear.head !== "uas-goggles") continue;
       const n = d.use === "heal" || d.uses ? (x.ammo ?? d.uses ?? 1) : 1;
       items[x.item] = (items[x.item] ?? 0) + n;
     }

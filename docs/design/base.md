@@ -210,7 +210,7 @@ sight.
 ([economy.md](economy.md)), shipped to a base with storage in 40 hours;
 researched items are made.
 
-* Each operative has **one loadout**, a grid (hand, armour, helmet, two
+* Each operative has **one loadout**, a grid (hand, armour, head, two
   pockets, backpack; [inventory.md](inventory.md)), and takes all of it.
   What they carry sets their **profile** and the team's posture
   ([inventory.md](inventory.md), Profile).

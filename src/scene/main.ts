@@ -26,6 +26,9 @@
 //                              tac (a plate carrier; else low-vis); anyone f or m (a
 //                              woman, a man; else by chance); thralls familiar;
 //                              vampires feral, or elder=<bloodline> (jade, sahel, …);
+//                              agents' kit: nvg, thermal or uas on the head (lowered: over
+//                              the eyes), slung=rpg (a long gun on the back), belt=medkit
+//                              (the kit on the belt: medkit or trauma-kit-adv);
 //                              drone:recon or drone:fpv, a drone in flight
 //   pose=fire&pt=0.33          the figures frozen that share of the way into a pose's clip
 //                              (idle, crouch, move, sneak, fire, melee, throw, death, torpor)
@@ -200,6 +203,7 @@ async function main() {
             ? { role: how[0] as "scientist" | "engineer" | "analyst" }
             : {}),
           ...(how.includes("feral") ? { tier: "feral" as const } : {}),
+          ...(side === "agent" ? wornFrom(how) : {}),
           ...(how.find((h) => h.startsWith("elder="))
             ? { elder: how.find((h) => h.startsWith("elder="))!.slice(6) }
             : {}),
@@ -308,3 +312,20 @@ main().catch((e: Error) => {
   label.textContent = String(e.message);
   (window as unknown as { sceneReady: boolean }).sceneReady = true;
 });
+
+/** An agent's kit from a unit's words: nvg, thermal or uas on the head (lowered), slung=…, belt=…. */
+function wornFrom(how: string[]): Partial<UnitSpec> {
+  const head = how.includes("nvg")
+    ? "night-optics"
+    : how.includes("thermal")
+      ? "thermal-sight"
+      : how.includes("uas")
+        ? "uas-goggles"
+        : undefined;
+  const val = (k: string) => how.find((h) => h.startsWith(`${k}=`))?.slice(k.length + 1);
+  return {
+    ...(head ? { head, lowered: how.includes("lowered") } : {}),
+    ...(val("slung") ? { slung: val("slung") } : {}),
+    ...(val("belt") ? { belt: val("belt") } : {}),
+  };
+}

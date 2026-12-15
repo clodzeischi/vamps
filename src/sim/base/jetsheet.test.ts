@@ -142,17 +142,17 @@ describe("the jet's sheet", () => {
   it("an operative aboard at home reaches the armoury and the hold", () => {
     const { s, jet, base } = home();
     const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;
-    base.armoury = { ...base.armoury, helmet: 2 };
+    base.armoury = { ...base.armoury, "night-optics": 2 };
     expect(toggleAboard(s, jet.id, a.id)).toBeNull();
-    expect(stow(s, jet.id, "helmet", 1)).toBeNull();
+    expect(stow(s, jet.id, "night-optics", 1)).toBeNull();
     const at = kitStores(s, a.id);
     expect(typeof at === "string" ? at : at.stores.map((x) => x.id)).toEqual(["armoury", jet.id]);
-    // The helmet from the hold onto their head, then back to the armoury.
-    expect(fromArmoury(s, a.id, "helmet", { slot: "helmet" }, jet.id)).toBeNull();
-    expect(jet.cargo?.items?.helmet).toBeUndefined();
-    expect(gearOf(a).helmet).toBe("helmet");
-    expect(toArmoury(s, a.id, { slot: "helmet" }, "armoury")).toBeNull();
-    expect(stockAt(base, "helmet")).toBe(2);
+    // Night optics from the hold onto their head, then back to the armoury.
+    expect(fromArmoury(s, a.id, "night-optics", { slot: "head" }, jet.id)).toBeNull();
+    expect(jet.cargo?.items?.["night-optics"]).toBeUndefined();
+    expect(gearOf(a).head).toBe("night-optics");
+    expect(toArmoury(s, a.id, { slot: "head" }, "armoury")).toBeNull();
+    expect(stockAt(base, "night-optics")).toBe(2);
   });
 });
 
@@ -165,33 +165,33 @@ const lying = (jet: Parameters<typeof packHold>[0] & { cargo?: { items?: object 
 describe("the hold, put in order and rearranged (user)", () => {
   it("Optimize packs everything from the left; Sort lays like with like, a kind to its columns", () => {
     const { s, jet, base } = home();
-    base.armoury = { ...base.armoury, rifle: 2, helmet: 2 };
+    base.armoury = { ...base.armoury, rifle: 2, "night-optics": 2 };
     expect(arrangeBlocker(s, jet.id, "optimize")).toBe("The hold is empty.");
-    stow(s, jet.id, "helmet", 1, { x: 6, y: 4 });
+    stow(s, jet.id, "night-optics", 1, { x: 6, y: 4 });
     stow(s, jet.id, "rifle", 1, { x: 10, y: 0 });
-    stow(s, jet.id, "helmet", 1, { x: 1, y: 0 });
+    stow(s, jet.id, "night-optics", 1, { x: 1, y: 0 });
     stow(s, jet.id, "rifle", 1, { x: 14, y: 2 });
     expect(arrangeHold(s, jet.id, "optimize")).toBeNull();
-    expect(lying(jet)).toEqual(["helmet@0,4", "helmet@2,4", "rifle@0,0", "rifle@2,0"]);
+    expect(lying(jet)).toEqual(["night-optics@0,4", "night-optics@2,4", "rifle@0,0", "rifle@2,0"]);
     expect(arrangeHold(s, jet.id, "sort")).toBeNull();
-    expect(lying(jet)).toEqual(["helmet@4,0", "helmet@4,2", "rifle@0,0", "rifle@2,0"]);
+    expect(lying(jet)).toEqual(["night-optics@4,0", "night-optics@4,2", "rifle@0,0", "rifle@2,0"]);
   });
 
   it("a crate dropped on another changes places with it", () => {
     const { s, jet, base } = home();
-    base.armoury = { ...base.armoury, rifle: 1, helmet: 1 };
-    stow(s, jet.id, "helmet", 1, { x: 0, y: 0 });
+    base.armoury = { ...base.armoury, rifle: 1, "night-optics": 1 };
+    stow(s, jet.id, "night-optics", 1, { x: 0, y: 0 });
     stow(s, jet.id, "rifle", 1, { x: 4, y: 0 });
     expect(moveInHold(s, jet.id, { x: 0, y: 0 }, { x: 4, y: 1 })).toBeNull();
-    expect(lying(jet)).toEqual(["helmet@4,0", "rifle@0,0"]);
+    expect(lying(jet)).toEqual(["night-optics@4,0", "rifle@0,0"]);
   });
 
   it("from the loadout, a piece lies where it's dropped; a swap leaves the outgoing where the incoming lay", () => {
     const { s, jet, base } = home();
     const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;
     a.gear = { ...standardIssue(), stowed: [] };
-    delete a.gear.helmet;
-    base.armoury = { ...base.armoury, "tactical-vest": 1, helmet: 2 };
+    delete a.gear.head;
+    base.armoury = { ...base.armoury, "tactical-vest": 1, "night-optics": 2 };
     expect(toggleAboard(s, jet.id, a.id)).toBeNull();
     stow(s, jet.id, "tactical-vest", 1, { x: 6, y: 0 });
     // The tactical vest from the hold onto them: the soft vest lies where it was.
@@ -205,26 +205,28 @@ describe("the hold, put in order and rearranged (user)", () => {
     expect(gearOf(a).armour).toBe("soft-vest");
     expect(lying(jet)).toEqual(["tactical-vest@6,0"]);
     // Dropped on an empty cell, it lies there, not in the next gap.
-    stow(s, jet.id, "helmet", 2, { x: 0, y: 0 });
-    expect(fromArmoury(s, a.id, "helmet", { slot: "helmet" }, jet.id, { x: 0, y: 0 })).toBeNull();
-    expect(toArmoury(s, a.id, { slot: "helmet" }, jet.id, { x: 12, y: 4 })).toBeNull();
-    expect(lying(jet).filter((x) => x.startsWith("helmet"))).toContain("helmet@12,4");
+    stow(s, jet.id, "night-optics", 2, { x: 0, y: 0 });
+    expect(
+      fromArmoury(s, a.id, "night-optics", { slot: "head" }, jet.id, { x: 0, y: 0 }),
+    ).toBeNull();
+    expect(toArmoury(s, a.id, { slot: "head" }, jet.id, { x: 12, y: 4 })).toBeNull();
+    expect(lying(jet).filter((x) => x.startsWith("night-optics"))).toContain("night-optics@12,4");
   });
 
   it("Tactical kit takes the best from the jet's hold when the armoury has none", () => {
     const { s, jet, base } = home();
     const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;
     a.gear = { ...standardIssue(), stowed: [] };
-    delete a.gear.helmet;
-    for (const x of ["tactical-vest", "heavy-plate", "helmet", "stf-vest"] as const)
+    delete a.gear.head;
+    for (const x of ["tactical-vest", "heavy-plate", "night-optics", "stf-vest"] as const)
       delete base.armoury![x];
-    base.armoury = { ...base.armoury, "tactical-vest": 1, helmet: 1 };
+    base.armoury = { ...base.armoury, "tactical-vest": 1, "night-optics": 1 };
     expect(toggleAboard(s, jet.id, a.id)).toBeNull();
     stow(s, jet.id, "tactical-vest", 1, { x: 6, y: 0 });
-    stow(s, jet.id, "helmet", 1, { x: 0, y: 0 });
+    stow(s, jet.id, "night-optics", 1, { x: 0, y: 0 });
     expect(issueBest(s, a.id, "tactical")).toBeNull();
     expect(gearOf(a).armour).toBe("tactical-vest");
-    expect(gearOf(a).helmet).toBe("helmet");
+    expect(gearOf(a).head).toBe("night-optics");
     // The soft vest went back where the tactical one lay.
     expect(lying(jet)).toContain("soft-vest@6,0");
   });
@@ -233,12 +235,14 @@ describe("the hold, put in order and rearranged (user)", () => {
     const { s, jet, base } = home();
     const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;
     a.gear = { ...standardIssue(), stowed: [] };
-    delete a.gear.helmet;
-    base.armoury = { ...base.armoury, helmet: 2 };
+    delete a.gear.head;
+    base.armoury = { ...base.armoury, "night-optics": 2 };
     expect(toggleAboard(s, jet.id, a.id)).toBeNull();
-    stow(s, jet.id, "helmet", 1, { x: 0, y: 0 });
-    stow(s, jet.id, "helmet", 1, { x: 8, y: 0 });
-    expect(fromArmoury(s, a.id, "helmet", { slot: "helmet" }, jet.id, { x: 8, y: 0 })).toBeNull();
-    expect(lying(jet)).toEqual(["helmet@0,0"]);
+    stow(s, jet.id, "night-optics", 1, { x: 0, y: 0 });
+    stow(s, jet.id, "night-optics", 1, { x: 8, y: 0 });
+    expect(
+      fromArmoury(s, a.id, "night-optics", { slot: "head" }, jet.id, { x: 8, y: 0 }),
+    ).toBeNull();
+    expect(lying(jet)).toEqual(["night-optics@0,0"]);
   });
 });

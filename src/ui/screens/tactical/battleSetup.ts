@@ -22,7 +22,7 @@ import {
 import { SITE_KINDS } from "../../../sim/missions/common";
 import type { UnitSpec } from "../../../render/battle/BattleView";
 import { MOONLIGHT, type SkirmishSetup } from "../../settings";
-import { ITEMS } from "../../../data/equipment";
+import { ITEMS, type ItemId } from "../../../data/equipment";
 
 /** A fresh skirmish from the main menu's setup: the mission type picks the site and the map. */
 export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
@@ -170,6 +170,37 @@ function agentLook(u: Unit): Pick<UnitSpec, "kit" | "female"> {
   };
 }
 
+/** Carried on the back of the belt, best first: the trauma kit, the IFAK (not an injector). */
+const BELT_KITS: ItemId[] = ["trauma-kit-adv", "medkit"];
+
+/**
+ * What an agent wears that the figure shows (docs/design/characters.md, "Worn"): the head gear,
+ * lowered over the eyes when it's needed (night optics in the dark, UAS goggles while their drone
+ * flies; a thermal sight always), the biggest long gun in the backpack slung, and the best
+ * trauma kit carried on the back of the belt.
+ */
+export function wornLook(
+  b: Battle,
+  u: Unit,
+): Pick<UnitSpec, "head" | "lowered" | "slung" | "belt"> {
+  const g = u.gear;
+  const head = g.head;
+  const dark = b.night || u.z < b.map.ground;
+  const flying = b.units.some((d) => d.kind === "drone" && d.alive && d.pilot === u.id);
+  const optics = head ? ITEMS[head].optics : undefined;
+  const lowered = !!head && (optics === "thermal" || (optics === "night" ? dark : flying));
+  const area = (x: ItemId) => ITEMS[x].size[0] * ITEMS[x].size[1];
+  const long = g.stowed
+    .filter((x) => x.in === "pack" && ITEMS[x.item].slot === "weapon" && ITEMS[x.item].size[0] >= 2)
+    .sort((p, q) => area(q.item) - area(p.item))[0];
+  const belt = BELT_KITS.find((k) => g.stowed.some((x) => x.item === k));
+  return {
+    ...(head ? { head, lowered } : {}),
+    ...(long ? { slung: ITEMS[long.item].model ?? long.item } : {}),
+    ...(belt ? { belt } : {}),
+  };
+}
+
 /** What the 3D view draws for each unit. */
 export function unitSpecs(
   b: Battle,
@@ -204,7 +235,7 @@ export function unitSpecs(
       torpor: u.torpor,
       dominated: u.dominated,
       held: heldModel(u),
-      ...(u.kind === "agent" ? agentLook(u) : {}),
+      ...(u.kind === "agent" ? { ...agentLook(u), ...wornLook(b, u) } : {}),
       ...((u.kind === "staff" || u.kind === "hostage") && u.female !== undefined
         ? { female: u.female }
         : {}),

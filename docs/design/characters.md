@@ -134,6 +134,25 @@ mixer.
   * A pistol: in the right fist (a little below the palm's centre), pointing
     the way the figure faces, pitched with the forearm: the left hand wraps
     the right, so the hands give no line.
+* **Worn** (`render/battle/worn.ts`; user, 2026-12-14): an agent's kit
+  shown on the figure, item models hung on its bones (`wornLook` in
+  battleSetup.ts says what). Each character is measured at rest: the head
+  (the eyes a fixed depth under the crown, under any built-in helmet; the
+  nose before them), the back at the shoulder blades and the back of the
+  belt, on the middle of the torso's skinned vertices.
+  * **The head**: night optics and the thermal sight on a head mount
+    (bare heads; the ops-core figures' helmet carries the arm). Night
+    optics flip up by day and come down at night or below ground; the
+    thermal sight is always down. UAS goggles sit pushed up on the
+    forehead and come down while their drone flies.
+  * **Slung**: the biggest long gun in the backpack, flat across the back,
+    muzzle over the right shoulder. Drawn into the hand, it simply is
+    there: no animation.
+  * **The belt**: the best trauma kit carried (advanced over the IFAK),
+    one, in the middle of the back of the belt; its detailed model, not
+    the boxes it lies on the floor as.
+  * `scene.html?bare&units=agent:rifle:tac:nvg:lowered:slung=rpg:belt=medkit`
+    shows them (src/scene/main.ts).
 * Blood pools follow the hips, so they lie under the body wherever the
   fall left it.
 * Shadows redraw four times a second for idles (playback redraws every

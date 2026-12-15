@@ -117,6 +117,46 @@ export const MIGRATIONS: Record<number, (state: Record<string, unknown>) => void
   17(state) {
     state.adversary ??= {};
   },
+  /** 18 → 19: the helmet is part of tactical armour, no longer an item, and its slot is the head's
+   *  (optics, UAS goggles; docs/DECISIONS.md, 2026-12-14). Every gear's `helmet` becomes `head`,
+   *  and helmets go wherever they are: worn, carried, stored, aboard, on order, on a battle's floor. */
+  18(state) {
+    const HELMET = "helmet";
+    type G = { helmet?: string; head?: string; stowed?: { item?: string }[] };
+    const gear = (g: G | undefined) => {
+      if (!g) return;
+      if (g.helmet && g.helmet !== HELMET) g.head = g.helmet;
+      delete g.helmet;
+      if (g.stowed) g.stowed = g.stowed.filter((x) => x.item !== HELMET);
+    };
+    for (const a of (state.agents ?? []) as { gear?: G }[]) gear(a.gear);
+    for (const i of (state.installations ?? []) as { armoury?: Record<string, unknown> }[])
+      delete i.armoury?.[HELMET];
+    for (const c of (state.aircraft ?? []) as {
+      cargo?: { items?: Record<string, unknown>; laid?: { item?: string }[] };
+    }[]) {
+      delete c.cargo?.items?.[HELMET];
+      if (c.cargo?.laid) c.cargo.laid = c.cargo.laid.filter((p) => p.item !== HELMET);
+    }
+    for (const x of (state.shipments ?? []) as { items?: Record<string, unknown> }[])
+      delete x.items?.[HELMET];
+    delete (state.market as { demand?: Record<string, unknown> } | undefined)?.demand?.[
+      `item:${HELMET}`
+    ];
+    // A battle under way: its units' gear and what lies on the floor.
+    const battle = (b: { units?: { gear?: G }[]; floor?: { item?: string }[] } | undefined) => {
+      for (const u of b?.units ?? []) gear(u.gear);
+      if (b?.floor) b.floor = b.floor.filter((x) => x.item !== HELMET);
+    };
+    for (const m of (state.missions ?? []) as {
+      battle?: { live?: { battle?: Parameters<typeof battle>[0] } };
+    }[])
+      battle(m.battle?.live?.battle);
+    battle(
+      (state.defence as { live?: { battle?: Parameters<typeof battle>[0] } } | undefined)?.live
+        ?.battle,
+    );
+  },
 };
 
 export function migrate(state: Record<string, unknown>, from: number): unknown {

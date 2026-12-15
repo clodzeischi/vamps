@@ -3,7 +3,9 @@ import { emptyMap, setTile, T, type BattleMap } from "../../../tactical/map/map"
 import { agents, DEFAULT_OPTIONS, type SkirmishOptions } from "../../../tactical/battle";
 import { newSkirmish, unit } from "../../../tactical/setup";
 import { characterOf } from "../../../render/battle/figures";
-import { unitSpecs } from "./battleSetup";
+import { unitSpecs, wornLook } from "./battleSetup";
+import { stowAnywhere } from "../../../sim/people/inventory";
+import { commandLaunch, launchTiles } from "../../../tactical/drones";
 
 function field(): BattleMap {
   const m = emptyMap(16, 16, 2, 0, "urban", 1);
@@ -90,5 +92,39 @@ describe("agents' figures", () => {
     expect(look()).toBe("feral");
     v.elder = true;
     expect(look()).toBe("elder_jade");
+  });
+});
+
+describe("what agents wear that the figure shows", () => {
+  const one = (night: boolean) => {
+    const b = newSkirmish(field(), 5, { ...DEFAULT_OPTIONS, kit: "tactical", night });
+    const u = agents(b)[0]!;
+    u.gear.stowed = [];
+    return { b, u };
+  };
+
+  it("night optics are flipped up by day and lowered at night", () => {
+    for (const night of [false, true]) {
+      const { b, u } = one(night);
+      u.gear.head = "night-optics";
+      expect(wornLook(b, u)).toMatchObject({ head: "night-optics", lowered: night });
+    }
+  });
+
+  it("UAS goggles are pushed up until their drone is in the air", () => {
+    const { b, u } = one(false);
+    u.gear.head = "uas-goggles";
+    stowAnywhere(u.gear, "recon-drone");
+    expect(wornLook(b, u).lowered).toBe(false);
+    expect(commandLaunch(b, u, launchTiles(b, u)[0]!, "recon-drone")).not.toBeTypeOf("string");
+    expect(wornLook(b, u).lowered).toBe(true);
+  });
+
+  it("a long gun in the backpack is slung, and the best trauma kit hangs on the belt", () => {
+    const { b, u } = one(false);
+    stowAnywhere(u.gear, "rpg", undefined, false);
+    stowAnywhere(u.gear, "medkit", undefined, false);
+    stowAnywhere(u.gear, "trauma-kit-adv", undefined, false);
+    expect(wornLook(b, u)).toEqual({ slung: "rpg", belt: "trauma-kit-adv" });
   });
 });

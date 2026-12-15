@@ -57,6 +57,8 @@ export const DRONE_ITEM: Record<DroneKind, ItemId> = {
 };
 export const DRONE_NAME: Record<DroneKind, string> = { recon: "Recon drone", fpv: "FPV drone" };
 export type Launchable = "recon-drone" | "fpv-drone";
+/** Worn on the head to fly a drone by hand (the video link): without it, no launch. */
+export const UAS_GOGGLES: ItemId = "uas-goggles";
 export const droneOf = (item: Launchable): DroneKind => (item === "recon-drone" ? "recon" : "fpv");
 
 /** Air a drone can be in: a tile someone could stand on, or open air over the ground (not earth). */
@@ -171,6 +173,7 @@ export function launchBlocker(b: Battle, u: Unit, p: Pt3, item: Launchable): str
   if (u.kind !== "agent") return "Only an operative launches a drone";
   const plan = launchPlan(u, item);
   if (!plan) return `No ${DRONE_NAME[droneOf(item)].toLowerCase()}s left`;
+  if (u.gear.head !== UAS_GOGGLES) return "Needs UAS goggles";
   if (u.overwatch) return "Holding for reaction fire";
   if (u.tu < plan.cost) return `Needs ${plan.cost} TU (${u.tu} left)`;
   if (!launchTiles(b, u).some((q) => q.x === p.x && q.y === p.y && q.z === p.z))

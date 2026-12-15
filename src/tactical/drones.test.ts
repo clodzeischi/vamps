@@ -28,7 +28,8 @@ function yard(): BattleMap {
   return m;
 }
 
-/** One operative at (5, 5) with a recon and an FPV drone in the pockets, a thrall at `foe`. */
+/** One operative at (5, 5) with UAS goggles on and a recon and an FPV drone in the pockets, a
+ *  thrall at `foe`. */
 function setup(foe: Pt3 = P(15, 5), night = false): { b: Battle; op: Unit; foe: Unit } {
   const m = yard();
   m.spawns = [{ ...foe, side: "thrall" as const }];
@@ -37,6 +38,7 @@ function setup(foe: Pt3 = P(15, 5), night = false): { b: Battle; op: Unit; foe: 
   const op = agents(b)[0]!;
   Object.assign(op, P(5, 5), { tu: 80, maxTu: 80 });
   op.gear.stowed = [];
+  op.gear.head = "uas-goggles";
   stowAnywhere(op.gear, "recon-drone");
   stowAnywhere(op.gear, "fpv-drone");
   const e = enemies(b)[0]!;
@@ -49,6 +51,10 @@ const drones = (b: Battle) => b.units.filter((u) => u.kind === "drone");
 describe("drones", () => {
   it("launch onto a free tile beside the operative, as a unit of ours with its own TU", () => {
     const { b, op } = setup();
+    // Flown through UAS goggles: without them, no launch.
+    delete op.gear.head;
+    expect(launchBlocker(b, op, P(6, 5), "recon-drone")).toBe("Needs UAS goggles");
+    op.gear.head = "uas-goggles";
     expect(launchBlocker(b, op, P(8, 5), "recon-drone")).toMatch(/beside/);
     const tu = op.tu;
     const res = commandLaunch(b, op, P(6, 5), "recon-drone");
@@ -131,6 +137,7 @@ describe("drones", () => {
       const b = newSkirmish(m, seed, { ...DEFAULT_OPTIONS, night: true });
       const op = agents(b)[0]!;
       op.gear.stowed = [];
+      op.gear.head = "uas-goggles";
       stowAnywhere(op.gear, "recon-drone");
       const p = launchTiles(b, op)[0]!;
       expect(commandLaunch(b, op, p, "recon-drone")).not.toBeTypeOf("string");

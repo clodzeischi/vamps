@@ -21,7 +21,7 @@ export function itemGroup(id: ItemId): ItemGroup {
   const d = ITEMS[id];
   if (!d) return "equipment";
   if (d.slot === "weapon") return "weapons";
-  if (d.slot === "armour" || (d.slot === "helmet" && !d.optics)) return "armour";
+  if (d.slot === "armour") return "armour";
   if (d.use === "throw") return "grenades";
   if (d.use === "heal" || d.use === "inject" || d.heals || d.regen) return "medical";
   return "equipment";

@@ -26,7 +26,6 @@ export type ItemId =
   | "rpg"
   | "soft-vest"
   | "tactical-vest"
-  | "helmet"
   | "incendiary"
   | "medkit"
   | "biopsy-kit"
@@ -49,6 +48,7 @@ export type ItemId =
   | "excimer-lance"
   | "night-optics"
   | "thermal-sight"
+  | "uas-goggles"
   | "motion-tracker"
   | "isr-drone"
   | "recon-drone"
@@ -90,8 +90,8 @@ export function sampleOf(item: string): { kind: SampleKind; house: SampleHouse }
     ? { kind: m[1] as SampleKind, house: m[2] as SampleHouse }
     : null;
 }
-/** Where an item can be worn: in the hand, as armour, as a helmet. Anything else is only carried (pockets, backpack). */
-export type Slot = "weapon" | "armour" | "helmet" | "carried";
+/** Where an item can be worn: in the hand, as armour, on the head (optics, goggles). Anything else is only carried (pockets, backpack). */
+export type Slot = "weapon" | "armour" | "head" | "carried";
 
 interface ItemDef {
   id: ItemId;
@@ -130,7 +130,7 @@ interface ItemDef {
   claws?: number;
   /** Haem serum: health back each turn after the first, for so many turns. */
   regen?: { per: number; turns: number };
-  /** Head-mounted optics (the helmet slot): night optics or a thermal sight. */
+  /** Head-mounted optics (the head slot): night optics or a thermal sight. */
   optics?: "night" | "thermal";
   description: string;
 }
@@ -375,20 +375,10 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     slot: "armour",
     size: [2, 3],
     kit: "tactical",
-    cost: 6_000,
-    armour: 0.4,
+    cost: 7_500,
+    armour: 0.5,
     description:
-      "Load-bearing carrier with front and back ballistic plates, pouches, and a raised collar against bites to the neck.",
-  },
-  helmet: {
-    id: "helmet",
-    name: "Ballistic helmet",
-    slot: "helmet",
-    size: [2, 2],
-    kit: "tactical",
-    cost: 1_500,
-    armour: 0.1,
-    description: "Aramid-shell helmet. Reduces damage from every hit slightly.",
+      "Load-bearing carrier with front and back ballistic plates, pouches, and a raised collar against bites to the neck; worn with a ballistic helmet.",
   },
   incendiary: {
     id: "incendiary",
@@ -464,11 +454,11 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     slot: "armour",
     size: [2, 3],
     kit: "tactical",
-    cost: 14_000,
-    armour: 0.55,
+    cost: 15_500,
+    armour: 0.65,
     requires: "boron-carbide",
     description:
-      "Boron carbide plates over a shear-thickening backing. The Order's heaviest body armour. Cannot be concealed.",
+      "Boron carbide plates over a shear-thickening backing. The Order's heaviest body armour, worn with a ballistic helmet. Cannot be concealed.",
   },
   "trauma-kit-adv": {
     id: "trauma-kit-adv",
@@ -668,26 +658,37 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   "night-optics": {
     id: "night-optics",
     name: "Night optics",
-    slot: "helmet",
+    slot: "head",
     size: [2, 2],
     kit: "plainclothes",
     cost: 6_000,
     optics: "night",
     requires: "image-intensification",
     description:
-      "Head-mounted image-intensifier. Extends night vision to 14 tiles (unaided: 7 to 11, by moonlight). Worn in place of a helmet; no helmet protection.",
+      "Head-mounted image-intensifier. Extends night vision to 14 tiles (unaided: 7 to 11, by moonlight). Head-mounted: flipped up by day.",
   },
   "thermal-sight": {
     id: "thermal-sight",
     name: "Thermal sight",
-    slot: "helmet",
+    slot: "head",
     size: [2, 2],
     kit: "tactical",
     cost: 10_000,
     optics: "thermal",
     requires: "thermoregulation",
     description:
-      "Head-mounted thermal imager. Vampires run below ambient body temperature and show as cold shapes out to 14 tiles, day or night, including the Jade Court. Worn in place of a helmet.",
+      "Head-mounted thermal imager. Vampires run below ambient body temperature and show as cold shapes out to 14 tiles, day or night, including the Jade Court. Head-mounted.",
+  },
+  "uas-goggles": {
+    id: "uas-goggles",
+    name: "UAS goggles",
+    slot: "head",
+    size: [2, 1],
+    kit: "plainclothes",
+    cost: 1_000,
+    courier: true,
+    description:
+      "First-person-view goggles with four short antennas: the video link to a drone. Needed to fly a recon or an FPV drone. Head-mounted, pushed up until a drone is in the air.",
   },
   "motion-tracker": {
     id: "motion-tracker",
@@ -784,7 +785,9 @@ const PROFILE: Partial<Record<ItemId, number>> = {
   "excimer-lance": 4,
   "lumen-365": 2,
   "lumen-405": 2,
-  "heavy-plate": 3,
+  // Tactical armour is worn with a helmet: the plate's profile and the helmet's.
+  "tactical-vest": 4,
+  "heavy-plate": 5,
 };
 export function profileOf(item: ItemId): number {
   const d = ITEMS[item];
@@ -807,7 +810,6 @@ export const FOUNDING_ARMOURY: Partial<Record<ItemId, number>> = {
   rifle: 6,
   shotgun: 2,
   "tactical-vest": 8,
-  helmet: 8,
   incendiary: 8,
   medkit: 4,
   "556-ball": 720,

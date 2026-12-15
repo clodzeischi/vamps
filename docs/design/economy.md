@@ -154,7 +154,7 @@ say who they are.
   taken from the base's armoury when ordered, given back if the order is
   cut. A suppressed pistol, MPX or H&K 416 from the plain one; STF vest from a
   soft vest; heavy plate from a tactical vest; the
-  advanced trauma kit from an IFAK; the thermal sight from a helmet; the
+  advanced trauma kit from an IFAK; the
   vampire sedative from the thralls'; every special bolt from a standard
   one. Aircraft fuel tanks are the same idea, fitted to an aircraft in its
   hangar, and filled as they go in.

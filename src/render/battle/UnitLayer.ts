@@ -9,6 +9,7 @@ import { glowing, SIDE_COLOURS } from "./palette";
 import { BattleView, type UnitSpec, LYING_Y, type UnitView } from "./BattleView";
 import { itemMesh, itemRequested, loadItems, shimmerTime } from "./items";
 import { characterOf, makeFigure, type Pose } from "./figures";
+import { wornModels } from "./worn";
 import { makeDroneModel, PROP_SPIN } from "./droneModels";
 import { floorUnder } from "../../tactical/drones";
 import { sfx, type Loop } from "../../audio/sfx";
@@ -126,6 +127,7 @@ export class UnitLayer {
       const crate = v.body.getObjectByName("crate");
       if (crate) crate.visible = !!u.carrying;
       this.setHeld(v);
+      this.setWorn(v);
       // Lying down (torpor, or one of ours down): the label sits low.
       const lyingDown = (u.torpor ?? 0) > 0 || (u.bleeding ?? 0) > 0 || !!u.stable;
       v.head.position.y =
@@ -407,10 +409,26 @@ export class UnitLayer {
     if (v.held) v.held.scale.y = 1 / v.body.scale.y;
   }
 
-  /** Item models that came in: draw them in hands and on the ground. */
+  /**
+   * What the figure wears beyond itself: head gear, a long gun slung, kits on the belt
+   * (worn.ts). Its models are fetched the first time they're wanted; put on when in.
+   */
+  setWorn(v: UnitView) {
+    if (!v.figure) return;
+    const u = v.spec;
+    const look = { head: u.head, lowered: u.lowered, slung: u.slung, belt: u.belt };
+    if (v.figure.wear(look)) return;
+    const want = wornModels(look).filter((n) => !itemRequested(n));
+    if (want.length) void loadItems(want).then(() => this.refreshItems());
+  }
+
+  /** Item models that came in: draw them in hands, on figures and on the ground. */
   private refreshItems() {
     if (this.view.disposed) return;
-    for (const v of this.view.units.values()) this.setHeld(v);
+    for (const v of this.view.units.values()) {
+      this.setHeld(v);
+      this.setWorn(v);
+    }
     this.setFloor(this.floorItems);
   }
 

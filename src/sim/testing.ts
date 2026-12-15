@@ -6,9 +6,9 @@ import { acquireAircraft } from "./people/personnel";
 import { standardIssue } from "./people/equipment";
 import { emptyGear, loadFrom, stowAnywhere, stowRounds, type Gear } from "./people/inventory";
 
-/** A rifle, a tactical vest and a helmet, rounds, an incendiary and a trauma kit. */
+/** A rifle, a tactical vest, rounds, an incendiary and a trauma kit. */
 export function tacticalIssue(): Gear {
-  const g: Gear = { weapon: "rifle", armour: "tactical-vest", helmet: "helmet", stowed: [] };
+  const g: Gear = { weapon: "rifle", armour: "tactical-vest", stowed: [] };
   stowRounds(g, "556-ball", 90);
   const s = g.stowed.find((x) => x.item === "556-ball");
   if (s) loadFrom(g, s);

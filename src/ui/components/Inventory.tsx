@@ -1,6 +1,6 @@
 // The inventory screen (docs/design/inventory.md), shared by the base's
 // equip window and the battlescape. Paradise Cracked style: a paperdoll
-// (helmet, armour, the hand, two pockets, the backpack) over a source below,
+// (head gear, armour, the hand, two pockets, the backpack) over a source below,
 // drawn as a grid of items at their size: the ground near the agent, or the
 // stores within reach (the base's armoury, each kind one stack with its count;
 // an aircraft's hold, a fixed grid where everything lies as packed).
@@ -94,7 +94,7 @@ interface InventoryProps {
 }
 
 const SLOT_BOX: Record<WornSlot, { w: number; h: number; name: string }> = {
-  helmet: { w: 2, h: 2, name: "Helmet" },
+  head: { w: 2, h: 2, name: "Head" },
   armour: { w: 2, h: 3, name: "Armour" },
   weapon: { w: 2, h: 5, name: "Hand" },
 };
@@ -144,7 +144,7 @@ export function Inventory({
       <div className="inv-doll">
         {sheet}
         <div className="inv-col">
-          <WornSlotBox slot="helmet" gear={gear} locked={locked} drag={drag} />
+          <WornSlotBox slot="head" gear={gear} locked={locked} drag={drag} />
           <WornSlotBox slot="armour" gear={gear} locked={locked} drag={drag} />
         </div>
         <div className="inv-col">
@@ -202,7 +202,7 @@ export function Inventory({
   );
 }
 
-/** A worn slot (helmet, armour, the hand): one item, or the knife when the hand is empty. */
+/** A worn slot (the head, armour, the hand): one item, or the knife when the hand is empty. */
 function WornSlotBox({
   slot,
   gear,

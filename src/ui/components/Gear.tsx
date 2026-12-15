@@ -259,7 +259,7 @@ export function GearIcons({ a }: { a: Agent }) {
   const c = carried(a);
   return (
     <span className="gear-icons">
-      {[c.weapon, c.armour, c.helmet, ...c.stowed.map((x) => x.item)]
+      {[c.weapon, c.armour, c.head, ...c.stowed.map((x) => x.item)]
         .filter((x): x is ItemId => !!x)
         .map((x, i) => (
           <span key={i} title={ITEMS[x].name}>

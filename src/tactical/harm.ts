@@ -130,7 +130,7 @@ export function dropLoot(b: Battle, u: Unit) {
   for (const x of u.gear.stowed) dropItem(b, u, x.item, x, ours);
   u.gear = {
     ...(u.gear.armour ? { armour: u.gear.armour } : {}),
-    ...(u.gear.helmet ? { helmet: u.gear.helmet } : {}),
+    ...(u.gear.head ? { head: u.gear.head } : {}),
     stowed: [],
   };
   u.weapon = u.kind === "vampire" ? "claws" : "knife";

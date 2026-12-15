@@ -269,13 +269,13 @@ describe("the dark web", () => {
     const s = quiet();
     const b = padova(s);
     addStock(b, "rpg", 4);
-    addStock(b, "helmet", 1);
+    addStock(b, "night-optics", 1);
     expect(sellItem(s, b.id, "rpg", 4)).toBeNull();
     expect(demandOf(s, itemMarket("rpg"))).toBeCloseTo(
       1 - (4 * ITEMS.rpg.cost) / ITEM_MARKET_DEPTH,
     );
     expect(itemOffer(s, "rpg")).toBeLessThan(ITEMS.rpg.cost);
-    expect(itemOffer(s, "helmet")).toBe(ITEMS.helmet.cost);
+    expect(itemOffer(s, "night-optics")).toBe(ITEMS["night-optics"].cost);
     const low = demandOf(s, itemMarket("rpg"));
     dailyMarket(s);
     expect(demandOf(s, itemMarket("rpg"))).toBeCloseTo(low + DEMAND_RECOVERY);
@@ -305,17 +305,17 @@ describe("the dark web", () => {
   it("ships equipment in 40 hours to the base chosen; a parcel for a lost base is lost", () => {
     const s = quiet();
     const b = padova(s);
-    const before = stockAt(b, "helmet");
-    expect(placeOrder(s, { items: { helmet: 3 }, info: [] })).toMatch(/where it ships/);
-    expect(placeOrder(s, { items: { helmet: 3 }, info: [], baseId: b.id })).toBeNull();
-    expect(onOrder(s, b.id, "helmet")).toBe(3);
+    const before = stockAt(b, "uas-goggles");
+    expect(placeOrder(s, { items: { "uas-goggles": 3 }, info: [] })).toMatch(/where it ships/);
+    expect(placeOrder(s, { items: { "uas-goggles": 3 }, info: [], baseId: b.id })).toBeNull();
+    expect(onOrder(s, b.id, "uas-goggles")).toBe(3);
     s.time += (SHIPPING_HOURS - 1) * HOUR;
     hourlyTransfers(s);
-    expect(stockAt(b, "helmet")).toBe(before);
+    expect(stockAt(b, "uas-goggles")).toBe(before);
     s.time += HOUR;
     hourlyTransfers(s);
-    expect(stockAt(b, "helmet")).toBe(before + 3);
-    expect(onOrder(s, b.id, "helmet")).toBe(0);
+    expect(stockAt(b, "uas-goggles")).toBe(before + 3);
+    expect(onOrder(s, b.id, "uas-goggles")).toBe(0);
     expect(placeOrder(s, { items: {}, info: [] })).toMatch(/empty/);
   });
 

@@ -572,6 +572,26 @@ describe("older saves", () => {
     expect(deserialize(JSON.stringify(old)).adversary).toEqual({});
   });
 
+  it("from 18 lose the helmet: its slot is the head's, and helmets go wherever they are", () => {
+    const old = JSON.parse(serialize(newCampaign("inquisitor", 30)));
+    old.version = 18;
+    const b = old.state.installations.find((i: { kind: string }) => i.kind === "base");
+    b.armoury.helmet = 8;
+    old.state.agents[0].gear = {
+      armour: "tactical-vest",
+      helmet: "helmet",
+      stowed: [{ item: "helmet", in: "pack", x: 0, y: 0 }],
+    };
+    old.state.agents[1].gear = { helmet: "night-optics", stowed: [] };
+    old.state.market.demand["item:helmet"] = 0.2;
+    const s = deserialize(JSON.stringify(old));
+    const base = s.installations.find((i) => i.kind === "base")!;
+    expect(Object.keys(base.armoury ?? {})).not.toContain("helmet");
+    expect(s.agents[0]!.gear).toEqual({ armour: "tactical-vest", stowed: [] });
+    expect(s.agents[1]!.gear).toEqual({ head: "night-optics", stowed: [] });
+    expect(s.market.demand).not.toHaveProperty("item:helmet");
+  });
+
   it("from 1.0 on are upgraded step by step, and every released version has a step", () => {
     for (let v = FIRST_RELEASED; v < STATE_VERSION; v++) expect(MIGRATIONS[v]).toBeDefined();
     // A step runs on the state it's given, in order.

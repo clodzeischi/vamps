@@ -85,13 +85,13 @@ describe("the inventory grid", () => {
       "rifle",
       "rifle-sd",
       "tactical-vest",
-      "helmet",
+      "night-optics",
       "556-ball",
       "incendiary",
       "medkit",
     ]);
     expect(left).toEqual([]);
-    expect(gear).toMatchObject({ armour: "tactical-vest", helmet: "helmet" });
+    expect(gear).toMatchObject({ armour: "tactical-vest", head: "night-optics" });
     expect(gear.weapon).toBe("rifle-sd"); // the biggest goes first, into the hand
     expect(gear.stowed.find((x) => x.item === "rifle")?.in).toBe("pack");
     expect(gear.stowed.find((x) => x.item === "incendiary")?.in).toMatch(/pocket/);

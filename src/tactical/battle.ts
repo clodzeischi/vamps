@@ -754,7 +754,7 @@ type Viewer = Pt3 & {
   blind?: number;
   tier?: Tier;
 };
-const opticsOf = (v: Viewer) => (v.gear?.helmet ? ITEMS[v.gear.helmet].optics : undefined);
+const opticsOf = (v: Viewer) => (v.gear?.head ? ITEMS[v.gear.head].optics : undefined);
 
 /** What a unit sees: a cone `cone` wide (radians) round its facing out to `range` tiles, and all round within `near`. */
 export interface Senses {

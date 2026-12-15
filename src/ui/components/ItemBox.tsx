@@ -14,7 +14,7 @@ export const CELL = 34;
 const kindClass = (item: ItemId) => {
   const d = ITEMS[item];
   if (d.slot === "weapon") return "inv-weapon";
-  if (d.slot === "armour" || d.slot === "helmet") return "inv-armour";
+  if (d.slot === "armour" || d.slot === "head") return "inv-armour";
   if (d.use) return "inv-use";
   return "inv-ammo";
 };

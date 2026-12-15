@@ -32,7 +32,12 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
     posture: "plainclothes",
     roles: [
       { weapon: "pistol-sd", armour: "soft-vest", carry: ["medkit", "sedative"] },
-      { weapon: "smg-sd", armour: "soft-vest", carry: ["medkit", "recon-drone"] },
+      {
+        weapon: "smg-sd",
+        armour: "soft-vest",
+        head: "uas-goggles",
+        carry: ["medkit", "recon-drone"],
+      },
       { weapon: "smg", armour: "soft-vest", carry: ["medkit", "flashbang"] },
       { weapon: "pistol-sd", armour: "soft-vest", carry: ["medkit", "flashbang"] },
     ],
@@ -41,18 +46,18 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
     name: "Light tactical",
     posture: "tactical",
     roles: [
-      { weapon: "rifle", armour: "stf-vest", head: "helmet", carry: ["medkit", "flashbang"] },
-      { weapon: "rifle-sd", armour: "stf-vest", head: "helmet", carry: ["medkit", "frag"] },
+      { weapon: "rifle", armour: "stf-vest", carry: ["medkit", "flashbang"] },
+      { weapon: "rifle-sd", armour: "stf-vest", carry: ["medkit", "frag"] },
       {
         weapon: "shotgun-semi",
         armour: "stf-vest",
-        head: "helmet",
+        head: "uas-goggles",
         carry: ["medkit", "flashbang", "fpv-drone"],
       },
       {
         weapon: "m110-sd",
         armour: "stf-vest",
-        head: "helmet",
+        head: "uas-goggles",
         carry: ["medkit", "recon-drone"],
       },
     ],
@@ -64,20 +69,19 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
       {
         weapon: "rifle",
         armour: "tactical-vest",
-        head: "helmet",
         carry: ["medkit", "frag", "incendiary"],
       },
-      { weapon: "m249", armour: "tactical-vest", head: "helmet", carry: ["medkit", "frag"] },
+      { weapon: "m249", armour: "tactical-vest", carry: ["medkit", "frag"] },
       {
         weapon: "shotgun-semi",
         armour: "tactical-vest",
-        head: "helmet",
+        head: "uas-goggles",
         carry: ["medkit", "incendiary", "fpv-drone"],
       },
       {
         weapon: "m110",
         armour: "tactical-vest",
-        head: "helmet",
+        head: "uas-goggles",
         carry: ["medkit", "frag", "recon-drone"],
       },
     ],
@@ -89,21 +93,19 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
       {
         weapon: "rifle",
         armour: "heavy-plate",
-        head: "helmet",
         carry: ["trauma-kit-adv", "uv-flare", "motion-tracker"],
         round: "556-silver",
       },
       {
         weapon: "m240b",
         armour: "heavy-plate",
-        head: "helmet",
         carry: ["trauma-kit-adv", "frag"],
         round: "762-silver",
       },
       {
         weapon: "rpg",
         armour: "heavy-plate",
-        head: "helmet",
+        head: "uas-goggles",
         carry: ["trauma-kit-adv", "frag", "fpv-drone"],
       },
       {

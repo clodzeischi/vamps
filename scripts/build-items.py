@@ -947,7 +947,8 @@ variant("stf-vest", soft_vest, "front", "stf-vest", C=BLACK)
 variant("coated-knife", knife, "side", "coated-knife", flat="rust", edge="copper")
 
 
-@item(view="front")
+# Not an item: tactical armour comes with its helmet, drawn on the ops-core figures. Kept for a figure
+# that wears one as a piece.
 def helmet(k):
     """High-cut maritime helmet after the Ops-Core FAST Maritime, urban tan: a squarish dome, longer behind than in
     front, flaring a little at the nape; the cut rising steeply at the temple and running high over the
@@ -1520,9 +1521,9 @@ for _t, _band in (("he", "safety_yellow"), ("shrapnel", "paint_white"), ("incend
 variant("lantern-suit", tactical_vest, "front", "lantern-suit", C=BLACK)
 
 
-def head_mount(k, sw="black_paint"):
-    """A skeleton head mount, worn: a band round the head at the brow, one over the crown, a shroud and
-    arm at the forehead (origin the centre of the head, the face toward -Y)."""
+def mount_band(k, sw="black_paint"):
+    """A skeleton head mount, worn: a band round the head at the brow, one over the crown, the shroud at
+    the forehead (origin the centre of the head, the face toward -Y)."""
     for i in range(0 if k.low else 16):
         a0, a1 = math.radians(i * 22.5), math.radians((i + 1) * 22.5)
         k.rod(sw, (95 * math.sin(a0), 110 * math.cos(a0), 20), (95 * math.sin(a1), 110 * math.cos(a1), 20), 6, segs=4)
@@ -1533,21 +1534,44 @@ def head_mount(k, sw="black_paint"):
         k.rod(sw, (95 * math.sin(a0), 0, 20 + 130 * math.cos(a0)), (95 * math.sin(a1), 0, 20 + 130 * math.cos(a1)), 6, segs=4)
     k.hexa(sw, [(-22, 100, 20), (22, 100, 20), (22, 112, 20), (-22, 112, 20),
                 (-22, 100, 60), (22, 100, 60), (22, 112, 60), (-22, 112, 60)])
+
+
+# Where an optic's arm hinges on the shroud (x, u, z): it flips up about this, across the head.
+OPTIC_HINGE = (0, 112, 40)
+
+
+def mount_arm(k, sw="black_paint"):
+    """The arm from the shroud's hinge down to the optic before the eyes."""
     k.hexa(sw, [(-10, 110, 20), (10, 110, 20), (10, 130, 20), (-10, 130, 20),
                 (-10, 128, -10), (10, 128, -10), (10, 148, -10), (-10, 148, -10)])
 
 
-@item(view="front")
-def night_optics(k):
-    """Night optics: the head mount and a binocular intensifier (after the PVS-31) at the eyes, its two
-    tubes reaching forward with green-tinted lenses."""
-    head_mount(k)
+def binocular(k):
+    """A binocular intensifier (after the PVS-31) on its arm: two tubes reaching forward, green lenses."""
+    mount_arm(k)
     k.bar("plastic_black", 130, 160, -40, -10, 90)
     for x in (-32, 32):
         k.rod("plastic_black", (x, 140, -28), (x, 220, -28), 18, segs=12)
         k.rod("glass_dark", (x, 220, -28), (x, 223, -28), 15, segs=12)
         with k.detail():
             k.rod("led_green", (x, 223, -28), (x, 224, -28), 8, segs=10)
+
+
+def thermal_monocular(k):
+    """A thermal monocular on its arm before the right eye: a boxy body, a wide germanium lens."""
+    mount_arm(k, "olive")
+    k.hexa("olive", [(-50, 130, -55), (10, 130, -55), (10, 220, -55), (-50, 220, -55),
+                     (-50, 130, 0), (10, 130, 0), (10, 220, 0), (-50, 220, 0)])
+    k.rod("black_paint", (-20, 220, -28), (-20, 240, -28), 26, segs=14)
+    k.rod("glass_dark", (-20, 240, -28), (-20, 243, -28), 22, segs=14)
+
+
+@item(view="front")
+def night_optics(k):
+    """Night optics: the head mount and a binocular intensifier (after the PVS-31) at the eyes, its two
+    tubes reaching forward with green-tinted lenses."""
+    mount_band(k)
+    binocular(k)
     return {}
 
 
@@ -1555,12 +1579,63 @@ def night_optics(k):
 def thermal_sight(k):
     """Thermal sight: the head mount and a thermal monocular before the right eye, a boxy body with a
     wide germanium lens."""
-    head_mount(k, "olive")
-    k.hexa("olive", [(-50, 130, -55), (10, 130, -55), (10, 220, -55), (-50, 220, -55),
-                     (-50, 130, 0), (10, 130, 0), (10, 220, 0), (-50, 220, 0)])
-    k.rod("black_paint", (-20, 220, -28), (-20, 240, -28), 26, segs=14)
-    k.rod("glass_dark", (-20, 240, -28), (-20, 243, -28), 22, segs=14)
+    mount_band(k, "olive")
+    thermal_monocular(k)
     return {}
+
+
+@item(view="front")
+def uas_goggles(k):
+    """UAS goggles after the DJI FPV Goggles V2: a rounded grey shell 196 mm across, two big smoked
+    lenses on its front parted by a ridge down the middle, a brow over them, four stubby rubber
+    antennas on hinges at the front corners splayed out like an X, foam against the face, a strap
+    round the back of the head (origin the centre of the head, the face toward -Y)."""
+    z0, z1 = -68, 8  # the shell's bottom and top
+    zc = (z0 + z1) / 2
+    # Foam against the face; the shell, soft-cornered, a little smaller toward the front.
+    k.hexa("rubber", [(-82, 86, z0 + 8), (82, 86, z0 + 8), (82, 106, z0 + 4), (-82, 106, z0 + 4),
+                      (-82, 86, z1 - 8), (82, 86, z1 - 8), (82, 106, z1 - 4), (-82, 106, z1 - 4)])
+    k.pillow("enamel_grey", (0, 132, zc), (98, 30, (z1 - z0) / 2), n=5, nu=28, nv=12)
+    # The lenses: two smoked visors, swelling forward, the ridge and the brow framing them.
+    for side in (-1, 1):
+        k.pillow("glass_dark", (side * 46, 158, zc - 4), (40, 8, 28), n=3.4, nu=24, nv=10)
+    k.hexa("plastic_grey", [(-16, 156, z1 - 4), (16, 156, z1 - 4), (16, 168, z1 - 8), (-16, 168, z1 - 8),
+                           (-8, 156, z0 + 4), (8, 156, z0 + 4), (8, 168, z0 + 10), (-8, 168, z0 + 10)])
+    k.hexa("plastic_grey", [(-88, 150, z1 - 12), (88, 150, z1 - 12), (80, 162, z1 - 14), (-80, 162, z1 - 14),
+                           (-88, 150, z1 - 2), (88, 150, z1 - 2), (80, 162, z1 - 6), (-80, 162, z1 - 6)])
+    with k.detail():  # the strap clip on top, the dials on the right, the side vents
+        k.bar("plastic_black", 118, 146, z1 - 3, z1 + 5, 30)
+        k.rod("plastic_black", (-99, 140, zc), (-104, 140, zc), 8, segs=10)
+        for side in (-1, 1):
+            for z in range(-50, -5, 9):
+                k.rod("plastic_black", (side * 99, 112, z), (side * 99, 146, z), 1.6, segs=4, smooth=False)
+    # The antennas: a hinge at each front corner, a fat rubber stub splayed out from it like an X.
+    for side in (-1, 1):
+        for zb, dz in ((z1 - 10, 1), (z0 + 10, -1)):
+            hinge = (side * 90, 150, zb)
+            root = (side * 100, 154, zb + dz * 10)
+            tip = (side * 127, 163, zb + dz * 37)
+            k.rod("plastic_black", hinge, root, 6, segs=8)
+            k.rod("rubber", root, tip, 9.5, segs=10)
+    # The strap, from the shell's sides round the back of the head at the eyes' height.
+    step = 2 if k.low else 1
+    for i in range(4, 12, step):
+        a0, a1 = math.radians(i * 22.5), math.radians((i + step) * 22.5)
+        k.rod("fabric_grey", (96 * math.sin(a0), 104 * math.cos(a0), -30),
+              (96 * math.sin(a1), 104 * math.cos(a1), -30), 9, segs=4)
+    return {}
+
+
+# Pieces the figures wear, built only for the game (no icon): head gear split where it moves, its
+# origin the centre of the head as the whole item's (characters.md, "Worn").
+LOW_PARTS = {
+    "worn-band": lambda k: mount_band(k),
+    "worn-band-olive": lambda k: mount_band(k, "olive"),
+    "worn-nvg": binocular,
+    "worn-thermal": thermal_monocular,
+    "worn-medkit": lambda k: medkit(k),
+    "worn-trauma": lambda k: medkit(k, main="fabric_red", panel="fabric_grey"),
+}
 
 
 @item(view="upright")
@@ -1952,8 +2027,9 @@ def main():
     rows = {"side": ("weapons", 0), "front": ("worn", 2), "upright": ("carried", 4), "three-quarter": ("carried", 4), "top": ("carried", 4), "rounds": ("carried", 4)}
     shared = {n for ns in SHARED.values() for n in ns}
     jobs = [j for j in ITEMS if not (LOW and (j[0] in shared or j[0] in ICON_ONLY))]
-    if LOW:  # the shared models stand in for their items
+    if LOW:  # the shared models stand in for their items; the figures' worn pieces
         jobs += [(name, lambda k: {}, "upright", ns[0]) for name, ns in SHARED.items()]
+        jobs += [(name, lambda k, fn=fn: fn(k) or {}, "front", (2, 2)) for name, fn in LOW_PARTS.items()]
         GAME["ammo-can"] = ammo_can_game
     for i, (name, fn, view, base) in enumerate(jobs):
         group, y = rows[view]

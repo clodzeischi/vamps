@@ -1,5 +1,5 @@
 // The agent's inventory as a grid (docs/design/inventory.md), Paradise
-// Cracked style: a weapon in the hand, armour and a helmet worn, two 2 × 2
+// Cracked style: a weapon in the hand, armour and head gear worn, two 2 × 2
 // pockets and a 4 × 5 backpack. Every item takes width × height cells (long
 // things stand upright). Pure functions over a Gear: the base (with the
 // armoury) and the battle (with time units and the floor) wrap them.
@@ -16,7 +16,7 @@ export const CONTAINERS: Record<Container, { w: number; h: number; name: string 
 const CONTAINER_IDS = Object.keys(CONTAINERS) as Container[];
 /** Worn places: one item each. */
 export type WornSlot = Exclude<Slot, "carried">;
-export const WORN: WornSlot[] = ["weapon", "armour", "helmet"];
+export const WORN: WornSlot[] = ["weapon", "armour", "head"];
 
 /** Something in a pocket or the backpack, its top-left cell at (x, y). */
 export interface Stowed {
@@ -41,7 +41,8 @@ export interface Gear {
   /** The type of round in the hand weapon. */
   loaded?: AmmoId;
   armour?: ItemId;
-  helmet?: ItemId;
+  /** On the head: optics or UAS goggles. */
+  head?: ItemId;
   stowed: Stowed[];
 }
 

@@ -429,18 +429,18 @@ export function loadout(kit: SkirmishOptions["kit"], n = 4): WeaponId[] {
   return Array.from({ length: n }, (_, i) => set[i % set.length]!);
 }
 
-/** A skirmish agent's loadout for a kit and a weapon: magazines, armour, and with tactical kit a
- *  helmet, an incendiary and a trauma kit (and a drone for the marksman and the breacher). */
+/** A skirmish agent's loadout for a kit and a weapon: magazines, armour, and with tactical kit an
+ *  incendiary and a trauma kit (and a drone and UAS goggles for the marksman and the breacher). */
 export function kitGear(kit: SkirmishOptions["kit"], weapon: WeaponId): Gear {
   const item = (Object.keys(ITEMS) as ItemId[]).find(
     (x) => x !== "knife" && ITEMS[x].weapon === weapon,
   );
   const items: ItemId[] = item ? [item] : [];
-  if (kit === "tactical") items.push("tactical-vest", "helmet", "incendiary", "medkit");
+  if (kit === "tactical") items.push("tactical-vest", "incendiary", "medkit");
   if (kit === "plainclothes") items.push("soft-vest", "medkit");
   // The marksman scouts with a recon drone; the breacher carries an FPV.
-  if (kit === "tactical" && weapon === "m110") items.push("recon-drone");
-  if (kit === "tactical" && weapon === "shotgun") items.push("fpv-drone");
+  if (kit === "tactical" && weapon === "m110") items.push("recon-drone", "uas-goggles");
+  if (kit === "tactical" && weapon === "shotgun") items.push("fpv-drone", "uas-goggles");
   const g = packGear(items).gear;
   // Its plain round: loaded, and three loads more.
   const cal = WEAPONS[weapon].calibre;
@@ -461,12 +461,8 @@ export const PRISONER_HP = 30;
 export const vestArmour = (vest?: ItemId) =>
   vest ? Math.round((ITEMS[vest].armour ?? 0) * 15) : 0;
 
-/** The armour value on the battlescape for a loadout's vest and helmet. */
-export function kitArmour(g: Gear): number {
-  const vest = g.armour ? (ITEMS[g.armour].armour ?? 0) : 0;
-  const helmet = g.helmet ? (ITEMS[g.helmet].armour ?? 0) : 0;
-  return Math.round((vest + helmet) * 15);
-}
+/** The armour value on the battlescape for a loadout (its armour: tactical kit's includes the helmet). */
+export const kitArmour = (g: Gear): number => vestArmour(g.armour);
 
 /** An enemy's gear and the rounds in its gun. */
 export function enemyGear(weapon: WeaponId, spare: boolean, ifak: boolean, vest?: ItemId) {

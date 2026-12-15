@@ -107,13 +107,13 @@ export function holdCells(a: Fit, items: Partial<Record<ItemId, number>> | undef
 /** How the player can have a hold put in order: `optimize` packs everything from the left, the gaps
  *  filled; `sort` lays like items together, each kind from the column after the last (gaps allowed). */
 export type HoldOrder = "optimize" | "sort";
-/** The order kinds are laid in by `sort`: weapons, armour, helmets, rounds, the rest; then by name. */
+/** The order kinds are laid in by `sort`: weapons, armour, head gear, rounds, the rest; then by name. */
 const sortKey = (x: ItemId) =>
   ITEMS[x].slot === "weapon"
     ? 0
     : ITEMS[x].slot === "armour"
       ? 1
-      : ITEMS[x].slot === "helmet"
+      : ITEMS[x].slot === "head"
         ? 2
         : isAmmo(x)
           ? 3

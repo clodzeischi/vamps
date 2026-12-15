@@ -380,7 +380,13 @@ Strains, weaknesses and researched gear: [research.md](research.md).
 `tactical/drones.ts` (user, 2026-12-09). Two consumables an operative
 carries, launched like a grenade is thrown: the **recon drone** and the
 **FPV drone**. On sale from the start; in a skirmish's tactical kit the
-marksman carries a recon drone and the breacher an FPV.
+marksman carries a recon drone and the breacher an FPV, each with UAS
+goggles.
+
+* **UAS goggles** (user, 2026-12-14): worn on the head, the video link; an
+  operative without them can't launch a recon or FPV drone ("Needs UAS
+  goggles"), and the auto-combat doesn't count their drones. The ISR drone
+  flies itself and needs none.
 
 * **Launch**: with the drone held ready (the backpack strip), click a free
   tile beside the operative (12 TU, the rummage on top from the backpack).

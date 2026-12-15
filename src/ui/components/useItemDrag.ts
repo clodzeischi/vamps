@@ -29,7 +29,7 @@ export interface Held {
   split: boolean;
 }
 
-const WORN: WornSlot[] = ["helmet", "armour", "weapon"];
+const WORN: WornSlot[] = ["head", "armour", "weapon"];
 
 /** Whether a drop leaves the item where it was: no move. */
 export function isSameRef(from: Ref, to: Ref): boolean {

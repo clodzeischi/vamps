@@ -1595,7 +1595,6 @@ const FEEDERS: Partial<Record<ItemId, Partial<Record<ItemId, number>>>> = {
   "stf-vest": { "soft-vest": 1 },
   "heavy-plate": { "tactical-vest": 1 },
   "trauma-kit-adv": { medkit: 1 },
-  "thermal-sight": { helmet: 1 },
   "vampire-sedative": { sedative: 1 },
   ...Object.fromEntries(
     AMMO_IDS.filter(

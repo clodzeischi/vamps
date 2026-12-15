@@ -88,7 +88,7 @@ describe("per-agent equipment", () => {
   it("issues the best the armoury has for a kit", () => {
     const { s, a } = setup();
     expect(issueBest(s, a.id, "tactical")).toBeNull();
-    expect(gearOf(a)).toMatchObject({ weapon: "rifle", armour: "tactical-vest", helmet: "helmet" });
+    expect(gearOf(a)).toMatchObject({ weapon: "rifle", armour: "tactical-vest" });
     for (const x of ["incendiary", "medkit"] as const) expect(countOf(gearOf(a), x)).toBe(1);
     // The rifle loaded from the armoury, and two loads more of its rounds.
     expect(gearOf(a)).toMatchObject({ ammo: WEAPONS.rifle.clip, loaded: "556-ball" });
@@ -96,7 +96,7 @@ describe("per-agent equipment", () => {
     // For plainclothes: the tactical things go back, and nothing better that hides comes out.
     expect(issueBest(s, a.id, "plainclothes")).toBeNull();
     expect(gearOf(a)).toMatchObject({ weapon: "pistol", armour: "soft-vest" });
-    expect(gearOf(a).helmet).toBeUndefined();
+    expect(gearOf(a).head).toBeUndefined();
     expect(countOf(gearOf(a), "incendiary")).toBe(0);
     expect(countOf(gearOf(a), "medkit")).toBe(1);
   });
@@ -167,7 +167,6 @@ describe("one loadout, and its profile", () => {
     expect(postureOf([a])).toBe("civilian");
     equip(s, a.id, "weapon", "rifle");
     equip(s, a.id, "armour", "tactical-vest");
-    equip(s, a.id, "helmet", "helmet");
     expect(agentProfile(a)).toBe(7);
     expect(postureOf([a, s.agents[1]!])).toBe("tactical");
     // Released: what they carried goes back to the armoury.

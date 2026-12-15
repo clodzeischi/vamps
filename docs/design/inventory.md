@@ -7,7 +7,11 @@ base's armoury stays a plain list with counts. Code: `sim/people/inventory.ts`
 
 ## The loadout
 
-* **Worn**: the hand (one weapon; none means a knife), armour, a helmet.
+* **Worn**: the hand (one weapon; none means a knife), armour, the head.
+  There is no helmet item (user, 2026-12-14): tactical armour comes with
+  its helmet (its armour and profile include it), as in Fallout 2. The head
+  takes what's worn on it: night optics, a thermal sight or UAS goggles
+  (needed to fly a recon or FPV drone; tactical.md, Drones).
 * **Carried**: two **pockets** (2 × 2) and a **backpack** (4 × 5). Every item
   takes width × height cells, long things standing upright; no rotation.
   Anything fits a pocket or the backpack if there's room, worn things too.
@@ -42,9 +46,10 @@ the M110 2 × 4 and 2 × 5 with its can, the machine guns and the rocket launche
   **Optimize** packs the hold from the left, filling the gaps; **Sort**
   lays like items together, each kind in its own columns (gaps allowed).
 * **Quick kits** (user): the kit window's **Low-vis kit** and **Tactical
-  kit** put on the best weapon, armour and helmet every store in reach
+  kit** put on the best weapon, armour and head gear every store in reach
   has for that posture (`issueBest`: the jet's hold first, then the
-  armoury), with rounds and, if it allows them, grenades and a medkit;
+  armoury; on the head UAS goggles for one carrying a drone to fly, else
+  the thermal sight before night optics), with rounds and, if it allows them, grenades and a medkit;
   what the posture wouldn't carry goes back, and a worn piece swapped out
   lies where the new one came from. They sit under the operative's sheet,
   beside the slots they fill, where nothing they change can move them.
@@ -54,9 +59,9 @@ the M110 2 × 4 and 2 × 5 with its can, the machine guns and the rocket launche
 Each item has a **profile** (`profileOf`, `data/equipment.ts`): how much
 it makes its carrier look like what they are. Anything that passes in
 street clothes is 0 (a knife, a sedative injector, rounds, kits that
-fit a pocket), a pistol or a soft vest 1, an SMG, a tactical vest or a
-helmet 2, a long gun or plate 3, a machine gun, the launcher or the
-lance 4. An operative's profile is the sum of what they carry.
+fit a pocket), a pistol, a soft vest or head gear 1, an SMG 2, a long
+gun 3, a plate carrier (with its helmet) or a machine gun, the launcher
+or the lance 4, heavy plate 5. An operative's profile is the sum of what they carry.
 
 * **Posture** follows from the highest profile in the team: 0 civilian,
   up to 3 plainclothes, above it tactical (`postureOf`). It is no longer
@@ -177,7 +182,7 @@ fire; not one round). Vampires regenerate each turn (a vampire 4, a feral
   came from (or to the ground, if it came from there).
 * **Time**: out of one place plus into the other. The hand 2, a pocket 3,
   the backpack or the ground 6; rearranging within one container 2.
-  Armour and helmet can't change mid-fight.
+  Armour and head gear can't change mid-fight.
 * **Backpack** (U) opens a strip of what can be used where it is: pick one
   and it becomes the **active item** in place of the weapon. Throw an
   incendiary where clicked; open a trauma kit on the operative or one next to
@@ -199,7 +204,7 @@ fire; not one round). Vampires regenerate each turn (a vampire 4, a feral
 
 * Encumbrance: weight is measured against **Vitality** (user, 2026-11-29); not built.
 * Smoke grenades (same "use item" path as the rest).
-* Worn armour and helmets on the figures: waiting for the characters (item art: [item-art.md](item-art.md)).
+* Armour drawn on the figures piece by piece (the figure follows the armour's kit for now; [characters.md](characters.md), Worn).
 
 **Descriptions** (user): item text reads like a field manual or encyclopedia
 entry: what it is, then what it does in numbers that match the data. No

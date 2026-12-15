@@ -50,8 +50,13 @@ coyote) is the same builder with a palette map, registered with
   the middle of the pistol grip. Child empties `<id>_muzzle` and, on long
   guns, `<id>_support` (underscores: three.js strips dots).
 * **Worn items**: the wearer faces −Y; armour's origin the top of the
-  shoulders, the helmet's the centre of its shell. Shaped as worn, so
-  characters can wear the same meshes.
+  shoulders, head gear's the centre of the head (the eyes 28 mm under it).
+  Shaped as worn, so characters can wear the same meshes.
+* **Worn pieces** (`LOW_PARTS`, the low build only, no icon): head gear
+  split where it moves, for the figures ([characters.md](characters.md),
+  Worn): `worn-band` (`-olive`), the head mount; `worn-nvg`, `worn-thermal`,
+  the optic on its arm, which flips up about `OPTIC_HINGE`. The UAS goggles
+  are worn whole.
 * **Carried items** stand as on a table, origin at the base's middle.
 * **Weapons are modelled loaded**; a gun and its loose magazine share one
   shape (`MAGS`). Magazines are built along a curved spine, every section

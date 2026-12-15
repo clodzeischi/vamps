@@ -16,7 +16,7 @@ describe("skirmish loadouts", () => {
         const { gear, left } = roleGear(role);
         expect(left, `${id} ${role.weapon}`).toEqual([]);
         expect(gear.armour).toBe(role.armour);
-        expect(gear.helmet).toBe(role.head);
+        expect(gear.head).toBe(role.head);
         expect(ITEMS[gear.weapon!].weapon).toBe(role.weapon);
         if (WEAPONS[role.weapon].calibre) {
           expect(gear.loaded).toBe(role.round ?? gear.loaded);

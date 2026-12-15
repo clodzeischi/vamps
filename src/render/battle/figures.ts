@@ -12,6 +12,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { litByLamps } from "../shaders/lamps";
 import { itemSupport } from "./items";
+import { measureMounts, wear, wornKey, type Mounts, type WornLook } from "./worn";
 import type { UnitSpec } from "./BattleView";
 
 const BASE = `${import.meta.env.BASE_URL}assets/characters/`;
@@ -82,6 +83,8 @@ interface Loaded {
   grips: Partial<Record<"rifle" | "pistol", Grip>>;
   /** Height at rest (m): the top of the head. */
   height: number;
+  /** Where worn things go (worn.ts); null if the rig lacks a bone for them. */
+  mounts: Mounts | null;
 }
 
 const loaded = new Map<Character, Loaded>();
@@ -221,13 +224,17 @@ function fetchCharacter(c: Character): Promise<void> {
       const k = a.hipsY ? hipsOf(scene) / a.hipsY : 1;
       const clips = fitClips(a.rig, scene, a.clips, k);
       const height = new THREE.Box3().setFromObject(scene).max.y;
-      loaded.set(c, { scene, clips, grips: measureGrips(scene, clips), height });
+      const mounts = measureMounts(scene, HELMETED.test(c));
+      loaded.set(c, { scene, clips, grips: measureGrips(scene, clips), height, mounts });
     });
     p.catch((err) => console.warn(`character ${c}:`, err));
     fetching.set(c, p);
   }
   return p;
 }
+
+/** The characters with a helmet built in (the ops-core kit): head gear goes on its shell. */
+const HELMETED = /opscore/;
 
 /** Fetches these characters and the clips; resolves when in, or failed. */
 export function loadCharacters(cs: Iterable<Character>): Promise<void> {
@@ -443,6 +450,30 @@ export class Figure {
   }
 
   readonly hips: THREE.Bone | null = null;
+
+  /** What it wears beyond itself (worn.ts), and the look that was put on. */
+  private worn: THREE.Object3D[] = [];
+  private wornAs: string | null = null;
+
+  /**
+   * Puts on a look: head gear, a long gun slung, kits on the belt (the old one comes off).
+   * False while a model it needs is still loading (asked again when it's in).
+   */
+  wear(look: WornLook): boolean {
+    const key = wornKey(look);
+    if (key === this.wornAs) return true;
+    if (!this.data.mounts) return true;
+    const bones = new Map<string, THREE.Bone>();
+    this.root.traverse((o) => {
+      if (o instanceof THREE.Bone) bones.set(o.name.replace(/^mixamorig:?/, ""), o);
+    });
+    const added = wear(bones, this.data.mounts, look, HELMETED.test(this.character));
+    if (!added) return false;
+    for (const o of this.worn) o.removeFromParent();
+    this.worn = added;
+    this.wornAs = key;
+    return true;
+  }
 
   /** Where the body is, over the ground (the hips: a fall carries them off the tile's middle). */
   bodyAt(out: THREE.Vector3) {

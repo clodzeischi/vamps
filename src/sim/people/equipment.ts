@@ -97,7 +97,7 @@ export function carried(a: Kitted): {
   gear: Gear;
   weapon: ItemId;
   armour: ItemId | null;
-  helmet: ItemId | null;
+  head: ItemId | null;
   stowed: Stowed[];
 } {
   const g = cloneGear(gearOf(a));
@@ -105,18 +105,16 @@ export function carried(a: Kitted): {
     gear: g,
     weapon: g.weapon ?? "knife",
     armour: g.armour ?? null,
-    helmet: g.helmet ?? null,
+    head: g.head ?? null,
     stowed: g.stowed,
   };
 }
 
 export const agentFirepower = (a: Kitted) => ITEMS[carried(a).weapon].firepower ?? 0.55;
-/** Armour and helmet together (capped by the caller). */
+/** Armour (capped by the caller). */
 export const agentArmour = (a: Kitted) => {
   const c = carried(a);
-  return (
-    (c.armour ? (ITEMS[c.armour].armour ?? 0) : 0) + (c.helmet ? (ITEMS[c.helmet].armour ?? 0) : 0)
-  );
+  return c.armour ? (ITEMS[c.armour].armour ?? 0) : 0;
 };
 
 // ----- The armoury -----
@@ -441,11 +439,17 @@ export function equip(
   return fromArmoury(s, agentId, item, { slot });
 }
 
+/** Flies a drone by hand (a recon or an FPV drone carried): wants UAS goggles. */
+export const fliesDrones = (g: Gear) => g.stowed.some((x) => ITEMS[x.item].use === "launch");
+
+/** How good a worn item is for this gear (below 0: never chosen). On the head: UAS goggles for a
+ *  drone's pilot, else the thermal sight before night optics. */
 const score = {
   weapon: (x: ItemId) => ITEMS[x].firepower ?? 0,
   armour: (x: ItemId) => ITEMS[x].armour ?? 0,
-  helmet: (x: ItemId) => ITEMS[x].armour ?? 0,
-} satisfies Record<WornSlot, (x: ItemId) => number>;
+  head: (x: ItemId, g: Gear) =>
+    x === "uas-goggles" ? (fliesDrones(g) ? 3 : -1) : ITEMS[x].optics === "thermal" ? 2 : 1,
+} satisfies Record<WornSlot, (x: ItemId, g: Gear) => number>;
 
 /** Kits an operative out for a posture (the bots' quartermaster, and the kit window's Low-vis and
  *  Tactical kit buttons): what that posture wouldn't carry goes back to the first store in reach (the
@@ -472,11 +476,12 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
     const options = (Object.keys(ITEMS) as ItemId[]).filter(
       (x) => ITEMS[x].slot === slot && allowedWith(x, kit) && x !== "knife" && count(x) > 0,
     );
+    const g = gearOf(a);
     const pick = options.sort(
-      (x, y) => score[slot](y) - score[slot](x) || ITEMS[y].cost - ITEMS[x].cost,
+      (x, y) => score[slot](y, g) - score[slot](x, g) || ITEMS[y].cost - ITEMS[x].cost,
     )[0]; // ties: the dearer one
-    const cur = current && allowedWith(current, kit) ? score[slot](current) : -1;
-    return pick && score[slot](pick) > cur ? pick : null;
+    const cur = current && allowedWith(current, kit) ? score[slot](current, g) : -1;
+    return pick && score[slot](pick, g) >= 0 && score[slot](pick, g) > cur ? pick : null;
   };
   for (const slot of WORN) {
     const x = best(slot, gearOf(a)[slot]);
@@ -515,21 +520,21 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
   return null;
 }
 
-/** Whether the base's armoury has something better for this agent and kit (a weapon, armour or a helmet). */
+/** Whether the base's armoury has something better for this agent and kit (a weapon, armour or head gear). */
 export function issueWouldHelp(s: GameState, a: Agent, kit: KitId): boolean {
   const b = readyBase(s, a.baseId);
   if (!b || isDeployed(s, a)) return false;
   const c = carried(a);
-  const cur = { weapon: c.weapon, armour: c.armour, helmet: c.helmet };
+  const cur = { weapon: c.weapon, armour: c.armour, head: c.head };
   return WORN.some((slot) => {
-    const now = cur[slot] ? score[slot](cur[slot]!) : 0;
+    const now = cur[slot] ? score[slot](cur[slot]!, c.gear) : 0;
     return (Object.keys(ITEMS) as ItemId[]).some(
       (x) =>
         ITEMS[x].slot === slot &&
         allowedWith(x, kit) &&
         x !== "knife" &&
         stockAt(b, x) > 0 &&
-        score[slot](x) > now,
+        score[slot](x, c.gear) > now,
     );
   });
 }
