@@ -3,11 +3,8 @@
 // (sim/intel/sources.ts) and recruit them as an agent, who does for a monthly
 // fee the one job their occupation allows:
 //
-//   facilitator gets us in and out: teams operate where they otherwise can't
-//              (hostile regions, Europe while the Vatican is hostage), weapons
-//              wait for a team that flew in unarmed, an escape route (the
-//              ratline) runs to our nearest base, and bodies and captives
-//              leave with no aircraft of ours; hears a little where we can't go
+//   facilitator gets our jets in and out where the region is closed to us:
+//              in with armed operators, out with detainees
 //   pr         a steady push on support, and blunts the bloodlines' campaigns
 //   informant  HUMINT collection for the intelligence section in its region (sim/intel/intel.ts)
 import { bloodlineById } from "../../data/bloodlines";
@@ -129,7 +126,7 @@ export const ASSET_KINDS: Record<
     base: 25_000,
     weight: 0.5,
     gives:
-      "gets us in and out: teams operate here even when the region is hostile or closed to us, weapons wait for a team that flew in unarmed, a ratline takes blown people out, and bodies and captives leave without an aircraft of ours",
+      "gets our jets in and out where the region is closed to us: one lands full of armed operators, and takes off again with detainees bound and hooded in the back",
     roles: [
       "customs officer",
       "border police captain",

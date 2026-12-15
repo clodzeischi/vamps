@@ -58,7 +58,8 @@ export function ResultCard({
   doneLabel: string;
   onDone: () => void;
 }) {
-  const lost = b.units.filter((u) => u.side === "agent" && !u.alive).length;
+  // Operatives: not a drone (an FPV drone always goes off), not base staff.
+  const lost = b.units.filter((u) => u.kind === "agent" && !u.alive).length;
   const killed = b.units.filter((u) => u.side === "enemy" && !u.alive).length;
   const taken = b.units.filter(
     (u) => u.captured || (b.result === "won" && u.sedated && u.alive),

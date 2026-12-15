@@ -46,9 +46,9 @@ the M110 2 × 4 and 2 × 5 with its can, the machine guns and the rocket launche
   **Optimize** packs the hold from the left, filling the gaps; **Sort**
   lays like items together, each kind in its own columns (gaps allowed).
 * **Quick kits** (user): the kit window's **Low-vis kit** and **Tactical
-  kit** put on the best weapon, armour and head gear every store in reach
-  has for that posture (`issueBest`: the jet's hold first, then the
-  armoury; on the head UAS goggles for one carrying a drone to fly, else
+  kit** put on the best weapon, armour and head gear for that posture
+  (`issueBest`), chosen from the jet's hold first: the armoury only for
+  what the hold has nothing for, even if it has better (user). On the head UAS goggles for one carrying a drone to fly, else
   the thermal sight before night optics), with rounds and, if it allows them, grenades and a medkit;
   what the posture wouldn't carry goes back, and a worn piece swapped out
   lies where the new one came from. They sit under the operative's sheet,

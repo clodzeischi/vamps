@@ -136,6 +136,7 @@ const ICONS = {
   "bolt-coated": "arrow-flights",
   "coated-knife": "dripping-knife",
   flashbang: "flash-grenade",
+  frag: "grenade",
   strobe: "sun-radiations",
   "bolt-silencer": "arrowhead",
   "montsegur-silencer": "holy-symbol",

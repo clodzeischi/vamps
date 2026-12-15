@@ -1619,7 +1619,7 @@ const GENERATED: ProjectDef[] = ITEM_IDS.filter(
     skills:
       d.use === "heal" || d.use === "inject" || d.use === "throw"
         ? { chemistry: 1 }
-        : d.use === "device" || d.use === "launch"
+        : d.use === "device" || d.use === "launch" || d.slot === "head"
           ? { electronics: 1 }
           : { ballistics: 1 },
     points: 1,

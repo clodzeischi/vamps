@@ -231,6 +231,18 @@ describe("the hold, put in order and rearranged (user)", () => {
     expect(lying(jet)).toContain("soft-vest@6,0");
   });
 
+  it("Tactical kit takes what the jet's hold has before anything better in the armoury", () => {
+    const { s, jet, base } = home();
+    const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;
+    a.gear = { ...standardIssue(), stowed: [] };
+    base.armoury = { ...base.armoury, "heavy-plate": 2, "tactical-vest": 1 };
+    expect(toggleAboard(s, jet.id, a.id)).toBeNull();
+    stow(s, jet.id, "tactical-vest", 1, { x: 6, y: 0 });
+    expect(issueBest(s, a.id, "tactical")).toBeNull();
+    expect(gearOf(a).armour).toBe("tactical-vest");
+    expect(stockAt(base, "heavy-plate")).toBe(2);
+  });
+
   it("lifting a crate takes that one, not another of its kind", () => {
     const { s, jet, base } = home();
     const a = movablePeople(s, base.id).find((x) => x.kind === "agent")!.p;

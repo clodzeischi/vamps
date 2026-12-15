@@ -472,16 +472,22 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
     if (g0[slot] && !allowedWith(g0[slot]!, kit)) toArmoury(s, a.id, { slot });
   for (const x of [...g0.stowed])
     if (!allowedWith(x.item, kit)) toArmoury(s, a.id, { in: x.in, x: x.x, y: x.y });
+  // What the hold has is chosen first (user): the armoury only for what it lacks.
+  const pools = [stores.filter((st) => st.craft), stores].filter((p) => p.length);
+  const inPool = (p: Stock[], x: ItemId) => p.some((st) => st.count(x) > 0);
   const best = (slot: WornSlot, current?: ItemId) => {
-    const options = (Object.keys(ITEMS) as ItemId[]).filter(
-      (x) => ITEMS[x].slot === slot && allowedWith(x, kit) && x !== "knife" && count(x) > 0,
-    );
     const g = gearOf(a);
-    const pick = options.sort(
-      (x, y) => score[slot](y, g) - score[slot](x, g) || ITEMS[y].cost - ITEMS[x].cost,
-    )[0]; // ties: the dearer one
     const cur = current && allowedWith(current, kit) ? score[slot](current, g) : -1;
-    return pick && score[slot](pick, g) >= 0 && score[slot](pick, g) > cur ? pick : null;
+    for (const p of pools) {
+      const options = (Object.keys(ITEMS) as ItemId[]).filter(
+        (x) => ITEMS[x].slot === slot && allowedWith(x, kit) && x !== "knife" && inPool(p, x),
+      );
+      const pick = options.sort(
+        (x, y) => score[slot](y, g) - score[slot](x, g) || ITEMS[y].cost - ITEMS[x].cost,
+      )[0]; // ties: the dearer one
+      if (pick && score[slot](pick, g) >= 0 && score[slot](pick, g) > cur) return pick;
+    }
+    return null;
   };
   for (const slot of WORN) {
     const x = best(slot, gearOf(a)[slot]);
@@ -493,8 +499,10 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
   const cal = calibreOf(gun);
   if (gun && cal) {
     const kinds = ammoOf(cal).filter((x) => count(x) > 0 && allowedWith(x, kit));
+    const held = (x: ItemId) => (inPool(pools[0] ?? [], x) ? 1 : 0);
     const pick =
-      kinds.find((x) => x === gearOf(a).loaded) ?? kinds.sort((x, y) => count(y) - count(x))[0];
+      kinds.find((x) => x === gearOf(a).loaded) ??
+      kinds.sort((x, y) => held(y) - held(x) || count(y) - count(x))[0];
     if (pick) {
       if (!gearOf(a).ammo) fromArmoury(s, a.id, pick, { slot: "weapon" }, from(pick).id);
       let want = clipOf(gun) * 2 - countOf(gearOf(a), pick);
