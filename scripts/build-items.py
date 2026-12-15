@@ -1675,6 +1675,77 @@ def isr_drone(k):
     return {}
 
 
+def blades(k, sw, c, z, r, n=2, w=5, turn=0.0):
+    """A propeller seen still: n blades (thin rods) r long about a hub at (c, z)."""
+    for i in range(n):
+        a = turn + i * 2 * math.pi / n
+        k.rod(sw, (c[0], c[1], z), (c[0] + r * math.cos(a), c[1] + r * math.sin(a), z), w, segs=4, smooth=False)
+
+
+@item(view="three-quarter")
+def recon_drone(k):
+    """The DJI Matrice-T: a grey enterprise quadcopter, its body 230 mm long, arms out to rotors
+    430 mm apart and 2-blade props 330 mm across, the battery on top, the camera block (wide, zoom
+    and thermal lenses) hung under the nose, standing on two skids."""
+    k.pillow("enamel_grey", (0, 0, 84), (58, 115, 30), n=4, nu=20, nv=8)
+    k.pillow("plastic_grey", (0, -25, 118), (40, 55, 10), n=4, nu=16, nv=6)  # the battery
+    for sx in (-1, 1):
+        for su in (-1, 1):
+            c = (sx * 215, su * 200)
+            k.rod("enamel_grey", (sx * 45, su * 75, 94), (c[0], c[1], 100), 11, segs=8)
+            k.vcyl("plastic_black", 94, 122, 22, segs=12, x=c[0], u=c[1])
+            k.vcyl("plastic_grey", 122, 128, 8, segs=8, x=c[0], u=c[1])
+            blades(k, "plastic_black", c, 126, 165, turn=0.6 if sx * su > 0 else -0.6)
+        # The skids: two legs down from the body each side, a rail along the ground.
+        for su in (-1, 1):
+            k.rod("plastic_grey", (sx * 40, su * 55, 60), (sx * 85, su * 60, 2), 5, segs=6)
+        k.rod("plastic_black", (sx * 85, -95, 2), (sx * 85, 95, 2), 6, segs=6)
+    # The camera block under the nose: three lenses looking forward, a laser rangefinder.
+    k.rod("plastic_black", (0, 100, 54), (0, 100, 64), 8, segs=8)
+    k.hexa("black_paint", [(-34, 82, 12), (34, 82, 12), (34, 128, 12), (-34, 128, 12),
+                           (-34, 82, 54), (34, 82, 54), (34, 128, 54), (-34, 128, 54)])
+    for x, z, r in ((-18, 40, 10), (14, 40, 8), (-4, 22, 7)):
+        k.rod("glass_dark", (x, 128, z), (x, 133, z), r, segs=12)
+    with k.detail():
+        k.rod("signal_red", (18, 128, 22), (18, 131, 22), 3, segs=8)
+        for sx, sw in ((-1, "signal_red"), (1, "bin_green")):
+            k.vcyl(sw, 86, 92, 6, segs=8, x=sx * 215, u=200)
+    return {}
+
+
+@item(view="three-quarter")
+def fpv_drone(k):
+    """A strike FPV drone as flown at the front: a 7-inch carbon X frame, tri-blade props, a blue
+    Li-ion pack strapped on top, the camera in the nose, and a PG-7 warhead zip-tied under it, its
+    nose out ahead (olive body, a fuze at the tip)."""
+    z = 50
+    k.bar("plastic_black", -55, 55, z - 4, z + 4, 56)  # the frame's centre plates
+    k.bar("plastic_black", -45, 45, z + 18, z + 22, 46)
+    for sx in (-1, 1):
+        for su in (-1, 1):
+            c = (sx * 125, su * 125)
+            k.rod("plastic_black", (sx * 18, su * 30, z), (c[0], c[1], z), 8, segs=4, smooth=False)
+            k.vcyl("plastic_grey", z + 4, z + 22, 15, segs=10, x=c[0], u=c[1])
+            blades(k, "glass_light", c, z + 24, 88, n=3, w=6, turn=0.3 if sx * su > 0 else 0.9)
+        for su in (-1, 1):  # the stand-offs
+            k.vcyl("plastic_grey", z + 4, z + 18, 3, segs=6, x=sx * 30, u=su * 38)
+    # The battery on top, its strap; the camera in the nose.
+    k.pillow("municipal_blue", (0, -8, z + 38), (24, 42, 15), n=5, nu=16, nv=6)
+    k.bar("rubber", -6, 6, z + 22, z + 54, 52)
+    k.bar("plastic_black", 46, 62, z + 6, z + 24, 22)
+    k.rod("glass_dark", (0, 62, z + 15), (0, 66, z + 15), 7, segs=10)
+    # The warhead under the frame: an olive body, its cone forward to the fuze, zip ties round it.
+    wz = z - 26
+    k.rod("olive", (0, -120, wz), (0, 60, wz), 22, segs=14)
+    k.cyl("olive", ItemKit.P(0, 60, wz), ItemKit.P(0, 150, wz), 22 * MM, 8 * MM, segs=14)
+    k.rod("iron", (0, 150, wz), (0, 172, wz), 5, segs=8)
+    k.rod("plastic_black", (0, -150, wz), (0, -120, wz), 14, segs=10)
+    for u in (-60, 20):
+        k.rod("plastic_black", (0, u - 3, wz), (0, u + 3, wz), 23.5, segs=14)
+        k.rod("plastic_black", (0, u, wz + 20), (0, u, z - 4), 3, segs=4)
+    return {}
+
+
 def injector(k, cap="signal_red", body="plastic_grey", dose="fabric_red"):
     """An autoinjector (after the EpiPen): a 16 mm pen 150 mm long standing cap down, a dark window
     showing the dose, a safety cap on top. The colours tell which: haem serum red, sedative blue, the

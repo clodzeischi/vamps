@@ -130,21 +130,26 @@ function Catalogue({
               const once = !p.repeatable;
               return (
                 <div key={p.id} className="tr" data-tip={jobTip(p)}>
-                  <span className="td-name">
-                    <Icon name={iconOf(p)} size={16} /> {p.name}
+                  <span className="workshop-job">
+                    <span className="td-name">
+                      <Icon name={iconOf(p)} size={16} /> {p.name}
+                    </span>
+                    <JobSkills req={requirementOf(p)} score={score} compact />
                   </span>
-                  <JobSkills req={requirementOf(p)} score={score} compact />
                   <span className="td-dim" data-tip="At this workshop's engineers today, one unit">
                     {Number.isFinite(days) ? eta(days) : "no staff"}
                   </span>
                   <span>{p.cost ? money(p.cost) : "—"}</span>
+                  <span className="workshop-qty" data-tip={n ? "On the work order" : undefined}>
+                    {n ? (once ? "✓" : `×${n}`) : ""}
+                  </span>
                   <button
                     className={`mini${n ? " on" : ""}`}
                     disabled={once ? n > 0 : n >= MAX_QUANTITY}
                     title={once ? "Add it to the work order" : `Add one${n ? ` (${n} on it)` : ""}`}
                     onClick={() => setLine(base.id, p.id, n + 1)}
                   >
-                    {n ? (once ? "On order ✓" : `On order: ${n} +`) : "Add"}
+                    Add
                   </button>
                 </div>
               );

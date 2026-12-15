@@ -684,11 +684,10 @@ button.bay:hover { border-color: var(--line-strong); }
 .emblem-plate { background: linear-gradient(160deg, #3a3238 0%, #1e1c1e 45%, #0e0d0f 100%); }
 .emblem-bone { background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 50%, #8f6c34 100%); }
 .tooltip {
-  position: fixed; z-index: 100; transform: translate(-50%, -100%); max-width: 320px; padding: 8px 11px; pointer-events: none;
+  position: fixed; z-index: 100; width: max-content; max-width: 320px; padding: 8px 11px; pointer-events: none;
   font-size: 13px; line-height: 1.4; color: var(--text); background: var(--panel-solid); border: 1px solid var(--line-strong);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); animation: fade-in 0.12s ease-out;
 }
-.tooltip.below { transform: translate(-50%, 0); }
 .tooltip > div + div { margin-top: 3px; }
 .tooltip-head { color: var(--gold-bright); font-weight: 600; }
 .tooltip-warn { color: var(--warn); }
@@ -1425,7 +1424,11 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .dossier-actions-inline .take-job .lead-select { width: 250px; }
 
 /* The workshop: catalogue by shelf, the queue and the work order (base/Workshop.tsx). */
-.workshop-items { grid-template-columns: minmax(0, 1fr) auto auto auto 17ch; }
+/* A job: its name, the disciplines under it; the days, the price, how many are on the order, Add. */
+.workshop-items { grid-template-columns: minmax(0, 1fr) auto auto 4ch 7ch; row-gap: 8px; }
+.workshop-job { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.workshop-job .job-skills { padding-left: 22px; }
+.workshop-qty { color: var(--gold-bright); text-align: right; font-variant-numeric: tabular-nums; }
 .workshop-items .mini.on { color: var(--gold-bright); border-color: var(--gold); }
 .workshop .cart-totals .kv > span:last-child { text-align: right; }
 

@@ -8,7 +8,7 @@
 // the end of the fight and is recovered; an FPV goes off like a Carl Gustav
 // round on touching an enemy, or at the end of its second turn wherever it is.
 import { stowedOf, type Stowed } from "../sim/people/inventory";
-import type { ItemId } from "../data/equipment";
+import { ITEMS, type ItemId } from "../data/equipment";
 import { fireOf } from "./rules";
 import {
   idx,
@@ -55,7 +55,7 @@ export const DRONE_ITEM: Record<DroneKind, ItemId> = {
   recon: "recon-drone",
   fpv: "fpv-drone",
 };
-export const DRONE_NAME: Record<DroneKind, string> = { recon: "Recon drone", fpv: "FPV drone" };
+export const DRONE_NAME: Record<DroneKind, string> = { recon: "Matrice", fpv: "FPV drone" };
 export type Launchable = "recon-drone" | "fpv-drone";
 /** Worn on the head to fly a drone by hand (the video link): without it, no launch. */
 export const UAS_GOGGLES: ItemId = "uas-goggles";
@@ -172,8 +172,8 @@ export function launchBlocker(b: Battle, u: Unit, p: Pt3, item: Launchable): str
   if (b.result) return "The battle is over";
   if (u.kind !== "agent") return "Only an operative launches a drone";
   const plan = launchPlan(u, item);
-  if (!plan) return `No ${DRONE_NAME[droneOf(item)].toLowerCase()}s left`;
-  if (u.gear.head !== UAS_GOGGLES) return "Needs UAS goggles";
+  if (!plan) return item === "recon-drone" ? "No Matrice left" : "No FPV drones left";
+  if (u.gear.head !== UAS_GOGGLES) return `Needs ${ITEMS[UAS_GOGGLES].name}`;
   if (u.overwatch) return "Holding for reaction fire";
   if (u.tu < plan.cost) return `Needs ${plan.cost} TU (${u.tu} left)`;
   if (!launchTiles(b, u).some((q) => q.x === p.x && q.y === p.y && q.z === p.z))

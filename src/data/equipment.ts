@@ -681,14 +681,14 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   },
   "uas-goggles": {
     id: "uas-goggles",
-    name: "UAS goggles",
+    name: "DJI FPV Goggles",
     slot: "head",
     size: [2, 1],
     kit: "plainclothes",
     cost: 1_000,
     courier: true,
     description:
-      "First-person-view goggles with four short antennas: the video link to a drone. Needed to fly a recon or an FPV drone. Head-mounted, pushed up until a drone is in the air.",
+      "DJI FPV Goggles: the video link to a drone. Needed to fly the Matrice or an FPV drone; pushed up on the forehead until one is in the air.",
   },
   "motion-tracker": {
     id: "motion-tracker",
@@ -718,9 +718,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   },
   "recon-drone": {
     id: "recon-drone",
-    model: "isr-drone",
-    icon: "isr-drone",
-    name: "Recon drone",
+    name: "DJI Matrice-T",
     slot: "carried",
     size: [2, 2],
     kit: "plainclothes",
@@ -729,12 +727,10 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     consumable: true,
     courier: true,
     description:
-      "Small quadcopter with a thermal camera, flown by hand. Launched to a tile beside the operator, it flies and scouts under its own orders: darkness doesn't hide anyone from it. It can't open a door or a window and never attacks. Recovered at the end of the fight if still flying.",
+      "Enterprise quadcopter with wide, zoom and thermal cameras, flown by hand. Launched to a tile beside the operator, it flies and scouts under its own orders: darkness doesn't hide anyone from it. It can't open a door or a window and never attacks. Recovered at the end of the fight if still flying.",
   },
   "fpv-drone": {
     id: "fpv-drone",
-    model: "isr-drone",
-    icon: "isr-drone",
     name: "FPV drone",
     slot: "carried",
     size: [2, 2],
@@ -743,7 +739,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     use: "launch",
     consumable: true,
     description:
-      "First-person-view racing drone with an 84 mm high-explosive warhead strapped under it. Flown like a recon drone, for two turns: it goes off like a Carl Gustav round on touching an enemy, or at the end of its second turn wherever it is. Never recovered.",
+      "First-person-view racing drone with an 84 mm high-explosive warhead strapped under it. Flown like the Matrice, for two turns: it goes off like a Carl Gustav round on touching an enemy, or at the end of its second turn wherever it is. Never recovered.",
   },
   ...SAMPLE_ITEMS,
   [PERFECTI_SAMPLE]: {

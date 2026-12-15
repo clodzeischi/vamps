@@ -5,14 +5,17 @@
 // card of it (an item's: ui/itemTip.ts): "## " a title, "~ " a dim
 // subtitle, "@ label<tab>value<tab>tone" a figure row (the value coloured by
 // tone), "* " an effect, "> " the closing description.
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 interface Tip {
   lines: string[];
-  x: number;
-  y: number;
-  below: boolean;
+  /** The element's box on screen: the tip goes above it, else below, never off the screen. */
+  at: { left: number; top: number; bottom: number; width: number };
 }
+
+/** Kept this far from the screen's edges and from the element (px). */
+const EDGE = 8;
+const GAP = 8;
 
 export function TooltipLayer() {
   const [tip, setTip] = useState<Tip | null>(null);
@@ -26,12 +29,9 @@ export function TooltipLayer() {
       const text = el.dataset.tip;
       if (!text) return setTip(null);
       const r = boxOf(el);
-      const below = r.top < 140;
       setTip({
         lines: text.split("\n").filter(Boolean),
-        x: r.left + r.width / 2,
-        y: below ? r.bottom + 8 : r.top - 8,
-        below,
+        at: { left: r.left, top: r.top, bottom: r.bottom, width: r.width },
       });
     };
     const over = (e: PointerEvent) => {
@@ -56,13 +56,34 @@ export function TooltipLayer() {
       window.removeEventListener("blur", hide);
     };
   }, []);
+  // Placed once it's drawn and its size is known: above the element if it fits there, else below,
+  // else on whichever side has more room, held inside the screen; centred on the element.
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!tip || !box) return setPos(null);
+    const { width: w, height: h } = box.getBoundingClientRect();
+    const vw = window.innerWidth,
+      vh = window.innerHeight;
+    const a = tip.at;
+    const above = a.top - GAP - h,
+      below = a.bottom + GAP;
+    const top =
+      above >= EDGE
+        ? above
+        : below + h <= vh - EDGE
+          ? below
+          : Math.max(EDGE, Math.min(vh - h - EDGE, a.top > vh - a.bottom ? above : below));
+    const left = Math.max(EDGE, Math.min(vw - w - EDGE, a.left + a.width / 2 - w / 2));
+    setPos({ left, top });
+  }, [tip]);
   if (!tip) return null;
-  // Keep it on screen: clamp the centre, and flip below when near the top.
-  const left = Math.max(170, Math.min(window.innerWidth - 170, tip.x));
   return (
     <div
-      className={`tooltip${tip.below ? " below" : ""}`}
-      style={{ left, top: tip.y }}
+      ref={ref}
+      className="tooltip"
+      style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}
       role="tooltip"
     >
       {tip.lines.map((l, i) => (

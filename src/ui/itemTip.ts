@@ -116,7 +116,7 @@ export function itemTipLines(item: ItemId, c: ItemTipContext = {}): string[] {
         d.optics === "night" ? "Sees in the dark" : "Sees body heat through smoke and dark",
       ),
     );
-  if (d.use === "launch") out.push(tipBullet("Needs UAS goggles to fly"));
+  if (d.use === "launch") out.push(tipBullet(`Needs ${ITEMS["uas-goggles"].name} to fly`));
   if (d.consumable && d.use)
     out.push(
       tipBullet(

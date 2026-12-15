@@ -53,7 +53,7 @@ describe("drones", () => {
     const { b, op } = setup();
     // Flown through UAS goggles: without them, no launch.
     delete op.gear.head;
-    expect(launchBlocker(b, op, P(6, 5), "recon-drone")).toBe("Needs UAS goggles");
+    expect(launchBlocker(b, op, P(6, 5), "recon-drone")).toBe("Needs DJI FPV Goggles");
     op.gear.head = "uas-goggles";
     expect(launchBlocker(b, op, P(8, 5), "recon-drone")).toMatch(/beside/);
     const tu = op.tu;
