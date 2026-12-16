@@ -128,7 +128,7 @@ export const LORE: Record<string, LoreEntry[]> = {
       at: 20,
       title: "Origins: the salt routes",
       text:
-        "The brood is first traced to the trans-Saharan salt trade in the fourteenth century. Caravan records from Timbuktu and Taoudenni list drivers lost on night stages at rates far above other routes. " +
+        "The brood is first traced to the trans-Saharan salt trade in the fourteenth century. Caravan records from Timbuktu and Taghaza list drivers lost on night stages at rates far above other routes. " +
         "Tuareg drivers had a term for riders who joined a caravan after dark and were gone by morning. The term is still in use on the same routes.",
     },
     elder("sahel"),

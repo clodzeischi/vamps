@@ -472,3 +472,7 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-15: Reaction fire comes in the mode last chosen at that mode's cost (a burst is a whole burst); the move range's blue keeps that shot's TU (user).
 - 2026-12-15: Every room's build card shows Cost, Build and Monthly ($0 shown); a built room's panel shows Monthly (user).
 - 2026-12-15: Tooltips audited for redundancy (user): nothing repeats the label, the chip's cost, an item's rows or name; no sentence with two colons (titles and blurbs joined after a colon carry none).
+- 2026-12-15: Sixteen more topics are public science on the dark web (defence, forensic, signals, Palaeography), prerequisites kept: money buys past slow labs (user).
+- 2026-12-15: Psychophysiology of deception becomes Credibility assessment (user): the polygraph measures fear, not lies; the concealed-information test, cognitive-load interviewing and checkable detail replace it (CI +10 kept; id unchanged).
+- 2026-12-15: Research text rewritten in a field-manual register (user): proposals say what the study will do, findings are results, assessments give confidence and "Recommend"; similes and jokes gone. Public science may carry a CDF report, never OPV.
+- 2026-12-15: Elder bios rewritten as flowing encyclopedic paragraphs (their life, the turning, since, their standing with the woman who turned them, never named); Zahra's 1340s salt came from Taghaza, Taoudenni only from c. 1590 (user).

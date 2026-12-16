@@ -70,7 +70,15 @@ function HouseDossier({ id }: { id: string }) {
       )}
       {f.entries.map((e) => (
         <Para key={e.title} n={++n} head={e.title}>
-          {e.text}
+          {e.text.split("\n\n").map((t, i) =>
+            i ? (
+              <span key={i} className="dossier-cont">
+                {t}
+              </span>
+            ) : (
+              t
+            ),
+          )}
         </Para>
       ))}
       {f.lineage && (

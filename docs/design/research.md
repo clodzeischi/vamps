@@ -27,6 +27,12 @@ productive or turns up leads ([intelligence.md](intelligence.md)).
   Research): Findings, Assessment, Applications, and where there is one a
   **Release**, each portion-marked ((R), (CDF), (OPV)), banners top and
   bottom.
+* **Written for an intelligence officer, not a thriller reader** (user,
+  2026-12-15): a field-manual register. A proposal states the requirement
+  and what "this study will" do; findings are results, with measurements;
+  an assessment gives confidence ("we assess with high confidence"), the
+  implication, a "Caution:" where one applies, and "Recommend …". No
+  similes, jokes or dramatic lines.
 * **Findings are cut and dry** (user): what was found, in a few
   sentences. A topic with history behind it (the Archives, Palaeography's
   sequels, the Fournier register, the Family Tree) adds a full write-up to
@@ -69,8 +75,9 @@ sellable is a portion mark, not a lower banner.
   domination, the houses' traffic. **OPV ONLY** for targeting-grade work
   (each house's Strain). **RESTRICTED** for science that stands on its own:
   trauma medicine, armour, optics, signal processing.
-* Science the world already has (`trade: { public: true }`) can't be
-  classified above restricted: it is nobody's secret.
+* Science the world already has (`trade: { public: true }`) is never
+  OPV ONLY. Its report may be CDF ONLY where it turns the science on the
+  enemy: the science is public, our use of it is not.
 * A topic with a civil application carries a **Release (R)** paragraph
   (`release` in `data/research.ts`): the same work with the enemy taken
   out, named for what the buyer thinks they are getting — an anonymous
@@ -185,7 +192,7 @@ feral 3 turns) · Forensic epidemiology (targeting picks feeding operations
 **Intelligence** (each a lasting boost to a discipline): Signal
 processing (station retrofit, SIGINT centre level 2) → Network science
 (more follow-up leads) → Cryptanalysis (SIGINT evidence stronger) ·
-Psychophysiology of deception (CI +10) · Chronobiology (SIGINT and OSINT
+Credibility assessment (CI +10) · Chronobiology (SIGINT and OSINT
 leads more often real) · Image intensification (night optics) · Doppler
 sensing (motion tracker) → Persistent ISR (ISR drone) · Tracking tags (a
 released thrall leads to its house's operation).

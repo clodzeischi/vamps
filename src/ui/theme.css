@@ -1485,6 +1485,7 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .dossier.mark-opv .dossier-mark { color: var(--warn); }
 /* A releasable paragraph in a classified file keeps its own, lower mark. */
 .dossier .dossier-mark.m-R { color: var(--dim); }
+.dossier-cont { display: block; margin-top: 8px; }
 .dossier-head { text-transform: uppercase; letter-spacing: 0.04em; color: var(--gold); }
 .dossier-unknown { color: var(--dim); font-style: italic; }
 .dossier-actions { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line-soft); }

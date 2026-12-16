@@ -25,7 +25,7 @@ Vatican, fighting a covert (later open) war against vampires.
 | House Ashgrove | N. America | Josiah Ashgrove, the Patriarch (Bristol deacon, 1636; the Ashgrove Foundation; Salem 1692) |
 | The Huaca Line | S. America | Inés Quispe Sisa, the Silver Widow (Potosí, born c. 1575, sold to Agnes as a girl and raised as her daughter; turned at about 45, c. 1620; buried three times) |
 | The Carcassonne Perfecti (the **Serpenta Sigil**) | Europe | **Agnes of Toulouse**, the Last Perfect (walked out of the fire at Montségur) |
-| The Sahel Brood | Africa | Zahra of Taoudenni, the Salt Queen (1340s) |
+| The Sahel Brood | Africa | Zahra of Taoudenni, the Salt Queen (the Taghaza salt road, 1340s; named for Taoudenni, where the trade moved c. 1590) |
 | The Jade Court | Asia | Shen Wuyou, the Chancellor (Ming secret police, 1570s) |
 | The Nullarbor Kin | Oceania | Cornelis Vos, the Wreck-Lord (VOC under-merchant, wrecked 1641) |
 
@@ -307,6 +307,14 @@ the section's files, nothing to act on. It holds:
   (Field medicine), familiars and thralls (Thrall dependence) and
   turning (the Provirus).
 * **Dispatches**: the cardinal's from Europe, as they came.
+
+**Elder bios** (user, 2026-12-15) read as an encyclopedia entry, not a
+case card: three or four flowing paragraphs telling who the elder was,
+how the woman of the Languedoc turned them, what they have done since,
+and where they stand with her now (Agnes's last paragraph: the houses
+defer to her, why unknown). The bios never name her as the one who
+turned them; the Family Tree does. Lesser-known history gets a clause of
+introduction ("Taghaza, in the desert north of Timbuktu").
 
 Only what's been learned shows. The Intelligence screen keeps a house's
 progress (the climb, the dens' take, the lair) and its weaknesses, with a

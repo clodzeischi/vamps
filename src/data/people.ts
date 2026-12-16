@@ -51,7 +51,9 @@ export const ADVISORS: Record<
 
 interface Elder extends Person {
   bloodline: string;
-  /** What the Order knows of them, once it knows enough (the second page of the chronicle). */
+  /** What the Order knows of them, once it knows enough (the second page of the chronicle): who they
+   *  were, their turning, what they have done since and where they stand now, in paragraphs
+   *  split by a blank line. The woman who turned them is never named (the Family Tree does that). */
   bio: string;
   /** What they say when we find their lair. */
   reveal: string;
@@ -68,10 +70,7 @@ export const ELDERS: Record<string, Elder> = {
     short: "Josiah Ashgrove",
     title: "The Patriarch of House Ashgrove",
     portrait: "ashgrove.jpg",
-    bio:
-      "Subject: Josiah Ashgrove. Former deacon, Bristol. Turned 1636 at Amsterdam, among the English Separatist congregation there, by a woman from the south of France; emigrated to Massachusetts Bay within the year. " +
-      "Holdings have moved from land to railroads to newspapers. Current role: non-executive chairman of the Ashgrove Foundation. " +
-      "Has funded hospital wings for at least nine state governors. No public litigation lost on record.",
+    bio: "Josiah Ashgrove was a deacon at Bristol who, like many English dissenters of his generation, left the Church of England for the Dutch Republic, where Separatist congregations could worship openly. By the mid-1630s he served the English Separatist congregation at Amsterdam. Reports to the nuncio at Brussels place a woman of the Languedoc among that congregation in the same years (see Archives II). Ashgrove was turned there in 1636 and sailed for the Massachusetts Bay Colony before the year was out.\n\nHe took land at Ipswich, where the house's first deaths are recorded (see Origins), and the family's fortune grew with the country: land in the colonial period, railroads in the nineteenth century, newspapers in the twentieth. Since the Second World War it has been held through the Ashgrove Foundation, of which he is the non-executive chairman under a succession of names. The Foundation has paid for hospital wings named after at least nine state governors whose campaigns it also funded, and it has not lost a lawsuit on record.\n\nAshgrove has travelled to Europe twice in the last century, both times to the south of France. The Foundation has made regular payments to a private bank in Geneva held by the Perfecti that no business it declares accounts for. Detainees say he refers to the woman who turned him only as 'our benefactress'. Assessment (moderate confidence): he still regards himself as in her debt.",
     reveal:
       "You have found the house. Wipe your feet. I have buried better men than you in its garden, and they were all very sure of themselves too.",
     prompt:
@@ -84,10 +83,7 @@ export const ELDERS: Record<string, Elder> = {
     short: "Inés Quispe Sisa",
     title: "The Silver Widow of the Huaca Line",
     portrait: "ines.jpg",
-    bio:
-      "Subject: Inés Quispe Sisa. Born Potosí c. 1575, to an Inca noblewoman and a Spanish mine owner. Sold as a girl, c. 1585, to settle her father's debts, to a foreign woman who had come up from Lima with the silver fleets; raised by her as a daughter, not a servant. Knew what the woman was from childhood and refused to be turned for some thirty years; turned c. 1620, at about forty-five. " +
-      "Interred by Church authorities three times (see Dominican archive, Lima). " +
-      "Financial interests: mining. Her personnel are concentrated wherever the line holds concessions.",
+    bio: "Inés Quispe Sisa was born at Potosí, in the Spanish viceroyalty of Peru, about 1575, the daughter of an Inca noblewoman and a Spanish mine owner. In about 1585 her father settled his debts by handing her to a foreign woman who had come up from Lima with the silver trade. The woman raised her as a daughter rather than a servant: the Jesuit letters from Potosí describe the girl dressed and educated as one, and note that over thirty years the daughter aged and the woman did not (see Archives II).\n\nInés knew what the woman was from childhood and refused to be turned for some thirty years. She agreed about 1620, a widow of about forty-five, and from 1621 she is no longer seen by day. The line she founded is first documented among the Cerro Rico mines in the same decade. Church authorities interred her three times over the following three centuries; each time she returned (see the Dominican archive, Lima).\n\nThe line's wealth has always come from mining. It holds concessions from Colombia to Patagonia, and its personnel are concentrated wherever it does.\n\nOf the elders, she is assessed to be the closest to the woman who turned her. Two detainees describe letters between them several times a year, carried by hand, and a portrait of the woman kept in her household. Neither detainee had seen the woman or knew her name.",
     reveal:
       "Three times your Church put me in the ground. Come and try a fourth. Bring your priests. I remember all their names.",
     prompt:
@@ -100,10 +96,7 @@ export const ELDERS: Record<string, Elder> = {
     short: "Agnes",
     title: "The Last Perfect, mistress of the Serpenta Sigil",
     portrait: "agnes.jpg",
-    bio:
-      "Subject: Agnes of Toulouse. Weaver's daughter, Toulouse. Received the consolamentum at nineteen; preached in the Lauragais for some twenty years before the siege. " +
-      "Every other bloodline we have traced leads back to Montségur; she is the last of those who walked out of the fire. " +
-      "No recorded instance of her feeding. Behaviour: deliberate, unhurried. Assessed hostile to the Church without exception since 1244.",
+    bio: "Agnes of Toulouse was a weaver's daughter at Toulouse, in a trade so closely tied to the Cathar church that 'weaver' was a common byword for a heretic. At nineteen she received the consolamentum, the Cathars' one sacrament, and became one of the Perfect, the church's ordained ministers, who gave up property, marriage and meat. For some twenty years she preached in the Lauragais, the farming country between Toulouse and Carcassonne, while the Albigensian Crusade and then the Inquisition broke the Cathar church around her.\n\nIn 1243 she was among the Perfect who took refuge in the hilltop castle of Montségur. It surrendered in March 1244 after a ten-month siege, and more than two hundred Perfect who would not recant were burned at the foot of the hill. Agnes was among the condemned. She is the only one of them known to be alive.\n\nSince then she has kept to the Languedoc and to the families who sheltered the Perfect after the siege (see The Fournier register). There is no recorded instance of her feeding. Over seven centuries her line has become an institution rather than a predator, with banks, a clinic and heritage foundations, and every action of hers on record is deliberate and unhurried. She has been hostile to the Church, without exception, since 1244.\n\nThe other houses defer to her. Detainees from three of them speak of her with a respect they show no one else, and no line is known to have acted against the Perfecti's interest. Why they defer is not established.",
     reveal:
       "So you found my house. I have been waiting for you since your Church lit the fire at Montségur. Come up the hill, children. The stairs are old, and I will be at the top.",
     prompt: "",
@@ -115,10 +108,7 @@ export const ELDERS: Record<string, Elder> = {
     short: "Zahra",
     title: "The Salt Queen of the Sahel Brood",
     portrait: "zahra.jpg",
-    bio:
-      "Subject: Zahra of Taoudenni. Salt caravan operator out of Taoudenni in the 1340s; turned on the Timbuktu route by a woman travelling with a Majorcan trader. " +
-      "Selects and breeds thralls for endurance, as she once bred camels. " +
-      "Holdings: transport, mining, and the security that guards them, from the Maghreb to the Cape.",
+    bio: "Zahra ran salt caravans across the Sahara in the 1340s, when slabs cut at the mines of Taghaza, in the desert north of Timbuktu, were carried south to the markets of the Mali empire. About 1340 she was turned on the Timbuktu road by a woman travelling with a Majorcan trader (see Archives II).\n\nWhen the Taghaza mines were abandoned at the end of the sixteenth century, the trade moved to Taoudenni, and Zahra moved with it; the name she is known by dates from then. She has built the brood as she built her caravans. She selects and breeds thralls for endurance as she once bred camels, and the brood grows slowly and is hard to wear down.\n\nIts holdings follow the old routes: transport, mining and the security that guards them, from the Maghreb to the Cape.\n\nShe is the eldest of the five lesser elders by nearly three centuries. Brood detainees place only one figure above her: a woman from the north, whom they do not name, and whose envoys Zahra receives standing.",
     reveal: "The desert has buried empires, little priests. It will not even notice you.",
     prompt:
       "a commanding Saharan woman, apparent age 45, dark skin, indigo veil drawn back from her face, silver and amber jewellery, a heavy indigo robe, standing in a lamplit desert fortress of salt-block walls at night",
@@ -130,10 +120,7 @@ export const ELDERS: Record<string, Elder> = {
     short: "Shen Wuyou",
     title: "The Chancellor of the Jade Court",
     portrait: "shen.jpg",
-    bio:
-      "Subject: Shen Wuyou. Secretary in the Ming secret police (Embroidered Uniform Guard) in the 1570s; turned c. 1577 by a European woman who came to Macau on a Portuguese ship. " +
-      "Has held posts under nine dynasties and governments since, never under his own name. " +
-      "The Jade Court is the hardest of the six lines to collect on. Its compartmentation is by design.",
+    bio: "Shen Wuyou was a secretary in the Embroidered Uniform Guard, the Ming emperors' secret police, in the 1570s. About 1577 he was turned by a European woman who had come to Macau, then a new Portuguese trading post on the Chinese coast, aboard a Portuguese ship (see Archives II).\n\nHe has served every Chinese government since, never under his own name: the Ming, the Qing, the Republic and the People's Republic. The Court grew as he did, through clerks, registries and permit offices rather than force. Its compartmentation is deliberate, and it is the hardest of the six lines to collect on.\n\nShen does not meet his own subordinates and is not known to have met any other elder. Once a year a summary of the Court's reporting leaves for Europe in a diplomatic bag; the one copy we hold was addressed to a notary in Toulouse. Assessment (moderate confidence): he reports to the woman who turned him as his own people report to him.",
     reveal:
       "I have read every report you ever filed about me. They were very thorough. I corrected the spelling.",
     prompt:
@@ -146,10 +133,7 @@ export const ELDERS: Record<string, Elder> = {
     short: "Cornelis Vos",
     title: "The Wreck-Lord of the Nullarbor Kin",
     portrait: "vos.jpg",
-    bio:
-      "Subject: Cornelis Vos. Under-merchant, Dutch East India Company. Turned at Amsterdam in 1640, before he sailed; wrecked on the coast of New Holland in 1641. " +
-      "Of 190 aboard, Vos is the only one recorded again. Forty years of exposure in the region are assessed to account for his line's daylight tolerance, the highest of the six. " +
-      "Holdings: pastoral stations, ports, pearling.",
+    bio: "Cornelis Vos was an under-merchant, a junior trading officer, of the Dutch East India Company (VOC). He was turned at Amsterdam in 1640 while waiting to sail, in the same circle where Josiah Ashgrove had been turned four years before (see Archives II).\n\nIn 1641 his ship was wrecked on the southern coast of New Holland, as the Dutch called Australia. Of the 190 aboard, a few dozen reached Batavia in the ship's boats and spoke of him afterwards with fear. Vos stayed on the coast and is not recorded again for more than a century. Those decades in the sun are assessed to account for his line's daylight tolerance, the highest of the six.\n\nThe Kin's holdings followed British settlement: pastoral stations, ports and pearling.\n\nThe Kin were cut off from Europe longer than any other line, and contact was restored only in the nineteenth century, through the wool trade with London. Vos has had no dealings with House Ashgrove, his sister line, but detainees from both describe the same loyalty: to a woman neither house names.",
     reveal:
       "The sun out here kills ordinary men in an afternoon. I have walked in it for three hundred years. You'll want a hat.",
     prompt:

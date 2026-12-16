@@ -335,6 +335,20 @@ describe("the dark web", () => {
     expect(placeOrder(s, { items: {}, info: ["field-medicine"] })).toMatch(/Nobody sells/);
   });
 
+  it("sells the defence and forensic science too, once what it builds on is known (user)", () => {
+    const s = quiet();
+    const forSale = () => infoForSale(s).map((p) => p.id);
+    expect(forSale()).not.toContain("boron-carbide");
+    expect(forSale()).not.toContain("image-intensification");
+    s.research.done.push("signal-analysis", "vampire-physiology", "composite-armour", "stf");
+    expect(forSale()).toEqual(
+      expect.arrayContaining(["image-intensification", "doppler", "boron-carbide"]),
+    );
+    // Ours alone stays ours: no tissue, captive or virus work for sale.
+    expect(forSale()).not.toContain("vampire-physiology-2");
+    expect(forSale()).not.toContain("thermoregulation");
+  });
+
   it("never sells what advances the story or what only we could have made", () => {
     const s = quiet();
     s.funds = 1e9;

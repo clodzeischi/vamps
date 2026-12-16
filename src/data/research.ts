@@ -112,16 +112,16 @@ const HISTORIES: Record<string, string> = {
 /** What each elder's sequence shows: where and when the house split from the root (its Lineage). */
 export const LINEAGES: Record<string, string> = {
   ashgrove:
-    "Sister to the Nullarbor Kin: the two split from the Perfecti within a few years of each other, around 1636–40, and their copies are near-identical. The mutations fit the English Separatists' congregation at Amsterdam; from there it went to Bristol, and then to New England.",
+    "Sister line to the Nullarbor Kin. Both split from the Perfecti around 1636–40, and their copies are near-identical. The mutations match the English Separatist congregation at Amsterdam, which Josiah Ashgrove left for New England in 1636.",
   huaca:
-    "Split from the Perfecti about 1620, at Potosí, along the Genoese credit that lent against its silver: the Perfecti owned banks then, as they do now.",
+    "Split from the Perfecti about 1620 at Potosí, following the Genoese credit lent against its silver. The Perfecti held banking interests then and still do.",
   carcassonne:
-    "Closest to the root of all: every house descends from one infection, and the Perfecti's is the oldest branch still alive. Her elders' mutations count back to the fire.",
+    "Closest to the root. Every house descends from one infection, and the Perfecti's is the oldest surviving branch. Its elders' mutations count back to 1244.",
   sahel:
-    "Split around 1340 through Majorca, whose Jewish map-makers and Catalan traders dealt with Mali in Mansa Musa's day: the oldest split outside Europe.",
-  jade: "Split from the Perfecti about 1575, not in the thirteenth century as the Court's own histories claim. The mutations fit the Portuguese at Macau, not the Silk Road.",
+    "Split around 1340 through Majorca, whose Jewish cartographers and Catalan traders dealt with the Mali empire. This is the oldest split outside Europe.",
+  jade: "Split from the Perfecti about 1575, not in the thirteenth century as the Court's own histories claim. The mutations match Portuguese Macau, not the Silk Road.",
   nullarbor:
-    "Sister to Ashgrove, split at Amsterdam around 1640: Cornelis Vos took it there before the VOC sent him east. The two lines have never met.",
+    "Sister line to Ashgrove, split at Amsterdam around 1640. Cornelis Vos carried it there before the VOC posted him east. The two lines have had no contact since.",
 };
 
 /** Lasting boosts to the section's disciplines from research: its aptitude in each counts this much
@@ -186,11 +186,11 @@ const WRITTEN: ProjectDef[] = [
     requires: [],
     classification: "cdf",
     proposal:
-      "The Order's memory is in the Apostolic Archive: eight centuries of inquisitors' registers, letters and depositions, most of them read once and never again. The digitisation begun in 2012 has reached the Languedoc fonds of the thirteenth century. We propose to read what the Church wrote down at the start of this war, at Montségur, with modern eyes, and see what our predecessors could not.",
+      "The Apostolic Archive holds the Inquisition's registers, letters and depositions from the thirteenth century onward. Digitisation, begun in 2012, now covers the Languedoc fonds. The Montségur records of 1244–46 have never been reviewed for operational content. This study will review them for descriptions of the condition and of its transmission.",
     findings:
-      "The Montségur registers of 1244–46 describe the condition we face: Perfect who survived mortal wounds, would not eat and sickened in daylight, and a fever that passed to two of their guards. The burning's own accounts are a few bodies short. Identifying the condition needs a tissue sample, kept cold, from one of them.",
+      "The Montségur registers of 1244–46 describe the condition now observed in the field. Affected Perfect survived mortal wounds, refused food and sickened in daylight. A fever passed from them to two guards. The accounts of the burning record fewer bodies than prisoners. Confirming the condition requires a tissue sample, kept cold, from an affected individual.",
     assessment:
-      "We assess with high confidence that what the inquisitors recorded at Montségur is the condition we now face, and that it has been passed down without a break. The registers cannot tell us more. Recommend that the next step be taken at the bench, not in the Archive: operatives should be equipped to take tissue from the next body they stand over.",
+      "We assess with high confidence that the condition recorded at Montségur is the one the Order now faces, and that it has been transmitted continuously since. The registers contain no further usable detail. Recommend that teams be equipped to take tissue from the next body they recover, and that containment be considered for a live subject.",
     outcome:
       "The workshops can make biopsy kits: an operative next to a vampire's body takes a tissue sample for the laboratories. Containment can be built, to hold one alive.",
   },
@@ -204,11 +204,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["archives-1"],
     classification: "cdf",
     proposal:
-      "The Languedoc registers end at the Pyrenees. The movements of the Montségur survivors do not. Letters in the Archive's later fonds, from nuncios, missionaries and merchants' confessors, describe the same signs in places the Perfect never preached. We propose to follow them.",
+      "The Languedoc registers end at the Pyrenees. Later fonds (nuncios' letters, missionary reports, merchants' confessions) describe the same signs outside Europe. This study will trace those reports by place and date.",
     findings:
-      "Six separate lines on four continents, each begun where trade ran: the salt road, the Portuguese in China, Potosí's silver, Dutch shipping. In every account a woman of the Languedoc is present when a line begins. All six lie well beyond Padova's reach: our transports reach 2,600 nautical miles. Extended-range tanks of the kind fitted to tanker aircraft would take them a good deal further.",
+      "The reports describe six separate lines on four continents. Each began on a trade route, namely the trans-Saharan salt road, Portuguese Macau, the silver of Potosí and Dutch shipping. In each account a woman from the Languedoc is present when the line begins. All six are beyond the current range of Order aircraft (2,600 nautical miles). Extended-range tanks of the type fitted to tanker aircraft would increase it substantially.",
     assessment:
-      "The houses are global, and the Order's reach is not. Until it is, every house outside Europe operates beyond our response. Recommend extended-range tanks as the first engineering priority, and that bases be considered on the continents the registers name.",
+      "The houses operate worldwide; the Order does not. Houses outside Europe are currently beyond any response. Recommend extended-range tanks as the first engineering priority, and bases on the continents named in the reports.",
     outcome: "The workshops can fit extended-range tanks to a jet (reach 3,600 nm).",
   },
   {
@@ -221,11 +221,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["vampire-physiology"],
     classification: "cdf",
     proposal:
-      "We know what they are. We do not yet know why fire and daylight destroy them when bullets do not, or what the sleep is that takes them when they are badly hurt. We propose a second, longer study: their skin under light, and their bodies in torpor.",
+      "Physiology I established what they are. It did not establish why fire and daylight destroy them when small arms do not, or the mechanism of torpor. This study will examine their skin under controlled light and their metabolism in torpor.",
     findings:
-      "Their skin is loaded with free porphyrins, the molecules behind the porphyrias in people. Light at the absorbing wavelengths excites them, and an excited porphyrin converts surrounding oxygen into reactive species that destroy the cell from within. Daylight causes this damage slowly; fire causes thermal damage faster than the repair can reverse. Torpor is the repair mechanism drawing on all available resources: heart rate falls to a few beats a minute while stores are spent on tissue repair. A subject roused early is measurably weaker; one left undisturbed recovers fully.",
+      "Free porphyrins in the skin absorb light at specific wavelengths and convert surrounding oxygen into reactive species that destroy the cell. Daylight causes this damage slowly. Fire causes thermal damage faster than repair can reverse it. Torpor is the repair process drawing on all reserves; the heart rate falls to a few beats a minute while stores are spent on tissue. A subject roused early is measurably weaker. One left undisturbed recovers fully.",
     assessment:
-      "We now understand both of their failures: light they cannot repair, and torpor they cannot avoid. Both can be exploited. A vampire put into torpor is helpless for as long as it stays there, and a light at the right band does what an hour of daylight does. Recommend that work on their light sensitivity, their senses and their sleep begin without delay.",
+      "Two exploitable failures are confirmed. They cannot repair light damage at the right wavelengths, and they cannot avoid torpor when badly injured. A vampire in torpor is helpless until it wakes. Recommend that work on their light sensitivity, senses and torpor proceed without delay.",
     outcome:
       "We understand why light and fire destroy them, and what the sleep is. Their light, their senses and their sleep can now be studied.",
   },
@@ -239,11 +239,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["vampire-physiology-2"],
     classification: "cdf",
     proposal:
-      "The infection passed from the condemned to their guards in 1244. Before we culture it, we need to be able to hold it: the protocols, the suits and the airlocks of a maximum-containment laboratory.",
+      "The 1244 records report transmission from prisoners to guards. Live virus cannot be cultured until the laboratory meets maximum-containment standard. This study will establish the protocols, equipment and training required.",
     findings:
-      "The virus survives outside a body for hours, not days, and passes in blood and in saliva through a wound; not on the air. That is sufficient to make every bench a contamination risk. We have written the protocols a containment suite needs, and trained the staff to them.",
+      "The virus survives outside a host for hours, not days. It is transmitted through blood, and through saliva into a wound; it is not airborne. That is sufficient to make any open bench a contamination risk. Protocols for a containment suite have been written and staff trained to them.",
     assessment:
-      "With these protocols in place, the risk to laboratory staff from live material is assessed as low, provided the rules are kept without exception. A single breach could infect a scientist. Recommend that live virus be handled only in a suite built to the standard, and that no exception be granted for urgency.",
+      "With the protocols in force, the risk to laboratory staff is assessed as low, provided they are followed without exception. A single breach could infect a scientist. Recommend that live virus be handled only in a suite built to standard, with no exceptions for urgency.",
     outcome: "We can handle live virus safely. The Provirus can now be studied.",
   },
   {
@@ -257,11 +257,11 @@ const WRITTEN: ProjectDef[] = [
     room: "bsl4",
     classification: "cdf",
     proposal:
-      "Whatever they carry writes itself into their cells. If we can find it in the genome and read it end to end, we can compare one house's copy with another's.",
+      "The virus integrates into the host genome. This study will locate the provirus and sequence it in full, so that each house's copy can be compared with the others.",
     findings:
-      "It is a retrovirus: its genome sits in every cell of theirs, stitched into their own DNA, and turns the body's repair against it. In a person bitten it kills, slowly; in a convert it remakes the body instead, and something outside the virus decides which. Each house's copy differs in a handful of genes. Those differences are where each house is weak.",
+      "It is a retrovirus, integrated into every host cell, that redirects the body's repair. In a bitten person it is fatal over time; in a convert it remodels the body instead. The deciding factor lies outside the virus. Each house's copy differs in a small number of genes, and those differences mark where each house is vulnerable.",
     assessment:
-      "Each house is weak where its copy of the virus differs from the others. That makes every house a separate problem, and every sample a separate opportunity. Recommend that teams bring home tissue from each house they fight, and that the laboratory sequence each house as soon as its material arrives.",
+      "Each house is vulnerable where its copy differs from the others. Each house is therefore a separate problem, and each sample a separate opportunity. Recommend that teams recover tissue from every house they engage, and that each house be sequenced as soon as its material arrives.",
     outcome:
       "We can read the virus. Each house's Strain can be sequenced from a sample of its vampires.",
   },
@@ -275,12 +275,13 @@ const WRITTEN: ProjectDef[] = [
     requires: ["archives-2"],
     classification: "cdf",
     proposal:
-      "The houses left their traces in court records, chronicles and ledgers written in hands nobody reads any more. We propose to train our historians to read them.",
+      "The houses appear in court records, chronicles and ledgers written in scripts our staff cannot read. This study will train historians in the relevant hands and identify the archives that hold them.",
     findings:
-      "Secretary hand, court hand, Gothic book hands, Ming clerical script, Ajami: our people can read the records each house left behind, and know which archives hold them.",
+      "Staff can now read secretary hand, court hand, Gothic book hands, Ming clerical script and Ajami. The archives holding each house's records are identified.",
     assessment:
-      "The houses' histories are written down, in hands and languages our staff could not read before. Folklore preserved in those records is garbled, but not empty: somewhere in it is what drove each house off in the past. Recommend that each house's archive be read in turn.",
+      "Each house's history is now readable. The folklore in those records is unreliable but not empty; it preserves what drove each house off in the past. Recommend that each house's archive be read in turn.",
     outcome: "The houses' histories can now be studied.",
+    trade: { public: true },
   },
   ...BLOODLINES.flatMap((b): ProjectDef[] => [
     {
@@ -294,9 +295,9 @@ const WRITTEN: ProjectDef[] = [
       needs: `sample:${b.id}`,
       room: "bsl4",
       classification: "opv",
-      proposal: `Sequence the virus from a sample of ${b.name}'s vampires and compare it with the others: what light burns them hardest, what else they cannot bear, and how silver takes them.`,
-      findings: `${b.name}'s copy of the virus is sequenced. Its band, its two weaknesses and what silver does to it are on the Bloodlines screen.`,
-      assessment: `Engagements with ${b.name} can now be planned against confirmed weaknesses, not rumour. Recommend that every base in its reach hold the munitions its weaknesses call for, and that teams be briefed on them before contact.`,
+      proposal: `Sequence the virus from a sample of ${b.name}'s vampires and compare it with the other houses. The objectives are the light band that burns them hardest, their other weaknesses and their response to silver.`,
+      findings: `${b.name}'s copy of the virus is sequenced. Its light band, its two weaknesses and its response to silver are recorded on the Bloodlines screen.`,
+      assessment: `Operations against ${b.name} can now be planned against confirmed weaknesses rather than rumour. Recommend that every base in its reach stock the munitions its weaknesses call for, and that teams be briefed before contact.`,
       outcome: `${b.name}'s weaknesses are confirmed.`,
     },
     {
@@ -310,9 +311,9 @@ const WRITTEN: ProjectDef[] = [
       needs: `elder:${b.id}`,
       room: "bsl4",
       classification: "cdf",
-      proposal: `Sequence an elder of ${b.name}: the oldest copy of their virus the house has. Its mutations, counted back, say when and where the house split from the root.`,
+      proposal: `Sequence an elder of ${b.name}, the oldest copy of the virus the house holds. Counted back, its mutations date and place the house's split from the root.`,
       findings: LINEAGES[b.id]!,
-      assessment: `The mutation record places ${b.name} on the tree with confidence. Each lineage sequenced brings the root strain nearer completion. Recommend that the remaining elders be sampled as opportunity allows.`,
+      assessment: `The mutation record places ${b.name} on the tree with high confidence. Each Lineage sequenced brings the root strain nearer completion. Recommend that the remaining elders be sampled as opportunity allows.`,
       outcome: `Where and when ${b.name} split from the root.`,
     },
     {
@@ -324,9 +325,9 @@ const WRITTEN: ProjectDef[] = [
       cost: 0,
       requires: ["palaeography"],
       classification: "cdf",
-      proposal: `Read ${HISTORIES[b.id] ?? "the records"} for what folklore says about ${b.name}: what drove them off, what burned them.`,
-      findings: `${cap(HISTORIES[b.id] ?? "the records")} name three things that hurt ${b.name}. Folklore garbles everything; one of the three is true. They are on the Bloodlines screen.`,
-      assessment: `One of the three accounts is true; the others are folklore. Only the house's strain will say which. Until it is sequenced, recommend that teams treat all three as possible, and rely on none.`,
+      proposal: `Review ${HISTORIES[b.id] ?? "the records"} for accounts of ${b.name}, specifically what drove them off and what burned them.`,
+      findings: `${cap(HISTORIES[b.id] ?? "the records")} record three things said to harm ${b.name}. Folklore is unreliable; one of the three is accurate. All three are listed on the Bloodlines screen.`,
+      assessment: `One account is accurate and the others are folklore. Only the house's Strain will confirm which. Until it is sequenced, recommend that teams treat all three as possible and rely on none.`,
       outcome: `Three rumours about ${b.name}'s weaknesses, one of them true.`,
     },
   ]),
@@ -341,11 +342,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["provirus", "lineage-ashgrove", "lineage-jade", "lineage-nullarbor"],
     classification: "cdf",
     proposal:
-      "The other elders' Lineages give us branches. With enough of them we can root the tree: count every house's mutations back to the copy they all share, and fill in what her own sample left out.",
+      "The elders' Lineages provide the branches. With enough of them the tree can be rooted, each house's mutations counted back to the common copy and the gaps in the Perfecti sequence filled. This study will build it.",
     findings:
-      "All six lines descend from one infection in the spring of 1244, and the tree roots in one individual: Agnes of Toulouse. The provirus arose in her, and every elder's copy comes straight from hers: she turned each of them herself. With the tree mapped, analysts can predict where each branch is likely to operate.",
+      "All six lines descend from a single infection in the spring of 1244. The tree roots in one individual, Agnes of Toulouse. The provirus arose in her, and every elder's copy derives directly from hers; she converted each of them personally. With the tree mapped, analysts can project where each branch is likely to operate.",
     assessment:
-      "We assess with high confidence that the war has one origin and therefore one centre. Agnes of Toulouse is not one elder among six; she is the source of all of them. Recommend that the laboratory sequence her strain next, and that the section's work be organised around her.",
+      "We assess with high confidence that the conflict has one origin and one centre. Agnes of Toulouse is not one elder among six but the source of all of them. Recommend that the laboratory sequence her strain next, and that the section's priorities be organised around her.",
     outcome:
       "Agnes is the root. The section's every discipline is 5% more productive. Her own sequence is next.",
   },
@@ -361,11 +362,11 @@ const WRITTEN: ProjectDef[] = [
     room: "bsl4",
     classification: "cdf",
     proposal:
-      "To stop her we need her own virus whole: the first copy, from which every other descends. Her house's tissue gave us most of it; the tree fills the gaps. With both on the bench we can build against it.",
+      "A countermeasure against Agnes requires her virus complete. Her house's tissue supplies most of the sequence and the Family Tree supplies the gaps. This study will assemble both and design the countermeasure.",
     findings:
-      "Her copy carries the repair genes in full, with nothing yet lost to eight centuries of copying: that is why she heals as she does. It also carries the switch that every later copy lost. A sequence built against it, delivered into her blood, turns her repair off. We call it the Montségur silencer.",
+      "Her copy carries the repair genes intact, without the losses accumulated by later copies, which accounts for her rate of healing. It also carries a regulatory switch absent from every later copy. A sequence designed against that switch and delivered into her blood disables her repair. Designation: the Montségur silencer.",
     assessment:
-      "For the first time we hold a weapon designed against Agnes specifically. Its delivery requires a hit at close range, by a team that has reached her. Caution: the silencer stops her repair; it does not kill her by itself. Recommend that the assault plan provide for what must follow once she is struck.",
+      "This is the first weapon designed specifically against Agnes. Delivery requires a hit at close range by a team that has reached her. Caution: the silencer stops her repair but does not kill her. Recommend that the assault plan provide for the follow-up once she is hit.",
     outcome: "The workshops can make the Montségur silencer: a bolt that stops Agnes's repair.",
   },
   {
@@ -379,11 +380,11 @@ const WRITTEN: ProjectDef[] = [
     room: "bsl4",
     classification: "cdf",
     proposal:
-      "Each house's copy of the virus differs a little. A strand built against one copy's repair genes would shut them off in that house's vampires and no other's.",
+      "Each house's copy of the virus differs slightly. A strand designed against one copy's repair genes would suppress them in that house's vampires only. This study will design and test such strands.",
     findings:
-      "Antisense strands, packed into a bolt's head, reach the repair genes within seconds. A vampire struck by its own house's variant is incapacitated within seconds, and its hardened skin loses its resistance. Each house needs its own: we can build one for every house whose Strain we have sequenced.",
+      "Antisense strands delivered in a bolt head reach the repair genes within seconds. A vampire hit with its own house's variant is incapacitated, and its hardened skin loses its resistance. Each house requires its own variant. One can be built for every house whose Strain has been sequenced.",
     assessment:
-      "This gives us a means of disabling a vampire outright, provided we have sequenced its house. Each house's bolt is useless against the others, and each consumes material we cannot easily replace. Recommend that silencer bolts be issued to teams by the house they are expected to meet, and that samples be conserved for them.",
+      "This is a means of disabling a vampire outright, provided its house has been sequenced. Each house's bolt is ineffective against the others, and each consumes scarce sample material. Recommend that silencer bolts be issued by the house a team expects to meet, and that samples be conserved for production.",
     outcome:
       "The workshops can make silencer bolts, one kind for each house whose Strain is done. Each takes a quarter of one of that house's samples.",
   },
@@ -397,11 +398,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["vampire-physiology"],
     trade: { public: true },
     proposal:
-      "Their victims pass through morgues like anyone else's, recorded as animal attacks, overdoses and accidents. We propose to learn to read what they leave on a body.",
+      "Feeding victims pass through public mortuaries recorded as animal attacks, overdoses and accidents. This study will establish how to identify a feeding from post-mortem evidence.",
     findings:
-      "A feeding bite is unlike a dog's or a person's: two punctures, shallow, with the tissue round them oddly clean, because their saliva stops clotting and kills bacteria. Once you know what to look for, a coroner's photographs are enough.",
+      "A feeding bite differs from canine and human bites. It shows two shallow punctures with unusually clean surrounding tissue, because their saliva inhibits clotting and kills bacteria. Identification is possible from a coroner's photographs alone.",
     assessment:
-      "Feedings the coroners have closed as animal attacks can now be identified from their own files. This is cheap and quiet work, and it widens what the section can see. Recommend that every unexplained death in a house's region be read against this standard.",
+      "Feedings closed by coroners as animal attacks can now be identified from existing case files. The method is cheap and covert, and extends what the section can see. Recommend that unexplained deaths in each house's region be reviewed against this standard.",
     outcome: "Their bite wounds can be read.",
   },
   {
@@ -414,11 +415,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["archives-1"],
     classification: "cdf",
     proposal:
-      "Ignatius's Exercises trained Jesuits to notice what moves in their own minds. The depositions of 1244 describe guards whose will was taken from them. We propose to adapt the Exercises as training in attention, for operatives who will face that.",
+      "The Spiritual Exercises of Ignatius train attention to one's own mental states. The 1244 depositions describe guards whose will was taken from them. This study will adapt the Exercises as attention training for operatives exposed to the same.",
     findings:
-      "Four weeks of examen and composition of place, cut to ten days and taught as drill. Operatives who have done them notice the moment an outside will presses on theirs, and can hold against it a little longer.",
+      "The four-week Exercises were condensed into a ten-day programme of examen and composition of place, taught as drill. Trained operatives detect the onset of outside influence and hold against it longer.",
     assessment:
-      "The effect is modest, measurable and durable. Operatives who have made the Exercises resist the houses' influence better, and recover faster when it fails. Recommend that the Exercises be part of every recruit's formation from now on.",
+      "The effect is modest, measurable and lasting. Trained operatives resist the houses' influence better. Recommend inclusion in every recruit's formation.",
     outcome: "Every operative and every recruit from now on: +5 Faith.",
   },
   {
@@ -432,11 +433,11 @@ const WRITTEN: ProjectDef[] = [
     needs: "thrall-captive",
     classification: "cdf",
     proposal:
-      "A thrall without its master's blood goes into something like withdrawal. Study one held in containment: what it craves, how long it lasts, and what it would do to be free of it.",
+      "A thrall deprived of its master's blood shows withdrawal. This study will observe a thrall held in containment to establish the craving, its duration and the subject's willingness to cooperate in exchange for relief.",
     findings:
-      "The blood carries the same opioid-like peptides that their bite does. A thrall cut off from it suffers as an addict does, and like an addict, can be reached through the craving and the shame. Knowing the timetable of withdrawal, an operator knows when to make the offer.",
+      "The master's blood carries opioid-like peptides, as their bite does. A thrall cut off from it follows the course of opioid withdrawal, and can be approached as an addicted subject would be, through the craving and through shame. The withdrawal timeline identifies the best point to make an offer.",
     assessment:
-      "A thrall in our cells is in withdrawal, and its craving is the lever an interrogator needs. Properly timed, the offer of release from it can turn a thrall that would otherwise go home to its master. Recommend that the withdrawal timetable be issued to every officer who interrogates thralls.",
+      "A thrall in custody is in withdrawal, and the craving gives the interrogator leverage. An offer timed to the withdrawal curve can turn a thrall that would otherwise return to its master. Recommend that the withdrawal timeline be issued to all officers who interrogate thralls.",
     outcome:
       "Turning a thrall is easier: it takes an interrogator above 130 (Tradecraft and Insight together), not 150.",
   },
@@ -450,11 +451,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["spiritual-exercises", "thrall-dependence"],
     classification: "cdf",
     proposal:
-      "Our operatives come back from the field changed, and the thralls we free go back to families that do not know what happened to them. We propose a pastoral programme for both, and a chapel to house it.",
+      "Operatives return from the field with lasting psychological effects. Released thralls return to families who do not know what happened to them. This study will develop a pastoral programme for both, and specify a chapel to house it.",
     findings:
-      "Confession, direction and a rule of life steady our operatives between missions. A freed thrall met by a priest who understands what was done to them goes home and speaks well of the Church to the people around them.",
+      "Confession, spiritual direction and a rule of life stabilise operatives between deployments. A released thrall received by a trained priest returns home with a favourable view of the Church, and expresses it locally.",
     assessment:
-      "The cost is a room and a priest; the return is steadier operatives and released thralls who speak well of the Church. Both effects compound over time. Recommend a chapel at each base with permanent staff.",
+      "Cost is one room and one priest per base. The return is steadier operatives, and released thralls who improve local support. Both effects accumulate. Recommend a chapel with permanent staff at each base.",
     outcome:
       "A chapel can be built: operatives gain 1 Faith for each whole week at home with one, to 70. A thrall released goes home and raises support in its region.",
   },
@@ -468,11 +469,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["vampire-physiology-2"],
     classification: "cdf",
     proposal:
-      "They hunt at night, so their eyes and ears must be extraordinary. What is extraordinary is also easily overloaded. We propose to measure both.",
+      "They operate at night, which implies acute sight and hearing. Acute senses are prone to overload. This study will measure both.",
     findings:
-      "Their retinas are almost all rods, with a reflecting layer behind them like a cat's: a flicker at the right rate floods them, and they lose seconds finding their feet. Their hearing reaches far into the high frequencies. A flashbang staggers people; built for them, a strobe staggers vampires. Some houses suffer either far worse than the rest.",
+      "Their retinas are almost entirely rod cells, backed by a reflective layer (tapetum lucidum). A flicker at the right frequency saturates them and causes several seconds of disorientation. Their hearing extends well into the high frequencies. A flashbang disorients people; a strobe tuned to their retina disorients vampires. Susceptibility varies by house.",
     assessment:
-      "Their senses are their advantage and their weakness: tuned so finely that the right flicker or the right noise overwhelms them. Some houses suffer this far worse than others. Recommend that strobes be carried against vampires and flashbangs against their thralls, and that the house-by-house differences be noted in mission planning.",
+      "Their senses can be overloaded by the right flicker or the right noise, and some houses are far more susceptible than others. Recommend strobes against vampires and flashbangs against thralls, and that each house's susceptibility be noted in mission planning.",
     outcome:
       "The workshops can make strobes, which dazzle vampires, and flashbangs, which stun thralls.",
   },
@@ -486,11 +487,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["haematology"],
     classification: "cdf",
     proposal:
-      "The injection we use to finish them in torpor gels their blood. If it could be delivered from a distance, by a round or a bolt, we could finish them in the fight.",
+      "The injection used to finish a vampire in torpor coagulates its blood. This study will develop a means of delivering the agent at range, by round or bolt.",
     findings:
-      "A frangible round with a gelling core spends some of its force breaking up, but leaves the agent in the wound: the vampire slows as its blood thickens, and one that falls into torpor with it never wakes. A crossbow bolt carries a larger dose, and silently.",
+      "A frangible round with a gelling core loses some energy in fragmentation but leaves the agent in the wound. The target slows as its blood thickens, and one that enters torpor with the agent present does not recover. A crossbow bolt delivers a larger dose, without report.",
     assessment:
-      "For the first time a wound we inflict outlasts their repair. A vampire that goes into torpor with the agent in its blood does not wake. Recommend haemolytic rounds as standard issue where we expect vampires, and the crossbow wherever a team must kill quietly.",
+      "For the first time an inflicted wound outlasts their repair. A vampire that enters torpor with the agent in its blood does not recover. Recommend haemolytic rounds as standard issue where vampires are expected, and the crossbow where a team must operate quietly.",
     outcome:
       "The workshops can make haemolytic magazines, the crossbow and haemolytic bolts. A vampire hit by them loses time, and one they drop never rises.",
   },
@@ -504,11 +505,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["haematology", "provirus"],
     classification: "cdf",
     proposal:
-      "Their repair runs on haem, and the virus has rewired the enzymes that make and break it. A porphyrin with the wrong metal at its heart might jam those enzymes. We propose to find one.",
+      "Their repair depends on haem, and the virus has altered the enzymes that make and break it down. A porphyrin with a substituted metal centre may block those enzymes. This study will identify one.",
     findings:
-      "Tin protoporphyrin binds the repair enzyme and will not let go. On a blade or a bolt it does twice the harm a clean wound would, and a vampire that falls into torpor with it in its blood does not recover. It is our first silent means of killing them.",
+      "Tin protoporphyrin binds the repair enzyme irreversibly. Applied to a blade or a bolt, it doubles the harm of the wound, and a vampire that enters torpor with it in the blood does not recover. It is the first silent means of killing them.",
     assessment:
-      "This is our first silent means of killing them. It requires closing to a blade's reach or a bolt's range, which few teams will want to do. Recommend that coated weapons be issued to operatives trained for the approach.",
+      "This gives a silent kill at blade's reach or bolt range, a distance few teams will want to close. Recommend that coated weapons be issued to operatives trained for the approach.",
     outcome:
       "The workshops can make the coated knife and coated bolts: silent, double harm to vampires, and the ones they drop never rise.",
   },
@@ -522,11 +523,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["vampire-physiology-2"],
     classification: "cdf",
     proposal:
-      "In torpor the heart slows to a few beats a minute. Where the blood goes, and how fast, tells us where an injection works fastest.",
+      "In torpor the heart slows to a few beats a minute. Blood distribution in that state determines where an injection acts fastest. This study will map it.",
     findings:
-      "In torpor the blood pools in the great veins of the trunk. An injection there, not in a limb, reaches the heart in seconds.",
+      "In torpor, blood pools in the great veins of the trunk. An injection there, rather than into a limb, reaches the heart within seconds.",
     assessment:
-      "A vampire in torpor is a vampire we can finish, and seconds matter in a room where others are still awake. Recommend that every operative be drilled in the injection site.",
+      "Speed matters when finishing a vampire in a room where others are still active. Recommend that all operatives be drilled on the trunk injection site.",
     outcome: "Finishing a vampire in torpor takes 2 TU less.",
   },
   {
@@ -540,11 +541,11 @@ const WRITTEN: ProjectDef[] = [
     needs: "vampire-material",
     classification: "cdf",
     proposal:
-      "Their blood breaks down every anaesthetic we have in seconds. Something it can't break down, given in the great veins where torpor pools the blood, should keep one of them under for as long as it takes to carry it out.",
+      "Their blood breaks down every available anaesthetic within seconds. An agent their enzymes cannot break down, delivered into the great veins where blood pools in torpor, may keep one sedated long enough for extraction. This study will develop one.",
     findings:
-      "A modified barbiturate, bound to a carrier their enzymes don't recognise: it reaches the heart and stays there. A vampire badly hurt goes under at once; one already in torpor stays down for hours, not minutes. A healthy one fights it, and is only slowed.",
+      "A modified barbiturate bound to a carrier their enzymes do not recognise reaches the heart and remains active. A badly injured vampire is sedated at once. One already in torpor stays down for hours instead of minutes. A healthy vampire resists and is only slowed.",
     assessment:
-      "We can now take a vampire alive with a reasonable chance of holding it. A captive vampire is worth more to the section than a dead one: it knows its house. Recommend that sedatives be carried on every operation where a capture is planned, and that containment be ready to receive.",
+      "Vampires can now be taken alive with a reasonable chance of holding them. A live vampire has greater intelligence value than a dead one. Recommend that sedatives be carried on every operation with a planned capture, and that containment be ready to receive.",
     outcome: "Vampire sedative: an injector and a crossbow bolt, to take vampires alive.",
   },
   {
@@ -558,11 +559,11 @@ const WRITTEN: ProjectDef[] = [
     needs: "vampire-captive",
     classification: "cdf",
     proposal:
-      "When a vampire takes a mind, a signal passes between them: chemical, acoustic or visual. We do not know which. With one in containment we can watch it try, and measure what it does.",
+      "Domination involves a signal between vampire and victim, which may be chemical, acoustic or visual. This study will observe a vampire in containment attempting it, and identify and measure the signal.",
     findings:
-      "It is mostly scent, carried on the breath, and partly the voice: a cadence that brings on the half-trance of a hypnotic induction. Knowing the cues, operatives can be trained to break them: breathe through the mouth, look at the hands, count.",
+      "The signal is mainly chemical, carried on the breath, with an acoustic component, a vocal cadence that induces a light hypnotic state. Operatives can be trained to break the cues by breathing through the mouth, fixing on their own hands and counting.",
     assessment:
-      "The domination is a physiological effect, not a supernatural one, and like any such effect it can be resisted. The counter-drill is simple enough to teach every operative. Recommend that it be incorporated into training immediately.",
+      "Domination is a physiological effect and can be resisted. The counter-drill is simple enough to teach every operative. Recommend immediate inclusion in training.",
     outcome: "Vampires' domination is weaker: will −10.",
   },
   {
@@ -575,11 +576,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["spiritual-exercises", "domination-neurology"],
     classification: "cdf",
     proposal:
-      "Ignatius's rules for the discernment of spirits teach a person to tell a movement of their own mind from one pressed on them. Joined to what we now know of domination, they could teach an operative to come back from it sooner.",
+      "The Ignatian rules for the discernment of spirits teach a person to distinguish their own impulses from imposed ones. Combined with the domination findings, they may shorten an operative's recovery from domination. This study will test a training programme.",
     findings:
-      "An operative who has learned to name the moment their will was taken can take it back: not at once, but in moments rather than minutes.",
+      "Operatives trained to recognise the moment of domination recover control in moments rather than minutes. The training does not prevent domination.",
     assessment:
-      "Training cannot prevent domination, but it shortens it. Every operative is assessed to benefit. Recommend inclusion in standard formation.",
+      "The training shortens domination but does not prevent it. All operatives are assessed to benefit. Recommend inclusion in standard formation.",
     outcome: "A dominated operative loses half a turn, not a whole one.",
   },
   {
@@ -592,11 +593,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["haematology", "vampire-physiology-2"],
     classification: "cdf",
     proposal:
-      "Their repair rebuilds a shattered bone in a night. If we can isolate the factors that drive it, a dose of them might do for our operatives in minutes what a hospital does in weeks.",
+      "Their repair rebuilds fractured bone overnight. This study will attempt to isolate the factors that drive it, and assess whether a dose could accelerate healing in our operatives.",
     findings:
-      "The repair runs on a handful of growth factors their virus switched on and never off. Extracted from their tissue and stabilised, a small dose closes a wound in a person within the hour, and nothing in the dose can infect. It still has to come from them.",
+      "The repair is driven by a small set of growth factors that the virus keeps permanently active. Extracted from their tissue and stabilised, a small dose closes a wound in a person within the hour. The dose carries no infection risk. It can be produced only from their tissue.",
     assessment:
-      "We can heal our own with what heals them. Caution: every dose consumes tissue taken from the enemy, and our supply depends on what teams bring home. Recommend that serum be reserved for wounds that would otherwise end an operation.",
+      "Their repair can be used to treat our wounded. Caution: each dose consumes recovered tissue, and supply depends on what teams bring home. Recommend that serum be reserved for wounds that would otherwise end an operation.",
     outcome:
       "The workshops can make haem serum: a strong heal, and more over the next turns. Each dose takes a sixth of a tissue sample.",
   },
@@ -609,12 +610,14 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["vampire-physiology-2"],
     classification: "cdf",
-    proposal: "Fire is the one thing that reliably finishes them. A shotgun shell can carry fire.",
+    proposal:
+      "Fire is the most reliable means of killing them. This study will develop a shotgun shell that delivers it.",
     findings:
-      "Magnesium burns hotter than anything they can heal through, and a shell can carry enough of it to ignite a target for several seconds. Against their tissue, several seconds is lethal.",
+      "Magnesium burns hotter than their repair can compensate for. A shell carries enough to ignite a target for several seconds, which is lethal to their tissue.",
     assessment:
-      "Fire is the oldest weapon against them, and the most reliable. A magnesium shell delivers it at range. Recommend issue to teams expecting a fight in the open, with care taken in confined spaces.",
+      "Fire is effective and well understood, and a magnesium shell delivers it at range. Recommend issue to teams expecting an engagement in the open; use with care in confined spaces.",
     outcome: "The workshops can make magnesium shells: whoever they hit stands in fire for a turn.",
+    trade: { public: true },
   },
   {
     id: "pulsed-xenon",
@@ -626,13 +629,14 @@ const WRITTEN: ProjectDef[] = [
     requires: ["uv-weaponry"],
     classification: "cdf",
     proposal:
-      "A camera flash is a xenon lamp emptying a capacitor in a millisecond. Built big, with the glass that stops ultraviolet taken out, the same lamp would be a flash of the light that burns them.",
+      "A camera flash is a xenon lamp discharging a capacitor in a millisecond. A larger lamp without the ultraviolet-blocking glass would emit a flash at the wavelengths that burn them. This study will build and test one.",
     findings:
-      "A grenade-sized xenon lamp, fired once at full charge, puts out more ultraviolet in a millisecond than an hour of noon sun. It burns everything of theirs it reaches, and what it burns does not heal. Our people feel nothing but the glare.",
+      "A grenade-sized xenon lamp, fired once at full charge, emits more ultraviolet in a millisecond than an hour of noon sun. It burns all of their tissue it reaches, and the damage does not repair. The effect on our personnel is glare only.",
     assessment:
-      "The flash destroys what it reaches beyond repair, and does no lasting harm to our people. We assess it as the most effective area weapon available to the Order. Recommend wide issue, and that operatives be trained to throw before entering.",
+      "The flash causes damage beyond their repair and no lasting harm to our personnel. We assess it as the most effective area weapon available to the Order. Recommend wide issue, with operatives trained to throw before entry.",
     outcome:
       "The workshops can make the Sparkle: an ultraviolet flash grenade that kills vampires for good.",
+    trade: { public: true },
   },
   {
     id: "led-arrays",
@@ -644,12 +648,13 @@ const WRITTEN: ProjectDef[] = [
     requires: ["uv-weaponry"],
     classification: "cdf",
     proposal:
-      "Ultraviolet LEDs are made by the million for curing nail varnish and sterilising water. Packed tightly behind a lens and driven far past their rating, they could make a beam.",
+      "Ultraviolet LEDs are mass-produced for curing and water sterilisation. Densely packed behind a lens and overdriven, they could produce a weapon beam. This study will build a prototype.",
     findings:
-      "Four hundred diodes behind a fused-silica lens make a beam that burns them at four metres. Tuned to 365 or 405 nanometres, it hits hardest the houses whose skin absorbs there. A battery drives four bursts before the diodes need to cool.",
+      "Four hundred diodes behind a fused-silica lens produce a beam that burns them at four metres. Tuned to 365 or 405 nanometres, it is most effective against houses whose skin absorbs at that band. A battery powers four bursts before the diodes must cool.",
     assessment:
-      "A light we can aim, at the bands that burn them worst. Its effect depends on the house: each absorbs at its own band. Recommend that lamps be matched to the house expected, once its strain is known.",
+      "This is an aimed light weapon at the wavelengths that burn them. Its effect depends on the house, since each absorbs at its own band. Recommend that lamps be matched to the expected house once its Strain is known.",
     outcome: "The workshops can make lumen lamps (365 and 405 nm) and their batteries.",
+    trade: { public: true },
   },
   {
     id: "excimer",
@@ -661,12 +666,13 @@ const WRITTEN: ProjectDef[] = [
     requires: ["led-arrays"],
     classification: "cdf",
     proposal:
-      "LEDs cannot reach the deepest ultraviolet. An excimer laser, of the kind that reshapes corneas, reaches 308 nanometres and carries it as far as the eye can see.",
+      "LEDs cannot reach the deep ultraviolet. A xenon-chloride excimer laser, of the type used in corneal surgery, emits at 308 nanometres over long range. This study will build a portable version.",
     findings:
-      "A xenon-chloride tube, a capacitor bank and a cooling jacket fit into something a strong operative can carry. Its beam crosses a street and burns them at the far side, silently, and barely marks a person it passes through.",
+      "A xenon-chloride tube, capacitor bank and cooling jacket fit a single-operator carry. The beam crosses a street and burns them at the far side, without sound, and does negligible harm to a person in its path.",
     assessment:
-      "The lance burns them at range and in silence. It is heavy, and its capacitors limit how often it can fire. Recommend issue to one operative per team on operations against known vampire strength.",
+      "The lance kills at range and without report. It is heavy, and capacitor capacity limits its rate of fire. Recommend issue to one operative per team on operations against known vampire strength.",
     outcome: "The workshops can make the excimer lance and its capacitors.",
+    trade: { public: true },
   },
   {
     id: "thermoregulation",
@@ -678,11 +684,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["vampire-physiology-2"],
     classification: "cdf",
     proposal:
-      "A body that barely needs oxygen barely needs heat. If they run cold, a thermal camera should show it.",
+      "Their oxygen demand is low, which implies low heat output. If they run cold, they should be visible on thermal imaging. This study will measure their surface temperature.",
     findings:
-      "They sit a few degrees above the air around them, colder than any living person and warmer than a corpse. On a thermal imager they read as cold figures among warm ones. No concealment method we have observed defeats this, including the Jade Court's.",
+      "Their surface temperature sits a few degrees above ambient, colder than any living person and warmer than a corpse. On a thermal imager they appear as cold figures among warm ones. No concealment method observed defeats this, including the Jade Court's.",
     assessment:
-      "No concealment we have observed defeats a thermal imager, including the Jade Court's. A vampire hidden among people is visible on it as a cold figure. Recommend at least one thermal sight per team.",
+      "Thermal imaging identifies a vampire concealed among people. Recommend at least one thermal sight per team.",
     outcome:
       "The workshops can make the thermal sight: it finds vampires at 14 tiles, day or night.",
   },
@@ -695,12 +701,12 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["signal-analysis"],
     proposal:
-      "We fight at night against things that see in the dark. Military night-vision tubes are bought and sold; fitting them to our people is engineering.",
+      "Most operations take place at night, against an enemy that sees in the dark. Military image-intensifier tubes are commercially available. This study will adapt them for head-mounted use.",
     findings:
-      "Third-generation tubes on a head mount, with the gain set for street lighting, double what an operative sees on a dark night.",
-    assessment:
-      "Most of our operations are at night, on the enemy's terms. Night optics take back part of that advantage. Recommend standard issue.",
+      "Third-generation tubes on a head mount, with gain set for urban lighting, roughly double an operative's range of vision on a dark night.",
+    assessment: "Night optics reduce the enemy's advantage after dark. Recommend standard issue.",
     outcome: "The workshops can make night optics: 14 tiles at night instead of 9.",
+    trade: { public: true },
   },
   {
     id: "doppler",
@@ -711,13 +717,14 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["signal-analysis"],
     proposal:
-      "Radar that sees through walls finds people breathing in collapsed buildings. It would find thralls waiting behind a door.",
+      "Through-wall radar is used by rescue teams to detect breathing in collapsed buildings. It would detect thralls waiting behind a door. This study will adapt a handheld unit.",
     findings:
-      "A handheld radar at 3 GHz sees movement through a brick wall at a dozen metres. Vampires move, too: whatever moves, it shows.",
+      "A handheld 3 GHz radar detects movement through a brick wall at about twelve metres. It detects vampires as well as people. It cannot distinguish friend from foe.",
     assessment:
-      "Walls no longer hide what moves behind them. The tracker cannot tell friend from foe, and operatives must be taught to read it. Recommend one per team for operations in buildings.",
+      "Walls no longer conceal movement behind them. Operators must be trained to read the display, which does not distinguish friend from foe. Recommend one tracker per team for operations in buildings.",
     outcome:
       "The workshops can make the motion tracker: everything moving within 12 tiles shows, through walls.",
+    trade: { public: true },
   },
   {
     id: "persistent-isr",
@@ -728,13 +735,14 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["doppler", "thermoregulation"],
     proposal:
-      "A small drone with a thermal camera, hovering over a site, would watch the open ground for the whole team.",
+      "A small drone with a thermal camera, holding over a site, would give the team overwatch of open ground. This study will build and test one.",
     findings:
-      "A quadcopter carrying the thermal core stays up for half an hour and shows everyone outdoors for a street around. It is quiet enough at height not to give us away.",
+      "A quadcopter carrying a thermal core holds station for thirty minutes and shows every person outdoors within about a street. At operating height it is inaudible from the ground.",
     assessment:
-      "A drone overhead shows the team everyone in the open for a street around, before they are seen. Recommend issue to teams operating in urban terrain.",
+      "The drone shows the team everyone in the open before the team is seen. Recommend issue to teams operating in urban terrain.",
     outcome:
       "The workshops can make the ISR drone: anyone in the open within 15 tiles is seen for 3 turns.",
+    trade: { public: true },
   },
   {
     id: "tracking-tags",
@@ -746,13 +754,14 @@ const WRITTEN: ProjectDef[] = [
     requires: ["doppler"],
     classification: "cdf",
     proposal:
-      "A thrall we release goes home. If it carried a tag it didn't know about, it would take us with it.",
+      "A released thrall returns to its house. A concealed tag would allow it to be followed. This study will develop an implant and a reporting method.",
     findings:
-      "A tag the size of a grain of rice, under the skin of the shoulder while it sleeps, reports by the phone network once a day. Most go home within a week.",
+      "A tag the size of a grain of rice, implanted under the skin of the shoulder while the subject is sedated, reports over the mobile network once a day. Most released thralls return home within a week.",
     assessment:
-      "A thrall we release goes home, and most take the tag with them. The houses will learn of this method if it is used carelessly. Recommend that every released thrall be tagged, and that the leads it produces be acted on promptly.",
+      "Most released thralls carry the tag back to their house. Careless use will alert the houses to the method. Recommend that every released thrall be tagged, and that resulting leads be acted on promptly.",
     outcome:
       "A thrall released from containment carries a tag: 60% of the time it leads to one of its house's operations.",
+    trade: { public: true },
   },
   {
     id: "feral-neuropathology",
@@ -765,11 +774,11 @@ const WRITTEN: ProjectDef[] = [
     needs: "feral-sample",
     classification: "cdf",
     proposal:
-      "Some of them come at us like animals: no guns, no words, no will to bend anyone. The sample we took from one is unlike the others. We propose to find out what hunger does to them.",
+      "Some vampires engage without weapons, speech or domination. The sample recovered from one differs from the others. This study will establish the effect of starvation on their brain.",
     findings:
-      "Starved of blood, the repair does not stop: it takes haem from wherever it can, and it draws first on the forebrain. The result retains speed and strength but loses planning, speech and the ability to dominate. A house that cannot feed its vampires turns them into this, and a house in that state cannot hide what it is doing. We can now read, from the record of its operations, how well each house is eating.",
+      "Deprived of blood, the repair process continues and takes haem wherever it can, beginning with the forebrain. The result keeps its speed and strength but loses planning, speech and the ability to dominate. A house that cannot feed its vampires produces these. A house in that state cannot conceal it, and its feeding level can now be read from its operations.",
     assessment:
-      "A house that cannot feed loses its vampires to this condition, and cannot hide it. That makes a house's hunger readable from its operations. Recommend that the section monitor each house's feeding level and that we strike when a house is starving.",
+      "A house's hunger is readable from its operations. Recommend that the section monitor each house's feeding level, and that operations be timed to strike a house when it is starving.",
     outcome: "Each house's feeding level is shown on the Bloodlines screen.",
   },
   {
@@ -782,11 +791,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["feral-neuropathology", "haematology"],
     classification: "cdf",
     proposal:
-      "If hunger makes them feral, then taking the haem out of their blood should do the same, at once, to a vampire that has eaten well.",
+      "If starvation produces the feral state, removing haem from the blood should produce it at once in a well-fed vampire. This study will test a chelating agent.",
     findings:
-      "A chelating agent in a bolt's head binds the free haem in their blood within seconds. The subject loses higher function and attacks the nearest person, friend or foe. It lasts minutes, until the repair finds more haem.",
+      "A chelating agent delivered in a bolt head binds the free haem in their blood within seconds. The target loses higher function and attacks the nearest person, friend or foe. The effect lasts minutes, until the repair process recovers haem.",
     assessment:
-      "A vampire struck turns on whoever is nearest. In a room full of its own, that is a weapon; in a room with our people, it is a danger. Recommend use at range, against groups.",
+      "A vampire hit attacks whoever is nearest. Among its own it is a weapon; near our personnel it is a hazard. Recommend use at range, against groups.",
     outcome: "The workshops can make chelation bolts: a vampire hit goes feral for 3 turns.",
   },
   {
@@ -799,11 +808,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["feral-neuropathology", "forensic-pathology"],
     classification: "cdf",
     proposal:
-      "A feeding leaves a body, sooner or later, and bodies go into the public record: coroners' reports, death notices, the statistics. A hungry house leaves more of them.",
+      "Feedings produce bodies, and bodies enter the public record through coroners' reports, death notices and mortality statistics. A starving house produces more of them. This study will test whether feedings can be detected in that data.",
     findings:
-      "Cluster the excess deaths by cause, place and week and the houses' feedings stand out like an outbreak. Our open-source searches now start from the clusters.",
+      "Excess deaths clustered by cause, location and week show the houses' feedings as an outbreak would show. Open-source searches now begin from these clusters.",
     assessment:
-      "The houses' feeding shows in public mortality data as clearly as an outbreak does. The method costs nothing but analysts' time. Recommend that the section's open-source work begin from mortality clusters.",
+      "The houses' feeding is visible in public mortality data, and the method costs only analyst time. Recommend that the section's open-source work start from mortality clusters.",
     outcome: "The section finds feeding operations half as often again.",
   },
   {
@@ -816,11 +825,11 @@ const WRITTEN: ProjectDef[] = [
     requires: [],
     trade: { public: true },
     proposal:
-      "Our operatives come home with wounds no casualty ward is trained for: bites to the neck and forearm, blood loss out of all proportion to the injury, and a fever on the third day that the antibiotics do not touch. Recovery is slow and we do not know why. We propose a review of every case file since 1990 with the trauma surgeons at Padova and Verona, to see what we are treating wrongly.",
+      "Operatives return with wounds civilian casualty wards are not trained for: bites to the neck and forearm, blood loss out of proportion to the injury, and a fever on the third day that does not respond to antibiotics. Recovery is slow and the cause is unknown. This study will review every case file since 1990 with the trauma surgeons at Padova and Verona.",
     findings:
-      "The fever on the third day is not the infection. Their saliva carries a peptide anticoagulant, close kin to the hirudins of the medicinal leech, that keeps a bite bleeding for hours and sets off a systemic inflammatory response two days later. Our medics have been fighting it with antibiotics and transfusion. Early tranexamic acid, a corticosteroid on the second day and a pressure dressing soaked in thrombin close the wound and break the fever before it starts.",
+      "The third-day fever is not an infection. Their saliva carries a peptide anticoagulant, related to the hirudins of the medicinal leech, that keeps a bite bleeding for hours and triggers a systemic inflammatory response two days later. Medics have been treating it with antibiotics and transfusion. Early tranexamic acid, a corticosteroid on day two and a thrombin-soaked pressure dressing close the wound and prevent the fever.",
     assessment:
-      "We have been treating the fever as an infection, and losing time to it. Treated correctly, a bitten operative returns to duty sooner. Recommend the revised protocol for every medic and every base.",
+      "The fever has been treated as an infection, at a cost in recovery time. With correct treatment a bitten operative returns to duty sooner. Recommend the revised protocol for all medics at all bases.",
     outcome: "Wounded operatives heal half as fast again.",
   },
   {
@@ -833,11 +842,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["vampire-physiology"],
     trade: { public: true },
     proposal:
-      "A vampire's strike is not a bullet. It lands slow, heavy and on a point, and police vests rated against a 9 mm round fold under it. Our operatives wear plain clothes and cannot carry military plate through an airport. We propose a study of laminates light enough to wear under a coat, tested on the gel blocks at the Politecnico against strikes measured from our own casualties.",
+      "A vampire's strike is slower and heavier than a bullet and concentrated on a point, and police vests rated against 9 mm fail under it. Operatives in plain clothes cannot carry military plate through an airport. This study will test laminates light enough to wear under a coat, on gel blocks at the Politecnico, against strike values measured from our casualties.",
     findings:
-      "A claw strike delivers around 60 joules on a contact patch the size of a fingertip: well under a pistol round, but on a smaller area and for ten times as long. Aramid weave alone stretches and lets it through. A thin boron-carbide face, bonded to twelve plies of aramid with a polyurethane interlayer, spreads the load before the weave sees it. The panel is under two kilograms and does not show under a jacket. It is also, incidentally, a very good rifle insert.",
+      "A claw strike delivers about 60 joules on a fingertip-sized contact area. That is less energy than a pistol round, but on a smaller area and over ten times the duration. Aramid weave alone stretches and fails. A thin boron-carbide face bonded to twelve plies of aramid, with a polyurethane interlayer, spreads the load before it reaches the weave. The panel weighs under two kilograms, does not show under a jacket and also performs as a rifle insert.",
     assessment:
-      "The panel stops a claw and a rifle round alike, and conceals under a jacket. It is ordinary materials science, known outside the Order and classified no higher than restricted. Recommend further work on armour for our own operatives.",
+      "The panel stops claw strikes and rifle rounds and conceals under a jacket. The underlying materials science is known outside the Order. Recommend further development of armour for our operatives.",
     outcome: "Lighter and stronger armour can now be studied.",
   },
   {
@@ -850,11 +859,11 @@ const WRITTEN: ProjectDef[] = [
     requires: [],
     trade: { public: true },
     proposal:
-      "The houses use phones, banks and couriers like anyone else, and that leaves a trace. Our SIGINT stations were fitted out in the 1990s and listen for words. We propose to study what a bloodline's logistics look like from the outside, in metadata, payments and camera footage, and whether our stations are listening for the right things.",
+      "The houses use phones, banks and couriers, and leave records. Order SIGINT stations were fitted out in the 1990s and process content only. This study will characterise a house's logistics from metadata, payments and camera footage, and assess whether station hardware collects the right data.",
     findings:
-      "The houses are careful about what they say and careless about when. A nest runs on a nocturnal rhythm that no shift worker keeps for years: calls between 23:00 and 04:00, no traffic at all for two hours either side of dawn, the same handsets dark through every summer solstice. Payments for blood come in round sums through the same three or four clinics. None of this needs a word of content, and our station hardware throws it all away before an analyst sees it.",
+      "The houses control what they say but not when. A nest keeps a nocturnal pattern no shift worker sustains for years, with calls between 23:00 and 04:00, no traffic for two hours either side of dawn and the same handsets inactive every summer solstice. Payments for blood arrive in round sums through the same three or four clinics. None of this requires content. Current station hardware discards it before analysis.",
     assessment:
-      "The houses' traffic gives them away by its timing alone. Our stations collect this and discard it. Recommend that every station be retrofitted to keep it, and that the centres be upgraded.",
+      "The houses' traffic identifies them by its timing alone. Our stations collect this data and discard it. Recommend that every station be retrofitted to retain it, and that the SIGINT centres be upgraded.",
     outcome:
       "The workshops can retrofit the SIGINT stations, and a SIGINT centre can be raised to its second level.",
   },
@@ -871,11 +880,11 @@ const WRITTEN: ProjectDef[] = [
       "Prepared for release as graph theory: how a covert network leaves a hole where its centre should be, and the method that finds it from traffic alone. Our own case material is replaced with three published datasets. No house, nest or den appears in the released text, and the rhythm that makes our version work is cut out of it.",
     classification: "cdf",
     proposal:
-      "Now that we know what a nest's rhythm looks like, the harder question is what it looks like when it is trying not to be seen. The older houses have been hiding for centuries and their thralls are trained to keep normal hours. We propose to model the traffic that is missing: who never calls whom, and what that silence says.",
+      "Nest traffic patterns are now known. The older houses conceal theirs, and their thralls keep normal hours. This study will model the traffic that is absent, who never contacts whom, and what that absence indicates.",
     findings:
-      "Every network has a shape, and a careful one has a hole where its centre should be. A den's thralls call one another constantly but never call the same two numbers, which belong to people who call no one at all. Graphed over three months, the gap is unambiguous. The method works on any covert network, which is why the people who run hedge funds will pay for it.",
+      "A covert network leaves a gap where its centre should be. A den's thralls contact one another constantly but never call two particular numbers, and the holders of those numbers call no one. Graphed over three months, the gap is unambiguous. The method applies to any covert network, which gives it commercial value to hedge funds.",
     assessment:
-      "The method finds the centre of a covert network by the hole it leaves. It works on any network. Caution: its commercial value invites its sale, which would put it in other hands. Recommend that the section apply it to every lead with supporting evidence.",
+      "The method locates the centre of any covert network by the gap it leaves. Caution: its commercial value creates pressure to sell it. Recommend that the section apply it to every lead with supporting evidence.",
     outcome: "Evidence for a lead turns up a follow-up lead 30% of the time, not 20%.",
   },
   {
@@ -891,11 +900,11 @@ const WRITTEN: ProjectDef[] = [
       "Prepared for release as chronobiology: a free-running rhythm of 24 hours 40 minutes, entrained by darkness alone, its drift in the weeks around midsummer, and how to find the same signature in call records and card payments. Presented as a cohort of fifty subjects with a sleep disorder. The released text does not describe the subjects.",
     classification: "cdf",
     proposal:
-      "Their bodies keep a clock that no human shift worker keeps: the same nocturnal rhythm for decades, through every season. If we know that clock exactly, we can look for it in phone traffic, card payments and camera footage.",
+      "Their circadian clock holds the same nocturnal rhythm for decades, through every season, which no human shift worker sustains. Characterised precisely, its signature can be searched for in phone traffic, card payments and camera footage. This study will characterise it.",
     findings:
-      "Their day is not 24 hours but 24 hours 40 minutes, held to the night by darkness alone, and it drifts in the weeks around midsummer when the nights are short. A household that drifts the same way, in the same weeks, is not keeping human hours. Our analysts now throw out most of the false alarms before they reach anyone.",
+      "Their circadian period is 24 hours 40 minutes, held to the night by darkness alone. It drifts in the weeks around midsummer, when nights are short. A household that drifts the same way in the same weeks is not keeping human hours. Analysts can now discard most false positives at the outset.",
     assessment:
-      "A household that keeps their hours is not human. This test removes most false alarms before they reach an analyst. Recommend it as the first filter on SIGINT and OSINT leads.",
+      "A household keeping their hours is not human. The test removes most false alarms early. Recommend it as the first filter on SIGINT and OSINT leads.",
     outcome: "SIGINT and OSINT leads are real 10 points more often.",
   },
   {
@@ -908,29 +917,31 @@ const WRITTEN: ProjectDef[] = [
     requires: ["advanced-signals"],
     classification: "cdf",
     proposal:
-      "The older houses encrypt everything, with schemes their thralls set up decades ago and never changed. Old schemes have old weaknesses.",
+      "The older houses encrypt all traffic, with schemes their thralls set up decades ago and have not changed. Old schemes carry known weaknesses. This study will attack them.",
     findings:
-      "Their keys are generated from the same few dozen texts, scripture and family records, and a thrall who sets one up for a nest uses it everywhere. We cannot read everything, but what we intercept now says much more about who is talking to whom.",
+      "Their keys are derived from a few dozen texts, chiefly scripture and family records, and a thrall who sets up a key for one nest reuses it elsewhere. Content cannot be read at will, but intercepts now show much more of who is in contact with whom.",
     assessment:
-      "We cannot read their traffic at will, but we can now see far more of its structure. Recommend that SIGINT evidence be weighted accordingly in the section's assessments.",
+      "Their traffic is not readable at will, but its structure now is. Recommend that SIGINT evidence be weighted accordingly in the section's assessments.",
     outcome: "SIGINT evidence counts for more.",
+    trade: { public: true },
   },
   {
     id: "psychophysiology",
     kind: "research",
-    name: "Psychophysiology of deception",
-    skills: { biology: 0.5, psychology: 0.5 },
+    name: "Credibility assessment",
+    skills: { psychology: 0.7, biology: 0.3 },
     points: 200,
     cost: 0,
     requires: ["advanced-signals"],
     classification: "cdf",
     proposal:
-      "A source who lies, or speaks under duress, shows it: in the voice, the skin, the eyes. A thrall's tells are different again. We propose to measure both, so our analysts can tell a true report from a planted one.",
+      "Source reliability is currently assessed by officer judgment and, at some stations, by polygraph examination. Polygraph examination records physiological arousal, not deception, and is not a reliable basis for source validation (National Research Council, 2003). Methods with stronger empirical support are available. The Concealed Information Test (CIT) measures recognition of case-specific details. Cognitive-load interviewing uses reverse-order recall and the staged disclosure of evidence. Verifiability assessment counts the details in an account that can be independently checked. This study will train section personnel in these methods with forensic psychologists, and determine whether they apply to thralls acting under a master's instruction.",
     findings:
-      "Duress has a signature distinct from lying: the voice pitches up but the pauses shorten. A thrall lying for its master shows neither, which is itself a sign: nobody is that calm. Our analysts now weigh a source's account with far more confidence.",
+      "The methods performed as reported in the literature. No single behavioural indicator of deception was identified. Thralls differed from human sources in three respects. Their accounts remained consistent under reverse-order recall. Their accounts contained few verifiable details. On CIT they showed a recognition response to details specific to their master's house. Source accounts are now assessed primarily on verifiable content.",
     assessment:
-      "A thrall's calm is itself a sign. With this method our officers can weigh a source's account with far more confidence, and catch a double sooner. Recommend that counter-intelligence apply it to every source in contact.",
+      "Polygraph results will no longer be used in source validation. Recommend that counter-intelligence apply CIT, cognitive-load interviewing and verifiability assessment to all sources in contact. Expected result: earlier identification of doubles.",
     outcome: "The section's counter-intelligence is 10 better.",
+    trade: { public: true },
   },
   {
     id: "trace-evidence",
@@ -942,11 +953,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["forensic-pathology"],
     trade: { public: true },
     proposal:
-      "We clean up after ourselves and after them, and so far we have done it by instinct. A forensic scientist knows exactly what a scene gives away.",
+      "Cover-ups of our scenes and theirs currently rely on experience. This study will train cover-up teams in what a forensic laboratory recovers from a scene.",
     findings:
-      "Fibres, glass, soil, the patterns blood leaves: we now know what a police laboratory looks for, and so what has to go before it gets there.",
+      "A police laboratory examines fibres, glass, soil and bloodstain patterns. Teams now know what must be removed before it arrives.",
     assessment:
-      "Knowing what a police laboratory looks for, we know what to remove before it arrives. Recommend that every cover-up team be briefed on the standard.",
+      "Teams know what to remove before a police laboratory arrives. Recommend that every cover-up team be briefed to this standard.",
     outcome: "Cover-ups are 10 points likelier to succeed.",
   },
   {
@@ -958,12 +969,13 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["forensic-pathology"],
     proposal:
-      "Teeth keep the water and food of childhood in their enamel: the ratios of oxygen and strontium isotopes say where someone grew up. A thrall's teeth would tell us which records to search.",
+      "Tooth enamel records the water and diet of childhood; its oxygen and strontium isotope ratios indicate where a person grew up. A thrall's teeth would identify which records to search. This study will establish the method.",
     findings:
-      "With a mass spectrometer in the laboratory, a single tooth places a person's childhood within a few hundred kilometres. Our open-source searches can start from the right town.",
+      "With a mass spectrometer, a single tooth places a person's childhood within a few hundred kilometres. Open-source searches can begin from the correct town.",
     assessment:
-      "A tooth places a person's origin. Open-source work can now begin from the right town. Recommend that the dead in the field be sampled routinely.",
+      "A single tooth narrows a person's origin to a region. Recommend routine sampling of the dead recovered in the field.",
     outcome: "The section's OSINT is 10% more productive.",
+    trade: { public: true },
   },
   {
     id: "genealogy",
@@ -975,12 +987,13 @@ const WRITTEN: ProjectDef[] = [
     requires: ["forensic-pathology", "provirus"],
     classification: "cdf",
     proposal:
-      "The houses turn people they know: brothers, cousins, children. A sample's human DNA, run against the public genealogy databases, could name a relative still living outside.",
+      "The houses convert people they know, including siblings, cousins and children. Human DNA from a sample, run against public genealogy databases, could identify a relative still outside. This study will establish the method.",
     findings:
-      "It works as it does for police cold cases: a third cousin in a database narrows the field to one family, and a family that has lost a member to a house often has another who knows something.",
+      "The method performs as it does in police cold cases. A third cousin in a database narrows the search to one family. A family that has lost a member to a house often has another member with relevant knowledge.",
     assessment:
-      "Families that have lost a member to a house often have another who knows something. Every sample we bring home is a way into one of them. Recommend that tissue be submitted to genealogy as a matter of course.",
+      "Each sample recovered is a possible route to a family with knowledge of a house. Recommend that all tissue be submitted for genealogy as standard.",
     outcome: "Each tissue sample brought home has a 25% chance of a HUMINT lead on its house.",
+    trade: { public: true },
   },
   {
     id: "fournier-register",
@@ -992,11 +1005,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["history-carcassonne"],
     classification: "cdf",
     proposal:
-      "Between 1318 and 1325 Jacques Fournier, later Pope Benedict XII, questioned the last Cathars of the Pyrenees. His register follows the survivors of Montségur and their families for eighty years. The families are still there.",
+      "Between 1318 and 1325 Bishop Jacques Fournier, later Pope Benedict XII, interrogated the last Cathars of the Pyrenees. His register follows the Montségur survivors and their families for eighty years. The families are still in the region. This study will trace them.",
     findings:
-      "The register names forty-one households that sheltered the Perfect after 1244; twenty-six of those surnames are still on the same farms. Agnes has drawn on these families since. Several are assessed as willing to talk.",
+      "The register names forty-one households that sheltered the Perfect after 1244. Twenty-six of those surnames remain on the same farms. Agnes has drawn on these families since. Several are assessed as willing to talk.",
     assessment:
-      "The families who sheltered the Perfect are still on the same farms, and Agnes has used them for seven centuries. Several are assessed as willing to talk. Recommend that HUMINT officers approach them with care: some will report the approach to her.",
+      "The families who sheltered the Perfect remain in place, and Agnes has used them for seven centuries. Several are assessed as willing to talk. Recommend that HUMINT officers approach with caution, since some will report the approach to her.",
     outcome: "The section's HUMINT is 10% more productive.",
   },
   {
@@ -1009,11 +1022,11 @@ const WRITTEN: ProjectDef[] = [
     requires: ["field-medicine"],
     trade: { public: true },
     proposal:
-      "We have stopped the fever. We still lose operatives in the first ten minutes, in a car, in the dark, to wounds a surgeon would close in an hour. The surgeons of the Gemelli and the Fatebenefratelli have offered to teach our medics. We propose a course of instruction and a review of what our medics carry.",
+      "The third-day fever is resolved. Operatives are still lost in the first ten minutes, in transit, to wounds a surgeon would close in an hour. Surgeons at the Gemelli and the Fatebenefratelli have offered to train our medics. This study will run that course and review medics' equipment.",
     findings:
-      "Most of our dead bled out from the limbs and the junctions, the groin and the armpit, where a vampire's grip tears the vessels. A tourniquet does not reach them. Junctional clamps, haemostatic gauze, whole blood carried cold in the vehicle and a medic trained to pack a wound by feel save most of them. The surgeons were frank: this is military medicine, and nothing we do is new except the patient.",
+      "Most deaths were from haemorrhage at the limbs and the junctions (groin and armpit), where a vampire's grip tears the vessels. A tourniquet cannot reach a junctional wound. Junctional clamps, haemostatic gauze, cold-stored whole blood in the vehicle and a medic trained to pack a wound prevent most of these deaths. The surgeons confirm this is standard military practice.",
     assessment:
-      "Most of our dead could have been saved by a medic with the right equipment and training. Recommend that advanced trauma kits be issued to every team and that one operative per team be trained to use them.",
+      "Most of our dead could have been saved with the right equipment and training. Recommend advanced trauma kits for every team, and one operative per team trained to use them.",
     outcome: "Wounded operatives heal faster still. The workshops can make advanced trauma kits.",
   },
   {
@@ -1033,11 +1046,11 @@ const WRITTEN: ProjectDef[] = [
       "Prepared for release as a study of an uncharacterised integrated retrovirus in human tissue: the provirus's effect on tissue repair, the haem-synthesis defect it imposes, the porphyrin load in the skin, and the metabolic shutdown that follows when repair outruns supply. The tissue is described as an anonymous European donor series; the released text names no host population, no origin and no cause of death, and gives the photosensitivity as a porphyria variant. The silver findings are held back.",
     classification: "cdf",
     proposal:
-      "The Order has fought them for eight hundred years and has never once put one under a microscope. What we know is folklore and field notes. With tissue on the table we propose a full post-mortem, histology and blood chemistry, starting with the questions our operatives ask: why fire and sunlight work, why bullets do not, and what the sleep is.",
+      "The Order has no laboratory description of the enemy. Current knowledge is folklore and field reporting. This study will conduct a full post-mortem, histology and blood chemistry on recovered tissue. Priority questions from the field are why fire and sunlight are effective, why small arms are not, and what the post-injury sleep is.",
     findings:
-      'The subject is a human being carrying an integrated retrovirus. The provirus drives tissue repair at a rate we cannot measure with our instruments: a wound closes while we watch it under the microscope. The price is a body that cannot make its own haem and must take it from blood, and a skin loaded with free porphyrins that turn light into heat. The "sleep" is a metabolic shutdown, a torpor, that the body falls into when repair outruns supply. Fire and light are the only things we have seen it fail to repair. One more thing failed it on the bench: silver. The repair enzymes take up silver ions and stall, and a round that breaks up into silver powder leaves enough in a wound to slow the closing for minutes.',
+      "The subject is human and carries an integrated retrovirus. The provirus drives tissue repair faster than our instruments can measure; a wound closes under the microscope. The subject cannot synthesise its own haem and must take it from blood. Its skin carries a high load of free porphyrins, which convert light to heat. The post-injury sleep is a metabolic shutdown (torpor) that occurs when repair demand exceeds supply. Fire and light are the only agents observed to overcome the repair. On the bench, silver also inhibited it. The repair enzymes take up silver ions and stall, and a frangible round that breaks into silver particles leaves enough in a wound to delay closure for minutes.",
     assessment:
-      "This is the first laboratory description of the enemy, and it rewrites our doctrine. Small arms do not kill them; they buy time for light, fire or silver to do it. Recommend that silver frangible ammunition be issued to every team at once, and that the study of their weapons, scent and blood proceed in parallel.",
+      "This is the first laboratory description of the enemy, and it changes doctrine. Small arms do not kill them; they hold them in place for light, fire or silver. Recommend immediate issue of silver frangible ammunition to all teams, and parallel study of their weapons, scent and blood.",
     outcome:
       "We understand the enemy's body. The workshops can make silver frangible rounds. Its weapons, its scent and its blood can now be studied.",
   },
@@ -1052,11 +1065,11 @@ const WRITTEN: ProjectDef[] = [
     needs: "sample:carcassonne",
     classification: "cdf",
     proposal:
-      "A sample of the Perfecti's own blood: the house of Agnes, the oldest line we know of. If the stories are true, its virus is the closest thing on earth to the first. Sequence it, and we learn what she is.",
+      "Tissue from the Perfecti, the house of Agnes, is the oldest material available. Its viral sequence is expected to be the closest to the original infection. This study will sequence it.",
     findings:
-      "We have learned a great deal about the Perfecti, and about the original strain they carry, but some of the genetic data is incomplete: eight centuries of her own repair have overwritten what we would need to build against her. The gaps are in every other house too, but each in different places. If we want to defeat the Perfecti elder we will need to supplement her house's material with the blood of other elders.",
+      "The Perfecti sequence is largely recovered. The sections needed to design a countermeasure against Agnes are missing; eight centuries of her own repair have overwritten them. Every other house has gaps as well, in different places. Completing her sequence requires comparison with the other houses' elders.",
     assessment:
-      "Her sequence cannot be completed from her own house's material. The gaps are filled only by comparison with the other houses' elders. We assess that the road to Agnes runs through the other lairs. Recommend that elders of other houses be destroyed and sampled, and their lineages sequenced, before an assault on her castle is attempted.",
+      "Her sequence cannot be completed from her own house's material. We assess that the route to Agnes runs through the other houses' lairs. Recommend that the elders of other houses be destroyed and sampled, and their Lineages sequenced, before an assault on her stronghold is planned.",
     outcome:
       "Her strain, nearly whole. To finish it: the elders of other houses, their samples, and their Lineages.",
   },
@@ -1069,13 +1082,14 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["composite-armour"],
     proposal:
-      "A bite is not a stab. Teeth close from two sides at once and tear as they open, and a knife-rated vest lets them through at the seams. We propose to test the fibres the cut-resistant glove makers use against a bite, measured on the gel blocks with a jaw we have built for the purpose.",
+      "A bite differs from a stab. Teeth close from two sides and tear on release, and knife-rated vests fail at the seams. This study will test cut-resistant glove fibres against a bite, on gel blocks, with a purpose-built jaw rig.",
     findings:
-      "Ultra-high-molecular-weight polyethylene, the fibre in butchers' gloves and mooring lines, does what aramid does not: it slides under a tooth instead of catching on it, and it does not tear along the line of the bite. Woven tight and laid in twenty plies, it turns a bite into a bruise and takes a good part of a claw strike too. It is light, washable, and looks like nothing under a shirt.",
+      "Ultra-high-molecular-weight polyethylene, the fibre in butchers' gloves and mooring lines, deflects a tooth instead of catching it and does not tear along the bite line. Woven tight in twenty plies, it reduces a bite to bruising and absorbs part of a claw strike. It is light, washable and not visible under a shirt.",
     assessment:
-      "Plainclothes armour that turns a bite into a bruise. It is light, cheap and invisible under clothing. Recommend issue to every operative working in plain clothes.",
+      "The vest reduces a bite to a bruise, at low weight and cost, and does not show under clothing. Recommend issue to every operative working in plain clothes.",
     outcome:
       "The workshops can make the UHMWPE vest: plainclothes armour that takes less from claws.",
+    trade: { public: true },
   },
   {
     id: "stf",
@@ -1086,12 +1100,13 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["composite-armour"],
     proposal:
-      "The harder they strike, the more a soft vest should stiffen. Some fluids do exactly that: they flow when pushed slowly and lock solid when struck. We propose to soak an aramid vest in one and see whether it can stop what a plate stops without being a plate.",
+      "A soft vest that stiffened on impact would stop heavier strikes and remain concealable. Shear-thickening fluids flow under slow pressure and lock solid on impact. This study will test an aramid vest impregnated with one.",
     findings:
-      "Silica particles a few hundred nanometres across, suspended in polyethylene glycol, jam into a solid in under a millisecond when struck and flow again a moment later. Soaked into aramid, they stop a claw strike and most pistol rounds at a third of the weight of a plate, and the vest still folds under a jacket.",
+      "Silica particles a few hundred nanometres across, suspended in polyethylene glycol, lock solid in under a millisecond on impact and flow again immediately after. Impregnated into aramid, they stop a claw strike and most pistol rounds at a third of the weight of a plate. The vest still conceals under a jacket.",
     assessment:
-      "Near-plate protection that still conceals. Recommend it as standard armour for plainclothes and covert operations.",
+      "The vest gives near-plate protection and remains concealable. Recommend it as standard armour for plainclothes and covert operations.",
     outcome: "The workshops can make the STF vest: near plate protection that can still be hidden.",
+    trade: { public: true },
   },
   {
     id: "boron-carbide",
@@ -1102,12 +1117,13 @@ const WRITTEN: ProjectDef[] = [
     cost: 0,
     requires: ["stf"],
     proposal:
-      "For the raids where we do not need to hide, we can carry as much as an operative can move in. We propose the hardest ceramic the defence industry presses, cut to our own pattern, over a backing of our own fluid.",
+      "Tactical operations do not require concealment, and an operative can carry full plate. This study will produce full-torso plates of hot-pressed boron carbide, the hardest ceramic in defence production, over an STF backing.",
     findings:
-      "Boron carbide is the third-hardest material known, after diamond and boron nitride. Hot-pressed into full-torso plates over an STF backing, it shatters a rifle round and spreads a claw strike across the whole chest. It is heavy and it is obvious: this is armour for the door, not the street.",
+      "Boron carbide is the third-hardest material known, after diamond and cubic boron nitride. Hot-pressed into full-torso plates over an STF backing, it defeats rifle rounds and spreads a claw strike across the chest. It is heavy and visibly military.",
     assessment:
-      "The best armour available to the Order, and obvious to anyone who sees it. Recommend issue for tactical operations only.",
+      "This is the best armour available to the Order, and it cannot be concealed. Recommend issue for tactical operations only.",
     outcome: "The workshops can make heavy plate: the best armour we have, for tactical kit.",
+    trade: { public: true },
   },
   {
     id: "uv-weaponry",
@@ -1125,11 +1141,11 @@ const WRITTEN: ProjectDef[] = [
       "Prepared for release as photochemistry: the absorption bands of free porphyrins between 300 and 410 nanometres, the finding that damage scales with intensity rather than total dose, and the engineering of both a millisecond flash and a steady source at those bands. Written as sterilisation and phototherapy work. No biological target is named, and nothing in it says what the light was built to burn.",
     classification: "cdf",
     proposal:
-      "Sunlight kills them, slowly. A hand torch does nothing at all. Somewhere between the two is a light we could carry. We propose to find which wavelengths their porphyrins absorb, at what intensity they burn, and whether anything that bright can be made small enough to load.",
+      "Sunlight kills them slowly; a handheld torch has no effect. This study will identify the wavelengths their porphyrins absorb and the intensity at which damage occurs, and whether a source of that intensity can be made portable.",
     findings:
-      "Their porphyrins absorb hardest in the near ultraviolet, between 300 and 410 nanometres, and the damage scales with intensity, not total dose. A flash of a few milliseconds at the right band does more than an hour of noon sun. A steady glow at that band does less, but it does it for as long as the lamp lasts: none of them will walk into it. A canister of UV diodes and a battery, thrown like a grenade, makes ground they will not cross. The same light, in a cabinet, sterilises a theatre in under a minute.",
+      "Their porphyrins absorb most strongly between 300 and 410 nanometres. Damage scales with intensity, not total dose. A flash of a few milliseconds at the right band does more than an hour of noon sun. A steady source at that band does less damage, but they will not enter its light while it lasts. A thrown canister of UV diodes and a battery denies ground to them. The same source in a cabinet sterilises an operating theatre in under a minute.",
     assessment:
-      "A steady light at the right band makes ground they will not enter. This gives a team control of a doorway or a corridor. Recommend UV flares for every team, and that the lamp be licensed to the hospital trade.",
+      "A steady source at the right band denies ground to them and gives a team control of a doorway or corridor. Recommend UV flares for every team, and licensing of the lamp to the hospital trade.",
     outcome:
       "The workshops can make UV flares, which vampires won't enter. The lamp can be released: a licensee sells it as a steriliser and pays us for it.",
   },
@@ -1149,11 +1165,11 @@ const WRITTEN: ProjectDef[] = [
       "Prepared for release as receptor pharmacology: a volatile steroid related to androstenone that binds the vomeronasal and olfactory receptors and produces a brief freeze response, and the competitive blocker that occupies them first. Given as work on a synthesised compound. The released text does not say where it was obtained, in whom it was observed, or what the subjects were doing when it took them.",
     classification: "cdf",
     proposal:
-      "Survivors describe the same thing: a smell, sweet and faintly metallic, and then they could not move. Our operatives report it too, in the moment before they are hit. We propose to isolate whatever they breathe out, find what it does to us, and find out whether it can be blocked.",
+      "Survivors and operatives report a sweet, faintly metallic smell immediately before losing the ability to move. This study will isolate the exhaled compound, establish its effect and test whether it can be blocked.",
     findings:
-      "The compound is a volatile steroid, related to androstenone, that binds the vomeronasal and olfactory receptors and triggers the freeze response: a few seconds of stillness in which a victim does not run and an operative does not dodge. A competitive blocker, sprayed into the nose before a raid, occupies the receptors first. Training does the rest. The blocker tastes faintly of frankincense, which the operatives have decided is not a coincidence.",
+      "The compound is a volatile steroid related to androstenone. It binds vomeronasal and olfactory receptors and triggers a freeze response of a few seconds, during which a victim does not flee and an operative does not evade. A competitive blocker, given as a nasal spray before a raid, occupies the receptors first. Training covers the remainder.",
     assessment:
-      "The freeze response that has cost us lives can be blocked before a raid. Recommend that the blocker be administered to every operative before contact.",
+      "The freeze response can be blocked before contact. Recommend that the blocker be given to every operative before each raid.",
     outcome: "Vampires land fewer blows on our operatives.",
   },
   {
@@ -1173,11 +1189,11 @@ const WRITTEN: ProjectDef[] = [
       "Prepared for release as haematology: a modified haemoglobin recovered from donor plasma that binds oxygen more tightly and gives it up more slowly in the muscle, the peptide anticoagulant found with it, and the synthetic plasma built from both. The donors are described as a trauma series. Nothing in the released text says what they survived, or what was in the wound.",
     classification: "cdf",
     proposal:
-      "Their blood does things to ours. Transfusions from the victims of a feeding behave strangely in the lab: they clot late and carry oxygen for longer than they should. We propose a study of what in their blood survives in a victim's, and whether any of it could be turned to our use.",
+      "Blood from feeding victims behaves abnormally in the laboratory. It clots late and carries oxygen for longer than normal. This study will identify what in their blood persists in a victim's, and whether it has medical use.",
     findings:
-      "The victims' red cells carry a modified haemoglobin, picked up from the feeder's saliva, that binds oxygen more tightly and gives it up more slowly in the muscle. In small amounts it is harmless and lasts the life of the cell. A course of injections of the purified protein, given to a volunteer, raised her endurance and her tolerance of blood loss measurably within a month. The same work gives us a synthetic plasma that clots on demand.",
+      "Victims' red cells carry a modified haemoglobin, transferred from the feeder's saliva, that binds oxygen more tightly and releases it more slowly in muscle. In small quantities it is harmless and persists for the life of the cell. A course of the purified protein measurably raised a volunteer's endurance and tolerance of blood loss within a month. The same work yields a synthetic plasma that clots on demand.",
     assessment:
-      "A protein taken from their victims makes our operatives harder to kill. The effect is lasting. Recommend the course for every operative and every recruit, and that the plasma work be licensed out.",
+      "A protein recovered from their victims makes our operatives harder to kill, with a lasting effect. Recommend the course for every operative and recruit, and licensing of the plasma work.",
     outcome:
       "Every operative, and every recruit, gains 5 vitality. The plasma work can be released: a licensee makes and sells it, and pays us for it.",
   },

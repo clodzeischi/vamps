@@ -76,7 +76,16 @@ list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
 * **Information**: public science (topics marked `trade: { public: true }`
   in `data/research.ts`) is ours the moment it's paid for, as if a lab had
   finished it; a project on it stops. Only topics whose prerequisites we
-  know are offered.
+  know are offered. Public: the medicine (Field medicine, Combat surgery),
+  forensics (Forensic pathology, Trace evidence, Stable isotopes, Forensic
+  genetic genealogy), signals (Signal processing, Cryptanalysis,
+  Credibility assessment), Palaeography, and the defence and
+  industrial work (Composite armour, Bite-resistant weave, Shear-thickening
+  fluid, Boron carbide, Image intensification, Doppler sensing, Tracking
+  tags, Persistent ISR, Pyrotechnics, LED arrays, Pulsed xenon, Excimer
+  lasers), however deep in our own vampire research their prerequisites
+  sit (user, 2026-12-15: money buys a player with fiscal discipline past
+  slow labs).
 * **What's for sale**: equipment needing no research, or research that's
   public (public science, or ours once it has leaked). We can buy what we
   haven't researched, within reason. **Never** anything only we could

@@ -17,7 +17,7 @@ describe("science for the section", () => {
     expect(priorOf(s, "humint")).toBe(PRIOR.humint);
   });
 
-  it("Psychophysiology adds to CI; Stable isotopes and the Fournier register to OSINT and HUMINT", () => {
+  it("Credibility assessment adds to CI; Stable isotopes and the Fournier register to OSINT and HUMINT", () => {
     const s = fresh();
     const before = sectionPace(s);
     const [ci, osint, humint] = [before.on("ci"), before.on("osint"), before.on("humint")];

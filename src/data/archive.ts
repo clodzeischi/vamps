@@ -129,7 +129,7 @@ export const ARCHIVE: Record<string, ArchiveFile> = {
       },
       {
         head: "Majorca and the salt road, c. 1340",
-        text: "A confessor's report from Palma, 1334, concerns a Jewish chart-maker's household that sheltered 'a Provençal woman who did not age' and sent her south with traders bound for Mali. Two letters from Sijilmasa in the 1340s describe the same signs among the salt caravans out of Taoudenni. Low to moderate confidence.",
+        text: "A confessor's report from Palma, 1334, concerns a Jewish chart-maker's household that sheltered 'a Provençal woman who did not age' and sent her south with traders bound for Mali. Two letters from Sijilmasa in the 1340s describe the same signs among the salt caravans out of Taghaza. Low to moderate confidence.",
       },
       {
         head: "Macau, c. 1575",

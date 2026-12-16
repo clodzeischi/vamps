@@ -178,9 +178,9 @@ describe("research", () => {
       expect(p.proposal && p.outcome && p.findings, p.id).toBeTruthy();
       // A buyer gets the paragraph marked (R), so a topic for sale must have one.
       if (p.trade && "buyer" in p.trade) expect(p.release, p.id).toBeTruthy();
-      // Science the world already has is nobody's secret.
-      if (p.trade && "public" in p.trade)
-        expect(p.classification ?? "restricted", p.id).toBe("restricted");
+      // Science the world already has is nobody's secret, but our report on turning it on the
+      // enemy may be the Congregation's (CDF); never the Order's most sensitive (OPV).
+      if (p.trade && "public" in p.trade) expect(p.classification, p.id).not.toBe("opv");
       // The portion is written with the enemy taken out: never from an OPV file.
       if (p.release) expect(p.classification, p.id).not.toBe("opv");
       if (p.kind === "engineering") expect(p.classification, p.id).toBeUndefined();
