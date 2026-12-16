@@ -101,7 +101,6 @@ export interface FacilityDef {
 }
 
 const pct = (k: number) => `${Math.round(k * 100)}%`;
-const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 /** Rooms that research gives (docs/design/research.md, "Rooms"): one a base, paid flat. */
 function researchedRoom(
@@ -126,7 +125,7 @@ function researchedRoom(
     max: 1,
     upkeep,
     research: { atLevel: 0, ...research },
-    gives: () => `${gives}, ${usd(upkeep)}/mo upkeep`,
+    gives: () => gives,
   };
 }
 
@@ -240,7 +239,7 @@ export const FACILITIES: Record<BaseUpgradeKind, FacilityDef> = {
     upkeep: 40_000,
     // Unlocked with the biopsy kit: the archives say why we need one of them (user).
     research: { atLevel: 0, id: "archives-1", name: "Vatican Digital Archives I" },
-    gives: (f) => `${f.holds} cells for captives, ${usd(f.upkeep!)}/mo upkeep`,
+    gives: (f) => `${f.holds} cells for captives`,
   },
   bsl4: researchedRoom(
     "bsl4",
@@ -299,9 +298,13 @@ function academy(kind: BaseUpgradeKind, name: string, article: string, gives: st
     step: 1,
     max: 1,
     upkeep,
-    gives: () => `${gives}, ${usd(upkeep)}/mo upkeep`,
+    gives: () => gives,
   };
 }
+
+/** What a room (or a step of one) adds to the month: its flat upkeep, or its running cost (the
+ *  SIGINT centre's, before the region's support scales it); 0 for most. */
+export const monthlyOf = (f: FacilityDef) => f.upkeep ?? f.monthly ?? 0;
 
 /** A facility's build-button line, capitalised. */
 export const givesOf = (f: FacilityDef) => f.gives(f).replace(/^./, (c) => c.toUpperCase());

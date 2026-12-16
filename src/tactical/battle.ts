@@ -682,15 +682,20 @@ export const attackCost = (u: Pick<Unit, "weapon"> & { kind?: UnitKind }) =>
 /** The mode a shot is fired in: the one asked for if the weapon has it, else its first. */
 export const fireMode = (u: Pick<Unit, "weapon">, mode: ShotMode): ShotMode =>
   modesOf(u).includes(mode) ? mode : modesOf(u)[0]!;
+/** Reaction fire comes in the mode last chosen for the weapon in hand (an aimed shot, a burst…). */
+export const reactMode = (u: Pick<Unit, "weapon" | "mode">): ShotMode => fireMode(u, u.mode);
+/** What a reaction costs: the chosen mode's fee (a blow, for a blade or claws). */
+export const reactCost = (u: Pick<Unit, "weapon" | "mode"> & { kind?: UnitKind }) =>
+  u.kind === "drone" ? 0 : weaponTu(u, reactMode(u));
 /** Done for the turn: out of time, or holding it for reaction fire. */
 export const ready = (u: Unit) => u.tu > 0 && !u.overwatch;
 /** Sneaking: each step costs this much more (and is heard only next to the agent: sound.ts). */
 export const SNEAK = { move: 1.5 };
-/** Whether a unit can react to movement with the TU it has: a gun with rounds in it, and the time for a snap shot. */
+/** Whether a unit can react to movement with the TU it has: a gun with rounds in it, and the time for a shot in its mode. */
 export const canReact = (u: Unit) => {
   if (u.kind === "drone") return false;
   const w = WEAPONS[u.weapon];
-  return (w.melee || !w.clip || u.ammo > 0) && u.tu >= attackCost(u);
+  return (w.melee || !w.clip || u.ammo > 0) && u.tu >= reactCost(u);
 };
 
 // ---------------------------------------------------------------------------

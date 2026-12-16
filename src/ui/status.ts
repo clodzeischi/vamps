@@ -5,7 +5,7 @@ import { APTITUDES, type Aptitude, type Role } from "../data/aptitudes";
 import { aptitude } from "../sim/people/aptitudes";
 import type { Person } from "../sim/core/state";
 import { hasIcon, type IconName } from "./components/Icon";
-import { covertLabel } from "../sim/campaign/coverups";
+import { covertHeadline } from "../sim/campaign/coverups";
 import {
   isWounded,
   type Agent,
@@ -80,7 +80,7 @@ export function agentStatus(g: GameState, a: Agent): Status {
   if (c)
     return {
       kind: "covert",
-      label: `${covertLabel(c)}: ${c.title}`,
+      label: covertHeadline(c),
       note: `back in ${timeLeft(c.doneAt - g.time)}`,
       until: c.doneAt,
       coverUpId: c.id,

@@ -183,7 +183,7 @@ export const ARCHIVE: Record<string, ArchiveFile> = {
       },
       {
         head: "The tree",
-        text: "All six lines share one ancestral copy of the provirus. Counting the mutations back, the copies meet in a single infection dated to 1244, with a margin of a few years. The tree has no inner branches: each house's copy comes straight off the root, at a different date: the Sahel Brood around 1340, the Jade Court around 1575, the Huaca Line around 1620, and Ashgrove and the Nullarbor Kin within a few years of each other around 1636–40, which is why those two are near-identical.",
+        text: "All six lines share one ancestral copy of the provirus. Counting the mutations back, the copies meet in a single infection dated to 1244, with a margin of a few years. The tree has no inner branches. Each house's copy comes straight off the root, at a different date: the Sahel Brood around 1340, the Jade Court around 1575, the Huaca Line around 1620, and Ashgrove and the Nullarbor Kin within a few years of each other around 1636–40, which is why those two are near-identical.",
       },
       {
         head: "The root",

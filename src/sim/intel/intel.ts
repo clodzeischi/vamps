@@ -558,7 +558,8 @@ function followUp(s: GameState, lead: Lead, c: IntelCase) {
     (k) => k !== lead.kind,
   );
   const next = composeLead(s, src, via, c.id, rng(s).pick(kinds));
-  next.title = `Follow-up: ${next.title}`;
+  // No colon of its own: a result's title puts one before it ("Contact: …").
+  next.title = `${next.title} (follow-up)`;
   announceLead(s, next);
 }
 

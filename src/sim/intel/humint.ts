@@ -126,7 +126,7 @@ export const ASSET_KINDS: Record<
     base: 25_000,
     weight: 0.5,
     gives:
-      "gets our jets in and out where the region is closed to us: one lands full of armed operators, and takes off again with detainees bound and hooded in the back",
+      "gets our jets in and out where the region is closed to us, landing full of armed operators and taking off with detainees bound and hooded in the back",
     roles: [
       "customs officer",
       "border police captain",
@@ -158,7 +158,7 @@ export const ASSET_KINDS: Record<
     base: 25_000,
     weight: 0.25,
     gives:
-      "gives the intelligence section HUMINT in the region: surer leads, and evidence from people",
+      "gives the intelligence section HUMINT in the region, for surer leads and evidence from people",
     // Two tiers (hidden from the player; sourceTier): most have seen one thing, a few see a great deal.
     roles: [...LOW_INFORMANTS, ...HIGH_INFORMANTS],
   },

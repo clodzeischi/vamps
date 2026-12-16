@@ -9,7 +9,7 @@ and `tactical/battle.ts` (units, TU).
 ## Rules
 
 * **Time units**: operatives 40 + Combat/2 a turn; thralls 50, vampires 72,
-  the eldest 80. Walking 4 TU a tile (a flight of stairs 16, a climb 12);
+  the eldest 80. Walking 4 TU a tile (a flight of stairs 16);
   **each weapon its own flat fee** (user; Paradise Cracked, not X-COM's
   share of the unit's TU), the same whoever fires: so more TU is more shots,
   and a skilled operative fires more often (with a rifle, a 50-TU recruit
@@ -23,8 +23,9 @@ and `tactical/battle.ts` (units, TU).
   (crossbow 12, UV lamps 4, excimer lance 20; else as far as the shooter
   sees, or its scope). Shown in the item's tooltip.
 * **Reaction fire** is automatic: an operative left with a loaded gun and
-  the TU for a snap shot fires at enemies moving in sight (wider cone, no
-  crits); one with a blade strikes an enemy that steps next to it. No
+  the TU for a shot in its chosen fire mode fires at enemies moving in sight
+  in that mode (an aimed shot, a whole burst; wider cone, no crits), so the
+  blue of the move range is what leaves that shot's TU; one with a blade strikes an enemy that steps next to it. No
   overwatch or hunker. Enemies react the same way.
 * **Sneak** (free toggle): steps cost 1.5× and are heard only on the next
   tile; an enemy notices a sneaking operative only in its cone, not its
@@ -360,7 +361,8 @@ vampires and dazzles people (blind a turn).
   the streets are full of witnesses ([geoscape.md](geoscape.md), Secrecy).
 * **Night**: humans see 7/9/11 tiles at new/half/full moon (9 below
   ground, 16 to anything lit); vampires 20.
-* **Climbing**: a wall face to a parapet or an upper window.
+* **No climbing**: vampires walk as anyone does, up and down by the stairs
+  only (user: they came through floors).
 * **Domination**: once a battle, will + d40 against Faith + d40; the
   operative loses a turn. The eldest tries every turn it can't claw.
 

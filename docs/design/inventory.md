@@ -45,6 +45,7 @@ the M110 2 × 4 and 2 × 5 with its can, the machine guns and the rocket launche
   change places: the outgoing piece lies where the incoming one lay.
   **Optimize** packs the hold from the left, filling the gaps; **Sort**
   lays like items together, each kind in its own columns (gaps allowed).
+  The two buttons stay in view while the hold scrolls sideways (user).
 * **Quick kits** (user): the kit window's **Low-vis kit** and **Tactical
   kit** put on the best weapon, armour and head gear for that posture
   (`issueBest`), chosen from the jet's hold first: the armoury only for

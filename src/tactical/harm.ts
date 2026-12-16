@@ -590,14 +590,16 @@ function dedupe(panes: Crossing[]): Crossing[] {
  * its own flight; once the target drops, the rest go on at where it stood
  * (a machine gun's burst runs its length).
  */
-export function burst(b: Battle, s: Unit, t: Unit): BattleEvent[] {
+export function burst(b: Battle, s: Unit, t: Unit, reaction = false): BattleEvent[] {
   const w = WEAPONS[s.weapon];
   const at = aimPoint(b.map, t, t.kind, aimFrom(b, s, t));
   const tile = { x: t.x, y: t.y, z: t.z };
   const events: BattleEvent[] = [];
   for (let i = 0; i < w.burst && (!w.clip || s.ammo > 0); i++)
     events.push(
-      ...(active(t) ? attack(b, s, t, false, "burst") : fire(b, s, at, tile, null, false, "burst")),
+      ...(active(t)
+        ? attack(b, s, t, reaction, "burst")
+        : fire(b, s, at, tile, null, reaction, "burst")),
     );
   // A battle won (or lost) mid-burst ends once the burst has: the rounds play as one.
   return [...events.filter((e) => e.kind !== "end"), ...events.filter((e) => e.kind === "end")];

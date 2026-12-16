@@ -202,11 +202,7 @@ export function addPage(s: GameState, bloodline: string) {
   const after = knowledgeOf(s, bloodline);
   for (const e of LORE[bloodline] ?? [])
     if (before < e.at && after >= e.at && e.at < 100)
-      addLog(
-        s,
-        `New in the file on ${bloodlineById(bloodline)?.name ?? "a bloodline"}: ${e.title} (Archive, 7).`,
-        "good",
-      );
+      addLog(s, `${e.title}, new in the file on ${nameOf(bloodline)} (Archive, 7).`, "good");
 }
 
 /** The site a new operation is run from: a nest, sometimes a den; the lair only when nothing else is left. */

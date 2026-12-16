@@ -468,3 +468,7 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-15: The belt shows one trauma kit, the best carried, centred, as its detailed model; UAS goggles remodelled after the DJI FPV Goggles V2 (two lenses, four splayed antennas at the corners).
 - 2026-12-15: Quick kits choose from the jet's hold first, the armoury only for what it lacks; the battle summary counts operatives lost, not drones; drone tips say they need UAS goggles, the FPV drone is an expendable munition, the recon drone recovered; the facilitator's description is only getting jets in and out (user).
 - 2026-12-15: Real brands for the drone kit (user): the UAS goggles are DJI FPV Goggles, the recon drone the DJI Matrice-T; the Matrice and the FPV drone have their own models and icons. Tooltips sit where they fit, above, else below, inside the screen. Workshop rows: the disciplines under the name, a count and a short Add.
+- 2026-12-15: Vampires don't climb: they path as ground units do, stairs only (user: they came through floors).
+- 2026-12-15: Reaction fire comes in the mode last chosen at that mode's cost (a burst is a whole burst); the move range's blue keeps that shot's TU (user).
+- 2026-12-15: Every room's build card shows Cost, Build and Monthly ($0 shown); a built room's panel shows Monthly (user).
+- 2026-12-15: Tooltips audited for redundancy (user): nothing repeats the label, the chip's cost, an item's rows or name; no sentence with two colons (titles and blurbs joined after a colon carry none).

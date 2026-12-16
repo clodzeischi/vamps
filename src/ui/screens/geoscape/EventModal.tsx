@@ -116,6 +116,17 @@ function BattleOrders({ missionId }: { missionId: string }) {
   const odds = battleOddsFull(g, m)!;
   const p = odds.won;
   const tenths = (x: number) => Math.round(x * 10);
+  // In ten such fights: only the outcomes that would come up at all.
+  const parts = [
+    [odds.won, "win"],
+    [odds.withdrew, "get out under fire"],
+    [odds.lost, "lose everyone"],
+  ] as const;
+  const shown = parts
+    .filter(([x]) => tenths(x) > 0)
+    .map(([x, what]) => `${what} about ${tenths(x)}`);
+  const outcomes =
+    shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : (shown[0] ?? "");
   const word = p >= 0.7 ? "good" : p >= 0.45 ? "fair" : "poor";
   return (
     <div className="orders">
@@ -139,7 +150,7 @@ function BattleOrders({ missionId }: { missionId: string }) {
         data-tip={
           m.battle.dud
             ? "The team searches the place without you; what they find comes in the debrief."
-            : `The team fights it out without you, and spends what the fight takes: wounds, rounds, grenades, kits. In ten such fights they'd win about ${tenths(odds.won)}, get out under fire about ${tenths(odds.withdrew)}, and lose everyone about ${tenths(odds.lost)}.`
+            : `The team fights it out without you, and spends what the fight takes: wounds, rounds, grenades, kits.${outcomes ? ` In ten such fights they'd ${outcomes}.` : ""}`
         }
       >
         <span className="order-head">

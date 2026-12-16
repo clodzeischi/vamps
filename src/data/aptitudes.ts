@@ -37,7 +37,7 @@ export const APTITUDES: Record<Role, AptitudeDef[]> = {
       id: "insight",
       name: "Insight",
       short: "INS",
-      covers: "Reading people: interrogation, sources, spotting a lie.",
+      covers: "Reading people in interrogation, handling sources, spotting a lie.",
     },
     {
       id: "faith",
@@ -57,7 +57,7 @@ export const APTITUDES: Record<Role, AptitudeDef[]> = {
       id: "psychology",
       name: "Psychology",
       short: "PSY",
-      covers: "the mind: domination, thralls, faith under pressure",
+      covers: "the mind under domination, thralls, faith under pressure",
     },
     {
       id: "physics",
@@ -88,25 +88,25 @@ export const APTITUDES: Record<Role, AptitudeDef[]> = {
       id: "osint",
       name: "OSINT",
       short: "OSI",
-      covers: "open sources: the press, registries, social media; works anywhere",
+      covers: "the press, registries, social media; works anywhere",
     },
     {
       id: "humint",
       name: "HUMINT",
       short: "HUM",
-      covers: "people: sources, debriefs, the police reports",
+      covers: "sources, debriefs, the police reports",
     },
     {
       id: "sigint",
       name: "SIGINT",
       short: "SIG",
-      covers: "traffic: phones, networks, what the stations pick up",
+      covers: "phones, networks, what the stations pick up",
     },
     {
       id: "ci",
       name: "CI",
       short: "CI",
-      covers: "counter-intelligence: is it true? weighs the evidence",
+      covers: "counter-intelligence, weighing whether the evidence is true",
     },
   ],
 };

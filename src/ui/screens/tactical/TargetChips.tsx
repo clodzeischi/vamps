@@ -159,7 +159,7 @@ export function TargetChips(p: ChipProps) {
             <button
               key={`sedate-${t.id}`}
               className={`target-chip finish${why ? " short" : ""}`}
-              data-tip={`${injectCost} TU: ${ITEMS[p.activeItem!].description}${why ? `\n${why}` : ""}`}
+              data-tip={`${ITEMS[p.activeItem!].description}${why ? `\n${why}` : ""}`}
               onClick={() => act(commandInject(b, me, t, p.activeItem))}
             >
               <Icon name={itemGlyph(p.activeItem!)} size={14} /> Sedate {t.name}{" "}
@@ -171,7 +171,7 @@ export function TargetChips(p: ChipProps) {
         <button
           key={`take-${f.id}`}
           className={`target-chip finish${me.tu < TU_COST.capture ? " short" : ""}`}
-          data-tip={`${TU_COST.capture} TU: cuffs, a hood, out to the aircraft. A captive for containment, if a base has a free cell. With a win the team carries out any still asleep.`}
+          data-tip={`Cuffs, a hood, out to the aircraft. A captive for containment, if a base has a free cell. With a win the team carries out any still asleep.`}
           onClick={() => act(commandCapture(b, me, f))}
         >
           <Icon name="capture" size={14} /> Take {f.name} alive{" "}
@@ -185,7 +185,7 @@ export function TargetChips(p: ChipProps) {
             <button
               key={`patch-${t.id}`}
               className={`target-chip finish${why ? " short" : ""}`}
-              data-tip={`${healCost} TU: up to ${Math.min(heals, t.maxHp - t.hp)} health back.${why ? `\n${why}` : ""}`}
+              data-tip={`Up to ${Math.min(heals, t.maxHp - t.hp)} health back.${why ? `\n${why}` : ""}`}
               onClick={() => act(commandHeal(b, me, t, p.activeItem))}
             >
               <Icon name="medkit" size={14} /> Patch {t === me ? "self" : t.name}{" "}
@@ -197,26 +197,28 @@ export function TargetChips(p: ChipProps) {
         <button
           key={f.id}
           className="target-chip finish"
-          data-tip={`${finishCost(b)} TU, and quiet: an injection of the haemolytic agent turns its blood to gel. It rises in ${plural(f.torpor, "turn")} otherwise.`}
+          data-tip={`A quiet injection of the haemolytic agent turns its blood to gel. It rises in ${plural(f.torpor, "turn")} otherwise.`}
           onClick={() => act(commandFinish(b, me, f))}
         >
-          <Icon name="destroy" size={14} /> Finish the vampire
+          <Icon name="destroy" size={14} /> Finish the vampire{" "}
+          <span className="tu-cost">{finishCost(b)} TU</span>
         </button>
       ))}
       {p.bleeder && (
         <button
           className="target-chip finish"
-          data-tip={`${TU_COST.stabilize} TU: a field dressing. ${p.bleeder.name} stays down, but stops bleeding (${plural(p.bleeder.bleeding, "turn")} left otherwise). The down come home if we win; left behind, they're lost.`}
+          data-tip={`A field dressing. ${p.bleeder.name} stays down, but stops bleeding (${plural(p.bleeder.bleeding, "turn")} left otherwise). The down come home if we win; left behind, they're lost.`}
           onClick={() => act(commandStabilize(b, me, p.bleeder!))}
         >
-          <Icon name="field-medicine" size={14} /> Stabilize {p.bleeder.name}
+          <Icon name="field-medicine" size={14} /> Stabilize {p.bleeder.name}{" "}
+          <span className="tu-cost">{TU_COST.stabilize} TU</span>
         </button>
       )}
       {p.doors.map((d) => (
         <button
           key={`door-${d.x},${d.y},${d.z},${d.dx}`}
           className={`target-chip finish${me.tu < TU_COST.door ? " short" : ""}`}
-          data-tip={`${TU_COST.door} TU: open it, and see in (and be seen). It stays open. Walking through a closed door opens it too, for the same.`}
+          data-tip={`Open it, and see in (and be seen). It stays open. Walking through a closed door opens it too, for the same.`}
           onClick={() => act(commandOpenDoor(b, me, d))}
         >
           <Icon name="door" size={14} /> Open the door{" "}
@@ -226,20 +228,22 @@ export function TargetChips(p: ChipProps) {
       {p.prisoner && (
         <button
           className="target-chip finish"
-          data-tip={`${TU_COST.free} TU: cut them loose. From next turn they move with the team; get them to the landing zone, or keep them alive to the end.`}
+          data-tip={`Cut them loose. From next turn they move with the team; get them to the landing zone, or keep them alive to the end.`}
           onClick={() => act(commandFree(b, me, p.prisoner!))}
         >
-          <Icon name="release" size={14} /> Free the prisoner
+          <Icon name="release" size={14} /> Free the prisoner{" "}
+          <span className="tu-cost">{TU_COST.free} TU</span>
         </button>
       )}
       {p.bodies.map((f) => (
         <button
           key={`take-${f.id}`}
           className="target-chip finish"
-          data-tip={`${TU_COST.capture} TU: bind it, hood it, carry it to the aircraft. A captive for containment, if a base has a free cell (otherwise it's burned before the team leaves).`}
+          data-tip={`Bind it, hood it, carry it to the aircraft. A captive for containment, if a base has a free cell (otherwise it's burned before the team leaves).`}
           onClick={() => act(commandCapture(b, me, f))}
         >
-          <Icon name="capture" size={14} /> Take it alive
+          <Icon name="capture" size={14} /> Take it alive{" "}
+          <span className="tu-cost">{TU_COST.capture} TU</span>
         </button>
       ))}
       {samples.map((f) => {
@@ -248,10 +252,10 @@ export function TargetChips(p: ChipProps) {
           <button
             key={`sample-${f.id}`}
             className={`target-chip finish${why ? " short" : ""}`}
-            data-tip={`${biopsy?.cost ?? TU_COST.biopsy} TU: a needle and a bone drill, the tissue into a cold vial and the vial into the pack. A sample for the laboratories (${plural(left, "sample")} left in the kit).${why ? `\n${why}` : ""}`}
+            data-tip={`A needle and a bone drill, the tissue into a cold vial and the vial into the pack. A sample for the laboratories (${plural(left, "sample")} left in the kit).${why ? `\n${why}` : ""}`}
             onClick={() => act(commandBiopsy(b, me, f))}
           >
-            <Icon name="biopsy-kit" size={14} /> Take a sample
+            <Icon name="biopsy-kit" size={14} /> Take a sample{" "}
             <span className="tu-cost">{biopsy?.cost ?? TU_COST.biopsy} TU</span>
           </button>
         );

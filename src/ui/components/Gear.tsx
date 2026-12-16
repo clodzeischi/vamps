@@ -2,7 +2,7 @@
 // operative, drag and drop between their loadout and the stock), the
 // operative's profile, gear icons, the courier.
 import { isAmmo } from "../../data/ammo";
-import { ITEM_IDS, ITEMS, profileOf, type ItemId } from "../../data/equipment";
+import { ITEM_IDS, ITEMS, type ItemId } from "../../data/equipment";
 import { KIT, type KitId } from "../../data/kit";
 import type { HoldOrder } from "../../sim/base/load";
 import {
@@ -59,7 +59,7 @@ export function ProfileBar({ n, max = 12 }: { n: number; max?: number }) {
   return (
     <span
       className="profile-bar"
-      data-tip={`Profile ${n}: ${n === 0 ? "nothing shows" : n <= PLAINCLOTHES_PROFILE ? "armed, but it passes for plainclothes" : "tactical: nobody mistakes it for anything else"}`}
+      data-tip={`Profile ${n}: ${n === 0 ? "nothing shows" : n <= PLAINCLOTHES_PROFILE ? "armed, but it passes for plainclothes" : "tactical, and nobody mistakes it for anything else"}`}
     >
       {Array.from({ length: Math.max(max, n) }, (_, i) => (
         <i key={i} className={i < n ? (i < PLAINCLOTHES_PROFILE ? "on" : "on loud") : ""} />
@@ -129,7 +129,6 @@ function useStoreMoves(a: Agent, stores: Stock[]) {
  *  Optimize and Sort buttons). */
 export function storeView(
   st: Stock,
-  note = true,
   command?: ReturnType<typeof useStore.getState>["command"],
   g?: ReturnType<typeof useGame>,
 ): StoreView {
@@ -139,7 +138,6 @@ export function storeView(
     items: ITEM_IDS.filter((x) => x !== "knife" && st.count(x) > 0).map((x) => ({
       item: x,
       count: st.count(x),
-      ...(note ? { note: `profile ${profileOf(x)}` } : {}),
     })),
     ...(st.craft
       ? {
@@ -196,7 +194,7 @@ function Equip({ a }: { a: Agent }) {
       onMove={onMove}
       onUnload={away ? undefined : onUnload}
       // The jet's hold first, then the armoury.
-      stores={stores.map((x) => storeView(x, true, command, g)).reverse()}
+      stores={stores.map((x) => storeView(x, command, g)).reverse()}
       sheet={
         // The quick kits under the operative's sheet, beside the slots they fill: nothing above them
         // changes size, so they stay put when clicked (ui.md).

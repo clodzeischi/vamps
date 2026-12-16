@@ -155,31 +155,7 @@ describe("vampires", () => {
     expect(heatAt(b, P(11, 9))).toBe(0);
   });
 
-  it("climb onto a roof over the parapet; thralls take the stairs or nothing", () => {
-    const m = field();
-    // A one-storey block, 6 × 6, with a roof and parapet on level 1 and no way up inside.
-    for (let y = 8; y < 14; y++)
-      for (let x = 8; x < 14; x++) {
-        const rim = x === 8 || y === 8 || x === 13 || y === 13;
-        setTile(m, x, y, 0, rim ? T.WALL : T.FLOOR, "brick");
-        setTile(m, x, y, 1, rim ? T.LOW : T.FLOOR, rim ? "parapet" : "roof");
-      }
-    const b = setup(
-      m,
-      [P(1, 1)],
-      [
-        { p: P(10, 7), side: "vampire" },
-        { p: P(11, 7), side: "thrall" },
-      ],
-      { night: true },
-    );
-    const [v, th] = enemies(b);
-    const roof = idx(m, 10, 9, 1);
-    expect(reach(b, v!, 999).cost.has(roof)).toBe(true);
-    expect(reach(b, th!, 999).cost.has(roof)).toBe(false);
-  });
-
-  it("climb thin walls: up the face and over the parapet, in at an upper window, and out again", () => {
+  it("walk as anyone does: no climbing a wall, in at an upper window or out of one", () => {
     const m = emptyMap(20, 20, 3, 0, "urban", 1);
     for (let y = 0; y < 20; y++)
       for (let x = 0; x < 20; x++) setTile(m, x, y, 0, T.FLOOR, "pavement");
@@ -208,15 +184,16 @@ describe("vampires", () => {
       { night: true },
     );
     const [v, th] = enemies(b);
-    // Not through the wall on foot.
-    expect(reach(b, th!, 999).cost.has(idx(m, 10, 10, 0))).toBe(false);
-    // In at the window to the upper floor (the floor over the ground storey is solid there).
-    const vr = reach(b, v!, 999);
-    expect(vr.cost.has(idx(m, 10, 8, 1))).toBe(true);
-    expect(reach(b, th!, 999).cost.has(idx(m, 10, 8, 1))).toBe(false);
-    // And out again: from inside, down to the street.
+    for (const u of [v!, th!]) {
+      const r = reach(b, u, 999);
+      // Not through the wall, in at the window, or onto the roof.
+      expect(r.cost.has(idx(m, 10, 10, 0))).toBe(false);
+      expect(r.cost.has(idx(m, 10, 8, 1))).toBe(false);
+      expect(r.cost.has(idx(m, 10, 10, 2))).toBe(false);
+    }
+    // Nor out again from inside, down to the street.
     Object.assign(v!, P(10, 9, 1));
-    expect(reach(b, v!, 999).cost.has(idx(m, 10, 7, 0))).toBe(true);
+    expect(reach(b, v!, 999).cost.has(idx(m, 10, 7, 0))).toBe(false);
   });
 
   it("keep out of the sun by day, and burn in it", () => {

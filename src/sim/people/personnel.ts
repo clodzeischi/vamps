@@ -225,8 +225,7 @@ export function hireBlocker(s: GameState, baseId: string, role: Role): string | 
   const f = role === "operator" ? null : STAFF[role].facility;
   if (f && role !== "operator") {
     const room = staffRoom(base, role);
-    if (!room)
-      return `${base.name} has no ${FACILITIES[f].name.toLowerCase().replace(/s$/, "")} yet.`;
+    if (!room) return `${base.name} has no ${FACILITIES[f].article.replace(/^an? /, "")} yet.`;
     if (staffAt(s, base, role) >= room)
       return `No room: build another ${FACILITIES[f].article.replace(/^an? /, "")}.`;
   }

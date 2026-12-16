@@ -31,7 +31,7 @@ import {
   unitAt,
   unitById,
   visibleFoes,
-  attackCost,
+  reactCost,
   ready,
   TU_PER_TILE,
   modesOf,
@@ -365,8 +365,8 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       });
       return;
     } else if (r && me) {
-      // Yellow: everywhere the TU reach. Blue: where there's still time for an attack.
-      const keep = me.tu - attackCost(me);
+      // Yellow: everywhere the TU reach. Blue: where there's still time to fire in the chosen mode (reaction fire).
+      const keep = me.tu - reactCost(me);
       let tiles = [...r.cost].map(([i, c]) => ({ ...fromIdx(map, i), dash: c > keep + 1e-6 }));
       // A drone: only where it can fly at the height shown, drawn on the floor under each.
       if (me.kind === "drone")
@@ -391,7 +391,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
     if (!hover || !r || !me || busy || force || turning || unitAt(b, hover)) return clear();
     const cost = r.cost.get(idx(map, hover.x, hover.y, hover.z));
     if (cost === undefined) return clear();
-    const dashing = cost > me.tu - attackCost(me) + 1e-6;
+    const dashing = cost > me.tu - reactCost(me) + 1e-6;
     const path = pathTo(b, r, hover) ?? [];
     // The steps an enemy in view would see the agent on (it would stop at the first new one it sees).
     const watching = b.units.filter(

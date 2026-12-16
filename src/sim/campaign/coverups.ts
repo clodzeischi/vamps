@@ -100,7 +100,7 @@ export function startCoverUp(s: GameState, id: string, agentIds: string[]): stri
   c.agentIds = [...agentIds];
   c.startedAt = s.time;
   c.doneAt = s.time + c.days * DAY;
-  addLog(s, `${covertLabel(c)} under way: ${c.title}.`);
+  addLog(s, `${covertHeadline(c)}, under way.`);
   return null;
 }
 
@@ -222,6 +222,14 @@ export const covertLabel = (c: CoverUp) =>
         : c.kind === "spot"
           ? "Looking for a source"
           : "Cover-up";
+
+/** A job as one line: its title where that already says what it is ("Debrief: …", "Looking for a
+ *  source: …"), else the kind before it. Never two colons. */
+export const covertHeadline = (c: CoverUp) =>
+  c.title.includes(": ") ? c.title : `${covertLabel(c)}: ${c.title}`;
+/** Who or where a job is about: its title after any "Debrief: " and the like. */
+const covertSubject = (c: CoverUp) =>
+  c.title.includes(": ") ? c.title.slice(c.title.indexOf(": ") + 2) : c.title;
 
 /** What success brings, in a few words. */
 export const coverUpReward = (c: CoverUp) =>
@@ -359,14 +367,14 @@ function finish(s: GameState, c: CoverUp) {
     ...(heading ? { heading } : {}),
     // What a source or an agent of ours gave us (a meeting, a debrief, a call): the HUMINT card.
     ...(c.kind === "meeting" || c.kind === "call" ? { scene: "humint" as const } : {}),
-    title: `${word}: ${c.title}`,
+    title: `${word}: ${covertSubject(c)}`,
     body,
     regionId: c.regionId,
     pos: c.pos,
     effects: effects.join(" · "),
     improved,
   });
-  addLog(s, `${word}: ${c.title}.`, tone);
+  addLog(s, `${word}: ${covertSubject(c)}.`, tone);
 }
 
 /** Daily chance of a new offer: a steady trickle, more after noise and when secrecy is low. */

@@ -20,6 +20,12 @@
   bullets, the description last under a rule. The tooltip's markup (`## `
   title, `~ ` subtitle, `@ label⇥value⇥tone` row, `* ` effect, `> `
   prose) is open to any other tooltip.
+* **No redundancy in a tooltip** (user, 2026-12-15): it doesn't repeat
+  the button's label or a cost the button already shows (a chip's TU), an
+  item's description doesn't repeat its name, rows or bullets, and no
+  sentence has two colons: text joined after a "Label: " prefix (a job's
+  or lead's title, a discipline's or an asset's blurb) has no colon of its
+  own.
 * **Closing** is one ✕ in the top right corner, everywhere.
 * Internal mechanics (rates, thresholds, odds) stay hidden: the player
   sees state, not the formula.

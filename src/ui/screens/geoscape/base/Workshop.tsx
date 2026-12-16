@@ -406,8 +406,8 @@ function Queue({ base, score }: { base: Installation; score: Score }) {
               label: "Abandon",
               tip:
                 units > 1
-                  ? "Abandon: the rest of the order is dropped; the one under way and its materials so far are lost"
-                  : "Abandon: progress and the materials used so far are lost",
+                  ? "The rest of the order is dropped; the one under way and its materials so far are lost"
+                  : "Progress and the materials used so far are lost",
               onClick: () => command((s) => cancelProject(s, a.id), `${p.name} abandoned.`),
             }}
             drag={drag(a.id, i)}

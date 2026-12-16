@@ -151,7 +151,7 @@ describe("the intelligence section", () => {
       const same = s.leads.filter((l) => l.caseId === lead.caseId);
       if (same.length > 1) {
         found = true;
-        expect(same[1]!.title).toMatch(/^Follow-up/);
+        expect(same[1]!.title).toMatch(/\(follow-up\)$/);
         expect(confidence(s, same[1]!)).toBe(confidence(s, lead));
       }
     }

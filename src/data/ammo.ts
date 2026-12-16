@@ -123,32 +123,33 @@ function bullets(
     ...rest,
   });
   return [
-    t("ball", "ball", 1, 1, 1, { description: `${name} full metal jacket. The standard round.` }),
+    t("ball", "ball", 1, 1, 1, { description: "Full metal jacket: the standard round." }),
     t("hp", "hollow-point", 1.25, 1, 1.25, {
       armour: 2,
-      description: `${name} hollow-point. Expands on impact: greater damage to unarmoured targets, poor against armour.`,
+      description: "Expands on impact: greater damage to unarmoured targets, poor against armour.",
     }),
     t("ap", "armour-piercing", 0.9, 1, 1.5, {
       armour: 1 / 3,
-      description: `${name} armour-piercing. Hardened core defeats most armour, at slightly reduced damage.`,
+      description: "Hardened core that defeats most armour, at slightly reduced damage.",
     }),
     t("incendiary", "incendiary", 0.8, 1.05, 2.5, {
       fire: Math.round(ball.damage * 0.3),
       requires: "pyrotechnics",
-      description: `${name} incendiary. Burning tip; sustained hits reduce a vampire in torpor to ash.`,
+      description: "A burning tip, for finishing a body that will not stay down.",
     }),
     t("match", "match", 1.15, 0.75, 2, {
-      description: `${name} match grade. Hand-loaded and expensive; tighter grouping and greater damage.`,
+      description: "Match grade, hand-loaded and expensive: tighter grouping and greater damage.",
     }),
     t("silver", "silver frangible", 1, 1.05, 5, {
       class: "silver",
       requires: "vampire-physiology",
-      description: `${name} silver frangible. Greater damage to vampires, reduced damage to people.`,
+      description: "Frangible silver. Greater damage to vampires, reduced damage to people.",
     }),
     t("haemolytic", "haemolytic", 0.9, 1, 6.5, {
       class: "haemolytic",
       requires: "haemolytic-chemistry",
-      description: `${name} haemolytic. Coagulates vampire blood: a vampire it brings down does not rise again; one it wounds is slowed.`,
+      description:
+        "Coagulates vampire blood. A vampire it brings down does not rise again; one it wounds is slowed.",
     }),
   ];
 }
@@ -205,8 +206,7 @@ const LIST: AmmoDef[] = [
     ignites: true,
     cost: 24,
     requires: "pyrotechnics",
-    description:
-      '12-gauge incendiary shell ("dragon\'s breath"): magnesium pellets that set the target alight.',
+    description: "Incendiary 12-gauge shell of magnesium pellets.",
   },
   {
     id: "bolt-standard",
@@ -258,7 +258,7 @@ const LIST: AmmoDef[] = [
     ignites: true,
     cost: 400,
     requires: "pyrotechnics",
-    description: "Crossbow bolt with a magnesium head. Sets the target alight.",
+    description: "Crossbow bolt with a magnesium head.",
   },
   {
     id: "bolt-haemolytic",
@@ -298,7 +298,7 @@ const LIST: AmmoDef[] = [
     sedates: "thrall",
     cost: 150,
     description:
-      "Dart with a dose of fast-acting anaesthetic. A thrall it hits is rendered unconscious and can be taken alive. Vampires metabolise it without effect.",
+      "Dart with a dose of fast-acting anaesthetic. Vampires metabolise it without effect.",
   },
   {
     id: "bolt-vampire-sedative",
@@ -311,8 +311,7 @@ const LIST: AmmoDef[] = [
     sedates: "vampire",
     cost: 900,
     requires: "vampire-sedation",
-    description:
-      "Dart with a sedative vampire blood cannot break down. Below half health, the target enters torpor long enough to be taken alive; in torpor, it stays down longer; otherwise it is slowed.",
+    description: "Dart with a sedative vampire blood cannot break down.",
   },
   ...(Object.keys(SILENCER_HOUSES) as SampleHouse[]).map((house): AmmoDef => ({
     id: `silencer-${house}`,
@@ -367,7 +366,7 @@ const LIST: AmmoDef[] = [
     blast: { radius: 3, class: "ballistic" },
     cost: 800,
     tactical: true,
-    description: "84 mm anti-personnel round. Disperses flechettes over a wide area; little fire.",
+    description: "Disperses flechettes over a wide area; little fire.",
   },
   {
     id: "84mm-incendiary",
@@ -382,7 +381,7 @@ const LIST: AmmoDef[] = [
     cost: 1_000,
     tactical: true,
     requires: "pyrotechnics",
-    description: "84 mm incendiary round. Leaves the impact area burning.",
+    description: "Incendiary fill for the Carl Gustav.",
   },
   {
     id: "lamp-battery",

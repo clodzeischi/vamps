@@ -26,7 +26,6 @@ import { setMode } from "../../../tactical/inventory";
 import { SOUND, stepSound } from "../../../tactical/movement";
 import type { IconName } from "../../components/Icon";
 import type { BindingId } from "../../keys";
-import { MODE_NAME } from "./shotTip";
 
 export interface Command {
   id: string;
@@ -58,11 +57,9 @@ export interface CommandContext {
 
 const MODE_LABEL: Record<ShotMode, string> = { snap: "Snap", aimed: "Aimed", burst: "Burst" };
 
-function modeTip(me: Unit, mode: ShotMode): string {
-  if (mode === "snap") return "Snap shot.";
-  if (mode === "aimed") return "Aimed shot.";
-  return `${WEAPONS[me.weapon].burst} rounds at one target.`;
-}
+/** A mode's own line: only a burst has more to say than its name. */
+const modeTip = (me: Unit, mode: ShotMode) =>
+  mode === "burst" ? [`${WEAPONS[me.weapon].burst} rounds at one target.`] : [];
 
 /** Fire modes (when the weapon has more than one) and reload. */
 export function weaponCommands(c: CommandContext): Command[] {
@@ -104,8 +101,9 @@ function fireModeCommand(c: CommandContext, mode: ShotMode): Command {
     on: chosen,
     blocker: null,
     tip: [
-      `Fire mode: ${MODE_NAME[mode].toLowerCase()}, ${shotCost(me, mode)} TU.`,
-      modeTip(me, mode),
+      `Fire mode, ${shotCost(me, mode)} TU ${mode === "burst" ? "a burst" : "a shot"}.`,
+      ...modeTip(me, mode),
+      "Reaction fire comes in this mode too, at its cost.",
       "Ctrl-click to target a spot.",
     ],
     run: () => {
@@ -152,7 +150,7 @@ export function agentCommands(c: CommandContext): Command[] {
     label: "Inventory",
     key: "inventory",
     blocker: null,
-    tip: ["Open the operator's inventory and stats."],
+    tip: ["The operator's kit and stats."],
     run: c.openInventory,
   };
   return [sneak, backpack, inventory];

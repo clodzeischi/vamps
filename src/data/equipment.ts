@@ -297,7 +297,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     firepower: 1.6,
     weapon: "m249",
     description:
-      "5.56 mm light machine gun (squad automatic weapon). Fires six-round bursts from a 30-round box.",
+      "5.56 mm light machine gun (squad automatic weapon), belt-fed. Fires only in bursts.",
   },
   m240b: {
     id: "m240b",
@@ -309,7 +309,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     firepower: 1.7,
     weapon: "m240b",
     description:
-      "7.62 mm general-purpose machine gun. Fires six-round bursts with a wider dispersion than the M249, at full rifle power.",
+      "7.62 mm general-purpose machine gun. Fires only in bursts, wider than the M249's, at full rifle power.",
   },
   rpg: {
     id: "rpg",
@@ -402,7 +402,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     use: "throw",
     consumable: true,
     description:
-      "Fragmentation grenade. Steel fragments out to 2 tiles, hardest where it lands; armour helps. Vampires shrug off some of it. Loud. Single use.",
+      "Fragmentation grenade. Steel fragments out to 2 tiles, hardest where it lands; armour helps. Vampires shrug off some of it. Loud.",
   },
   medkit: {
     id: "medkit",
@@ -417,7 +417,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     consumable: true,
     courier: true,
     description:
-      "Individual first aid kit: tourniquets and dressings. Treats the carrier or an adjacent operative for 10 health; three uses.",
+      "Individual first aid kit, tourniquets and dressings. Treats the carrier or an adjacent operative.",
   },
   "uhmwpe-vest": {
     id: "uhmwpe-vest",
@@ -432,7 +432,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     claws: 0.7,
     requires: "bite-weave",
     description:
-      "Concealable vest of ultra-high-molecular-weight polyethylene. Teeth and claws tend to slide off it: claw damage reduced by 30%.",
+      "Concealable vest of ultra-high-molecular-weight polyethylene. Teeth and claws tend to slide off it.",
   },
   "stf-vest": {
     id: "stf-vest",
@@ -474,7 +474,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     courier: true,
     requires: "combat-surgery",
     description:
-      "Advanced trauma kit: junctional tourniquets, haemostatic gauze, whole blood. Treats the carrier or an adjacent operative for 20 health; four uses. Restocked at base.",
+      "Junctional tourniquets, haemostatic gauze, whole blood. Treats the carrier or an adjacent operative. Restocked at base.",
   },
   "uv-flare": {
     id: "uv-flare",
@@ -528,7 +528,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     courier: true,
     requires: "sensory-physiology",
     description:
-      "Stun grenade. Thralls within 2 tiles who see the detonation lose their next turn. Loud. Single use.",
+      "Stun grenade. Thralls within 2 tiles who see the detonation lose their next turn. Loud.",
   },
   strobe: {
     id: "strobe",
@@ -542,7 +542,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     courier: true,
     requires: "sensory-physiology",
     description:
-      "Thrown strobe tuned to the vampire retina. Vampires within 5 tiles who see it lose half their next turn. Silent. Single use.",
+      "Thrown strobe tuned to the vampire retina. Vampires within 5 tiles who see it lose half their next turn. Silent.",
   },
   "biopsy-kit": {
     id: "biopsy-kit",
@@ -555,7 +555,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     courier: true,
     requires: "archives-1",
     description:
-      "Biopsy needles, bone drill and cold vials. Used beside a vampire's body (in torpor, or destroyed but not burned) to take a tissue sample for the laboratory. Four samples; restocked at base.",
+      "Biopsy needles, bone drill and cold vials. Used beside a vampire's body (in torpor, or destroyed but not burned) to take a tissue sample for the laboratory. Restocked at base.",
   },
   "haem-serum": {
     id: "haem-serum",
@@ -571,7 +571,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     courier: true,
     requires: "tissue-regeneration",
     description:
-      "Autoinjector of synthesised vampire repair factor. Restores 25 health at once, then 5 per turn for three turns. Single use.",
+      "Autoinjector of synthesised vampire repair factor: health at once, then more each turn.",
   },
   sedative: {
     id: "sedative",
@@ -585,7 +585,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     consumable: true,
     courier: true,
     description:
-      "Autoinjector of fast-acting anaesthetic, administered to an adjacent thrall. The thrall is rendered unconscious and can be taken alive. Vampires metabolise it without effect. Single use.",
+      "Autoinjector of fast-acting anaesthetic, administered to an adjacent thrall. The thrall is rendered unconscious and can be taken alive. Vampires metabolise it without effect.",
   },
   "vampire-sedative": {
     id: "vampire-sedative",
@@ -600,7 +600,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     courier: true,
     requires: "vampire-sedation",
     description:
-      "Autoinjector of a sedative vampire blood cannot break down, administered to an adjacent vampire. Below half health, it enters torpor long enough to be taken alive; in torpor, it stays down three turns longer; otherwise it loses part of its next turn. Single use.",
+      "Autoinjector of a sedative vampire blood cannot break down, administered to an adjacent vampire. Below half health, it enters torpor long enough to be taken alive; in torpor, it stays down three turns longer; otherwise it loses part of its next turn.",
   },
   sparkle: {
     id: "sparkle",
@@ -614,7 +614,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     courier: true,
     requires: "pulsed-xenon",
     description:
-      "Pulsed-xenon flash grenade. A burst of ultraviolet burns vampires within 2 tiles, destroys any it brings down permanently, and reduces bodies in torpor to ash. Harmless to people. Single use.",
+      "Pulsed-xenon flash grenade. A burst of ultraviolet burns vampires within 2 tiles, destroys any it brings down permanently, and reduces bodies in torpor to ash. Harmless to people.",
   },
   "lumen-365": {
     id: "lumen-365",
@@ -627,7 +627,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     weapon: "lumen-365",
     requires: "led-arrays",
     description:
-      "UVA LED array behind a focusing lens. A 4-tile beam that burns vampires and ignores armour; 60% more damage to a house sensitive at 365 nm. Dazzles people for one turn without injury. Four shots per battery.",
+      "UVA LED array behind a focusing lens. Its beam burns vampires and ignores armour; 60% more damage to a house sensitive at 365 nm. Dazzles people for one turn without injury.",
   },
   "lumen-405": {
     id: "lumen-405",
@@ -640,7 +640,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     weapon: "lumen-405",
     requires: "led-arrays",
     description:
-      "Violet LED array behind a focusing lens. A 4-tile beam that burns vampires and ignores armour; 60% more damage to a house sensitive at 405 nm. Dazzles people for one turn without injury. Four shots per battery.",
+      "Violet LED array behind a focusing lens. Its beam burns vampires and ignores armour; 60% more damage to a house sensitive at 405 nm. Dazzles people for one turn without injury.",
   },
   "excimer-lance": {
     id: "excimer-lance",
@@ -653,7 +653,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     weapon: "excimer-lance",
     requires: "excimer",
     description:
-      "Xenon-chloride excimer laser, 308 nm. A silent beam out to 20 tiles that burns vampires and ignores armour; 60% more damage to a house sensitive to UVB. Barely marks people but dazzles them for one turn. Four shots per capacitor.",
+      "Xenon-chloride excimer laser, 308 nm. A silent beam that burns vampires and ignores armour; 60% more damage to a house sensitive to UVB. Barely marks people but dazzles them for one turn.",
   },
   "night-optics": {
     id: "night-optics",
@@ -665,7 +665,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     optics: "night",
     requires: "image-intensification",
     description:
-      "Head-mounted image-intensifier. Extends night vision to 14 tiles (unaided: 7 to 11, by moonlight). Head-mounted: flipped up by day.",
+      "Head-mounted image intensifier, flipped up by day. Extends night vision to 14 tiles (unaided, 7 to 11 by moonlight).",
   },
   "thermal-sight": {
     id: "thermal-sight",
@@ -677,7 +677,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     optics: "thermal",
     requires: "thermoregulation",
     description:
-      "Head-mounted thermal imager. Vampires run below ambient body temperature and show as cold shapes out to 14 tiles, day or night, including the Jade Court. Head-mounted.",
+      "Head-mounted thermal imager. Vampires run below ambient body temperature and show as cold shapes out to 14 tiles, day or night, including the Jade Court.",
   },
   "uas-goggles": {
     id: "uas-goggles",
@@ -688,7 +688,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 1_000,
     courier: true,
     description:
-      "DJI FPV Goggles: the video link to a drone. Needed to fly the Matrice or an FPV drone; pushed up on the forehead until one is in the air.",
+      "The video link to a drone. Needed to fly the Matrice or an FPV drone; pushed up on the forehead until one is in the air.",
   },
   "motion-tracker": {
     id: "motion-tracker",
@@ -727,7 +727,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     consumable: true,
     courier: true,
     description:
-      "Enterprise quadcopter with wide, zoom and thermal cameras, flown by hand. Launched to a tile beside the operator, it flies and scouts under its own orders: darkness doesn't hide anyone from it. It can't open a door or a window and never attacks. Recovered at the end of the fight if still flying.",
+      "Enterprise quadcopter with wide, zoom and thermal cameras, flown by hand. Launched to a tile beside the operator, it flies and scouts under its own orders: darkness doesn't hide anyone from it. It can't open a door or a window and never attacks.",
   },
   "fpv-drone": {
     id: "fpv-drone",
@@ -739,7 +739,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     use: "launch",
     consumable: true,
     description:
-      "First-person-view racing drone with an 84 mm high-explosive warhead strapped under it. Flown like the Matrice, for two turns: it goes off like a Carl Gustav round on touching an enemy, or at the end of its second turn wherever it is. Never recovered.",
+      "First-person-view racing drone with an 84 mm high-explosive warhead strapped under it. Flown like the Matrice, for two turns: it goes off like a Carl Gustav round on touching an enemy, or at the end of its second turn wherever it is.",
   },
   ...SAMPLE_ITEMS,
   [PERFECTI_SAMPLE]: {
@@ -870,8 +870,8 @@ export interface WeaponDef {
   /**
    * What each way of firing costs, in time units, the same for every shooter (so a unit with more TU
    * fires more often): a snap shot, an aimed shot, a burst, a blow (blades and claws). A mode left
-   * out, the weapon hasn't got: a machine gun only bursts (reaction fire is still a single round, at
-   * the burst's cost).
+   * out, the weapon hasn't got: a machine gun only bursts (and reacts with a burst: reaction fire
+   * comes in the mode last chosen).
    */
   tu: { snap?: number; aimed?: number; burst?: number; strike?: number };
   /** Tiles out to which it is as accurate as its cone; beyond, the cone widens (ballistics.ts). */

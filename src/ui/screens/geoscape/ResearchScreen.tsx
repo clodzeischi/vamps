@@ -211,7 +211,7 @@ function Queue({ selected, show }: { selected: string | null; show: (id: string)
             onSelect={() => show(p.id)}
             remove={{
               label: "Abandon",
-              tip: "Abandon it: progress is lost",
+              tip: "Progress is lost",
               onClick: () => command((s) => cancelProject(s, a.id), `${p.name} abandoned.`),
             }}
             drag={drag(a.id, i)}
@@ -267,7 +267,8 @@ function Summary({ p, isDone }: { p: ProjectDef; isDone: boolean }) {
               label="Queue"
               blocker={researchBlocker(g, p.id)}
               tip={[
-                `${team.scientists} scientists at ${team.rate.toFixed(1)} points a day on it: done in ${eta(newTopicDays(g, p))}, after the topics ahead`,
+                team.scientists > 0 &&
+                  `Done in ${eta(newTopicDays(g, p))}, after the topics ahead, at ${team.rate.toFixed(1)} points a day`,
                 "Scientists strong in the disciplines it needs work it faster",
               ]}
               onClick={() =>

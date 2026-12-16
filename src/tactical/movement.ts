@@ -28,7 +28,8 @@ import {
   seenByAgents,
   hostile,
   sees,
-  attackCost,
+  reactCost,
+  reactMode,
   detects,
   agents,
   asleep,
@@ -40,7 +41,7 @@ import {
 } from "./battle";
 import type { DifficultyId } from "../data/difficulty";
 import { openDoor } from "./doors";
-import { attack } from "./harm";
+import { attack, burst } from "./harm";
 import { contact, flyReach } from "./drones";
 
 export interface Reach {
@@ -75,7 +76,8 @@ function allowed(b: Battle, u: Unit, p: Pt3): boolean {
  * Where a unit can walk within `budget` TU: Theta*, a Dijkstra flood whose
  * legs run straight from a tile's parent wherever the walk is clear, so
  * costs are the distance really walked, not a zigzag across tile centres.
- * Every other unit on the map blocks its tile, friend or foe; vampires climb. `anyAngle` off
+ * Every other unit on the map blocks its tile, friend or foe; vampires walk as anyone does (no
+ * climbing: up and down only by the stairs). `anyAngle` off
  * gives the plain grid flood (cheaper, for the AI's long-range plans).
  */
 export function reach(b: Battle, u: Unit, budget = u.tu, anyAngle = true): Reach {
@@ -88,7 +90,6 @@ export function reach(b: Battle, u: Unit, budget = u.tu, anyAngle = true): Reach
   cost.set(start, 0);
   const blocked = new Set<number>();
   for (const o of b.units) if (onMap(o) && o !== u) blocked.add(idx(m, o.x, o.y, o.z));
-  const climb = u.kind === "vampire";
   const tile = TU_PER_TILE * (u.sneak ? SNEAK.move : 1);
   // May a straight walk pass over a tile? Asked many times of each, so remembered (0: not asked yet, 1: no, 2: yes).
   const asked = new Uint8Array(m.w * m.h * m.levels);
@@ -108,7 +109,7 @@ export function reach(b: Battle, u: Unit, budget = u.tu, anyAngle = true): Reach
     const p = fromIdx(m, i);
     const pi = prev.get(i);
     const par = pi === undefined ? null : fromIdx(m, pi);
-    for (const n of neighbours(m, p, climb)) {
+    for (const n of neighbours(m, p)) {
       const j = idx(m, n.x, n.y, n.z);
       if (blocked.has(j) || !allowed(b, u, n)) continue;
       // Straight from the parent, if the walk is clear and on one level; else via this tile.
@@ -305,9 +306,15 @@ export function walk(
       shown = p;
       flush();
       fired.add(w.id);
-      w.tu -= attackCost(w);
-      if (w.tu < attackCost(w)) w.overwatch = false;
-      events.push(...attack(b, w, u, true));
+      // In the mode last chosen, at its cost: an aimed shot, or a whole burst.
+      const mode = reactMode(w);
+      w.tu -= reactCost(w);
+      if (w.tu < reactCost(w)) w.overwatch = false;
+      events.push(
+        ...(mode === "burst" && WEAPONS[w.weapon].burst
+          ? burst(b, w, u, true)
+          : attack(b, w, u, true, mode === "burst" ? "snap" : mode)),
+      );
       if (!active(u)) return events;
     }
     // An FPV touching an enemy goes off: it flew into one, or one walked into it.

@@ -1848,7 +1848,10 @@ button.jet-tab.empty { cursor: pointer; }
 .refit-btn:disabled .refit-arrow { color: var(--dim); }
 .jet-hold { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .jet-hold-scroll { min-width: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--gold) rgba(0, 0, 0, 0.4); }
-.jet-hold-scroll > .inv-store { width: auto; }
+.jet-hold-scroll > .inv-store { width: max-content; min-width: 100%; }
+/* The hold's title, with Optimize and Sort, stays where it is as the hold scrolls sideways under it. */
+.jet-hold-scroll { container-type: inline-size; }
+.jet-hold-scroll > .inv-store > .inv-box-title { position: sticky; left: 0; width: 100cqw; box-sizing: border-box; }
 .jet-hold-none { display: flex; align-items: center; justify-content: center; border: 1px dashed var(--line-soft); color: var(--dim); font-size: var(--fs-small); }
 .jet-hold-side { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--dim); }
 .jet-hold-side b { color: var(--text); font-weight: 500; }

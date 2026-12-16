@@ -1,5 +1,5 @@
 // Construction: the base building floor by floor, building, moving and demolishing rooms.
-import { SYNERGY, FACILITIES, givesOf } from "../../../../data/installations";
+import { SYNERGY, FACILITIES, monthlyOf } from "../../../../data/installations";
 import {
   facilityCount,
   hangarsOf,
@@ -28,7 +28,7 @@ import { money } from "../../../format";
 import { useGame, useStore } from "../../../store";
 import { timeLeft } from "../../../format";
 import { useState } from "react";
-import { ExpandButton } from "./shared";
+import { ExpandButton, roomTip } from "./shared";
 
 const ROOM_SHORT: Record<RoomKind, string> = {
   quarters: "Quarters",
@@ -119,6 +119,15 @@ export function Construction({ base }: { base: Installation }) {
                   {Math.round((bonuses.get(`${sel.floor}:${sel.slot}`) ?? 0) * 100)}% synergy
                 </span>
               </div>
+              <div className="kv">
+                <span>Monthly</span>
+                <span>
+                  {money(
+                    monthlyOf(FACILITIES[room.kind]) *
+                      (room.kind === "sigint" ? facilityCount(base, "sigint") : 1),
+                  )}
+                </span>
+              </div>
               {room.kind === "sigint" && facilityCount(base, "sigint") < FACILITIES.sigint.max && (
                 <ExpandButton base={base} kind="sigint" />
               )}
@@ -154,7 +163,7 @@ export function Construction({ base }: { base: Installation }) {
                     icon="build"
                     label={`Build ${f.article}`}
                     blocker={upgradeBlocker(g, base.id, k, sel)}
-                    tip={[`${money(f.cost)} · ${f.days} days`, givesOf(f)]}
+                    tip={roomTip(f)}
                     onClick={() => {
                       command(
                         (s) => upgradeBase(s, base.id, k, sel),

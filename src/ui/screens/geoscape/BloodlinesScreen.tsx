@@ -334,7 +334,9 @@ function Weaknesses({ id }: { id: string }) {
             className="climb-row"
             data-tip={
               w
-                ? `${WEAKNESSES[w.id].effect}${WEAKNESSES[w.id].built ? "" : " (needs gear not made yet)"}`
+                ? WEAKNESSES[w.id].built
+                  ? WEAKNESSES[w.id].effect
+                  : `${WEAKNESSES[w.id].effect.replace(/\.$/, "")} (needs gear not made yet).`
                 : "Sequence its Strain, or see it at work in battle"
             }
           >
@@ -520,14 +522,14 @@ function TaskQueue() {
                     tip: `To the ${TASK_RESULT[t.kind]}, at today's section`,
                   }
                 : idle
-                  ? { text: "idle", tip: `${idle}: its share of the effort goes on down the queue` }
+                  ? { text: "idle", tip: `${idle} Its share of the effort goes on down the queue.` }
                   : { text: "waiting", tip: "The section works the tasks above it first" }
             }
             progress={t.points / TASK_POINTS[t.kind]}
             progressTip={`Toward the ${TASK_RESULT[t.kind]}`}
             remove={{
               label: "Remove",
-              tip: "Remove from the queue. Progress toward its next result is lost.",
+              tip: "Progress toward its next result is lost.",
               onClick: () => command((s) => removeTask(s, t.id)),
             }}
             drag={drag(t.id, i)}

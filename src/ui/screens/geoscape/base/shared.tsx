@@ -2,7 +2,14 @@
 import type { CSSProperties } from "react";
 import { PAY_AT_MIDDLE } from "../../../../data/agents";
 import { bloodlineById } from "../../../../data/bloodlines";
-import { FACILITIES, givesOf, STAFF, type BaseUpgradeKind } from "../../../../data/installations";
+import {
+  FACILITIES,
+  givesOf,
+  monthlyOf,
+  STAFF,
+  type BaseUpgradeKind,
+  type FacilityDef,
+} from "../../../../data/installations";
 import {
   facilityCount,
   staffAt,
@@ -10,6 +17,7 @@ import {
   upgradeBlocker,
   monthlyPay,
 } from "../../../../sim/people/personnel";
+import { tipProse, tipRow } from "../../../itemTip";
 import { type Role, type StaffRole } from "../../../../data/aptitudes";
 import {
   type Agent,
@@ -41,7 +49,7 @@ export function AptCells({ p }: { p: Person & { vitality?: number } }) {
         <span
           key={x.id}
           className="stat-cell"
-          title={`${x.name}: ${x.covers}`}
+          title={`${x.name}: ${x.covers.replace(/^./, (c) => c.toUpperCase())}`}
           style={{ "--apt": aptColor(x.id) } as CSSProperties}
         >
           <span className="stat-num">{traitValue(p, x.id)}</span>
@@ -77,7 +85,7 @@ export const AptHeader = ({ role }: { role: Role }) => (
       <span
         key={x.id}
         className="th th-stat"
-        title={`${x.name}: ${x.covers}`}
+        title={`${x.name}: ${x.covers.replace(/^./, (c) => c.toUpperCase())}`}
         style={{ "--apt": aptColor(x.id) } as CSSProperties}
       >
         {x.icon && <Icon name={x.icon} size={14} />}
@@ -131,7 +139,7 @@ export function ExpandButton({ base, kind }: { base: Installation; kind: BaseUpg
         icon="build"
         label={kind === "quarters" ? "Expand quarters" : `Build ${f.article}`}
         blocker={why}
-        tip={[`${money(f.cost)} · ${f.days} days`, givesOf(f)]}
+        tip={roomTip(f)}
         onClick={() =>
           command((s) => upgradeBase(s, base.id, kind), `Work begins on ${f.article}.`)
         }
@@ -139,6 +147,15 @@ export function ExpandButton({ base, kind }: { base: Installation; kind: BaseUpg
     </div>
   );
 }
+
+/** A room's build card: cost, time and monthly cost, the same rows for every room ($0 a month
+ *  shown, not left out), then what it gives. */
+export const roomTip = (f: FacilityDef) => [
+  tipRow("Cost", money(f.cost)),
+  tipRow("Build", `${f.days} days`),
+  tipRow("Monthly", money(monthlyOf(f))),
+  tipProse(givesOf(f) + "."),
+];
 
 /** "3 engaged · 1 available" for a base's scientists or engineers. */
 export function staffLine(g: GameState, base: Installation, kind: StaffRole): string {

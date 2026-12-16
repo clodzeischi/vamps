@@ -1,6 +1,6 @@
 // Health and time-unit bars, for the squad cards and the bars over heads.
 import { HEALTH_ENEMY, healthColor } from "../../../render/battle/health";
-import { attackCost, type Unit } from "../../../tactical/battle";
+import { reactCost, type Unit } from "../../../tactical/battle";
 
 /** The inside of a health bar: the fill, and behind it a white ghost that lags it down (CSS). */
 export function HpFill({ pct, color }: { pct: number; color: string }) {
@@ -30,11 +30,11 @@ export function HpBar({ hp, max, enemy }: { hp: number; max: number; enemy?: boo
 
 /**
  * An agent's time units as a number and a bar: blue while there's time to
- * move and still attack, gold for the attack's reserve, dark for what's spent.
+ * move and still fire in the chosen mode, gold for that shot's reserve, dark for what's spent.
  */
 export function TuBar({ u }: { u: Unit }) {
   const left = Math.max(0, u.tu);
-  const reserve = Math.min(left, attackCost(u));
+  const reserve = Math.min(left, reactCost(u));
   const pct = (n: number) => `${(100 * n) / Math.max(1, u.maxTu)}%`;
   return (
     <span className="unit-bar">

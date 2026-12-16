@@ -57,7 +57,9 @@ export function ammoEffects(id: AmmoId): string[] {
   if (a.fire) out.push(`+${a.fire} fire a hit: burns a body in torpor`);
   if (a.ignites) out.push("Sets the ground alight");
   if (a.blast)
-    out.push(`Blast, radius ${a.blast.radius} (${CLASS[a.blast.class ?? "blast"].toLowerCase()})`);
+    out.push(
+      `Blast, radius ${a.blast.radius}${a.blast.class && a.blast.class !== "blast" ? ` (${CLASS[a.blast.class].toLowerCase()})` : ""}`,
+    );
   if (a.sedates === "thrall") out.push("Puts a thrall to sleep, to be taken alive");
   if (a.sedates === "vampire")
     out.push("A vampire badly hurt goes into torpor and stays down; a fresh one is slowed");

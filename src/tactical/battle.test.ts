@@ -19,6 +19,7 @@ import {
   agents,
   aimFrom,
   attackCost,
+  weaponTu,
   leanFor,
   TU_COST,
   TU_PER_TILE,
@@ -176,6 +177,33 @@ describe("battle", () => {
     expect(shots[0]!.reaction).toBe(true);
     // The shot came out of the TU held back.
     expect(a!.tu).toBe(before - attackCost(a!));
+  });
+
+  it("reaction fire comes in the mode last chosen, at its cost: an aimed shot, a machine gun's whole burst", () => {
+    const shotsAt = (weapon: "smg" | "m249", mode: "aimed" | "burst") => {
+      const b = duel(field(), [P(2, 8)], [P(14, 8)]);
+      const a = agents(b)[0]!;
+      const e = enemies(b)[0]!;
+      Object.assign(a, { weapon, mode, ammo: 50, tu: 60, maxTu: 60 });
+      holdForReactions(b);
+      expect(a.overwatch).toBe(true);
+      e.alerted = true;
+      e.tu = e.maxTu;
+      const ev = commandMove(b, e, P(12, 8)) as { kind: string; reaction?: boolean }[];
+      const shots = ev.filter((x) => x.kind === "shot");
+      expect(shots.every((x) => x.reaction)).toBe(true);
+      expect(a.tu).toBe(60 - weaponTu(a, mode));
+      return shots.length;
+    };
+    expect(shotsAt("smg", "aimed")).toBe(1);
+    expect(shotsAt("m249", "burst")).toBe(6);
+    // Too few TU for the chosen mode: no reaction held.
+    const b = duel(field(), [P(2, 8)], [P(14, 8)]);
+    const a = agents(b)[0]!;
+    Object.assign(a, { weapon: "smg", mode: "aimed", ammo: 30 });
+    a.tu = weaponTu(a, "aimed") - 1;
+    holdForReactions(b);
+    expect(a.overwatch).toBe(false);
   });
 
   it("a snap shot costs its weapon's fee, an aimed one more; both need sight", () => {

@@ -147,6 +147,10 @@ sight.
   row) an operative spends at home gives +1 in its aptitude, up to 70; any
   hour away restarts the week. Tradecraft academy, Battle academy, Chapel
   (Faith, after Pastoral theology).
+* **A room's card** (the build button's tooltip; `roomTip`): the same rows
+  for every room, cost, build time and **Monthly** (its upkeep or running
+  cost; $0 shown, not left out), then what it gives. A built room's panel
+  shows its Monthly too (user).
 * Clearing a room refunds nothing and is blocked while in use.
 * **Padova starts** with storage and a fusion centre in the basement, a
   SIGINT centre upstairs, quarters, lab and workshop.

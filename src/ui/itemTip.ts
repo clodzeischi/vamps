@@ -104,27 +104,16 @@ export function itemTipLines(item: ItemId, c: ItemTipContext = {}): string[] {
   if (d.regen)
     out.push(tipRow("Heals", `${d.regen.per} a turn for ${d.regen.turns} turns`, "good"));
   if (d.uses) out.push(tipRow("Uses", d.uses));
-  if (d.sedates)
-    out.push(
-      tipBullet(
-        `Puts ${d.sedates === "thrall" ? "a thrall" : "a vampire"} under, to be taken alive`,
-      ),
-    );
-  if (d.optics)
-    out.push(
-      tipBullet(
-        d.optics === "night" ? "Sees in the dark" : "Sees body heat through smoke and dark",
-      ),
-    );
   if (d.use === "launch") out.push(tipBullet(`Needs ${ITEMS["uas-goggles"].name} to fly`));
-  if (d.consumable && d.use)
+  // Spent or not: a kit with uses has its Uses row; a drone flown home comes back.
+  if (d.consumable && d.use && !d.uses)
     out.push(
       tipBullet(
         item === "fpv-drone"
           ? "Expendable munition"
           : d.use === "launch"
             ? "Recovered at the end of the fight if still flying"
-            : "Used up when used",
+            : "Single use",
       ),
     );
   if (c.note) out.push(c.note);
