@@ -22,6 +22,8 @@ interface RegionDef {
   label: LatLon;
   area: number;
   cities: City[];
+  /** Christian-majority: a battle map here may have a church (the blocks marked church). */
+  churches: boolean;
   /** Fixed name and place for a SIGINT station here (e.g. Norilsk, Baikal). */
   station?: { name: string; lat: number; lon: number };
 }
@@ -43,6 +45,7 @@ export const REGIONS: RegionDef[] = defs.regions.map((r) => {
     label: g.label,
     area: g.area,
     cities: g.cities,
+    churches: !!(r as { churches?: boolean }).churches,
     station: (r as { station?: RegionDef["station"] }).station,
   };
 });
@@ -52,6 +55,8 @@ const byIndex = new Map(REGIONS.map((r) => [r.index, r]));
 
 export const regionById = (id: string) => byId.get(id);
 export const regionByIndex = (index: number) => byIndex.get(index);
+/** Whether a battle map in this region may have a church (unknown region: yes). */
+export const churchesIn = (id: string) => byId.get(id)?.churches ?? true;
 export const isRegionId = (id: string) => byId.has(id);
 
 /** Every named town in a region (Natural Earth, via scripts/build-places.mjs), biggest first. For naming installations. */

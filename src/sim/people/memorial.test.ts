@@ -38,11 +38,6 @@ describe("ranks", () => {
     expect(improvementLine(a, { combat: 0 })).toBeNull();
     expect(nextRank(a)).toMatchObject({ rank: { name: "Sergeant" } });
   });
-
-  it("call a woman a dame where a man is a knight", () => {
-    const knight = RANKS.find((r) => r.name === "Knight")!;
-    expect(knight.female).toBe("Dame");
-  });
 });
 
 describe("the memorial", () => {

@@ -32,6 +32,7 @@ import {
   commandThrow,
 } from "./commands";
 import { countOf } from "../sim/people/inventory";
+import { ITEMS } from "../data/equipment";
 import { newSkirmish } from "./setup";
 import { endTurn } from "./turns";
 
@@ -287,7 +288,7 @@ describe("light, fire and serum", () => {
     expect(vamp(b)).toMatchObject({ alive: false, burnt: true });
   });
 
-  it("the lamp reaches 4 tiles, the lance 20", () => {
+  it("the lamp reaches a few tiles, the lance across a street", () => {
     const b = setup();
     const a = agents(b)[0]!;
     a.weapon = "lumen-405";
@@ -323,24 +324,28 @@ describe("light, fire and serum", () => {
     expect(b.fire[tileIndex(b, thrall(b))]).toBe(1);
   });
 
-  it("haem serum heals 25, then 5 a turn for three turns", () => {
+  it("haem serum heals at once, then a little a turn for a few turns, then stops", () => {
+    const { heals, regen } = ITEMS["haem-serum"] as {
+      heals: number;
+      regen: { per: number; turns: number };
+    };
     const b = setup();
     const a = agents(b)[0]!;
     a.gear.stowed = [{ item: "haem-serum", in: "pocket0", x: 0, y: 0 }];
     a.maxHp = 100;
     a.hp = 10;
     expect(commandHeal(b, a, a, "haem-serum")).not.toBeTypeOf("string");
-    expect(a.hp).toBe(35);
+    expect(a.hp).toBe(10 + heals);
     b.units = b.units.filter((u) => u.side === "agent");
     b.units.push({ ...vamp(setup()), torpor: 9 });
-    for (let i = 0; i < 4; i++) endTurn(b);
-    expect(a.hp).toBe(50);
+    for (let i = 0; i <= regen.turns; i++) endTurn(b);
+    expect(a.hp).toBe(10 + heals + regen.per * regen.turns);
     expect(a.regen).toBeUndefined();
   });
 });
 
 describe("sensing gear", () => {
-  it("night optics see 14 tiles in the dark; a thermal sight finds a hiding vampire", () => {
+  it("night optics see far in the dark; a thermal sight finds a hiding vampire", () => {
     const b = setup();
     const a = agents(b)[0]!;
     const v = vamp(b);

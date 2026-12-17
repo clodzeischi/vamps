@@ -11,7 +11,7 @@ import {
   type BattleMap,
   type Setting,
 } from "../tactical/map/map";
-import { blockedDoorways, statsOf, type Issue } from "./checks";
+import { blockedDoorways, splitRooms, statsOf, type Issue } from "./checks";
 import { drawLevel, edgesOf, type Overlays } from "./draw";
 
 type Basement = "auto" | "on" | "off";
@@ -135,7 +135,13 @@ function generate(seed: number): Result {
   let res: Result;
   try {
     const m = generateMap(request(seed));
-    res = { seed, m, err: null, ms: performance.now() - t0, issues: blockedDoorways(m) };
+    res = {
+      seed,
+      m,
+      err: null,
+      ms: performance.now() - t0,
+      issues: [...blockedDoorways(m), ...splitRooms(m)],
+    };
   } catch (e) {
     res = {
       seed,

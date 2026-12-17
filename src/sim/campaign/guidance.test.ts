@@ -42,6 +42,8 @@ function playTo(s: GameState, day: number): string[] {
 }
 
 const texts = (s: GameState) => objectives(s).map((o) => o.text);
+/** Whether an objective names this (its key words, not its wording). */
+const has = (s: GameState, re: RegExp) => texts(s).some((t) => re.test(t));
 const britain = regionById("british_isles")!;
 const london = { lat: britain.cities[0]!.lat, lon: britain.cities[0]!.lon };
 
@@ -49,7 +51,7 @@ describe("the guidance", () => {
   it("the briefing sends us to Dr. Lehmann; with guidance, the archives are a secondary objective", () => {
     const on = quiet();
     expect(on.events[0]!.body).toMatch(/Dr\. Lehmann/);
-    expect(texts(on)).toContain("Research the Vatican Digital Archives");
+    expect(has(on, /Vatican Digital Archives/)).toBe(true);
     const off = quiet(false);
     expect(off.events[0]!.body).not.toMatch(/Lehmann/);
     expect(objectives(off).filter((o) => o.optional)).toHaveLength(0);
@@ -72,7 +74,7 @@ describe("the guidance", () => {
     s.events = [];
     noteVisit(s, "workshops");
     expect(s.events[0]?.speaker).toBe("engineering");
-    expect(texts(s)).toContain("Convert two H&K 416s to suppressed rifles");
+    expect(has(s, /416/)).toBe(true);
     s.events = [];
     s.projects.push({
       id: "proj-sd",
@@ -82,12 +84,12 @@ describe("the guidance", () => {
       startedAt: s.time,
     });
     expect(playTo(s, 1)).toContain("cardinal:Intelligence");
-    expect(texts(s)).toContain("Task the section: an informant in France & Benelux");
-    expect(texts(s)).toContain("Build a SIGINT station elsewhere in Europe");
+    expect(has(s, /informant.*France/)).toBe(true);
+    expect(has(s, /SIGINT station/)).toBe(true);
     expect(build(s, "sigint", "british_isles", london)).toBeNull();
     expect(addSource(s, "informant", FRANCE)).toBeNull();
     playTo(s, 4);
-    expect(texts(s)).not.toContain("Build a SIGINT station elsewhere in Europe");
+    expect(has(s, /SIGINT station/)).toBe(false);
   });
 
   it("a player who goes their own way still hears each step a few days on", () => {

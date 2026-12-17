@@ -41,6 +41,7 @@ import type { Adversary } from "./adversary";
 import { kitArmour, newSkirmish } from "./setup";
 import type { Setting } from "./map/map";
 import { generateMap, type SiteSize } from "./map/mapgen";
+import { churchesIn } from "../data/regions";
 
 /** A string's hash, for seeding a mission's map. */
 function hash(s: string): number {
@@ -92,6 +93,7 @@ export function battleForDefence(s: GameState): { battle: Battle; title: string;
     vampires: 0,
     winter: snowy(s.time, base.pos.lat, seed),
     rain: rainy(base.pos.lat, seed),
+    churches: churchesIn(base.regionId),
     base: { rooms: roomsOf(base).map((r) => ({ kind: r.kind, floor: r.floor, slot: r.slot })) },
   });
   const mods = combatMods(s, "tactical", d.bloodline);
@@ -256,6 +258,7 @@ export function battleForMission(
     setting,
     size,
     seed,
+    churches: churchesIn(m.regionId),
     // An escape's ambushers and a horde all come as waves, from the edges.
     thralls: pending.escape || pending.horde ? 0 : pending.thralls,
     vampires: pending.escape || pending.horde ? 0 : pending.vampires,

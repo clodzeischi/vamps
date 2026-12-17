@@ -22,8 +22,8 @@ interface Template {
 }
 
 // Hint vocabulary (docs/design/covert.md, "Judged events"): faith is grief, guilt,
-// fear for a soul, confession, and nerve: dread, a room something was done
-// in, a voice at the door, a mind something has touched; insight is a story that shifts, an offer too
+// fear for a soul, confession, and nerve: a scene few could stay in, a grieving
+// family, a victim in withdrawal from the bite, a body that is not dead; insight is a story that shifts, an offer too
 // good, a motive; tradecraft is cameras, locks, records, being watched;
 // combat is hard men, muscle, threats, someone who only respects strength.
 // Tiers: easy is careless or half-convinced, hard is wary or burned before,
@@ -42,7 +42,7 @@ export const TEMPLATES: Template[] = [
       variants: [
         {
           weights: { insight: 1 },
-          hint: "He talks freely, but has raised his price at each contact and keeps asking who else knows.",
+          hint: "He talks freely, but his price has risen at each contact, his account of who else is involved keeps changing, and he keeps asking who else knows.",
           why: "He never intended to deliver. A closer read of him at the first meeting would have shown it.",
         },
         {
@@ -52,7 +52,7 @@ export const TEMPLATES: Template[] = [
         },
         {
           weights: { combat: 0.7, tradecraft: 0.3 },
-          hint: "His deputy leaks to the opposition, and he will not act while the deputy is talking. He wants the deputy made to understand that it stops.",
+          hint: "His deputy leaks to the opposition, and he will not act while the deputy is talking. The deputy is a former boxer who takes a warning only from someone who could back it up, and he must not learn who gave it.",
           why: "The deputy was not deterred. It needed someone whose warning he would have taken seriously.",
         },
       ],
@@ -86,7 +86,7 @@ export const TEMPLATES: Template[] = [
         },
         {
           weights: { insight: 0.7, tradecraft: 0.3 },
-          hint: "The property clerk has debts and a temper, and may be open to the right conversation.",
+          hint: "The property clerk has debts he lies about, and his story changes each time he is asked. He wants something he has not said; find it and he may let us in.",
           why: "The clerk was the way in, and we misjudged him.",
         },
         {
@@ -120,7 +120,7 @@ export const TEMPLATES: Template[] = [
       variants: [
         {
           weights: { insight: 1 },
-          hint: "He will negotiate, and he will test whether we can deliver what we offer.",
+          hint: "He opens with demands he does not mean, claims a second source he may not have, and will test whether we can deliver what we offer.",
           why: "He called our bluff. A better read of him would have found what he would settle for.",
         },
         {
@@ -167,7 +167,7 @@ export const TEMPLATES: Template[] = [
       variants: [
         {
           weights: { insight: 1 },
-          hint: "She is careful and ambitious, and wants to know what is in it for her before she hears the rest.",
+          hint: "She is careful and ambitious. She will not say what she wants, and wants to know what is in it for her before she hears the rest.",
           why: "She wanted something we never identified. A better read of her would have found it.",
         },
         {
@@ -177,7 +177,7 @@ export const TEMPLATES: Template[] = [
         },
         {
           weights: { combat: 0.7, insight: 0.3 },
-          hint: "The family has hired a man to ensure the certificate stands. He waits outside her office daily.",
+          hint: "The family has hired a man to ensure the certificate stands, a former doorman who has already put a reporter in hospital. He waits outside her office daily.",
           why: "The family's man was the obstacle, and he was still outside her office when we left.",
         },
       ],
@@ -253,7 +253,7 @@ export const TEMPLATES: Template[] = [
         },
         {
           weights: { faith: 0.5, insight: 0.5 },
-          hint: "The head of records is a senior nun who will change nothing without a reason she accepts.",
+          hint: "The head of records is a senior nun who prays over the cluster each night. She will change nothing she cannot square with her conscience, and she can tell when she is being lied to.",
           why: "She wanted the truth, or enough of it to live with. We gave her neither.",
           success:
             "Sister Agata heard us out for an hour, then recoded the cluster herself as iron deficiency.",
@@ -293,7 +293,7 @@ export const TEMPLATES: Template[] = [
         },
         {
           weights: { tradecraft: 0.8, combat: 0.2 },
-          hint: "He keeps it in his jacket and drinks in the same bar every night.",
+          hint: "He keeps it in the inside pocket of his jacket and drinks in the same crowded bar every night. A light hand could take it without his noticing.",
           why: "The job was to lift it, and we were seen trying.",
           success: "The phone was taken from his jacket in the bar. He believes he lost it.",
         },
@@ -310,7 +310,8 @@ export const TEMPLATES: Template[] = [
     backfire:
       "The footage was posted the next morning, with a note about the people who tried to buy it.",
   },
-  // Nerve (Faith as the stat's other half: dread, and resistance to what a vampire leaves behind in a room or a mind).
+  // Nerve (Faith as the stat's other half: steadiness where most people break). Biology, not the
+  // demonic: thralls, the bite's dependence, torpor; faith is what people do, never what works on them.
   {
     id: "door",
     title: "The door, {city}",
@@ -319,35 +320,36 @@ export const TEMPLATES: Template[] = [
     agents: 1,
     gain: [1, 2],
     judged: {
-      text: "A family in {city} has nailed their front door shut. They report that something comes to it each night after midnight and asks to be let in. Neighbours have twice called the police over the noise. One of our people must stay with the family until the visits stop.",
+      text: "A family in {city} has nailed their front door shut. Their son, missing for a month and presumed drowned, comes to it each night after midnight and asks to be let in. He is a thrall now, sent to bring the household in. Neighbours have twice called the police over the noise. One of our people must stay with the family until the visits stop.",
       variants: [
         {
           weights: { faith: 1 },
-          hint: "It uses the family's names. Last night it spoke in the voice of their son, buried a month ago; the mother had to be held back from the door.",
-          why: "It needed someone who could listen to that voice through the door until dawn and stay seated. Ours did not.",
+          hint: "He talks through the door about his childhood and calls his mother by name. Last night she had to be held back from opening it. She has asked for a priest to sit with her.",
+          why: "It needed someone who could sit with the mother through those nights and keep her from the door. Ours could not.",
           success:
-            "Our operative sat with their back to the door for four nights and prayed aloud whenever it spoke. On the fifth night it did not come. The family has moved in with the mother's sister.",
+            "Our operative sat with the family for four nights, kept the mother from the door, and prayed with her when she asked. On the fifth night he did not come. The family has moved in with the mother's sister.",
         },
         {
           weights: { combat: 0.7, insight: 0.3 },
-          hint: "The father's brother returned from a house down the road last week, pale and unusually helpful, and keeps offering to watch the door for them.",
-          why: "The brother was letting it in. It needed someone who could remove him from the house and keep him out.",
+          hint: "The father's brother returned from a house down the road last week, pale and unusually helpful, and his account of where he was keeps changing. He offers to watch the door each night. He is a big man and will not leave unless made to.",
+          why: "The brother was working for the same house. It needed someone who could remove him from the house and keep him out.",
           success:
             "The brother was escorted from the house and has not returned. Without help from inside, the visits stopped.",
         },
         {
           weights: { tradecraft: 1 },
-          hint: "The family wants to leave, but the house is watched from across the street all night, and anything watching will follow them.",
+          hint: "The family wants to leave, but the house is watched from across the street all night, by someone who will follow them.",
           why: "It needed the family moved without being followed. They were followed.",
           success:
             "The family left in a laundry van at midday and was not followed. The house is empty, and the visits have stopped.",
         },
       ],
       tiers: {
-        easy: "The visits are less frequent, and the family thinks it is losing interest.",
+        easy: "The visits are less frequent, and the family thinks he is giving up.",
         routine: "",
-        hard: "It has begun coming to the windows as well, and the youngest child has stopped sleeping.",
-        "very-hard": "Last night it was in the hall. No one recalls opening the door.",
+        hard: "He has begun coming to the windows as well, and the youngest child has stopped sleeping.",
+        "very-hard":
+          "Last night the back door was found open at 0400. No one in the family admits to opening it.",
       },
     },
     success: "The visits have stopped. The police have closed the noise complaint.",
@@ -363,18 +365,18 @@ export const TEMPLATES: Template[] = [
     agents: 1,
     gain: [1, 2.5],
     judged: {
-      text: "A night nurse in {city} was fed on and survived. She cannot describe the attack, but has told her doctor she knows where it sleeps, and the doctor has called the police. One of our people must reach her first.",
+      text: "A night nurse in {city} was fed on and survived. She cannot describe the attack, but has told her doctor she remembers where she was taken, and the doctor has called the police. One of our people must reach her first.",
       variants: [
         {
           weights: { faith: 1 },
-          hint: "Staff report she smiles constantly and asks visitors, politely, to open the window. Orderlies have found themselves reaching for the latch.",
-          why: "Whatever influence remains in her reached our operative as well. It needed someone it could not reach.",
+          hint: "She has the bite's physical symptoms, sweating and cramps, and is also dealing with severe psychological trauma. She has asked for the hospital chaplain.",
+          why: "She needed someone to sit with her through the night and help make sense of what happened. Our operative failed.",
           success:
-            "Our operative sat with her for three nights with the window shut, praying with her. On the fourth morning she wept for the first time, and recalled nothing at all.",
+            "Our operative sat with her for three nights through the worst of the fever, and prayed with her when she asked. On the fourth morning she started eating again and asked to go for a short walk.",
         },
         {
           weights: { insight: 1 },
-          hint: "The doctor is driving it. He wants a paper out of the case and takes her through the account each morning until she tells it his way.",
+          hint: "The doctor is driving it. He wants a medical paper out of the case and takes her through the account each morning until she tells it his way.",
           why: "The doctor was the one to manage, and we spent our effort on her.",
           success:
             "The doctor has been persuaded the case belongs to another department, and has moved on.",
@@ -406,14 +408,14 @@ export const TEMPLATES: Template[] = [
     agents: 2,
     gain: [1.5, 2.5],
     judged: {
-      text: "A chapel in {city} was desecrated last night, and the parish opens it for Mass on Sunday. It must be cleaned, and what was left in the tabernacle removed, before anyone else sees it.",
+      text: "One of them fed in a chapel in {city} last night and left it as a message: the tabernacle forced, the hosts scattered, the altar covered in blood. The parish opens it for Mass on Sunday. It must be cleaned, and the remains removed, before anyone else sees it.",
       variants: [
         {
           weights: { faith: 1 },
-          hint: "The priest who found it locked the door and has not spoken since. The building is unaccountably cold, and candles will not stay lit.",
+          hint: "The priest who found it locked the door and has not spoken since. The blood is human, and there is a great deal of it. The diocese will not reopen the chapel until the rite of reparation has been said.",
           why: "It needed people who could stay in that room long enough to finish. Ours could not.",
           success:
-            "Our people worked through the night by torchlight and said the prayers of reconciliation for a desecrated church. The bishop has quietly reconsecrated it, and Sunday Mass went ahead.",
+            "Our people worked through the night, and a priest among them said the penitential rite the Church requires before a violated church can be used again. The bishop has been told only that it was vandalism, and Sunday Mass went ahead.",
         },
         {
           weights: { tradecraft: 1 },
@@ -426,7 +428,7 @@ export const TEMPLATES: Template[] = [
         routine: "",
         hard: "The parish treasurer checks on it every evening and has noticed the smell.",
         "very-hard":
-          "Something is still inside. A cat got in last night; it is sitting on the altar and has not moved.",
+          "Whoever did it has come back: a man was seen trying the door after dark on two nights.",
       },
     },
     success:
@@ -443,12 +445,12 @@ export const TEMPLATES: Template[] = [
     agents: 1,
     gain: [1.5, 3],
     judged: {
-      text: "A body in the {city} morgue shows the wounds and is booked for autopsy on Monday. A crematorium will take it on Sunday night without questions, if one of our people delivers it.",
+      text: "A body in the {city} morgue, brought in from a road accident and taken for dead, is one of them in torpor. It is booked for autopsy on Monday. A crematorium will take it on Sunday night without questions, if one of our people delivers it.",
       variants: [
         {
           weights: { faith: 1 },
-          hint: "Attendants say it moved in the drawer. It is warmer than it should be, and the driver will take it across town only if one of ours rides in the back with it.",
-          why: "It moved, and our operative let go of the lid. It needed someone who would keep a hand on it the whole way.",
+          hint: "The pathologist's notes record no rigor, no lividity and liquid blood sixty hours after death. An attendant says it moved in the drawer, and the driver will take it across town only if one of ours rides in the back with it.",
+          why: "It woke in transit, and our operative let go of the lid. It needed someone who would keep a hand on it the whole way.",
           success:
             "Our operative rode across the city with a hand on the lid, reciting the psalms. It knocked twice. It was cremated without further incident.",
         },
@@ -468,14 +470,14 @@ export const TEMPLATES: Template[] = [
         routine: "",
         hard: "The pathologist has already taken samples and wants to examine it again.",
         "very-hard":
-          "The family has asked to view it first. Attendants report its expression has changed.",
+          "The family has asked to view it first, and the injuries from the accident have closed.",
       },
     },
     success:
       "The body was cremated before Monday. The paperwork records the family's wish for a quick cremation.",
     fail: "We could not move it in time. The autopsy found nothing it could name, and the report says so.",
     backfire:
-      "It did not stay in the drawer. The morning shift found the drawer open and the bay door broken, and the police want to know who signed for it.",
+      "It woke before Monday. The morning shift found the drawer open and the bay door broken, and the police want to know who signed for it.",
   },
   // Muscle: hard men in the way, and someone who only respects strength.
   {

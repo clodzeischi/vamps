@@ -183,6 +183,16 @@ export interface BlockMeta {
    * picked, how many times it appears) and takes its versions in turn.
    */
   variantOf?: string;
+  /**
+   * A building a town has one of (a church, the doctor's): never twice on a
+   * map, versions included. Set on the family's base block.
+   */
+  once?: boolean;
+  /**
+   * Shows a church (a chapel, a church in a shop unit): stands only where
+   * churches belong, in the regions data/regions.json marks "churches".
+   */
+  church?: boolean;
   /** A lair's house (data/bloodlines.ts): the one block that is that house's lair. */
   bloodline?: string;
   /**
@@ -498,6 +508,8 @@ const metaOf = (b: BlockMeta): BlockMeta => ({
   targets: [...b.targets],
   wallSet: [...(b.wallSet ?? [])],
   ...(b.variantOf ? { variantOf: b.variantOf } : {}),
+  ...(b.once ? { once: true } : {}),
+  ...(b.church ? { church: true } : {}),
   ...(b.bloodline ? { bloodline: b.bloodline } : {}),
   ...(b.room ? { room: b.room } : {}),
 });

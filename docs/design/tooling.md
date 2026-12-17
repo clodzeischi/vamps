@@ -7,6 +7,23 @@ to a file; a long function is a sequence of named steps. Prettier formats
 everything (`npm run format`): 100 columns, double quotes; hand-laid tables,
 JSON, CSS and docs are left alone (`.prettierignore`).
 
+## Unit tests: behaviour, not decisions (user)
+
+A test drives the real code and checks an outcome a player would notice
+if it broke. It doesn't "test whether the door swings up":
+* **Tuning comes from the game's constants**, never a literal copied into
+  the test (`ITEMS.medkit.uses`, `nightSight(moon)`, `PAY_AT_MIDDLE`), and
+  titles name the rule, not the number. Only a test marked "balance
+  guard" pins a number on purpose.
+* **No wording**: check an event's kind, speaker or title, or a key word
+  (the project's name), not a sentence of its prose. A blocker's reason
+  may be matched when the reason is the logic under test.
+* **No guards for removed features** (once the code is gone, there is
+  nothing to regress) and no tests that only read a table back. Save
+  migrations are the exception: they test code that still runs.
+* **Starting setup** is checked as playable (a lab, some staff, a first
+  topic), not as an exact list.
+
 ## GPU budget (Safari)
 
 Both 3D views go through [gpu.ts](../../src/render/gpu.ts): a cap on

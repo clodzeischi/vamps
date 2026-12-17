@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ascii, blockMap, type Layout } from "./blockgen";
 import { BANK } from "./blockbank";
-import { compile, VAMPIRE_PIECES, type Terrain } from "./blocks";
+import { compile, familyOf, VAMPIRE_PIECES, type Terrain } from "./blocks";
 import { generateMap } from "./mapgen";
 import {
   doorStyleAt,
@@ -64,6 +64,38 @@ const SETTINGS: [Setting, Terrain][] = [
 ];
 
 describe("block maps (proof of concept)", () => {
+  it("a building a town has one of (a church, the doctor's) stands once on a map; others up to twice", () => {
+    const once = new Set(BANK.filter((b) => b.once).map((b) => b.id));
+    expect(once.size).toBeGreaterThan(0);
+    let twice = 0;
+    for (const terrain of ["rural", "light"] as Terrain[])
+      for (let seed = 1; seed <= 40; seed++) {
+        const count = new Map<string, number>();
+        for (const l of blockMap({ seed, terrain }).plan.lots)
+          if (l.block) count.set(familyOf(l.block), (count.get(familyOf(l.block)) ?? 0) + 1);
+        for (const [f, n] of count) {
+          if (once.has(f)) expect(n, `${terrain} ${seed}: ${f}`).toBe(1);
+          if (n === 2) twice++;
+        }
+      }
+    expect(twice).toBeGreaterThan(0); // the rest still repeat (two petrol stations at a crossroads)
+  });
+
+  it("where churches don't belong (Tehran), no block that shows one; elsewhere they stand", () => {
+    const church = new Set(BANK.filter((b) => b.church).map((b) => b.id));
+    const terrains = [...new Set(BANK.filter((b) => b.church).flatMap((b) => b.terrains))];
+    const seen = (churches: boolean) => {
+      let n = 0;
+      for (const terrain of terrains)
+        for (let seed = 1; seed <= 30; seed++)
+          for (const l of blockMap({ seed, terrain, churches }).plan.lots)
+            if (l.block && church.has(l.block.id)) n++;
+      return n;
+    };
+    expect(seen(false)).toBe(0);
+    expect(seen(true)).toBeGreaterThan(0);
+  });
+
   it("roller and sliding doors: on doorways however the block is turned, two tiles wide", () => {
     let seen = 0;
     for (const setting of ["urban", "rural", "apartments", "industrial"] as Setting[])

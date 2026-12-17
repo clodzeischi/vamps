@@ -26,6 +26,7 @@ blood, impacts, blasts and fire).
 
 | Doc | Covers |
 |---|---|
+| [biology.md](design/biology.md) | The condition: the virus, the bite, turning, thralls, the body, domination; the ruler every lore text must agree with |
 | [story.md](design/story.md) | Premise, lore, the six bloodlines, the campaign arc, the cardinal and the elders, chronicles |
 | [geoscape.md](design/geoscape.md) | Regions and support, installations, aircraft, leads and missions, operatives, secrecy and open war, time |
 | [economy.md](design/economy.md) | Funding, budget targets, pledges, losing, the dark web |

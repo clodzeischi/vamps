@@ -175,7 +175,7 @@
     {"x":9,"y":2,"z":0,"w":1,"h":1,"kind":"kitchen_stove","dx":0,"dy":1},
     {"x":10,"y":2,"z":0,"w":1,"h":1,"kind":"kitchen_fridge","dx":0,"dy":1},
     {"x":9,"y":4,"z":0,"w":2,"h":1,"kind":"coffee_counter","dx":0,"dy":1},
-    {"x":8,"y":5,"z":0,"w":1,"h":1,"kind":"cafe_table","dx":0,"dy":1},
+    {"x":8,"y":6,"z":0,"w":1,"h":1,"kind":"cafe_table","dx":0,"dy":-1},
     {"x":11,"y":5,"z":0,"w":1,"h":1,"kind":"cafe_table","dx":0,"dy":1},
     {"x":15,"y":2,"z":0,"w":1,"h":1,"kind":"washing_machine","dx":-1,"dy":0},
     {"x":15,"y":3,"z":0,"w":1,"h":1,"kind":"washing_machine","dx":-1,"dy":0},

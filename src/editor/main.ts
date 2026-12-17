@@ -612,6 +612,30 @@ function blockForm(): HTMLElement {
     field("Variant of (a block's id)", i);
   }
   {
+    // A building a town has one of: never twice on a map (set on the family's base block).
+    const c = document.createElement("input");
+    c.type = "checkbox";
+    c.checked = !!st.data.once;
+    c.onchange = () => {
+      st.data.once = c.checked || undefined;
+      st.dirty = true;
+      refreshTitle();
+    };
+    field("Once per map (a church, the doctor's)", c);
+  }
+  {
+    // Shows a church: only in the regions where churches belong (data/regions.json).
+    const c = document.createElement("input");
+    c.type = "checkbox";
+    c.checked = !!st.data.church;
+    c.onchange = () => {
+      st.data.church = c.checked || undefined;
+      st.dirty = true;
+      refreshTitle();
+    };
+    field("A church (only where churches belong)", c);
+  }
+  {
     // A lair's house: the one block that is its lair (targets: lair).
     const s = document.createElement("select");
     s.append(new Option("none: not a lair", ""));

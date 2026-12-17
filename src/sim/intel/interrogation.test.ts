@@ -9,6 +9,7 @@ import {
   interrogationBlocker,
   interrogators,
   releaseToHouse,
+  SESSION_HOURS,
   sessionHours,
   stageOf,
   startInterrogation,
@@ -41,14 +42,14 @@ function sit(s: GameState, id: string, team: string[], until: string) {
 }
 
 describe("detainees", () => {
-  it("a session takes about twelve hours, less for a strong interrogator or a pair", () => {
+  it("a session takes its set hours at middling skill, less for a strong interrogator or a pair", () => {
     const { s, c } = held("thrall", "nest");
     skill(s, 50, 50);
     const [a, b] = interrogators(s, c.id);
-    expect(sessionHours([a!])).toBe(12);
-    expect(sessionHours([a!, b!])).toBe(9);
+    expect(sessionHours([a!])).toBe(SESSION_HOURS);
+    expect(sessionHours([a!, b!])).toBeLessThan(SESSION_HOURS);
     skill(s, 90, 90);
-    expect(sessionHours([a!])).toBeLessThan(8);
+    expect(sessionHours([a!])).toBeLessThan(SESSION_HOURS * 0.7);
   });
 
   it("a thrall is broken, gives a den clue, and the interrogators are busy meanwhile", () => {

@@ -117,6 +117,13 @@ block's south row is the pavement.
 * **Bathroom**: toilet, bath and basin each facing a free tile.
 * Nothing that boxes a tile in (the editor flags tiles that can't be
   reached) and nothing in a doorway.
+* **A room can be crossed from door to door** (user): a team breaching by
+  one door must be able to reach the other without going out and round.
+  Two pieces on diagonal tiles close the gap between them, because nobody
+  cuts a corner past a prop: in a 2 × 2 room with doors on one diagonal,
+  the other diagonal stays clear (one piece at most), and a run of
+  furniture across a room leaves a straight gap. A corridor round a stair
+  head takes no furniture.
 * Pieces "on a wall" need one: a dumped mattress stands against a wall, not
   in a clearing.
 
@@ -197,6 +204,18 @@ block's south row is the pavement.
   (a garage instead of the drive, a picket fence instead of the hedge, a
   lean-to, the tractor outside instead of the wagon inside).
 * Don't make two families the same building in other clothes.
+* **Once per map** (`once`, on the family's base block; user): a building a
+  town has one of (the chapel, the doctor's surgery, the town square)
+  never stands twice on a map, versions included. Everything else may
+  repeat: two petrol stations at a crossroads is normal, two churches side
+  by side in a village is not.
+* **Only where churches belong** (`church`, on every block that shows
+  one: the chapel and its versions, the church in the shop units; user):
+  a battle map has them only in a region `data/regions.json` marks
+  `churches` (Christian-majority: Europe, Russia, the Americas, Oceania,
+  central, east and southern Africa). The bank stays culture-neutral
+  otherwise: no mosque, temple or landmark per region, so no region is
+  missing its own; a church carries story weight where it stands.
 
 ## Looking at a block: what tripped us up
 
@@ -219,6 +238,7 @@ The editor (and `npm test`, on every block) flags:
 * stairs with nowhere to step on or off;
 * a piece whose front is blocked, or that's broken by something on its tiles;
 * a prop or a lamp in a doorway;
+* a room its props cut in two (a part reached only by another door);
 * a window at a corner or where an inside wall meets it; a door on a
   building's outside corner (the quoins would cover it), unless the wall
   there is two tiles or less (a narrow porch);

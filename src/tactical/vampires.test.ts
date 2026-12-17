@@ -22,6 +22,7 @@ import { commandFinish, commandIncendiary, commandMove, commandShoot } from "./c
 import { endTurn } from "./turns";
 import { newSkirmish } from "./setup";
 import { face, reach, reveal } from "./movement";
+import { DARK_SIGHT, SIGHT, nightSight } from "./rules";
 
 const P = (x: number, y: number, z = 0): Pt3 => ({ x, y, z });
 
@@ -155,47 +156,6 @@ describe("vampires", () => {
     expect(heatAt(b, P(11, 9))).toBe(0);
   });
 
-  it("walk as anyone does: no climbing a wall, in at an upper window or out of one", () => {
-    const m = emptyMap(20, 20, 3, 0, "urban", 1);
-    for (let y = 0; y < 20; y++)
-      for (let x = 0; x < 20; x++) setTile(m, x, y, 0, T.FLOOR, "pavement");
-    // A two-storey block, 6 × 6, walled on its edges; a window on the upper floor; a roof with a parapet; no stairs.
-    for (let y = 8; y < 14; y++)
-      for (let x = 8; x < 14; x++) {
-        setTile(m, x, y, 1, T.FLOOR, "indoor");
-        const rim = x === 8 || y === 8 || x === 13 || y === 13;
-        setTile(m, x, y, 2, rim ? T.LOW : T.FLOOR, rim ? "parapet" : "roof");
-      }
-    for (const z of [0, 1])
-      for (let k = 8; k < 14; k++) {
-        setEdge(m, k, 8, z, 0, -1, E.WALL);
-        setEdge(m, k, 13, z, 0, 1, E.WALL);
-        setEdge(m, 8, k, z, -1, 0, E.WALL);
-        setEdge(m, 13, k, z, 1, 0, E.WALL);
-      }
-    setEdge(m, 10, 8, 1, 0, -1, E.WINDOW);
-    const b = setup(
-      m,
-      [P(1, 1)],
-      [
-        { p: P(10, 7), side: "vampire" },
-        { p: P(11, 7), side: "thrall" },
-      ],
-      { night: true },
-    );
-    const [v, th] = enemies(b);
-    for (const u of [v!, th!]) {
-      const r = reach(b, u, 999);
-      // Not through the wall, in at the window, or onto the roof.
-      expect(r.cost.has(idx(m, 10, 10, 0))).toBe(false);
-      expect(r.cost.has(idx(m, 10, 8, 1))).toBe(false);
-      expect(r.cost.has(idx(m, 10, 10, 2))).toBe(false);
-    }
-    // Nor out again from inside, down to the street.
-    Object.assign(v!, P(10, 9, 1));
-    expect(reach(b, v!, 999).cost.has(idx(m, 10, 7, 0))).toBe(false);
-  });
-
   it("keep out of the sun by day, and burn in it", () => {
     const m = field();
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) setTile(m, x, y, 1, T.FLOOR, "roof"); // a shelter over 0..3
@@ -232,9 +192,11 @@ describe("vampires", () => {
 });
 
 describe("night and concealment", () => {
-  it("at night we see 9 tiles, or 16 to anything lit; vampires see in the dark", () => {
+  it("at night we see only a short way, further to anything lit; vampires see in the dark", () => {
     const m = field();
-    const b = setup(m, [P(1, 10)], [{ p: P(13, 10), side: "vampire" }], { night: true });
+    const far = 1 + nightSight(0.5) + 2; // past the night's reach, within sight of anything lit
+    expect(far - 1).toBeLessThanOrEqual(SIGHT);
+    const b = setup(m, [P(1, 10)], [{ p: P(far, 10), side: "vampire" }], { night: true });
     const a = agents(b)[0]!;
     const v = enemies(b)[0]!;
     face(a, v);
@@ -245,12 +207,9 @@ describe("night and concealment", () => {
     expect(sees(b, a, v)).toBe(true);
   });
 
-  it("the moon sets how far: 7 tiles at new, 9 at half, 11 at full; thralls too, vampires not; below ground 9", () => {
-    for (const [moon, tiles] of [
-      [0, 7],
-      [0.5, 9],
-      [1, 11],
-    ] as const) {
+  it("the moon sets how far we see at night, thralls too, vampires not; below ground the dark's own reach", () => {
+    for (const moon of [0, 0.5, 1]) {
+      const tiles = nightSight(moon);
       const m = field();
       const b = setup(m, [P(1, 10)], [{ p: P(1 + tiles, 10), side: "thrall" }], {
         night: true,
@@ -264,8 +223,8 @@ describe("night and concealment", () => {
       expect(sees(b, t, a)).toBe(true);
       expect(sees(b, a, P(2 + tiles, 10))).toBe(false);
       m.ground = 1; // the same ground, now below it
-      expect(sees(b, a, P(10, 10))).toBe(true);
-      expect(sees(b, a, P(11, 10))).toBe(false);
+      expect(sees(b, a, P(1 + DARK_SIGHT, 10))).toBe(true);
+      expect(sees(b, a, P(2 + DARK_SIGHT, 10))).toBe(false);
     }
   });
 

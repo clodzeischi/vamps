@@ -280,6 +280,7 @@ function plan(
   layout: Layout,
   wish: TargetWish,
   r: Rng,
+  churches = true,
 ): BlockMapPlan | null {
   let cells: Cell[][] | null = null;
   let corner: Corner | undefined;
@@ -296,7 +297,8 @@ function plan(
   if (!cells) return null;
   const g = cells;
   const lots: Lot[] = corner && wish.lair ? [{ ...lairLot(W, H, corner), block: wish.lair }] : [];
-  const bank = kinds(terrain);
+  // Where churches don't belong (the region's), no block that shows one.
+  const bank = kinds(terrain).filter((k) => churches || !k.b.church);
   const free = (p: Pt) =>
     p.x >= 0 && p.y >= 0 && p.x < W && p.y < H && g[p.y]![p.x]!.kind === "empty";
   /** Would this lot leave a cell behind it that no lot could take (off every road)? */
@@ -379,18 +381,19 @@ function plan(
   }
   if (tl === null) return null;
   // The rest: each cell on a road starts a lot (structures twice as likely as open ground), each
-  // block at most twice. A block's versions count as one (variantOf): one of them stands for it
-  // each time, so versions add variety, not repeats.
+  // block at most twice, a building a town has one of (once) only once. A block's versions count
+  // as one (variantOf): one of them stands for it each time, so versions add variety, not repeats.
   const uses = new Map<string, number>();
   for (const l of lots) if (l.block) uses.set(familyOf(l.block), 1);
   const families = new Map<string, Kind[]>();
   for (const k of bank) families.set(familyOf(k.b), [...(families.get(familyOf(k.b)) ?? []), k]);
+  const most = (f: string) => (families.get(f)?.some((k) => k.b.once) ? 1 : 2);
   for (const p of r.shuffle(edgeCells)) {
     if (!free(p)) continue;
     // A family's second time on a map: another version of it, where there is one.
     const placed = new Set(lots.flatMap((l) => (l.block ? [l.block.id] : [])));
     const pool = [...families.entries()]
-      .filter(([f]) => (uses.get(f) ?? 0) < 2)
+      .filter(([f]) => (uses.get(f) ?? 0) < most(f))
       .map(([, ks]) => {
         const fresh = ks.filter((k) => !placed.has(k.b.id));
         return r.pick(fresh.length ? fresh : ks);
@@ -795,6 +798,8 @@ export interface BlockMapRequest {
   lair?: BlockData;
   /** The hideout is empty (a dud): stamped without its vampire layer. */
   empty?: boolean;
+  /** Churches belong here (the region's; default true): false leaves out the blocks that show one. */
+  churches?: boolean;
   candidates?: number;
 }
 
@@ -813,6 +818,7 @@ export function blockMap(req: BlockMapRequest): BlockMap {
       layout,
       { kind: req.target ?? "nest", id: req.targetId, basement: req.basement, lair: req.lair },
       r,
+      req.churches ?? true,
     );
     if (!p) continue;
     const { m, buildings, nodes } = realise(p, req.seed, r, req.empty);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { rng } from "../sim/core/rng";
-import { dress, HARDENING, PRESETS, presetFor, threatFor } from "./threat";
+import { dress, HARDENING, MAX_THREAT, PRESETS, presetFor, threatFor } from "./threat";
 import { newSkirmish } from "./setup";
 import { DEFAULT_OPTIONS, enemies, TIERS } from "./battle";
 import { emptyMap, setTile, T, type BattleMap } from "./map/map";
@@ -11,8 +11,9 @@ const draws = <T>(n: number, f: (r: ReturnType<typeof rng>) => T): T[] => {
 };
 
 describe("threat", () => {
-  it("the level is I at the start, one more for each house fallen, at most V", () => {
-    expect([0, 1, 2, 4, 5].map(threatFor)).toEqual([1, 2, 3, 5, 5]);
+  it("the level is I at the start, one more for each house fallen, up to the cap", () => {
+    for (const fallen of [0, 1, 2, 4, 5, 9])
+      expect(threatFor(fallen)).toBe(Math.min(MAX_THREAT, 1 + fallen));
   });
 
   it("at threat I a thrall carries a pistol or an SMG, no vest; at V no street thrall is left", () => {

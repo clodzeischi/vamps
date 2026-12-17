@@ -14,7 +14,7 @@ import {
 import { commandFace, commandMove, commandShoot } from "./commands";
 import { endTurn } from "./turns";
 import { newSkirmish } from "./setup";
-import { face, noise, rehide, reveal, walk } from "./movement";
+import { face, LOUD, noise, rehide, reveal, walk } from "./movement";
 
 const P = (x: number, y: number, z = 0): Pt3 => ({ x, y, z });
 
@@ -129,12 +129,13 @@ describe("hearing", () => {
     expect(t.heard).toMatchObject(P(8, 10));
   });
 
-  it("gunfire wakes every pod that hears it: 20 tiles at novice, 25 at inquisitor", () => {
+  it("gunfire wakes every pod that hears it, further the harder the difficulty", () => {
+    const at = 1 + Math.round((LOUD.novice + LOUD.inquisitor) / 2); // past novice's reach, within inquisitor's
     for (const [difficulty, woken] of [
       ["novice", false],
       ["inquisitor", true],
     ] as const) {
-      const b = setup(field(40), P(1, 10), [{ p: P(23, 10), side: "thrall" }], { difficulty });
+      const b = setup(field(40), P(1, 10), [{ p: P(at, 10), side: "thrall" }], { difficulty });
       noise(b, P(1, 10), agents(b)[0]);
       expect(enemies(b)[0]!.alerted).toBe(woken);
     }

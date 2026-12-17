@@ -28,6 +28,7 @@ import { commandInventory, floorNear, inventoryBlocker, setMode } from "./invent
 import { reach, stepSound, tuTo } from "./movement";
 import { newSkirmish } from "./setup";
 import { WEAPONS } from "./rules";
+import { ITEMS } from "../data/equipment";
 import {
   emptyGear,
   countOf,
@@ -288,14 +289,15 @@ describe("the inventory on the battlescape", () => {
     expect(countOf(a.gear, "incendiary")).toBe(0);
   });
 
-  it("an IFAK patches the agent or one next to them, three times", () => {
+  it("an IFAK patches the agent or one next to them, as often as it has uses", () => {
+    const { heals, uses } = ITEMS.medkit as { heals: number; uses: number };
     const b = duel();
     const a = agents(b)[0]!;
     a.hp = 5;
     a.maxHp = 100;
-    for (let k = 1; k <= 3; k++) {
+    for (let k = 1; k <= uses; k++) {
       expect(commandHeal(b, a, a)).not.toBeTypeOf("string");
-      expect(a.hp).toBe(5 + 10 * k);
+      expect(a.hp).toBe(5 + heals * k);
       a.tu = 100;
     }
     expect(countOf(a.gear, "medkit")).toBe(0);

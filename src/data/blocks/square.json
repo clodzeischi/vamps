@@ -8,6 +8,7 @@
   "entrances": ["e","s","w"],
   "targets": [],
   "wallSet": [],
+  "once": true,
   "w": 16,
   "h": 16,
   "below": 0,

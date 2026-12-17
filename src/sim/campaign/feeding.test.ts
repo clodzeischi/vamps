@@ -12,22 +12,26 @@ import {
 import { FERAL_LEADS, PRIOR, priorOf } from "../intel/intel";
 
 describe("feeding", () => {
-  it("starts at 70, falls when we foil, and drifts back", () => {
+  it("starts at its level, falls when we foil, and drifts back", () => {
     const s = newCampaign("inquisitor", 2);
     expect(feedingOf(s, "huaca")).toBe(FEEDING.start);
     changeFeeding(s, "huaca", -40);
-    expect(feedingOf(s, "huaca")).toBe(30);
+    expect(feedingOf(s, "huaca")).toBe(FEEDING.start - 40);
     for (let i = 0; i < 30; i++) dailyFeeding(s);
-    expect(feedingOf(s, "huaca")).toBeGreaterThan(50);
+    expect(feedingOf(s, "huaca")).toBeGreaterThan(FEEDING.start - 40);
     changeFeeding(s, "huaca", -500);
     expect(feedingOf(s, "huaca")).toBe(0);
   });
 
-  it("half feral below 40, all below 20; a feral house's leads are real more often", () => {
-    expect([feralShare(70), feralShare(39), feralShare(19)]).toEqual([0, 0.5, 1]);
+  it("half feral when hungry, all when starving; a feral house's leads are real more often", () => {
+    expect([
+      feralShare(FEEDING.half),
+      feralShare(FEEDING.half - 1),
+      feralShare(FEEDING.all - 1),
+    ]).toEqual([0, 0.5, 1]);
     const s = newCampaign("inquisitor", 2);
     expect(priorOf(s, "humint", "jade")).toBe(PRIOR.humint);
-    changeFeeding(s, "jade", -35);
+    changeFeeding(s, "jade", FEEDING.half - 1 - FEEDING.start);
     expect(fieldsFerals(s, "jade")).toBe(true);
     expect(priorOf(s, "humint", "jade")).toBeCloseTo(PRIOR.humint + FERAL_LEADS);
   });

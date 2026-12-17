@@ -1,6 +1,6 @@
 // What the block editor flags as you work: a block that would break a map or
 // read wrong. Each issue names its tile when it has one (click to go there).
-import { blockedDoorways } from "../gallery/checks";
+import { blockedDoorways, splitRooms } from "../gallery/checks";
 import {
   doorUnit,
   E,
@@ -125,6 +125,13 @@ export function blockIssues(m: BattleMap, meta: BlockMeta, nodes: BlockNode[]): 
   for (const p of blockedDoorways(m))
     if (p.text.startsWith("prop"))
       out.push({ text: "A prop stands in a doorway", x: p.x, y: p.y, z: p.z });
+  for (const p of splitRooms(m))
+    out.push({
+      text: "Props cut this room in two: it can't be crossed from door to door",
+      x: p.x,
+      y: p.y,
+      z: p.z,
+    });
   for (const n of nodes)
     if (!walkable(m, n.x, n.y, n.z))
       out.push({ text: `A ${n.role} node on a tile nobody can stand on`, x: n.x, y: n.y, z: n.z });

@@ -48,6 +48,8 @@ export interface MapRequest {
   start?: number;
   /** A horde (a feeding): no hideout; any block stands in the town (stamped without its vampire layer). */
   horde?: boolean;
+  /** Churches belong where this is (the region's, data/regions.json); default true. */
+  churches?: boolean;
   /** A defence: our base, built from its floor plan (basegen.ts), in a corner of a town. */
   base?: BaseLayout;
 }
@@ -136,6 +138,7 @@ function lairFromBlocks(req: MapRequest, lair: BlockData): BattleMap {
     layout: "lair",
     target: "lair",
     lair,
+    churches: req.churches,
   });
   const r = rng({ rng: (req.seed ^ 0x5bd1e995) >>> 0 });
   m.winter = !!req.winter;
@@ -160,6 +163,7 @@ function baseMap(req: MapRequest, layout: BaseLayout): BattleMap {
     layout: "lair",
     target: "lair",
     lair: block,
+    churches: req.churches,
   });
   const { m } = bm;
   const at = targetPlacement(bm);
@@ -207,6 +211,7 @@ function fromBlocks(req: MapRequest): BattleMap {
         : undefined,
     basement: req.basement,
     empty: req.evidence !== undefined || !!req.horde,
+    churches: req.churches,
   });
   const r = rng({ rng: (req.seed ^ 0x5bd1e995) >>> 0 });
   m.winter = !!req.winter;

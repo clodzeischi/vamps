@@ -15,6 +15,7 @@ import {
 } from "./blocks";
 import { BLOCKS } from "../../data/blockBank";
 import { blockIssues, doorsOnCorners } from "../../editor/checks";
+import { splitRooms } from "../../gallery/checks";
 import {
   E,
   edgeAt,
@@ -145,6 +146,24 @@ describe("blocks", () => {
     b.lv[0]!.ew[5 * 9 + 6] = "";
     b.lv[0]!.ns[7 * 8 + 3] = "door";
     expect(doorsOnCorners(compile(b))).toEqual([]);
+  });
+
+  it("flags a room its props cut in two: two doors on one diagonal, props on the other", () => {
+    const b = newBlock(meta, 8, 8, 0, 2);
+    b.lv[0]!.floor.fill("grass");
+    for (let y = 3; y < 5; y++)
+      for (let x = 3; x < 5; x++) {
+        b.lv[0]!.floor[y * 8 + x] = "wood/brick/plaster";
+        b.lv[1]!.floor[y * 8 + x] = "roof";
+      }
+    b.lv[0]!.ns[3 * 8 + 3] = "door"; // north, into (3,3)
+    b.lv[0]!.ns[5 * 8 + 4] = "door"; // south, into (4,4)
+    b.lv[0]!.obj[3 * 8 + 4] = "low:crate";
+    b.lv[0]!.obj[4 * 8 + 3] = "low:crate";
+    // Every tile is reached (each door has its own), but not from the other door.
+    expect(splitRooms(compile(b))).toHaveLength(1);
+    b.lv[0]!.obj[4 * 8 + 3] = "";
+    expect(splitRooms(compile(b))).toEqual([]);
   });
 
   it("lays stairs as a piece: no standing on them, open air over them, one step up that turns with the block", () => {

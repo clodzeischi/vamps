@@ -134,8 +134,16 @@ Code: `sim/campaign/coverups.ts`. Off-screen jobs (XCOM 2 covert actions) offere
 a steady trickle, more after noise and at low secrecy, usually where the
 last incident was. Money and 0–2 operatives for 1–7 days. Failure can backfire
 (secrecy and local support lost). Includes four **nerve** jobs that test
-Faith as dread (the door, the half-taken, the chapel, the furnace) and
-Combat jobs (the lock-up, the hunters).
+Faith as steadiness where most people break (the door, the half-taken, the
+chapel, the furnace) and Combat jobs (the lock-up, the hunters).
+
+**Biological, not demonic** (user, 2026-12-15): the uncanny in a cover-up
+has a cause from the lore: a thrall at the door, a victim in withdrawal
+from the bite, a vampire in torpor taken for dead, a feeding left as a
+message. Faith is what people do (grief, prayer, the penitential rite
+canon law requires for a violated church), never a force that acts on
+them or on the vampires: no cold rooms, candles that won't burn, voices
+of the dead or influence that spreads from a victim.
 
 **Media campaigns** (`sim/campaign/media.ts`): quiet, sustained or saturation per
 region, paid daily, +0.35 / +0.75 / +1.25 support a month; saturation costs
@@ -171,9 +179,12 @@ it moved in the drawer"). Operatives are "our operative", never gendered.
 The cardinal's openers and story messages stay in his voice but read as cables:
 fact, assessment, instruction, no sentiment.
 
-**Hint vocabulary** (keep it consistent so players learn it):
+**Hint vocabulary** (keep it consistent so players learn it). Every hint
+carries at least one plain cue for its main aptitude, and a mixed reading
+carries one for each (user, 2026-12-15):
 * Faith: grief, guilt, fear for a soul, confession, "hasn't slept since",
-  someone who saw one of them, clergy.
+  someone who saw one of them, clergy. Nerve: a scene few could stay in, a grieving
+  family at the door, a victim in withdrawal, a body that is not dead.
 * Insight: a shifting story, a moving price, an offer too good, a hidden
   motive, a bluff.
 * Tradecraft: cameras, locks, records, servers, being watched, unseen,

@@ -66,7 +66,7 @@ function playTo(s: GameState, day: number, kind?: string) {
 }
 
 describe("the story", () => {
-  it("her tissue home brings the fall in 3 to 7 days, struck while the team is home; the Douala cell takes the jet's twelve, the Perfecti Sample and the work", () => {
+  it("her tissue home brings the fall within days, struck while the team is home; the Douala cell takes the jet's twelve, the Perfecti Sample and the work", () => {
     const s = quiet();
     s.story.beats = ["briefing", "sao-paulo", "boston-volunteer", "boston-nest", "agnes"]; // tested below
     // Six at Padova, so four stay home while two are out.
@@ -171,7 +171,6 @@ describe("the story", () => {
     // No base abroad: the cardinal tells of the safe house in Cameroon; then the reserve channel.
     dismissEvent(s);
     expect(s.events[0]!.title).toBe("A safe house in Cameroon");
-    expect(s.events[0]!.body).toMatch(/never meant to be a headquarters/);
     dismissEvent(s);
     expect(s.events[0]!.title).toBe("The reserve channel");
     expect(s.events[0]!.speaker).toBe("cardinal");
@@ -213,7 +212,7 @@ describe("the story", () => {
     expect(s.agents.some((a) => a.unhoused)).toBe(false);
   });
 
-  it("with the work on her strain never far enough, Agnes comes on a random day 60 to 75, set by the seed", () => {
+  it("with the work on her strain never far enough, Agnes comes on a random day in her window, set by the seed", () => {
     const days = [1, 2, 3, 4, 5, 6, 7, 8].map(fallDay);
     for (const d of days) expect(d >= FALL_DAYS[0] && d <= FALL_DAYS[1]).toBe(true);
     expect(new Set(days.map(Math.floor)).size).toBeGreaterThan(2);

@@ -17,6 +17,7 @@ import { reach } from "./movement";
 import { burn } from "./harm";
 import { newSkirmish } from "./setup";
 import { countOf } from "../sim/people/inventory";
+import { ITEMS } from "../data/equipment";
 
 const P = (x: number, y: number, z = 0): Pt3 => ({ x, y, z });
 
@@ -74,7 +75,7 @@ describe("the biopsy kit", () => {
     expect(biopsyBlocker(c, agents(c)[0]!, w)).toBe("Burnt: nothing left to sample");
   });
 
-  it("runs out after four samples", () => {
+  it("runs out once its samples are spent", () => {
     const b = setup();
     const [a, v] = [agents(b)[0]!, foe(b)];
     a.gear.stowed[0]!.ammo = 0;
@@ -116,16 +117,17 @@ describe("step 2 items", () => {
     expect(throwBlocker(b, a, P(8, 3), "uv-flare")).toBe("No UV flares left");
   });
 
-  it("a trauma kit patches four times, 20 each, then it's gone", () => {
+  it("a trauma kit patches as often as it has uses, its own amount each time, then it's gone", () => {
+    const { heals, uses } = ITEMS["trauma-kit-adv"] as { heals: number; uses: number };
     const b = setup();
     const a = agents(b)[0]!;
     a.gear.stowed = [{ item: "trauma-kit-adv", in: "pocket0", x: 0, y: 0 }];
     a.hp = 10;
     a.maxHp = 100;
-    for (let k = 1; k <= 4; k++) {
+    for (let k = 1; k <= uses; k++) {
       expect(commandHeal(b, a, a, "trauma-kit-adv")).not.toBeTypeOf("string");
-      expect(a.hp).toBe(10 + 20 * k);
-      expect(countOf(a.gear, "trauma-kit-adv")).toBe(k < 4 ? 1 : 0);
+      expect(a.hp).toBe(10 + heals * k);
+      expect(countOf(a.gear, "trauma-kit-adv")).toBe(k < uses ? 1 : 0);
       a.tu = 100;
     }
   });

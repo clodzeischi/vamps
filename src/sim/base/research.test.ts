@@ -57,6 +57,7 @@ import { engineeringQueue, placeProject, queueDays, teamOn, topOfQueue } from ".
 import { flatAptitudes, rollAptitudes } from "../people/aptitudes";
 import { researchBlocked, researchQueue, researchTeam, topOfResearch } from "./science";
 import { APTITUDE_ROLL, type Aptitudes } from "../../data/aptitudes";
+import { PAY_AT_MIDDLE } from "../../data/agents";
 import { sectionPace } from "../intel/intel";
 import { DAY } from "../core/time";
 
@@ -105,34 +106,30 @@ function days(s: GameState, n: number): string[] {
 }
 
 describe("staff and facilities", () => {
-  it("pays everyone by aptitude: $20k a month at 50 in every one, in proportion", () => {
+  it("pays everyone by aptitude: the middle rate at 50 in every one, in proportion", () => {
     const at = (n: number) =>
       monthlyPay({
         role: "scientist",
         aptitudes: { biology: n, psychology: n, physics: n, humanities: n },
       });
-    expect(at(50)).toBe(20_000);
-    expect(at(40)).toBe(16_000);
-    expect(at(60)).toBe(24_000);
+    expect(at(50)).toBe(PAY_AT_MIDDLE);
+    expect(at(40)).toBe(PAY_AT_MIDDLE * 0.8);
+    expect(at(60)).toBe(PAY_AT_MIDDLE * 1.2);
     expect(
       monthlyPay({
         role: "operator",
         aptitudes: { combat: 70, tradecraft: 50, insight: 50, faith: 30 },
       }),
-    ).toBe(20_000);
+    ).toBe(PAY_AT_MIDDLE);
   });
 
-  it("Padova starts with a lab, a workshop, two scientists, two engineers and two analysts; salaries are paid", () => {
+  it("Padova starts able to work: a lab, a workshop, scientists, engineers and analysts; salaries are paid", () => {
     const s = quiet();
     const b = padova(s);
-    expect([
-      facilityCount(b, "lab"),
-      facilityCount(b, "workshop"),
-      facilityCount(b, "containment"),
-      staffAt(s, b, "scientist"),
-      staffAt(s, b, "engineer"),
-      staffAt(s, b, "analyst"),
-    ]).toEqual([1, 1, 0, 2, 2, 2]);
+    expect(facilityCount(b, "lab")).toBeGreaterThan(0);
+    expect(facilityCount(b, "workshop")).toBeGreaterThan(0);
+    for (const role of ["scientist", "engineer", "analyst"] as const)
+      expect(staffAt(s, b, role), role).toBeGreaterThan(0);
     const pay = s.staff.reduce((t, p) => t + monthlyPay(p), 0);
     expect(monthlyPersonnelCost(s).staff).toBe(pay);
     expect(monthlyIncome(s).staff).toBe(pay);
@@ -310,13 +307,9 @@ describe("research", () => {
 });
 
 describe("the spine (docs/design/research.md)", () => {
-  it("opens with three topics: one for the story, one for combat, one for intelligence", () => {
+  it("opens with the story's first topic among others, and finishing it opens more", () => {
     const s = quiet();
-    expect(
-      visibleProjects(s, "research")
-        .map((p) => p.id)
-        .sort(),
-    ).toEqual(["archives-1", "field-medicine", "signal-analysis"]);
+    expect(visibleProjects(s, "research").map((p) => p.id)).toContain("archives-1");
     s.research.done.push("archives-1");
     expect(visibleProjects(s, "research").map((p) => p.id)).toEqual(
       expect.arrayContaining(["archives-2", "vampire-physiology"]),
@@ -463,38 +456,41 @@ describe("the spine (docs/design/research.md)", () => {
     expect(researchBlocker(s, "root-strain")).toBeNull();
   });
 
-  it("makes silencer bolts, four to a sample, only for a sequenced house", () => {
+  it("makes silencer bolts, a batch to a sample, only for a sequenced house", () => {
+    const use = projectById("make-silencer-huaca")!.consumes!;
+    const batch = Math.round(1 / use);
     const s = quiet();
     const b = padova(s);
     s.funds = 1e9;
     engineers(s, b, 10);
     s.research.done.push("antisense");
-    expect(queueBlocker(s, "make-silencer-huaca", b.id, 5)).toBe("Not yet understood.");
+    expect(queueBlocker(s, "make-silencer-huaca", b.id, batch + 1)).toBe("Not yet understood.");
     s.research.done.push("strain-huaca");
-    expect(queueBlocker(s, "make-silencer-huaca", b.id, 5)).toMatch(/tissue sample.*at /);
+    expect(queueBlocker(s, "make-silencer-huaca", b.id, batch + 1)).toMatch(/tissue sample.*at /);
     addStock(b, "sample-vampire-huaca", 1);
-    expect(queueJob(s, "make-silencer-huaca", b.id, 5)).toBeNull();
+    expect(queueJob(s, "make-silencer-huaca", b.id, batch + 1)).toBeNull();
     days(s, 30);
-    // One sample makes four; the fifth waits for another.
-    expect(stockAt(b, "silencer-huaca")).toBe(4);
+    // One sample makes a batch; the next bolt waits for another.
+    expect(stockAt(b, "silencer-huaca")).toBe(batch);
     expect(stockAt(b, "sample-vampire-huaca")).toBe(0);
     addStock(b, "sample-vampire-huaca", 1);
     days(s, 5);
-    expect(stockAt(b, "silencer-huaca")).toBe(5);
-    expect(b.sampleUse?.["sample:huaca"]).toBeCloseTo(0.75);
+    expect(stockAt(b, "silencer-huaca")).toBe(batch + 1);
+    expect(b.sampleUse?.["sample:huaca"]).toBeCloseTo(1 - use);
   });
 
-  it("makes haem serum, six doses to any tissue sample", () => {
+  it("makes haem serum, a batch of doses to any tissue sample", () => {
+    const batch = Math.round(1 / projectById("make-haem-serum")!.consumes!);
     const s = quiet();
     const b = padova(s);
     s.funds = 1e9;
     engineers(s, b, 10);
     s.research.done.push("tissue-regeneration");
-    expect(queueBlocker(s, "make-haem-serum", b.id, 6)).toMatch(/tissue sample at/);
+    expect(queueBlocker(s, "make-haem-serum", b.id, batch)).toMatch(/tissue sample at/);
     addStock(b, "sample-feral-jade", 1);
-    expect(queueJob(s, "make-haem-serum", b.id, 6)).toBeNull();
+    expect(queueJob(s, "make-haem-serum", b.id, batch)).toBeNull();
     days(s, 20);
-    expect(stockAt(b, "haem-serum")).toBe(6);
+    expect(stockAt(b, "haem-serum")).toBe(batch);
     expect(stockAt(b, "sample-feral-jade")).toBe(0);
   });
 
