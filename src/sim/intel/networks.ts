@@ -114,12 +114,32 @@ function placeIn(
   };
 }
 
-/** Where a nest stands, or where a site's people work: its own region, often next door, now and then anywhere in the homelands. */
-export function nearRegion(r: Rng, b: BloodlineDef, regionId: string): string {
+/** Where a nest stands near its den: its own region 40%, next door 35%, else anywhere in the homelands. */
+const PLACE_REACH: Reach = { own: 0.4, next: 0.35 };
+
+/** Shares of a region's own, and its neighbours in the homelands; the rest anywhere in them. */
+export interface Reach {
+  own: number;
+  next: number;
+}
+
+/**
+ * Where a nest stands, or where a site's people work: its own region, often
+ * next door, now and then anywhere in the homelands. With no neighbour in the
+ * homelands, next door's share stays at home when `tight`.
+ */
+export function nearRegion(
+  r: Rng,
+  b: BloodlineDef,
+  regionId: string,
+  reach: Reach = PLACE_REACH,
+  tight = false,
+): string {
   const near = neighboursOf(regionId).filter((x) => b.homeRegions.includes(x));
   const x = r.next();
-  if (x < 0.4) return regionId;
-  if (x < 0.75 && near.length) return r.pick(near);
+  if (x < reach.own) return regionId;
+  if (x < reach.own + reach.next)
+    return near.length ? r.pick(near) : tight ? regionId : r.pick(b.homeRegions);
   return r.pick(b.homeRegions);
 }
 
@@ -248,7 +268,7 @@ export function revealSite(
   };
   s.sites.push(site);
   ns.known = true;
-  noteActivity(s, site.regionId, ns.kind === "lair" ? 2 : 1);
+  noteActivity(s, site.regionId, ns.kind === "lair" ? 2 : 1, bloodline);
   if (ns.kind === "lair") {
     s.bloodlines[bloodline]!.lairId = site.id;
     networkOf(s, bloodline).nextAssaultAt = s.time + ASSAULT_GRACE_DAYS * DAY;

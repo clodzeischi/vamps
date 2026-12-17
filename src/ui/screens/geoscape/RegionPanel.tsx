@@ -46,7 +46,7 @@ export function RegionPanel() {
     return (
       <Panel title="Open water">
         <p className="mono">{formatLatLon(selection.pos)}</p>
-        <p className="prose dim">No government here to fund us, and nowhere to build.</p>
+        <p className="prose dim">No vampires here.</p>
       </Panel>
     );
 

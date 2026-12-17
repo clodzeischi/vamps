@@ -100,7 +100,7 @@ function daily(s: GameState) {
     const region = regionById(regionId)!;
     const hit = r.real(0.4, 0.8) * b.pr * mediaDamping(s, regionId);
     changeSupport(s, regionId, -hit);
-    noteActivity(s, regionId);
+    noteActivity(s, regionId, 1, b.id);
     const city = region.cities.length ? r.pick(region.cities.slice(0, 4)) : region.label;
     post(s, {
       kind: "vampire",

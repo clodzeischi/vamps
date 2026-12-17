@@ -44,6 +44,10 @@ import { DAY, HOUR, type LatLon } from "../core/time";
 import { noteBleeding, patronFailed } from "../economy/patrons";
 import { doublesFactor } from "../campaign/fronts";
 
+/** Where a site's operations happen (user): its own region 60%, a neighbour in the homelands 30%,
+ *  anywhere in them 10%; so what we miss shows on the activity map near the site that ran it. */
+const OP_REACH = { own: 0.6, next: 0.3 };
+
 const OP_KINDS: { kind: OperationKind; weight: number; damage: number }[] = [
   { kind: "feeding", weight: 0.5, damage: 0.06 },
   { kind: "recruitment", weight: 0.3, damage: 0.05 },
@@ -290,7 +294,7 @@ function launchOperation(s: GameState, bloodlineId: string) {
   const site = runner(s, bloodlineId, r);
   if (!site) return;
   const b = bloodlineById(bloodlineId)!;
-  const regionId = nearRegion(r, b, site.regionId);
+  const regionId = nearRegion(r, b, site.regionId, OP_REACH, true);
   const region = regionById(regionId)!;
   const city =
     regionId === site.regionId
@@ -472,6 +476,8 @@ function finishOperation(s: GameState, op: Operation, ignored: boolean) {
   const hit = def.damage * b.pr * difficulty(s.difficulty).vampirePressure * (ignored ? 2.5 : 1);
   changeSupport(s, op.regionId, -hit);
   noteBleeding(s, op.regionId, hit);
+  // Known now by what it cost, and whose it was (the log says): on the activity map.
+  noteActivity(s, op.regionId, 1, op.bloodline);
   if (ignored) {
     patronFailed(s, op.regionId);
     creditRegion(s, op.regionId, PLEDGE.ignored);

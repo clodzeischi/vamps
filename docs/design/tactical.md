@@ -119,7 +119,10 @@ and `tactical/battle.ts` (units, TU).
   cover.
 * **Leaning**: behind full cover at its end, a unit steps out a tile to
   look, shoot or throw round it (the side tile open, without the same
-  cover). Works for both sides, for sight, reactions and the AI.
+  cover). Works for both sides, for sight, reactions and the AI. A shot
+  from a lean leaves from the corner (the gun forward of the side tile's
+  middle), so a round at the steepest angle sight allows (45°) clears the
+  cover's end instead of grazing it (user).
 * **HP**: an operative's Vitality (30–50 a recruit); thralls 24–30,
   vampires 48, the eldest 120.
 * **Bleeding out**: an operative at 0 HP bleeds 3 turns (not after a crit
@@ -598,7 +601,9 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
 * **Squad cards** top left; the selected one shows weapon, rounds, HP and
   TU bars (blue: can still attack; gold: the attack's reserve).
 * **Over each unit** a health bar with its state (SNEAK, REACT, TORPOR,
-  BLEEDING…); hovering a seen enemy grows it into its card.
+  BLEEDING…); hovering a seen enemy grows it into its card. It drops the
+  moment the harm shows (the number pops up as a round strikes, a grenade
+  goes off), not when the act is over (user).
 * **Action panel** bottom left: the operative's buttons (Sneak, Backpack,
   Inventory) and the weapon console (the active item, fire modes, reload).
   Backpack opens a strip of grenades, kits and devices to hold ready

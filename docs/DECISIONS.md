@@ -483,3 +483,9 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-15: A room can be crossed from door to door (user): the editor, gallery and bank tests flag a room its props cut in two; cottage, parade, chapel and surgery blocks (and versions) fixed.
 - 2026-12-15: Blocks a town has one of (chapel, surgery, square) are marked once per map (user): never twice, versions included; others still up to twice.
 - 2026-12-16: Churches only where they belong (user): blocks marked church (chapel, the units' church) stand only in regions marked churches (Christian-majority); no per-region cultural landmarks, the bank stays neutral.
+- 2026-12-16: A slug is one round (fix: the loaded round, not the gun's plain buckshot, decides pellets and blast).
+- 2026-12-16: A lean shot leaves from the corner, so rounds at 45° clear the shooter's own cover (user).
+- 2026-12-16: Health bars drop as the harm shows (a round striking, a grenade going off); thrown items fly as their own models (user).
+- 2026-12-16: The activity overlay counts the houses' missed operations too, and names the houses behind a region's activity where we know them (user); cover-ups aren't a house's and stay out.
+- 2026-12-16: A site's operations happen in its own region 60%, next door 30%, anywhere in the homelands 10% (was 40/35/25; user); nests are still placed by the old curve.
+- 2026-12-16: A move nobody saw puts the hidden figure where it ended, so its next seen move starts there (fix: vampires gliding up through the floor from the basement).

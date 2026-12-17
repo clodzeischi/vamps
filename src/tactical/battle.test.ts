@@ -45,6 +45,7 @@ import { endTurn } from "./turns";
 import { newSkirmish } from "./setup";
 import { face, pathTo, reach, tuTo } from "./movement";
 import { chaikin } from "./map/path";
+import { TILE } from "./map/geometry";
 import { coverAround } from "./rules";
 import { edgeAt, idx } from "./map/map";
 import { botTurn } from "./bot";
@@ -424,6 +425,37 @@ describe("battle", () => {
     });
     expect(edgeAt(m, 5, 5, 0, 1, 0)).toBe(E.DOOR);
     expect(doorBroken(m, 5, 5, 0, 1, 0)).toBe(true);
+  });
+
+  it("a shotgun's slug is one round; its buckshot a spray of pellets", () => {
+    const b = duel(field(), [P(3, 5)], [P(12, 12)]);
+    const a = agents(b)[0]!;
+    const rays = (loaded: "12g-slug" | "12g-buckshot") => {
+      Object.assign(a, { weapon: "shotgun", loaded, ammo: 8, tu: 99 });
+      const ev = commandShootAt(b, a, P(8, 5));
+      const shot = Array.isArray(ev) ? ev.find((x) => x.kind === "shot") : undefined;
+      return shot && "rays" in shot ? shot.rays.length : 0;
+    };
+    expect(rays("12g-slug")).toBe(1);
+    expect(rays("12g-buckshot")).toBeGreaterThan(1);
+  });
+
+  it("leaning round a wall's end to shoot at 45°: the rounds clear the cover, even a poor shot's", () => {
+    const m = field();
+    for (let x = 0; x <= 8; x++) setEdge(m, x, 10, 0, 0, -1, E.WALL); // north of the shooter, ending at x 8
+    let grazed = 0;
+    for (let k = 0; k < 60; k++) {
+      const b = duel(m, [P(8, 10)], [P(4, 5)]); // from the lean tile (9, 10): 5 west, 5 north
+      const a = agents(b)[0]!;
+      Object.assign(a, { weapon: "pistol", ammo: 15, tu: 99, aim: 20, insight: 10 });
+      b.rng = k + 1;
+      const ev = commandShoot(b, a, enemies(b)[0]!, "snap");
+      const s = Array.isArray(ev) ? ev.find((x) => x.kind === "shot") : undefined;
+      const r = s && "rays" in s ? s.rays[0]! : undefined;
+      expect(r).toBeDefined();
+      if (r!.x < 9 * TILE + 0.2 && Math.abs(r!.z - 10 * TILE) < 0.2) grazed++;
+    }
+    expect(grazed).toBe(0);
   });
 
   it("a blast breaks every door round it, open or shut, a roller door whole", () => {

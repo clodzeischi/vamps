@@ -255,6 +255,9 @@ export function unitSpecs(
 export function harmOf(e: BattleEvent): { id: string; n: number }[] {
   if (e.kind === "shot") return e.hits.map((h) => ({ id: h.unit, n: h.damage }));
   if (e.kind === "burn") return [{ id: e.unit, n: e.damage }];
+  // A frag grenade's harm, a drone's warhead (a rocket's is in its shot's hits).
+  if (e.kind === "throw" || e.kind === "blast")
+    return (e.hits ?? []).map((h) => ({ id: h.unit, n: h.damage }));
   return [];
 }
 

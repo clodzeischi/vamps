@@ -1,7 +1,8 @@
 // Map overlays: one at a time, each colouring the regions by one measure
 // (docs/design/ui.md). Icons stay as they are: only the regions are tinted.
 import { REGIONS } from "../data/regions";
-import { activityShade } from "../sim/intel/activity";
+import { activityHouses, activityShade } from "../sim/intel/activity";
+import { bloodlineById } from "../data/bloodlines";
 import { coveredRegions, sigintRates } from "../sim/core/commands";
 import { hasAsset, humintRates, isClosed } from "../sim/intel/humint";
 import { mediaLevel } from "../sim/campaign/media";
@@ -135,20 +136,25 @@ export const OVERLAYS: OverlayDef[] = [
   {
     id: "activity",
     label: "Vampire activity",
-    tip: "Our assessment: leads (true or false), sites found and their media campaigns, fading over a month or two",
+    tip: "Our assessment: leads (true or false), sites found, operations we missed (known by the support they cost) and media campaigns, fading over a month or two. The houses named are the ones we can put it to",
     key: [{ color: BLOOD, text: "seen lately (our assessment)" }],
     read(g, id) {
       const k = activityShade(g, id);
+      // Whose it is, where we know: the houses with a fair share of it.
+      const houses = activityHouses(g, id)
+        .filter((h) => h.share >= 0.15)
+        .map((h) => bloodlineById(h.house)?.short ?? h.house);
+      const whose = k > 0.02 && houses.length ? ` (${houses.join(", ")})` : "";
       return {
         tint: k > 0.02 ? { color: BLOOD, k } : null,
         text:
-          k > 0.6
+          (k > 0.6
             ? "activity: heavy"
             : k > 0.25
               ? "activity: some"
               : k > 0.02
                 ? "activity: a little"
-                : "no activity seen",
+                : "no activity seen") + whose,
       };
     },
   },

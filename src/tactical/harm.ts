@@ -15,6 +15,7 @@ import {
   aimPoint,
   deviate,
   figureHeight,
+  gunAt,
   muzzle,
   normals,
   trace,
@@ -414,10 +415,17 @@ export function fire(
   blindShot = false,
 ): BattleEvent[] {
   const r = battleRng(b);
-  const w = { ...WEAPONS[s.weapon], ...fireOf(s.weapon, s.loaded) };
   const f = fireOf(s.weapon, s.loaded);
+  // The round loaded decides pellets and blast, not the gun's plain round (a slug: one ball).
+  const w = {
+    ...WEAPONS[s.weapon],
+    ...f,
+    pellets: f.pellets,
+    pelletSpread: f.pelletSpread,
+    blast: f.blast,
+  };
   const origin = target ? aimFrom(b, s, target) : aimFrom(b, s, aimTile);
-  const from = muzzle(origin, s.kind);
+  const from = gunAt(b.map, s, origin, s.kind);
   const sigma = coneOf(b, s, mode, reaction, distance(origin, aimTile), blindShot);
   face(s, aimTile);
   if (w.clip) s.ammo = Math.max(0, s.ammo - 1);

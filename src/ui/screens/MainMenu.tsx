@@ -120,7 +120,7 @@ export function MainMenu() {
         </section>
 
         <footer className="mm-foot">
-          <span>v1.0.0</span>
+          <span>v1.0.1</span>
         </footer>
       </div>
     </div>

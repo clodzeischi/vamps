@@ -566,17 +566,26 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
           const line = logLine(b, e);
           if (line) setLog((l) => [...l, { ...stamp.current, ...line }]);
         }
+        // Health drops the moment the view shows the harm land (a round striking, a grenade going
+        // off); whatever of this piece's harm it didn't show, when the piece is done.
+        const left: Record<string, number> = {};
+        for (const h of piece.flatMap(harmOf)) left[h.id] = (left[h.id] ?? 0) + h.n;
+        const release = (id: string, n: number) => {
+          const k = Math.min(n, left[id] ?? 0);
+          if (k <= 0) return;
+          left[id] = left[id]! - k;
+          due[id] = (due[id] ?? 0) - k;
+          setOwed({ ...due });
+        };
+        v.playback.onHarm = (hits) => hits.forEach((h) => release(h.unit, h.damage));
         // A failed animation is skipped: the rules are already past it, and the units are put right at the end.
         try {
           await v.play(piece);
         } catch (err) {
           console.error("playback", piece[0]!.kind, err);
         }
-        const hits = piece.flatMap(harmOf);
-        if (hits.length) {
-          for (const h of hits) due[h.id] = (due[h.id] ?? 0) - h.n;
-          setOwed({ ...due });
-        }
+        v.playback.onHarm = null;
+        for (const [id, n] of Object.entries(left)) release(id, n);
       }
       setOwed({});
       setBusy(false);

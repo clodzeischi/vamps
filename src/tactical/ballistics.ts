@@ -39,7 +39,7 @@ import {
   type Skin,
 } from "./map/map";
 import { COVER_FULL, COVER_HALF, EDGE_INFO } from "./map/map";
-import { coverAgainst, coverAround, fireOf, type Crossing, type WeaponId } from "./rules";
+import { coverAgainst, coverAround, fireOf, leans, type Crossing, type WeaponId } from "./rules";
 import type { AmmoId } from "../data/ammo";
 
 /** A point in metres (x east, y up, z south). */
@@ -137,6 +137,23 @@ export const cepRadius = (sigma: number, dist: number) => dist * Math.tan(sigma 
 /** Where a shooter's gun is, standing (a figure rises over low cover to fire). */
 export const muzzle = (from: Pt3, kind: string): M3 =>
   toWorld(from, standingHeight(kind) * SHOULDER);
+
+/** How far forward of the lean tile's middle a gun leaning round cover is (tiles): at the corner. */
+const PEEK = 0.3;
+
+/**
+ * Where a shooter's gun is: at `home`, or leaning out to `at` round the cover
+ * beside it, forward at the corner it peeks round. Sight is judged from the
+ * lean tile's middle, so a round fired from there at the steepest angle sight
+ * allows (45°) would graze the cover's end; from the corner it clears it.
+ */
+export function gunAt(m: BattleMap, home: Pt3, at: Pt3, kind: string): M3 {
+  const g = muzzle(at, kind);
+  if (at.x === home.x && at.y === home.y) return g;
+  const l = leans(m, home).find((l) => l.at.x === at.x && l.at.y === at.y);
+  if (!l) return g;
+  return { x: g.x + l.cover[0] * PEEK * TILE, y: g.y, z: g.z + l.cover[1] * PEEK * TILE };
+}
 
 /** Roughly how high the cover facing a shooter stands (metres; 0: none). */
 function coverTop(m: BattleMap, t: Pt3, from: Pt3): number {

@@ -15,7 +15,9 @@ each. A site's details are generated the first time the player touches it.
 
 Sites run the houses' **operations** (feeding, recruitment, infiltration):
 from a nest mostly, a den sometimes, the lair only when nothing else is
-left, in the site's region or nearby. (Personnel by role, hunters,
+left: in the site's own region 60%, a neighbouring homeland region 30%,
+anywhere in the homelands 10% (user), so what we miss shows on the activity
+map near the site that ran it. (Personnel by role, hunters,
 couriers and the rest, aren't modelled; operations stand in for them.)
 
 ## The section

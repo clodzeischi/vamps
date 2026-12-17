@@ -38,6 +38,8 @@ interface RegionState {
   credit?: number;
   /** Vampire activity as we assess it, fading (sim/intel/activity.ts). */
   activity?: number;
+  /** The part of it we can put to a house (a site of its found, an operation of its we missed, its media), by house; fading with it. */
+  activityBy?: Record<string, number>;
   /** Open war: support the houses' operations have taken here (sim/economy/patrons.ts). */
   bled?: number;
   /** When its authorities last offered cooperation. */

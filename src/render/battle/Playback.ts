@@ -17,10 +17,19 @@ import { UNSEEN_GAIN, GUN_SOUND, BLOW_SOUND } from "./sounds";
 import { BattleView, type BattleEventLike, type Edge, type UnitView, LYING_Y } from "./BattleView";
 import { NEXT_ACT } from "./playbackPieces";
 import { MOVE_RATE } from "./figures";
+import { itemMesh, loadItems } from "./items";
 /** Milliseconds into the throw clip when the thing leaves the hand. */
 const THROW_RELEASE = 700;
 
 /** Playing battle events back: walking, shooting (tracers, muzzle flash, what each round struck, sound), blows, deaths, throws, blasts, glass and doors breaking, the numbers that pop up. */
+/** The last of a unit's steps that was seen (-1: none). */
+const lastSeen = (list: { seen: boolean }[]) => {
+  for (let k = list.length - 1; k >= 0; k--) if (list[k]!.seen) return k;
+  return -1;
+};
+
+/** A thrown item's model, this much larger than life (it's a hand's width; the camera is far off). */
+const THROWN_SCALE = 1.6;
 /** Seconds between the points of a thrown grenade's path (throwing.ts steps 0.01 s; every third is kept). */
 const PATH_STEP = 0.03;
 
@@ -33,6 +42,12 @@ export class Playback {
 
   /** A rocket's hits, shown when its blast plays. */
   blastHits: { unit: string; damage: number }[] = [];
+
+  /** Told the moment harm lands on screen (its number pops up), so the health bars drop with it. */
+  onHarm: ((hits: { unit: string; damage: number }[]) => void) | null = null;
+  harm(hits: { unit: string; damage: number }[] | undefined) {
+    if (hits?.length) this.onHarm?.(hits);
+  }
 
   /** Plays a list of battle events in order; resolves when done. Unseen ones are skipped. */
   async play(events: BattleEventLike[]) {
@@ -61,31 +76,57 @@ export class Playback {
         // A pod moving as one (tactical/movement.ts moveTogether): each one's steps joined into its
         // way, all played at once, up to the next thing done (a reaction shot breaks it). Doors open
         // as they go; what they call out is shown once they're there.
-        const ways = new Map<string, Pt3[]>();
+        // Each one's steps in order, seen or not: what it walked before it came into view is jumped
+        // (unseen), so it walks on from where it really is, never across the gap from where it was
+        // last drawn (up through a floor from the basement); after it's last seen, the same.
+        const steps = new Map<string, { path: Pt3[]; seen: boolean }[]>();
         const after: BattleEventLike[] = [];
         let j = i;
         for (; j < events.length; j++) {
           const n = events[j]!;
           if (n.kind === "move" && n.group === e.group) {
-            if (n.seen) ways.set(n.unit, [...(ways.get(n.unit) ?? []), ...n.path]);
+            if (n.path.length)
+              steps.set(n.unit, [...(steps.get(n.unit) ?? []), { path: n.path, seen: n.seen }]);
           } else if (n.kind === "door")
             this.view.geometry.showEdges([n.at, ...(n.more ?? [])], E.DOOR);
           else if (n.kind === "status") after.push(n);
           else if (n.kind !== "heard") break;
         }
         i = j - 1;
+        const ways = new Map<string, Pt3[]>();
+        for (const [id, list] of steps) {
+          const first = list.findIndex((x) => x.seen);
+          if (first < 0) {
+            this.jumpTo(id, list.at(-1)!.path.at(-1)!);
+            continue;
+          }
+          if (first > 0) this.jumpTo(id, list[first - 1]!.path.at(-1)!);
+          const last = lastSeen(list);
+          ways.set(
+            id,
+            list.slice(first, last + 1).flatMap((x) => x.path),
+          );
+        }
         await Promise.all([...ways].map(([id, way]) => this.animateMove(id, way)));
+        for (const [id, list] of steps) {
+          const last = lastSeen(list);
+          if (last >= 0 && last < list.length - 1) this.jumpTo(id, list.at(-1)!.path.at(-1)!);
+        }
         if (after.length) await this.play(after);
         continue;
       }
       if (e.kind === "move" && e.seen) await this.animateMove(e.unit, e.path);
+      // Unseen: not shown walking, but where it is now, so its next seen move starts from there.
+      else if (e.kind === "move" && e.path.length) this.jumpTo(e.unit, e.path.at(-1)!);
       else if (e.kind === "death") await this.animateDeath(e.unit, e.text);
       else if (e.kind === "torpor" && e.seen)
         await this.animateDeath(
           e.unit,
           this.view.units.get(e.unit)?.spec.side === "agent" ? undefined : "Torpor",
         );
+      else if (e.kind === "burn" && !e.seen) this.harm([{ unit: e.unit, damage: e.damage }]);
       else if (e.kind === "burn" && e.seen) {
+        this.harm([{ unit: e.unit, damage: e.damage }]);
         const v = this.view.units.get(e.unit);
         if (v)
           this.popup(
@@ -110,6 +151,7 @@ export class Playback {
         if (!e.seen) this.view.fx.shakeAmp *= 0.4;
         this.view.figures.setFire([...this.view.figures.fireTiles(), ...e.tiles]);
         this.view.figures.redrawWrecks(e.tiles);
+        this.harm([...this.blastHits, ...(e.hits ?? [])]);
         for (const h of [...this.blastHits, ...(e.hits ?? [])]) {
           const v = this.view.units.get(h.unit);
           if (v) this.popup(v.group.position, `−${h.damage}`, "#ff6a5a");
@@ -272,6 +314,14 @@ export class Playback {
   }
 
   /** Walks a unit along its path: the straight legs with their corners rounded (Chaikin), at a steady pace. */
+  /** Puts a unit's figure on a tile at once, as it is (seen or hidden): a move nobody saw. */
+  jumpTo(id: string, p: Pt3) {
+    const v = this.view.units.get(id);
+    if (!v) return;
+    this.view.figures.placeUnit(v.group, p, -v.group.rotation.y);
+    this.view.figures.placeAbove(v, p);
+  }
+
   animateMove(id: string, path: Pt3[]) {
     const v = this.view.units.get(id);
     if (!v || !path.length) return Promise.resolve();
@@ -418,6 +468,7 @@ export class Playback {
     const s = this.view.units.get(rounds[0]!.unit);
     const at = s ? s.group.position.clone() : undefined;
     const took = this.gunfire(rounds, at, UNSEEN_GAIN);
+    this.harm(rounds.flatMap((r) => r.hits));
     await Promise.all([
       took ? this.wait(Math.min(900, took * 1000 + 250)) : Promise.resolve(),
       ...did.map((d) => this.landed(d)),
@@ -441,9 +492,12 @@ export class Playback {
     const s = this.view.units.get(e.unit);
     if (!s) return;
     s.group.visible = s.group.visible || true;
-    const back = await this.leanOut(s, e.lean);
-    // The muzzle where the figure now is (leaning or not), at the rules' height.
-    const a = new THREE.Vector3(s.group.position.x, e.from.y, s.group.position.z);
+    // Leaning round cover: out toward the corner the gun peeks round (the rules' muzzle).
+    const back = await this.leanOut(s, e.lean, e.lean ? e.from : undefined);
+    // The rounds leave from the rules' muzzle (at a lean, the corner, so a tracer never cuts the cover).
+    const a = e.lean
+      ? new THREE.Vector3(e.from.x, e.from.y, e.from.z)
+      : new THREE.Vector3(s.group.position.x, e.from.y, s.group.position.z);
     s.group.rotation.y = -Math.atan2(e.aim.z - a.z, e.aim.x - a.x);
     void s.figure?.play(s.spec, e.melee ? "melee" : "fire");
     const every = rounds.length > 1 ? (GUN_SOUND[e.weapon]?.every ?? 0.1) : 0;
@@ -490,6 +544,7 @@ export class Playback {
       next = 0;
     const landing: Promise<void>[] = [];
     const popups = (r: (typeof rounds)[number]) => {
+      this.harm(r.hits);
       for (const h of r.hits) {
         const v = this.view.units.get(h.unit);
         if (v)
@@ -544,10 +599,17 @@ export class Playback {
    * Leaning out of cover to shoot or throw: the figure slides most of the way
    * toward the lean tile. Returns the step back in, to await after.
    */
-  async leanOut(v: UnitView, lean?: Pt3): Promise<() => Promise<void>> {
+  async leanOut(
+    v: UnitView,
+    lean?: Pt3,
+    /** The gun's place (metres), if the rules put it somewhere particular: the figure leans most of the way to it. */
+    gun?: { x: number; z: number },
+  ): Promise<() => Promise<void>> {
     if (!lean) return () => Promise.resolve();
     const home = v.group.position.clone();
-    const out = new THREE.Vector3(wc(lean.x), home.y, wc(lean.y)).lerp(home, 0.45);
+    const out = gun
+      ? new THREE.Vector3(gun.x, home.y, gun.z).lerp(home, 0.25)
+      : new THREE.Vector3(wc(lean.x), home.y, wc(lean.y)).lerp(home, 0.45);
     const slide = (a: THREE.Vector3, b: THREE.Vector3) => {
       let t = 0;
       return this.animate((dt) => {
@@ -616,6 +678,8 @@ export class Playback {
     hits: { unit: string; damage: number }[] = [],
     path?: { x: number; y: number; z: number }[],
   ) {
+    const model = item ?? "incendiary";
+    const loading = loadItems([model]); // on its way while the thrower winds up
     const v = this.view.units.get(id);
     const back = v ? await this.leanOut(v, lean) : () => Promise.resolve();
     const end = path?.[path.length - 1];
@@ -629,8 +693,11 @@ export class Playback {
       await this.wait(THROW_RELEASE);
     }
     const from = v ? v.group.position.clone().add(new THREE.Vector3(0, 1.6, 0)) : to.clone();
-    const ball = new THREE.Mesh(this.view.boxGeo, this.view.lampMat);
-    ball.scale.setScalar(0.2);
+    // The thrown item's own model (public/assets/items/models/), a little larger than life to read
+    // from the camera; a lamp-lit box only if the model failed to load.
+    await loading;
+    const ball = itemMesh(model) ?? new THREE.Mesh(this.view.boxGeo, this.view.lampMat);
+    ball.scale.setScalar(ball.geometry === this.view.boxGeo ? 0.2 : THROWN_SCALE);
     this.view.scene.add(ball);
     let t = 0;
     if (path && path.length > 1) {
@@ -683,6 +750,7 @@ export class Playback {
       // An M67: a sharp bang and a puff of smoke, nothing left burning; the harm over each it reached.
       this.soundAt("explosion-grenade", to, { gain: 1.4, rate: 1 + (Math.random() - 0.5) * 0.06 });
       this.view.fx.explosion(to, Math.max(1.2, Math.sqrt(tiles.length / Math.PI)), true);
+      this.harm(hits);
       for (const h of hits) {
         const u = this.view.units.get(h.unit);
         if (u) this.popup(u.group.position, `−${h.damage}`, "#ff6a5a");

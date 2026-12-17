@@ -64,7 +64,11 @@
   the map overlay and **Menu** (also Esc) right.
 * **Map overlays** colour the regions only, one at a time: Support, SIGINT,
   HUMINT, Access, IO, Vampire activity (our assessment, never the truth),
-  with a key under the bar.
+  with a key under the bar. Activity counts leads, sites found, the
+  houses' operations we missed (known afterwards by the support they cost)
+  and media campaigns, fading over a month or two; hovering a region names
+  the houses we can put it to (a lead names none), so a house's busy region
+  shows (user).
 * **Objectives** top right, the same as in battle (never ahead of what
   the player knows). Left column: the region picked on the globe, and
   **In the field**: every team, site, offer and lead, a line each (name, time
