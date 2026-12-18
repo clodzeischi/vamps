@@ -79,7 +79,7 @@ describe("block maps (proof of concept)", () => {
         }
       }
     expect(twice).toBeGreaterThan(0); // the rest still repeat (two petrol stations at a crossroads)
-  });
+  }, 60_000); // 80 maps: ~2.8 s here, past the 5 s default on the CI runner
 
   it("where churches don't belong (Tehran), no block that shows one; elsewhere they stand", () => {
     const church = new Set(BANK.filter((b) => b.church).map((b) => b.id));
@@ -94,7 +94,7 @@ describe("block maps (proof of concept)", () => {
     };
     expect(seen(false)).toBe(0);
     expect(seen(true)).toBeGreaterThan(0);
-  });
+  }, 60_000); // 60 maps or more: ~2 s here, past the 5 s default on the CI runner
 
   it("roller and sliding doors: on doorways however the block is turned, two tiles wide", () => {
     let seen = 0;
