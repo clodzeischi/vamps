@@ -625,11 +625,20 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   L reload, U backpack, G incendiary, C sneak, I inventory, X evacuate,
   WASD pan, Q/E rotate, R/F levels.
 * **Skirmish** (main menu): mission type, loadout (`tactical/loadouts.ts`:
-  low vis, suppressed pistols and SMGs under soft vests, comes by road;
-  light tactical, rifles and STF vests; heavy tactical, an M249, plate
-  carriers, M67s and incendiaries; end-game, what research brings: heavy
-  plate, silver rounds, an M240B, a Carl Gustav, a thermal sight, a motion
-  tracker, an ISR drone; every team comes by road), environment, time, weather, moon, enemy
+  eight roles each, a smaller team taking the first few; low vis,
+  suppressed pistols and SMGs under soft vests, comes by road; light
+  tactical, rifles, shotguns and STF vests; heavy tactical, M249s, a Carl
+  Gustav, plate carriers, M67s and incendiaries; end-game, the nastiest of
+  what research brings (user, 2026-12-17), each round matched to its gun's
+  work: a match-grade rifle and slugs up front for the thralls most sites
+  are, haemolytic through an M249, an M240B and the CADEX for the
+  vampires, an incendiary M240B and Carl Gustav, the silencer bolt made
+  against the house fought, incendiaries,
+  xenon grenades, heavy plate, thermal sights, a motion tracker, an ISR
+  drone; every team comes by road). The team grows with the job (user,
+  2026-12-17; `SKIRMISH_TEAM`, ui/settings.ts): three for a nest or a dud,
+  four for an escape, five for a den or a rescue, six for a feeding or a
+  defence, the full eight for a lair), environment, time, weather, moon, enemy
   (the bloodline), difficulty (Senses; a campaign uses its own). The mission type drives the rest: nest, den and lair
   set the site (a lair its own map), rescue a den's prisoners on the long
   map, escape an ambush across it, search a dud, hold a town against a feeding (the horde) or a base against waves (defence); and the threat level, I to V. The environment is the

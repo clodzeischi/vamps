@@ -201,8 +201,9 @@ sight.
   when one frees or is built; people step off only while beds are free.
   **Airline transfers** move people ($3,000 a head). **Courier**: what may cross a
   border in a parcel (rounds, trauma kits, samples; no weapons or armour),
-  counted by − and +, with ±10 or ±100 beside them for a stock past 10 or
-  100.
+  laid out as a table (item, held, send), counted by − and +, with ±10 or
+  ±100 beside them for a stock past 10 or 100; their places stay empty
+  for a smaller stock so every row's buttons line up (user).
 * Loot goes into the hold of the aircraft on site where it fits, dearest
   first; the rest stays behind. Captives take seats. With several aircraft,
   the **Haul** window shares captives between them; one that doesn't fit

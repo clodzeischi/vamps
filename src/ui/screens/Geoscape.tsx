@@ -28,7 +28,6 @@ import { FloatingLog } from "../components/FloatingLog";
 import { formatDate } from "../../sim/core/time";
 import { craftById, missionById } from "../../sim/core/state";
 import { AircraftCard, AircraftRoster } from "./geoscape/focus/AircraftPanel";
-import { MarkerPicker } from "./geoscape/MarkerPicker";
 import { BuildMenu } from "./geoscape/BuildMenu";
 import { OrderMenu } from "./geoscape/OrderMenu";
 import { JetFans } from "./geoscape/JetFans";
@@ -78,7 +77,6 @@ export function Geoscape() {
       </div>
       <HoverLabel />
       <PlacementBanner />
-      <MarkerPicker />
       <BuildMenu />
       <OrderMenu />
       <KitWindow />

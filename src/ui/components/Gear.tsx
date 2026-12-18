@@ -36,7 +36,7 @@ import { canPut, cloneGear, moveWithin, slotTakes, stackCap } from "../../sim/pe
 import { isReady, type Agent, type Installation } from "../../sim/core/state";
 import { operativesWith } from "../../sim/people/personnel";
 import { airlineDays, COURIER_FEE, courierBlocker, sendByCourier } from "../../sim/base/transfers";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { money } from "../format";
 import { agentName } from "../status";
 import { useGame, useStore } from "../store";
@@ -335,18 +335,22 @@ export function Courier({ base }: { base: Installation }) {
           ))}
         </select>
       </div>
-      {sendable.map((x) => (
-        <div key={x} className="kv">
-          <span>
-            {ITEMS[x].name} ({stockAt(base, x)})
-          </span>
-          <Stepper
-            value={items[x] ?? 0}
-            max={stockAt(base, x)}
-            onChange={(k) => setN({ ...n, [x]: k })}
-          />
-        </div>
-      ))}
+      <div className="courier-table">
+        <span className="courier-head">Item</span>
+        <span className="courier-head num">Held</span>
+        <span className="courier-head send">Send</span>
+        {sendable.map((x) => (
+          <Fragment key={x}>
+            <span className="courier-name">{ITEMS[x].name}</span>
+            <span className="num">{stockAt(base, x)}</span>
+            <Stepper
+              value={items[x] ?? 0}
+              max={stockAt(base, x)}
+              onChange={(k) => setN({ ...n, [x]: k })}
+            />
+          </Fragment>
+        ))}
+      </div>
       <ActionButton
         icon="buy"
         label={`Send ${count || ""} by courier`}

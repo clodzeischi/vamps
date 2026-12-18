@@ -23,6 +23,8 @@ interface MarkerSpec {
   pending?: boolean;
   /** HUMINT assets: which kind, for its glyph. */
   asset?: "facilitator" | "pr" | "informant";
+  /** Other things at the same place, drawn as this one marker; a click picks them all. */
+  also?: string[];
 }
 
 /** A ratline: an escape route over the ground, from an asset to where it leads. */
@@ -141,6 +143,8 @@ const MEDALLION_SCALE = 1.35;
 // ---------------------------------------------------------------------------
 class Marker {
   readonly group = new THREE.Group();
+  /** The other things drawn as this marker (MarkerSpec.also), kept current by setMarkers. */
+  also: string[];
   readonly position: THREE.Vector3;
   private readonly ring: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private readonly phase = Math.random();
@@ -151,6 +155,7 @@ class Marker {
   private model: THREE.Object3D | null = null;
 
   constructor(readonly spec: MarkerSpec) {
+    this.also = spec.also ?? [];
     const color = MARKER_COLORS[spec.kind];
     this.speed =
       spec.kind === "lead"
@@ -690,8 +695,9 @@ export class GlobeView {
   }
 
   setMarkers(specs: MarkerSpec[]) {
-    // A marker's look depends on its spec, so a changed spec is a new marker.
-    const keyOf = (s: MarkerSpec) => `${s.id}|${s.kind}|${s.pending ? 1 : 0}`;
+    // A marker's look and place depend on its spec, so a changed spec is a new marker.
+    const keyOf = (s: MarkerSpec) =>
+      `${s.id}|${s.kind}|${s.pending ? 1 : 0}|${s.pos.lat},${s.pos.lon}`;
     const keep = new Set(specs.map(keyOf));
     for (const [key, m] of this.markers)
       if (!keep.has(key)) {
@@ -701,7 +707,11 @@ export class GlobeView {
       }
     for (const s of specs) {
       const key = keyOf(s);
-      if (this.markers.has(key)) continue;
+      const had = this.markers.get(key);
+      if (had) {
+        had.also = s.also ?? [];
+        continue;
+      }
       const m = new Marker(s);
       this.markers.set(key, m);
       this.markerRoot.add(m.group);
@@ -1083,13 +1093,13 @@ export class GlobeView {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const camDir = this.camera.position.clone().normalize();
     const near: { id: string; d: number }[] = [];
-    const consider = (pos: THREE.Vector3, id: string, bias: number) => {
+    const consider = (pos: THREE.Vector3, id: string, bias: number, also: string[] = []) => {
       if (pos.clone().normalize().dot(camDir) < 0.15) return; // far side
       const p = pos.clone().project(this.camera);
       const x = rect.left + ((p.x + 1) / 2) * rect.width;
       const y = rect.top + ((1 - p.y) / 2) * rect.height;
       const d = Math.hypot(x - clientX, y - clientY);
-      if (d < 16) near.push({ id, d: d - bias });
+      if (d < 16) for (const x of [id, ...also]) near.push({ id: x, d: d - bias });
     };
     for (const m of this.markers.values())
       consider(
@@ -1101,6 +1111,7 @@ export class GlobeView {
           m.spec.kind === "coverup"
           ? 3
           : 0,
+        m.also,
       );
     for (const f of this.flights.values()) consider(f.position, f.spec.id, 4);
     near.sort((a, b) => a.d - b.d);

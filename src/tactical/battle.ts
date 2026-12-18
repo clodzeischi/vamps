@@ -396,7 +396,9 @@ export interface SkirmishOptions {
   kit: "civilian" | "plainclothes" | "tactical";
   /** A skirmish's loadout (tactical/loadouts.ts); else the kit's own (setup.ts loadout). */
   loadout?: LoadoutId;
-  /** The campaign's agents (else four random ones). */
+  /** How many go in, from the loadout's roles in order (4 if left out; at most 8). */
+  team?: number;
+  /** The campaign's agents (else random ones, `team` of them). */
   squad?: SquadMember[];
   mods?: Battle["mods"];
   /** The house's strain (the campaign's roll; a skirmish has none). */

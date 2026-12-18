@@ -22,6 +22,7 @@ import {
 import {
   MOONLIGHT,
   SKIRMISH_MISSIONS_BUILT,
+  SKIRMISH_TEAM,
   type SkirmishMission,
   type SkirmishSetup,
   type SkirmishThreat,
@@ -120,7 +121,7 @@ export function MainMenu() {
         </section>
 
         <footer className="mm-foot">
-          <span>v1.0.1</span>
+          <span>v1.0.2</span>
         </footer>
       </div>
     </div>
@@ -284,7 +285,12 @@ const MISSION_CHOICES: MissionChoice[] = (
       tip: "They come for one of our bases: hold it against wave after wave while the staff shelter in their rooms",
     },
   ] satisfies MissionChoice[]
-).map((o) => ({ ...o, soon: !SKIRMISH_MISSIONS_BUILT.includes(o.id) }));
+).map((o) => ({
+  ...o,
+  // How many go in, by the size of the job.
+  tip: `${o.tip}. ${SKIRMISH_TEAM[o.id]} operatives`,
+  soon: !SKIRMISH_MISSIONS_BUILT.includes(o.id),
+}));
 
 /** The threat levels (tactical/threat.ts): what the enemy carries. */
 const THREAT_CHOICES: { id: SkirmishThreat; label: string; tip: string }[] = [
@@ -318,22 +324,22 @@ function SkirmishTab() {
             {
               id: "lowvis",
               label: "Low vis",
-              tip: "Suppressed pistols and SMGs under soft vests, flashbangs, a sedative, a recon drone",
+              tip: "Suppressed pistols and SMGs under soft vests, flashbangs, sedatives, a recon drone",
             },
             {
               id: "light",
               label: "Light tactical",
-              tip: "Rifles, a semi-auto shotgun and a suppressed M110; STF vests, flashbangs, an M67, two drones",
+              tip: "Rifles, shotguns and a suppressed M110; STF vests, flashbangs, M67s, two drones",
             },
             {
               id: "heavy",
               label: "Heavy tactical",
-              tip: "Rifle, M249, semi-auto shotgun, M110; plate carriers, M67s and incendiaries, two drones",
+              tip: "Rifles, M249s, shotguns, an M110 and a Carl Gustav; plate carriers, M67s and incendiaries, two drones",
             },
             {
               id: "endgame",
               label: "End-game",
-              tip: "What research brings: heavy plate, silver rounds, an M240B and a Carl Gustav, trauma kits, UV flares, a thermal sight, a motion tracker, an ISR drone",
+              tip: "The nastiest of what research brings: heavy plate; a match-grade rifle and slugs for the thralls; haemolytic rounds through an M249, an M240B and the CADEX for the vampires; an incendiary M240B and Carl Gustav; silencer bolts made against the house; xenon grenades, incendiaries, thermal sights, a motion tracker, an ISR drone",
             },
           ]}
         />

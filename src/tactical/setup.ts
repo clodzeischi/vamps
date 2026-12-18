@@ -73,7 +73,7 @@ function pods(points: Pt3[]): number[] {
   return out;
 }
 
-/** A skirmish: four agents at the landing zone against the map's spawns. */
+/** A skirmish: a team (four unless told) at the landing zone against the map's spawns. */
 export function newSkirmish(
   map: BattleMap,
   seed: number,
@@ -87,8 +87,10 @@ export function newSkirmish(
   const stat = (k: "combat" | "tradecraft" | "insight" | "faith" | "vitality") =>
     r.int(...(k === "vitality" ? VITALITY_RANGE : APTITUDE_ROLL));
   const gears = opts.loadout
-    ? LOADOUTS[opts.loadout].roles.map((role) => roleGear(role).gear)
-    : loadout(opts.kit).map((weapon) => kitGear(opts.kit, weapon));
+    ? LOADOUTS[opts.loadout].roles
+        .slice(0, opts.team ?? 4)
+        .map((role) => roleGear(role, opts.bloodline).gear)
+    : loadout(opts.kit, opts.team).map((weapon) => kitGear(opts.kit, weapon));
   const squad: SquadMember[] =
     opts.squad ??
     gears.map((kit, i) => {

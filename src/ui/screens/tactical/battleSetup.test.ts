@@ -3,7 +3,9 @@ import { emptyMap, setTile, T, type BattleMap } from "../../../tactical/map/map"
 import { agents, DEFAULT_OPTIONS, type SkirmishOptions } from "../../../tactical/battle";
 import { newSkirmish, unit } from "../../../tactical/setup";
 import { characterOf } from "../../../render/battle/figures";
-import { unitSpecs, wornLook } from "./battleSetup";
+import { skirmishFromSetup, unitSpecs, wornLook } from "./battleSetup";
+import { DEFAULT_SKIRMISH, SKIRMISH_TEAM, type SkirmishSetup } from "../../settings";
+import { MAX_TEAM } from "../../../tactical/loadouts";
 import { stowAnywhere } from "../../../sim/people/inventory";
 import { commandLaunch, launchTiles } from "../../../tactical/drones";
 
@@ -127,4 +129,15 @@ describe("what agents wear that the figure shows", () => {
     stowAnywhere(u.gear, "trauma-kit-adv", undefined, false);
     expect(wornLook(b, u)).toEqual({ slung: "rpg", belt: "trauma-kit-adv" });
   });
+});
+
+describe("a skirmish's team", () => {
+  it("grows with the job: a few for a nest, the full eight for a lair", () => {
+    const team = (mission: SkirmishSetup["mission"]) =>
+      agents(skirmishFromSetup({ ...DEFAULT_SKIRMISH, mission, kit: "endgame" }, 11)).length;
+    expect(team("nest")).toBe(SKIRMISH_TEAM.nest);
+    expect(team("lair")).toBe(MAX_TEAM);
+    expect(team("nest")).toBeLessThan(team("den"));
+    expect(team("den")).toBeLessThan(team("lair"));
+  }, 60_000); // map generation, past the 5 s default on the CI runner
 });

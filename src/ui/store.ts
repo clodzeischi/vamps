@@ -115,7 +115,7 @@ export function focusFor(g: GameState, id: string): Focus | null {
   return null;
 }
 
-function focusPos(g: GameState, f: Focus): { pos: LatLon; regionId: string } | null {
+export function focusPos(g: GameState, f: Focus): { pos: LatLon; regionId: string } | null {
   switch (f.kind) {
     case "lead":
       return leadById(g, f.id) ?? null;
@@ -272,8 +272,8 @@ interface Store {
   /** The aircraft the flight screen should start with. */
   dispatchCraft: string | null;
   /** A left click on the globe that landed on these markers (nearest first): one is selected; with
-   *  several, a pick list opens at the pointer (x, y). */
-  pickMarkers(ids: string[], x: number, y: number): void;
+   *  several, they fan out of the nearest (picker). */
+  pickMarkers(ids: string[]): void;
   /** A right click (Phoenix Point style orders). With a jet selected, a menu at the pointer offers
    *  "Go to" each destination there (a lead, a site, a base, a station), or the land clicked (an
    *  airfield). With none, empty land offers what can be built (buildMenu). */
@@ -283,12 +283,9 @@ interface Store {
     x: number,
     y: number,
   ): void;
-  /** The pick list open at the pointer: what's there, to select or to fly to. */
-  picker: {
-    x: number;
-    y: number;
-    ids: string[];
-  } | null;
+  /** A click on several things at once (an event marker standing for several, or markers that
+   *  overlap): they fan out of the first, nearest one (JetFans), to be picked one by one. */
+  picker: { ids: string[] } | null;
   closePicker(): void;
   /** The markers under the pointer, for the hover label (nearest first). */
   hoverMarkers: string[];
@@ -745,7 +742,7 @@ export const useStore = create<Store>((set, get) => {
         orderMenu: null,
       });
     },
-    pickMarkers(ids, x, y) {
+    pickMarkers(ids) {
       const g = get().game;
       if (!g) return;
       const known = ids.filter((id) => focusFor(g, id));
@@ -755,7 +752,7 @@ export const useStore = create<Store>((set, get) => {
       const [only] = fans;
       if (known.length && fans.size === 1 && only)
         return set({ picker: null, orderMenu: null, fan: only });
-      if (known.length > 1) return set({ picker: { x, y, ids: known } });
+      if (known.length > 1) return set({ picker: { ids: known }, orderMenu: null, fan: null });
       const f = known[0] ? focusFor(g, known[0]) : null;
       set({ picker: null, orderMenu: null, fan: null });
       if (f) get().focusOn(f);

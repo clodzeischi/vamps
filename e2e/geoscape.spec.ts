@@ -210,7 +210,7 @@ test("jets waiting at an airfield open out round it, and fold back", async ({ ga
   await game.clearEvents();
   // Both jets on the ground at Venice's airfield, a little way from Padova.
   await page.evaluate(
-    "{ const st = window.vamps.getState(), g = st.game, home = g.installations.find((i) => i.kind === 'base'); for (const a of g.aircraft) { a.at = { kind: 'field', city: 'Venice', regionId: home.regionId }; a.pos = { lat: 45.5, lon: 12.35 }; } window.vamps.setState({ rev: st.rev + 1 }); st.focusOn(null); st.pickMarkers([g.aircraft[0].id], 0, 0); }",
+    "{ const st = window.vamps.getState(), g = st.game, home = g.installations.find((i) => i.kind === 'base'); for (const a of g.aircraft) { a.at = { kind: 'field', city: 'Venice', regionId: home.regionId }; a.pos = { lat: 45.5, lon: 12.35 }; } window.vamps.setState({ rev: st.rev + 1 }); st.focusOn(null); st.pickMarkers([g.aircraft[0].id]); }",
   );
   const fan = page.locator(".jet-fan");
   await expect(fan.locator(".jet-fan-hub")).toBeVisible();
@@ -221,6 +221,28 @@ test("jets waiting at an airfield open out round it, and fold back", async ({ ga
   await expect(fan).toHaveClass(/folding/);
   await expect(fan).toHaveCount(0);
   game.ok("an airfield opened out");
+});
+
+test("several things in one city open out round it like the jets; a circle selects one", async ({
+  game,
+  page,
+}) => {
+  await game.load("day-30-1");
+  await game.clearEvents();
+  // A lead or target moved into a source's city.
+  const ids = await page.evaluate(
+    "(() => { const st = window.vamps.getState(), g = st.game; const a = g.assets[0], b = [...g.leads, ...g.sites, ...g.coverUps][0]; Object.assign(b, { city: a.city, regionId: a.regionId, pos: { ...a.pos } }); window.vamps.setState({ rev: st.rev + 1 }); st.focusOn(null); st.pickMarkers([a.id, b.id]); return [a.id, b.id, a.city]; })()",
+  );
+  const [first, second, city] = ids as string[];
+  const fan = page.locator(".jet-fan");
+  await expect(fan.locator(".jet-fan-hub-label")).toHaveText(city!);
+  await expect(fan.locator(".jet-fan-jet")).toHaveCount(2);
+  // (The city may be round the far side of the globe from where the save left the camera.)
+  await fan.locator(".jet-fan-jet").nth(1).dispatchEvent("click");
+  await expect(fan).toHaveCount(0);
+  expect(await game.read((s) => s.focus?.id)).toBe(second);
+  expect(first).not.toBe(second);
+  game.ok("a city opened out");
 });
 
 test("a jet: picked in the roster, a right click says where it can go; loaded on its sheet", async ({

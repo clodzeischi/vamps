@@ -21,7 +21,7 @@ import {
 } from "../../../tactical/battle";
 import { SITE_KINDS } from "../../../sim/missions/common";
 import type { UnitSpec } from "../../../render/battle/BattleView";
-import { MOONLIGHT, type SkirmishSetup } from "../../settings";
+import { MOONLIGHT, SKIRMISH_TEAM, type SkirmishSetup } from "../../settings";
 import { ITEMS, type ItemId } from "../../../data/equipment";
 
 /** A fresh skirmish from the main menu's setup: the mission type picks the site and the map. */
@@ -70,6 +70,7 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
     moon: MOONLIGHT[setup.moon],
     kit: LOADOUTS[setup.kit].posture,
     loadout: setup.kit,
+    team: SKIRMISH_TEAM[mission],
     loot: dud || escape || horde ? 0 : 3,
     hostage: rescue,
     // One to three prisoners, by the seed.
@@ -140,6 +141,7 @@ function defenceSkirmish(setup: SkirmishSetup, seed: number): Battle {
     moon: MOONLIGHT[setup.moon],
     kit: LOADOUTS[setup.kit].posture,
     loadout: setup.kit,
+    team: SKIRMISH_TEAM.defence,
     difficulty: setup.difficulty,
     defence: {
       staff: STAFF_NAMES.map((name, i) => ({

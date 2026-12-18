@@ -256,7 +256,8 @@ test("drones: launched beside the operative, flown, and an FPV goes off at the e
   expect(recon).toMatch(/^drone-/);
   await myTurn(page);
   await expect(page.locator(".battle-well-name")).toHaveText("DJI Matrice-T");
-  await expect(page.locator(".squad-card")).toHaveCount(5);
+  // A den's five (SKIRMISH_TEAM), and the drone.
+  await expect(page.locator(".squad-card")).toHaveCount(6);
   // Fly it off a few tiles, up a level, and over.
   await page.mouse.move(760, 430);
   await page.mouse.click(760, 430, { button: "right" });

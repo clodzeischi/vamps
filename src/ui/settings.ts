@@ -20,6 +20,19 @@ export const SKIRMISH_MISSIONS_BUILT: readonly SkirmishMission[] = [
   "defence",
 ];
 
+/** How many operatives go in, by the size of the job (user, 2026-12-17): a nest a few, a lair the
+ *  full team of eight (tactical/loadouts.ts MAX_TEAM). */
+export const SKIRMISH_TEAM: Record<SkirmishMission, number> = {
+  nest: 3,
+  dud: 3,
+  escape: 4,
+  den: 5,
+  rescue: 5,
+  feeding: 6,
+  defence: 6,
+  lair: 8,
+};
+
 /** The skirmish set up in the main menu; fixed once the battle starts. */
 export interface SkirmishSetup {
   mission: SkirmishMission;
@@ -45,7 +58,7 @@ export type SkirmishThreat = "1" | "2" | "3" | "4" | "5";
 /** The lit share of each moon. */
 export const MOONLIGHT = { new: 0, half: 0.5, full: 1 };
 
-const DEFAULT_SKIRMISH: SkirmishSetup = {
+export const DEFAULT_SKIRMISH: SkirmishSetup = {
   mission: "den",
   kit: "heavy",
   environment: "urban",

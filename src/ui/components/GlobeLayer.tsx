@@ -7,9 +7,73 @@ import { coveredRegions, sigintRates } from "../../sim/core/commands";
 import { craftRings } from "../../sim/missions/flight";
 import { airlineTransfers, covertLeg } from "../../sim/missions/airline";
 import { ratlineEnd } from "../../sim/intel/humint";
-import { isReady, craftById, isCraftDeployed, type Aircraft } from "../../sim/core/state";
+import {
+  isReady,
+  craftById,
+  isCraftDeployed,
+  type Aircraft,
+  type GameState,
+} from "../../sim/core/state";
+import type { LatLon } from "../../sim/core/time";
+import type { AssetKind } from "../../sim/intel/humint";
 import { setGlobe } from "../globe";
 import { useStore } from "../store";
+
+type EventMarker = {
+  id: string;
+  pos: LatLon;
+  kind: "lead" | "site" | "lair" | "asset" | "coverup";
+  asset?: AssetKind;
+  pending?: boolean;
+  also?: string[];
+};
+
+/** Which of several things at one place is drawn: the most pressing. */
+const SHOWN_FIRST: EventMarker["kind"][] = ["lair", "site", "lead", "coverup", "asset"];
+
+/** Leads, targets, sources and cover-ups: several in one city are drawn as one marker (the most
+ *  pressing), and a click on it fans them all out (JetFans). */
+export function eventMarkers(g: GameState): EventMarker[] {
+  const all: (EventMarker & { at: string })[] = [
+    ...g.leads.map((l) => ({
+      id: l.id,
+      pos: l.pos,
+      kind: "lead" as const,
+      at: l.regionId + l.city,
+    })),
+    ...g.sites.map((x) => ({
+      id: x.id,
+      pos: x.pos,
+      kind: x.kind === "lair" ? ("lair" as const) : ("site" as const),
+      at: x.regionId + x.city,
+    })),
+    // Sources: an agent bright, a contact still being developed dimmed.
+    ...g.assets.map((a) => ({
+      id: a.id,
+      pos: a.pos,
+      kind: "asset" as const,
+      asset: a.kind,
+      pending: a.stage === "contact",
+      at: a.regionId + a.city,
+    })),
+    // Cover-ups: offered or under way, each where the trouble is.
+    ...g.coverUps.map((c) => ({
+      id: c.id,
+      pos: c.pos,
+      kind: "coverup" as const,
+      at: c.regionId + c.city,
+    })),
+  ];
+  const byPlace = new Map<string, typeof all>();
+  for (const m of all) byPlace.set(m.at, [...(byPlace.get(m.at) ?? []), m]);
+  return [...byPlace.values()].map((here) => {
+    const [top, ...rest] = [...here].sort(
+      (a, b) => SHOWN_FIRST.indexOf(a.kind) - SHOWN_FIRST.indexOf(b.kind),
+    );
+    const { at: _, ...shown } = top!;
+    return rest.length ? { ...shown, also: rest.map((m) => m.id) } : shown;
+  });
+}
 
 /** Full-screen globe behind every screen; follows the store. */
 export function GlobeLayer() {
@@ -21,7 +85,7 @@ export function GlobeLayer() {
     view.onPick = (p, index) => useStore.getState().select(p, index);
     view.onHover = (index) => useStore.getState().hover(index);
     view.onMarkerHover = (ids) => useStore.getState().setHoverMarkers(ids);
-    view.onMarkerPick = (ids, x, y) => useStore.getState().pickMarkers(ids, x, y);
+    view.onMarkerPick = (ids) => useStore.getState().pickMarkers(ids);
     // Right click: the selected aircraft's destination (Phoenix Point style).
     view.onOrder = (ids, p, index, x, y) => {
       const region = regionByIndex(index);
@@ -64,22 +128,7 @@ export function GlobeLayer() {
           kind: i.kind,
           pending: !isReady(g, i),
         })),
-        ...g.leads.map((l) => ({ id: l.id, pos: l.pos, kind: "lead" as const })),
-        ...g.sites.map((x) => ({
-          id: x.id,
-          pos: x.pos,
-          kind: x.kind === "lair" ? ("lair" as const) : ("site" as const),
-        })),
-        // Sources: an agent bright, a contact still being developed dimmed.
-        ...g.assets.map((a) => ({
-          id: a.id,
-          pos: a.pos,
-          kind: "asset" as const,
-          asset: a.kind,
-          pending: a.stage === "contact",
-        })),
-        // Cover-ups: offered or under way, each where the trouble is.
-        ...g.coverUps.map((c) => ({ id: c.id, pos: c.pos, kind: "coverup" as const })),
+        ...eventMarkers(g),
         // Where the player is about to build.
         ...(draft ? [{ id: "draft", pos: draft.pos, kind: draft.kind }] : []),
       ]);
