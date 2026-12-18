@@ -492,3 +492,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-17: Vos's cane wholly on his left hand: the held fix removed weights while looping over them and skipped every other one (the cane kept 0.8 on a shin); fixed in import-unit.py and in elder_nullarbor.blend, re-exported.
 - 2026-12-17: Vos's cane removed from his battle figure (no use in play; it fought the shotgun's grip and swept out in a crouch). Portraits keep it.
 - 2026-12-17: Counts with a large stock (rounds by courier) get ±10 past 10 and ±100 past 100 beside − and +, clamped to 0 and the stock; the count keeps its width so + never moves.
+- 2026-12-17: The CADEX CDX-33 (.338 Lapua bolt action, tan, $25k; rounds six times 7.62's price) for the armour 7.62 can't get through: on the dark web and in the workshops once three houses have fallen (`afterFall`), and the Perfecti carry it for every M110 from the start; its own shot sound (Pixabay).

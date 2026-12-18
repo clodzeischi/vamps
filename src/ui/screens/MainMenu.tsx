@@ -607,11 +607,12 @@ function CreditsTab() {
             Wind Sounds
           </a>{" "}
           by dragon-studio; gunfire: Pistol Shot and Shotgun Blast by universfield, Silenced Sniper
-          Rifle and Pistol Cock by freesound_community, M249 Sound Effects by sovetsky_rastov72, Gun
-          Shoot by u_2n07b18i8q; explosions: Epic Cinematic Explosion by universfield, Explosion FX
-          by soundreality, Rocket Launch by freesound_community, Bang by dragon-studio, Knife
-          Killing Sound by randomahhaccount; breaking: Glass Breaking (two) by dragon-studio, Wooden
-          Crate Smash 4 by yodguard (Pixabay Content License); sounds (c) by Michel Baradari,{" "}
+          Rifle, Sniper Rifle and Pistol Cock by freesound_community, M249 Sound Effects by
+          sovetsky_rastov72, Gun Shoot by u_2n07b18i8q; explosions: Epic Cinematic Explosion by
+          universfield, Explosion FX by soundreality, Rocket Launch by freesound_community, Bang by
+          dragon-studio, Knife Killing Sound by randomahhaccount; breaking: Glass Breaking (two) by
+          dragon-studio, Wooden Crate Smash 4 by yodguard (Pixabay Content License); sounds (c) by
+          Michel Baradari,{" "}
           <a href="https://apollo-music.de" target="_blank" rel="noreferrer">
             apollo-music.de
           </a>{" "}

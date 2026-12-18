@@ -61,8 +61,8 @@ import { addStock } from "../people/equipment";
 import { ITEMS, PERFECTI_SAMPLE } from "../../data/equipment";
 import { stockAt } from "../people/equipment";
 import { hourlyTransfers } from "../base/transfers";
-import { startProject } from "../base/research";
-import { PROJECTS } from "../../data/research";
+import { prereqsMet, startProject } from "../base/research";
+import { PROJECTS, projectById } from "../../data/research";
 import { DAY, HOUR } from "../core/time";
 
 const quiet = (diff: DifficultyId = "inquisitor", seed = 1) => {
@@ -347,6 +347,21 @@ describe("the dark web", () => {
     // Ours alone stays ours: no tissue, captive or virus work for sale.
     expect(forSale()).not.toContain("vampire-physiology-2");
     expect(forSale()).not.toContain("thermoregulation");
+  });
+
+  it("the CADEX and its rounds wait for three houses to fall, on the dark web and in the workshops", () => {
+    const s = quiet();
+    const make = projectById("make-338-ball")!;
+    const fall = (id: string) => (s.bloodlines[id]!.destroyedAt = s.time);
+    fall("huaca");
+    fall("ashgrove");
+    expect(itemOnSale(s, "cadex")).toBe(false);
+    expect(itemOnSale(s, "338-ball")).toBe(false);
+    expect(prereqsMet(s, make)).toBe(false);
+    fall("sahel");
+    expect(itemOnSale(s, "cadex")).toBe(true);
+    expect(itemOnSale(s, "338-ball")).toBe(true);
+    expect(prereqsMet(s, make)).toBe(true);
   });
 
   it("never sells what advances the story or what only we could have made", () => {

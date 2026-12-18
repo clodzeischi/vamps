@@ -32,6 +32,7 @@ import {
   type MarketKey,
   type SiteKind,
   craftById,
+  housesFallen,
   isCraftDeployed,
   readyBase,
   installationById,
@@ -427,7 +428,7 @@ export interface Order {
  *  Never what only we could have made. */
 export function itemOnSale(s: GameState, item: ItemId): boolean {
   const d = ITEMS[item];
-  if (!d.cost) return false;
+  if (!d.cost || housesFallen(s) < (d.afterFall ?? 0)) return false;
   return !d.requires || topicPublic(s, d.requires);
 }
 

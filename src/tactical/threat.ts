@@ -89,8 +89,8 @@ export const HOUSE_TILT: Record<string, HouseTilt> = {
   huaca: { ferals: 0.34 },
   // The congregation: many cheap thralls.
   ashgrove: { weight: { street: 2, heavy: 0.5, rocketeer: 0.5 } },
-  // The mind: few thralls, well armed; marksmen.
-  carcassonne: { weight: { street: 0.5, soldier: 1.5, marksman: 1.5 } },
+  // The mind: few thralls, well armed; marksmen, and the nastiest kit there is (a .338 for the M110).
+  carcassonne: { weight: { street: 0.5, soldier: 1.5, marksman: 1.5 }, swap: { m110: "cadex" } },
   // The raiders: fast thralls with shotguns.
   sahel: {
     swap: { rifle: "shotgun-semi", pistol: "shotgun", smg: "shotgun", m110: "shotgun-semi" },

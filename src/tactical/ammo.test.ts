@@ -74,6 +74,22 @@ describe("damage and resistance", () => {
     expect(hit("9mm-ball", thrall, 6)).toBe(20 - 6);
   });
 
+  it("a .338 gets through plate that 7.62 barely scratches", () => {
+    const plated = (gun: "m110" | "cadex", round: "762-ball" | "338-ball") => {
+      const b = setup();
+      const a = agents(b)[0]!;
+      a.weapon = gun;
+      a.loaded = round;
+      const u = vamp(b);
+      u.tier = "guard";
+      u.armour = 14;
+      u.hp = u.maxHp = 500;
+      const [lo, hi] = fireOf(gun, round).damage;
+      return wound(b, a, u, (lo + hi) / 2, false).hit.damage;
+    };
+    expect(plated("cadex", "338-ball")).toBeGreaterThanOrEqual(3 * plated("m110", "762-ball"));
+  });
+
   it("bullets do half to a vampire; silver does more to it and half to a person", () => {
     expect(hit("9mm-ball", vamp)).toBe(10);
     expect(hit("9mm-silver", vamp)).toBe(25);

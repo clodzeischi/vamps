@@ -91,6 +91,7 @@ CART = {
     "9mm": (19.2, 4.9, 4.8, 10.5, 4.5),
     "556": (44.7, 4.8, 3.2, 12.7, 2.85),
     "762": (51.2, 6.0, 4.3, 20.0, 3.9),
+    "338": (69.2, 7.45, 4.7, 24.3, 4.3),
 }
 
 
@@ -779,6 +780,81 @@ def m110(k, sd=False):
 
 
 @item()
+def cadex(k):
+    """CADEX CDX-33 TAC in .338 Lapua Magnum: a 27-inch barrel, 1296 mm with its MX1 brake. A tan
+    aluminium chassis with the integral top rail, the skeleton fixed stock (a two-window frame
+    behind an open square, the cheek riser on a post), a squared handguard with M-LOK slots; black
+    grip, five-round magazine, butt and cheek pads, a 7-35x56 scope and the three-port brake.
+    Measured off the maker's side view. The bolt is on the right, which isn't modelled.
+    The first draft only: the game's CADEX is hand-edited in cadex.blend and cadex-low.blend
+    (docs/design/item-art.md, Hand-edited items)."""
+    T, B, bz = "upholstery_tan", "black_paint", 190
+    # The butt pad and the plate that holds it.
+    k.side("rubber", 44, [(0, 62), (4, 52), (30, 50), (35, 56), (35, 197), (30, 203), (5, 203), (0, 192)])
+    k.side(T, 30, [(35, 58), (52, 58), (52, 196), (35, 196)])
+    # The skeleton: the rear frame (two windows), the open square in front of it.
+    k.bar(T, 50, 160, 166, 180, 22)
+    k.side(T, 22, [(50, 70), (62, 56), (72, 56), (72, 180), (50, 180)])
+    k.bar(T, 62, 152, 56, 70, 22)
+    k.bar(T, 64, 150, 122, 134, 22)
+    k.side(T, 22, [(138, 56), (152, 56), (172, 104), (172, 180), (150, 180)])
+    k.bar(T, 160, 280, 172, 184, 24)
+    k.bar(T, 150, 236, 94, 106, 22)
+    k.side(T, 22, [(226, 94), (240, 94), (282, 118), (272, 132)])
+    k.bar(T, 233, 250, 100, 184, 24)
+    with k.detail():  # the length-of-pull and comb knobs
+        for z in (150, 70):
+            k.rod("plastic_black", (11, 86, z), (20, 86, z), 7, segs=8)
+    # The cheek pad on its post.
+    k.bar(T, 104, 120, 180, 190, 12)
+    k.side("rubber", 40, [(50, 186), (50, 221), (58, 228), (212, 228), (219, 222), (214, 210), (120, 190)])
+    # The chassis: the action's body, the grip's seat, the guard, the magazine well, the rise to the
+    # handguard, and the rail along the top.
+    k.side(T, 50, [(248, 137), (570, 137), (655, 168), (655, 224), (369, 224), (338, 214), (275, 186), (248, 184)])
+    k.bar(T, 250, 345, 118, 137, 34)
+    k.bar(T, 322, 345, 98, 137, 30)
+    k.guard(T, 340, 400, 92, 137, w=16, t=8, trig=356)
+    k.bar(T, 400, 525, 115, 137, 40)
+    k.side(T, 50, [(512, 112), (545, 112), (580, 137), (512, 137)])
+    k.octo(T, 640, 1011, 56, 172, 224, ch=.22)
+    with k.detail():  # M-LOK slots down the handguard's side
+        for i in range(6):
+            k.bar("plastic_black", 690 + i * 52, 730 + i * 52, 200, 207, 2, x=28)
+        for i in range(5):
+            k.bar("plastic_black", 712 + i * 52, 742 + i * 52, 187, 193, 2, x=28)
+        k.side(T, 6, [(410, 118), (418, 118), (421, 100), (413, 100)], x=21)  # the magazine release
+    k.rail(369, 1011, 224, sw=T)
+    # Barrel and brake.
+    k.tube("iron", 1005, 1030, bz, 14, 11, segs=12)
+    k.tube("iron", 1030, 1203, bz, 11, 10, segs=12)
+    k.octo(B, 1201, 1296, 34, bz - 16, bz + 16, ch=.3)
+    with k.detail():
+        for j in range(3):
+            k.bar("glass_dark", 1214 + j * 24, 1232 + j * 24, bz - 8, bz + 8, 1, x=17.2)
+    k.bore(1296, bz, 5)
+    # The scope, a big tactical one on two rings: ocular, tube, turrets, the 56 mm objective.
+    sz = 268
+    for u in (420, 600):
+        k.bar(B, u - 12, u + 12, 232, sz - 10, 30)
+        k.tube(B, u - 12, u + 12, sz, 19.5, segs=10)
+    k.tube(B, 330, 395, sz, 22, segs=12)
+    k.tube(B, 395, 410, sz, 22, 17, segs=12)
+    k.tube(B, 410, 625, sz, 17, segs=12)
+    k.tube(B, 625, 670, sz, 17, 30, segs=12)
+    k.tube(B, 670, 735, sz, 30, segs=12)
+    k.tube("glass_dark", 735, 736, sz, 27, segs=12)
+    k.tube("glass_dark", 329, 330, sz, 19, segs=12)
+    k.side(B, 44, [(480, sz - 18), (540, sz - 18), (540, sz + 18), (480, sz + 18)])
+    k.rod(B, (0, 510, sz + 14), (0, 510, sz + 46), 17, segs=12)
+    k.rod(B, (14, 510, sz), (42, 510, sz), 15, segs=10)
+    # The grip and the magazine.
+    k.side("plastic_black", 32, [(259, 121), (322, 121), (324, 96), (308, 78), (295, 12), (244, 12), (246, 30), (261, 86)])
+    k.bar(B, 428, 512, 46, 130, 26)
+    k.bar(B, 425, 515, 42, 48, 30)
+    return dict(grip=(0, 282, 66), muzzle=(0, 1296, bz), support=(0, 760, 172))
+
+
+@item()
 def rpg(k):
     """Carl Gustav M4 recoilless rifle: 1000 mm, 84 mm bore, carbon tube, venturi at the back."""
     az = 200  # the tube's axis
@@ -1170,6 +1246,26 @@ def m110_game(k, sd):
     low_mag(k, (455, 140), 98, 31, 160, 6, 3)
 
 
+@game("cadex")
+def cadex_game(k):
+    T, bz = "upholstery_tan", 190
+    k.side("rubber", 44, [(0, 52), (35, 52), (35, 203), (0, 203)])
+    k.bar(T, 35, 160, 166, 180, 22)
+    k.bar(T, 35, 152, 56, 70, 22)
+    k.side(T, 22, [(138, 56), (152, 56), (172, 104), (172, 180), (150, 180)])
+    k.bar(T, 160, 250, 172, 184, 24)
+    k.bar(T, 150, 250, 94, 106, 22)
+    k.side("rubber", 40, [(50, 186), (50, 226), (212, 228), (219, 222), (120, 190)])
+    k.side(T, 50, [(233, 98), (545, 98), (655, 168), (655, 224), (369, 224), (275, 186), (233, 184)])
+    k.bar(T, 640, 1011, 172, 232, 56)
+    k.tube("iron", 1011, 1201, bz, 11, segs=5)
+    k.bar("black_paint", 1201, 1296, bz - 16, bz + 16, 34)
+    k.tube("black_paint", 330, 735, 268, 24, segs=6)
+    k.bar("black_paint", 410, 610, 224, 250, 28)
+    k.grip("plastic_black", 259, 322, 121, 12, w=32, rake=12)
+    k.bar("black_paint", 428, 512, 44, 100, 26)
+
+
 @game("rpg")
 def carl_gustav_game(k):
     az = 200
@@ -1456,7 +1552,7 @@ def standing_round(k, kind, x, u, case="brass", bullet="copper", tip=None, band=
 def handful(kind):
     """Where the rounds of a calibre stand: a staggered row along u, about as wide as tall."""
     cl, cr, nr, bl, br = CART[kind]
-    n = {"9mm": 3, "556": 5, "762": 5}[kind]
+    n = {"9mm": 3, "556": 5, "762": 5, "338": 4}[kind]
     pitch = cr * 2.15
     return [((i % 2) * cr * 1.2, (i - (n - 1) / 2) * pitch) for i in range(n)]
 
@@ -1469,7 +1565,7 @@ def bullet_icon(kind, look):
     return fn
 
 
-for _cal in ("9mm", "556", "762"):
+for _cal in ("9mm", "556", "762", "338"):
     for _t, _look in BULLET_LOOK.items():
         ammo(f"{_cal}-{_t}", "rounds", (1, 1))(bullet_icon(_cal, _look))
 

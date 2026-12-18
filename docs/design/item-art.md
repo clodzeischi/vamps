@@ -19,6 +19,11 @@ built. Each builder's docstring names the real item it's modelled on.
   (`--ship`: half size, lossless WebP), `--sheet` a contact sheet.
   `ITEMS=a,b` limits a run; `CELL_PX=320` renders big masters for checking.
   Rebuilding overwrites the .blend: hand edits, then export only.
+* **Hand-edited items** keep their own .blend beside items.blend and are
+  exported from it, not rebuilt: the CADEX (`cadex.blend`, `cadex-low.blend`,
+  the user's stock, grip and markers). Its builder in build-items.py is the
+  first draft only. One mesh per item, tagged `item`, its markers parented
+  to it: a piece split off as its own object isn't exported.
 
 ```
 B=/Applications/Blender.app/Contents/MacOS/Blender
@@ -77,7 +82,8 @@ coyote) is the same builder with a palette map, registered with
 * **One palette**, each face on one swatch. A black arsenal separates by
   gloss and metal (polymer, paint, bare iron), not hue; a few weapons carry
   a colour that names them (the Mossberg's walnut, the M110's coyote stock,
-  the M249's olive box, the M240B's brass belt).
+  the M249's olive box, the M240B's brass belt); the CADEX is tan all over
+  (chassis, stock, rail), its grip, magazine, pads, scope and brake black.
 * Detail that reads in silhouette: sights, rail teeth, left-side controls,
   grip rake, magazines curved as they are. The right side isn't modelled.
 * `side()` takes a convex hull, so a concave stock is two slabs.
@@ -121,6 +127,12 @@ coyote) is the same builder with a palette map, registered with
 * **Tourniquet (CAT)**: windlass rod across as a T-handle, the clip's two
   horns, a white time strap, a red tip.
 * **M240B stock**: a vertical butt, the shoulder rest folded along the top.
+* **CADEX (CDX-33 TAC)**: measured off the maker's side view. The skeleton
+  stock is a rear frame of two windows (the pad's plate behind, the
+  length-of-pull knobs on it) and an open square in front; the cheek pad
+  rides on a post above. The chassis rises from the square's top to the
+  action, the rail runs unbroken to the handguard's end, and under it the
+  magazine well slopes up into a squared handguard.
 
 ## Ammunition
 

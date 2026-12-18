@@ -87,7 +87,9 @@ list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
   sit (user, 2026-12-15: money buys a player with fiscal discipline past
   slow labs).
 * **What's for sale**: equipment needing no research, or research that's
-  public (public science, or ours once it has leaked). We can buy what we
+  public (public science, or ours once it has leaked). Some waits for the
+  war (`afterFall`): the CADEX and its .338 rounds once three houses have
+  fallen, in the workshops too (user, 2026-12-17). We can buy what we
   haven't researched, within reason. **Never** anything only we could
   have: vampire tissue, blood, captives, the bloodlines' heirlooms, or
   items built on our own vampire research before it's out. We are the

@@ -15,7 +15,7 @@ and `tactical/battle.ts` (units, TU).
   and a skilled operative fires more often (with a rifle, a 50-TU recruit
   snaps twice a turn, an 85-TU veteran four times). A pistol's snap 15 and
   aimed 27, a rifle's 21/36 and a burst 30, a shotgun's 24/36, an M110's
-  27/45, a machine gun bursts only (M249 30, M240B 40); a knife 18, claws
+  27/45, the CADEX's 36/54 (a bolt action), a machine gun bursts only (M249 30, M240B 40); a knife 18, claws
   21; a throw 21. The player moves every unit, then every enemy moves.
 * **A weapon's data** (`WeaponDef`, data/equipment.ts): calibre, harm and
   cone, magazine, its fire modes and each one's TU, rounds per burst (0: no
@@ -43,7 +43,7 @@ and `tactical/battle.ts` (units, TU).
   effective range** ×(1 + 1.5 per effective range further): a pistol
   (accurate to 8) at 16 tiles throws a cone 2.5 times as wide, a rifle (20)
   none. Effective ranges: pistols 7–8, shotguns 6, SMG 10, machine guns
-  16–18, rifles 18–20, M110 26–30. Each round flies
+  16–18, rifles 18–20, M110 26–30, CADEX 40. Each round flies
   from the shoulder until it meets a wall, a closed door, a sill or lintel,
   a prop to its height, a floor, earth, or a **figure, friend or foe**
   (bodies lying down aren't hit). It breaks the glass it passes and the
@@ -51,7 +51,7 @@ and `tactical/battle.ts` (units, TU).
   * A shot aims at the middle of what shows of the target over its cover.
   * **Range** is as far as the shooter sees (16 tiles by day or to what's
     lit; less in the dark). A **scope** sees and shoots further where
-    there's light: the H&K 416s 22 tiles, the M110 and the Carl Gustav 30;
+    there's light: the H&K 416s 22 tiles, the M110 and the Carl Gustav 30, the CADEX 36;
     the team sees what the scope sees.
   * **Shotgun**: 8 pellets, each doing its own damage, scattered 5° more:
     brutal close in, where most land, weak far off; for alleys and
@@ -264,7 +264,7 @@ with no new models (the elder is each house's one unique figure): the kit
 |---|---|---|---|
 | Ashgrove | the congregation | street thralls twice as likely, few heavies | spots that flank a target count more, bunching up less; less care for cover |
 | Huaca | they won't stay down | a third of its vampires come feral | a vampire falls back below half health, to rise again |
-| Carcassonne | the mind | soldiers and marksmen over street thralls | vampires keep 8 tiles off and bend a mind under a 50% shot; thralls advance in bounds (half follow at half pace, swapping each turn) and value cover more |
+| Carcassonne | the mind | soldiers and marksmen over street thralls; the CADEX for every M110 (the nastiest toys) | vampires keep 8 tiles off and bend a mind under a 50% shot; thralls advance in bounds (half follow at half pace, swapping each turn) and value cover more |
 | Sahel | the raiders | shotguns for every gun; thralls +8 TU | thralls want to be within 3 tiles and spread round; well out of range they run in with all their time |
 | Jade | the ambush | suppressed guns for every gun | an alerted pod with nobody in sight holds on overwatch until a known agent is within 8 tiles; cover counts more |
 | Nullarbor | the heavy hand | presets a threat level early; heavies, rocketeers, armour | with no shot worth taking they press on, like a wave; cover counts for less |

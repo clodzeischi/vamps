@@ -17,12 +17,12 @@ base's armoury stays a plain list with counts. Code: `sim/people/inventory.ts`
   Anything fits a pocket or the backpack if there's room, worn things too.
 
 Item sizes are in `data/equipment.ts` (a pistol 1 × 2, a carbine 2 × 4,
-the M110 2 × 4 and 2 × 5 with its can, the machine guns and the rocket launcher 2 × 5, a vest 2 × 3).
+the M110 2 × 4 and 2 × 5 with its can, the CADEX, the machine guns and the rocket launcher 2 × 5, a vest 2 × 3).
 
 * **Named guns, calibres in the description** so ammunition is matched by
   eye: 9 mm Glock 19 and Sig Sauer MPX (each its own magazine), 5.56 mm
-  H&K 416 and M249, 7.62 mm M240B and M110, 12-gauge shotguns, 84 mm Carl
-  Gustav. Ammunition is named calibre first, the gun in brackets.
+  H&K 416 and M249, 7.62 mm M240B and M110, .338 Lapua CADEX, 12-gauge
+  shotguns, 84 mm Carl Gustav. Ammunition is named calibre first, the gun in brackets.
 
 * **Ammunition** is rounds of a calibre, not magazines (Paradise Cracked):
   see Ammunition below.
@@ -95,13 +95,19 @@ or the lance 4, heavy plate 5. An operative's profile is the sum of what they ca
   M240B) fire bursts only (the AI's too), at the recordings' own rate;
   single rounds in reaction. The **rocket
   launcher** holds one round (blast: tactical.md). The **M110** is the
-  sniper rifle. Clips, damage, cones and prices: `tactical/rules.ts` and
+  sniper rifle; the **CADEX CDX-33** the late war's, a .338 bolt action for
+  armour 7.62 doesn't get through (user, 2026-12-17): five rounds, a slow
+  snap 36 and aimed 54, scope 36, no suppressed one. The dark web and the
+  workshops have it and its rounds only once three houses have fallen
+  (`afterFall`); the Perfecti carry it from the start in place of the M110
+  (tactical.md, House identities). Clips, damage, cones and prices: `tactical/rules.ts` and
   `data/equipment.ts`.
 
 ## Ammunition
 
 Rounds of a calibre, whatever gun takes them: 9 mm (Glocks, MPX), 5.56 mm
-(416s, M249), 7.62 mm (M110, M240B), 12 gauge (both shotguns), bolts
+(416s, M249), 7.62 mm (M110, M240B), .338 Lapua (CADEX; six times 7.62's
+price a round), 12 gauge (both shotguns), bolts
 (crossbow), 84 mm (Carl Gustav). Code: `data/ammo.ts`.
 
 * **Types**. Small arms: ball, hollow-point (more harm, poor against
@@ -117,7 +123,7 @@ Rounds of a calibre, whatever gun takes them: 9 mm (Glocks, MPX), 5.56 mm
   A hit rolls 50–150% of the round's damage × the gun's (a graze, a good
   hit), then the target's armour and resistance.
 * **Magazines are real sizes** (`clip`): Glock 15, MPX and H&K 416 30,
-  Mossberg 8, Benelli 7, M249 30, M240B 100 (a belt), M110 20.
+  Mossberg 8, Benelli 7, M249 30, M240B 100 (a belt), M110 20, CADEX 5.
 * **Stacks**, one cell each (1 × 1; bolts 1 × 2, rockets 1 × 3): a small-arms
   stack holds eight loads of the gun its calibre is mostly for, and the
   market and workshop sell it as a box (9 mm 160, 5.56 240, 7.62 128, 12

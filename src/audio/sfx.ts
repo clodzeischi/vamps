@@ -23,6 +23,7 @@ const SOUNDS = {
   "shot-pistol-sd": "shot-pistol-sd.mp3",
   "shot-rifle": "shot-rifle.mp3",
   "shot-rifle-sd": "shot-rifle-sd.mp3",
+  "shot-cadex": "shot-cadex.mp3",
   "shot-shotgun-pump": "shot-shotgun-pump.mp3",
   "shot-shotgun-semi": "shot-shotgun-semi.mp3",
   "shot-m110": "shot-m110.mp3",

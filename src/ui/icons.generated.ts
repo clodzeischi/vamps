@@ -275,6 +275,7 @@ export const ICONS = {
   "belt-m240b": B["heavy-bullets"],
   "m110": B["winchester-rifle"],
   "m110-sd": B["winchester-rifle"],
+  "cadex": B["winchester-rifle"],
   "mag-m110": B["machine-gun-magazine"],
   "rpg": B["missile-launcher"],
   "rocket": B["rocket"],

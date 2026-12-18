@@ -25,6 +25,7 @@ import type { LatLon } from "./time";
 import type { PackedBattle } from "../../tactical/save";
 import type { Adversary } from "../../tactical/adversary";
 import type { Room } from "../base/building";
+import { AGNES } from "../../data/bloodlines";
 
 export const STATE_VERSION = 19;
 
@@ -928,6 +929,10 @@ export interface GameState {
 }
 
 export const isReady = (s: GameState, i: Installation) => i.readyAt <= s.time;
+
+/** The houses destroyed (Agnes's aside: hers is the endgame, not a step up in the war). */
+export const housesFallen = (s: GameState) =>
+  Object.entries(s.bloodlines).filter(([id, x]) => id !== AGNES && x.destroyedAt !== null).length;
 
 export function post(s: GameState, e: Omit<GameEvent, "id" | "time">) {
   s.events.push({ ...e, id: s.nextId++, time: s.time });

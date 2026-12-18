@@ -23,6 +23,7 @@ export type ItemId =
   | "m240b"
   | "m110"
   | "m110-sd"
+  | "cadex"
   | "rpg"
   | "soft-vest"
   | "tactical-vest"
@@ -118,6 +119,9 @@ interface ItemDef {
   courier?: boolean;
   /** Research or engineering that makes it available. */
   requires?: string;
+  /** Houses that must fall before the dark web sells it or the workshops make it (the CADEX and its
+   *  rounds: the late war's answer to plate, three houses down). */
+  afterFall?: number;
   /** The battle view's model (public/assets/items/models/<model>.glb) when it's shared, not the item's own. */
   model?: string;
   /** The inventory icon (public/assets/items/icons/<icon>.webp) when it's shared, not the item's own. */
@@ -184,6 +188,7 @@ const AMMO_ITEMS = Object.fromEntries(
       consumable: true,
       courier: true,
       ...(a.requires ? { requires: a.requires } : {}),
+      ...(cal.afterFall ? { afterFall: cal.afterFall } : {}),
       ...ammoArt(id),
       description: a.description,
     };
@@ -345,6 +350,19 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     weapon: "m110-sd",
     description:
       "M110 fitted with a suppressor. Single aimed 7.62 mm rounds, from beyond the distance at which the report carries.",
+  },
+  cadex: {
+    id: "cadex",
+    name: "CADEX CDX-33",
+    slot: "weapon",
+    size: [2, 5],
+    kit: "tactical",
+    cost: 25_000,
+    firepower: 1.6,
+    weapon: "cadex",
+    afterFall: 3,
+    description:
+      ".338 Lapua Magnum bolt-action precision rifle, five-round magazine. Defeats body armour that stops 7.62 mm, at the cost of a slow rate of fire.",
   },
   "rifle-sd": {
     id: "rifle-sd",
@@ -830,6 +848,7 @@ export type WeaponId =
   | "m249"
   | "m240b"
   | "m110"
+  | "cadex"
   | "rpg"
   | "knife"
   | "coated-knife"
@@ -1113,6 +1132,23 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     suppressed: true,
     tu: { snap: 27, aimed: 45 },
     effectiveRange: 26,
+  },
+  // A bolt action: a snap shot is a quick one off the shoulder, at most one aimed shot a turn.
+  cadex: {
+    id: "cadex",
+    calibre: "338",
+    dmgMul: 1.5,
+    spreadMul: 1.0,
+    name: "CADEX",
+    damage: [27, 81],
+    spread: 0.5,
+    crit: 30,
+    clip: 5,
+    melee: false,
+    burst: 0,
+    scope: 36,
+    tu: { snap: 36, aimed: 54 },
+    effectiveRange: 40,
   },
   knife: {
     id: "knife",

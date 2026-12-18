@@ -6,7 +6,8 @@ import { type WeaponId } from "../../tactical/rules";
  * Each gun's sound: a round (`shot`), a machine gun's whole burst (`burst`,
  * played once when the burst runs its full length), and the time between
  * rounds of a burst (seconds; the burst recordings' own rate of fire).
- * The SMG fires pistol rounds. The M110's round is the M249 recording's single shot.
+ * The SMG fires pistol rounds. The M110's round is the M249 recording's single shot; the CADEX has
+ * its own, with the long roll of a magnum round.
  */
 export const GUN_SOUND: Partial<
   Record<WeaponId, { shot: SoundId; burst?: SoundId; every: number }>
@@ -24,6 +25,7 @@ export const GUN_SOUND: Partial<
   m240b: { shot: "shot-m240b", burst: "burst-m240b", every: 0.097 },
   m110: { shot: "shot-m110", every: 0.3 },
   "m110-sd": { shot: "shot-rifle-sd", every: 0.3 },
+  cadex: { shot: "shot-cadex", every: 1 },
   rpg: { shot: "rocket-launch", every: 1 },
 };
 /** Blows that land: a knife's stab (one of several at random) or claws tearing; a miss swishes (lower for claws). A body falling thuds (animateDeath). */

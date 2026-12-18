@@ -43,6 +43,17 @@ describe("threat", () => {
     expect(sahel.every((d) => d.tu === 8)).toBe(true);
   });
 
+  it("the Perfecti have the nastiest toys: a .338 where any other house carries the M110", () => {
+    const at = { level: 3, fallen: 2 };
+    const perfecti = draws(300, (r) => dress(r, "vampire", "carcassonne", at, "rifle").weapon);
+    expect(perfecti).toContain("cadex");
+    expect(perfecti).not.toContain("m110");
+    for (const house of ["huaca", "ashgrove", "sahel", "jade", "nullarbor"])
+      expect(draws(300, (r) => dress(r, "vampire", house, at, "rifle").weapon)).not.toContain(
+        "cadex",
+      );
+  });
+
   it("the Nullarbor Kin bring heavy kit a level early", () => {
     const kin = draws(300, (r) => presetFor(r, "thrall", "nullarbor", { level: 2, fallen: 1 }));
     expect(kin).toContain("heavy");

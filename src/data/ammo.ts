@@ -5,7 +5,8 @@
 // resists each damage class by a share (RESIST): no exceptions in code.
 import type { SampleHouse } from "./equipment";
 
-export type Calibre = "9mm" | "556" | "762" | "12g" | "bolt" | "84mm" | "battery" | "capacitor";
+export type Calibre =
+  "9mm" | "556" | "762" | "338" | "12g" | "bolt" | "84mm" | "battery" | "capacitor";
 
 /** What harm a round does, and what a body resists. */
 export type DamageClass = "ballistic" | "fire" | "blast" | "uv" | "haemolytic" | "silver";
@@ -20,14 +21,18 @@ export interface CalibreDef {
   batch: number;
   /** Cells a stack takes. */
   size: [number, number];
+  /** Houses that must fall before the dark web sells it, or the workshops make it (its gun's too). */
+  afterFall?: number;
 }
 
 export const CALIBRES: Record<Calibre, CalibreDef> = {
   // Small arms: a stack and a box hold the same number of loads for the gun each calibre is mostly
-  // for (9 mm the Glock's 15, 5.56 the 416's 30, 7.62 the M110's 20, 12 gauge the Mossberg's 8).
+  // for (9 mm the Glock's 15, 5.56 the 416's 30, 7.62 the M110's 20, 12 gauge the Mossberg's 8,
+  // .338 the CADEX's 5).
   "9mm": { name: "9 mm", stack: 160, split: 40, batch: 160, size: [1, 1] },
   "556": { name: "5.56 mm", stack: 240, split: 60, batch: 240, size: [1, 1] },
   "762": { name: "7.62 mm", stack: 128, split: 32, batch: 128, size: [1, 1] },
+  "338": { name: ".338 Lapua", stack: 40, split: 10, batch: 40, size: [1, 1], afterFall: 3 },
   "12g": { name: "12 gauge", stack: 160, split: 40, batch: 160, size: [1, 1] },
   bolt: { name: "Bolt", stack: 8, split: 1, batch: 1, size: [1, 2] },
   "84mm": { name: "84 mm", stack: 1, split: 1, batch: 1, size: [1, 3] },
@@ -38,7 +43,7 @@ export const CALIBRES: Record<Calibre, CalibreDef> = {
 /** The small-arms types every bullet calibre comes in. */
 const SMALL = ["ball", "hp", "ap", "incendiary", "match", "silver", "haemolytic"] as const;
 type Small = (typeof SMALL)[number];
-type Bullet = "9mm" | "556" | "762";
+type Bullet = "9mm" | "556" | "762" | "338";
 
 export type AmmoId =
   | `${Bullet}-${Small}`
@@ -168,6 +173,9 @@ const LIST: AmmoDef[] = [
   ...bullets("9mm", { damage: 15, spread: 2.2, cost: 1.6 }),
   ...bullets("556", { damage: 16, spread: 1.1, cost: 1.6 }),
   ...bullets("762", { damage: 22, spread: 0.7, cost: 5 }, true),
+  // .338 Lapua Magnum: a heavier bullet at magnum speed, for armour that shrugs off 7.62. Priced
+  // like the match ammunition it is.
+  ...bullets("338", { damage: 36, spread: 0.5, cost: 30 }, true),
   {
     id: "12g-buckshot",
     calibre: "12g",
@@ -419,6 +427,7 @@ export const PLAIN: Record<Calibre, AmmoId> = {
   "9mm": "9mm-ball",
   "556": "556-ball",
   "762": "762-ball",
+  "338": "338-ball",
   "12g": "12g-buckshot",
   bolt: "bolt-standard",
   "84mm": "84mm-he",

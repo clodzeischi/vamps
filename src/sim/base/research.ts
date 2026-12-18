@@ -57,6 +57,7 @@ import {
 } from "./science";
 import {
   addLog,
+  housesFallen,
   isCraftDeployed,
   isReady,
   post,
@@ -103,6 +104,7 @@ function useSample(base: Installation, need: Need, share: number): boolean {
 /** Its prerequisites are done: every one it requires, and enough of any it needs some of. */
 export const prereqsMet = (s: GameState, p: ProjectDef) =>
   p.requires.every((r) => researched(s, r)) &&
+  (!p.item || housesFallen(s) >= (ITEMS[p.item].afterFall ?? 0)) &&
   (!p.requiresAny ||
     p.requiresAny.of.filter((r) => researched(s, r)).length >= anyNeeded(s, p.requiresAny));
 

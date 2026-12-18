@@ -1,9 +1,8 @@
 // What every stage of a mission shares: the kinds of vampire site, spoils, threat scaling, local time.
 import { regionById } from "../../data/regions";
 import { type Threat } from "./combat";
-import { AGNES } from "../../data/bloodlines";
 import { threatFor, type ThreatState } from "../../tactical/threat";
-import { type GameState, type Mission, type SiteKind } from "../core/state";
+import { housesFallen, type GameState, type Mission, type SiteKind } from "../core/state";
 import { HOUR } from "../core/time";
 
 /** Briefing, kit and boarding before wheels-up. */
@@ -70,9 +69,7 @@ export const regionName = (id: string) => regionById(id)?.name ?? id;
 
 /** The houses fallen (Agnes's aside) and the threat level they make (tactical/threat.ts). */
 export function threatOf(s: GameState): ThreatState {
-  const fallen = Object.entries(s.bloodlines).filter(
-    ([id, x]) => id !== AGNES && x.destroyedAt !== null,
-  ).length;
+  const fallen = housesFallen(s);
   return { level: threatFor(fallen), fallen };
 }
 
