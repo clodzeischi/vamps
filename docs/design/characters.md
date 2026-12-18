@@ -58,7 +58,8 @@ $B -b --python scripts/export-units.py -- $U public/assets/characters [--only a,
   between their neighbours can't give within 0.002 per quaternion component
   (`unit_kit.thin`, about 0.2°): 120k finger keys become 12k, and
   animations.glb went from 3.5 to 1.9 MB with no visible change.
-* **A held prop** (`--held Left|Right`, Vos's cane): a loose piece of mesh
+* **A held prop** (`--held Left|Right`; no unit uses it since Vos's cane
+  went: a cane or staff fights a two-handed gun's grip): a loose piece of mesh
   beside that hand goes wholly to the hand (Tripo weights a cane to the
   thigh, so a kneel swings it through the coat).
 * **A rig export without its material** (Tripo drops it when it rigs an

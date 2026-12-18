@@ -489,3 +489,6 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-16: The activity overlay counts the houses' missed operations too, and names the houses behind a region's activity where we know them (user); cover-ups aren't a house's and stay out.
 - 2026-12-16: A site's operations happen in its own region 60%, next door 30%, anywhere in the homelands 10% (was 40/35/25; user); nests are still placed by the old curve.
 - 2026-12-16: A move nobody saw puts the hidden figure where it ended, so its next seen move starts there (fix: vampires gliding up through the floor from the basement).
+- 2026-12-17: Vos's cane wholly on his left hand: the held fix removed weights while looping over them and skipped every other one (the cane kept 0.8 on a shin); fixed in import-unit.py and in elder_nullarbor.blend, re-exported.
+- 2026-12-17: Vos's cane removed from his battle figure (no use in play; it fought the shotgun's grip and swept out in a crouch). Portraits keep it.
+- 2026-12-17: Counts with a large stock (rounds by courier) get ±10 past 10 and ±100 past 100 beside − and +, clamped to 0 and the stock; the count keeps its width so + never moves.

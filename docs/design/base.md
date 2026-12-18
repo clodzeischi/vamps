@@ -199,8 +199,10 @@ sight.
   empty. The receiving base needs cells for the captives. A jet lands at any
   base: with no hangar free it waits at an airfield by it and takes one
   when one frees or is built; people step off only while beds are free.
-  **Airline transfers** move people ($3,000 a head). **Courier**: trauma
-  kits only.
+  **Airline transfers** move people ($3,000 a head). **Courier**: what may cross a
+  border in a parcel (rounds, trauma kits, samples; no weapons or armour),
+  counted by − and +, with ±10 or ±100 beside them for a stock past 10 or
+  100.
 * Loot goes into the hold of the aircraft on site where it fits, dearest
   first; the rest stays behind. Captives take seats. With several aircraft,
   the **Haul** window shares captives between them; one that doesn't fit

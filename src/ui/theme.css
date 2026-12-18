@@ -481,6 +481,7 @@ label.menu-button { user-select: none; }
 .project-staff { display: flex; align-items: center; gap: 10px; justify-content: space-between; font-size: 13px; }
 .stepper { display: inline-flex; align-items: center; gap: 6px; }
 .stepper-value { min-width: 96px; text-align: center; font-size: 13px; }
+.stepper-count { min-width: 4ch; text-align: center; }
 .project-starts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 
 .sigil { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); background: rgba(11, 10, 12, 0.5); }

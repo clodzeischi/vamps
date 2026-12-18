@@ -333,9 +333,11 @@ if HELD:
             if near > 0.25:
                 continue
             for i in comp:
-                for g in list(m.data.vertices[i].groups):
-                    if g.group != grp.index:
-                        m.vertex_groups[g.group].remove([i])
+                # Indices first: removing a group shifts the vertex's list under a live loop,
+                # which skips every other weight (Vos's cane kept 0.8 on a shin).
+                for gi in [g.group for g in m.data.vertices[i].groups]:
+                    if gi != grp.index:
+                        m.vertex_groups[gi].remove([i])
                 grp.add([i], 1.0, "REPLACE")
             print(f"held: {len(comp)} vertices to {hand_bone} on {m.name}")
 

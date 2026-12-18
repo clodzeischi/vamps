@@ -1,5 +1,9 @@
-// A number with − and + beside it, for how many of something.
+// A number with − and + beside it, for how many of something. A large stock (rounds by the
+// hundred) also gets a big step either side, clamped to 0 and the stock.
 import type { ReactNode } from "react";
+
+/** The big step for a stock of `max`: none for a handful. */
+const bigStep = (max: number) => (max > 100 ? 100 : max > 10 ? 10 : 0);
 
 export function Stepper({
   value,
@@ -16,19 +20,28 @@ export function Stepper({
   /** More buttons after +. */
   children?: ReactNode;
 }) {
+  const big = bigStep(max);
+  const to = (n: number) => onChange(Math.max(0, Math.min(max, n)));
+  const more = noMore || value >= max;
   return (
     <span className="stepper">
-      <button className="mini" disabled={value <= 0} onClick={() => onChange(value - 1)}>
+      {big > 0 && (
+        <button className="mini" disabled={value <= 0} onClick={() => to(value - big)}>
+          −{big}
+        </button>
+      )}
+      <button className="mini" disabled={value <= 0} onClick={() => to(value - 1)}>
         −
       </button>
-      <span>{value}</span>
-      <button
-        className="mini"
-        disabled={noMore || value >= max}
-        onClick={() => onChange(value + 1)}
-      >
+      <span className="stepper-count">{value}</span>
+      <button className="mini" disabled={more} onClick={() => to(value + 1)}>
         +
       </button>
+      {big > 0 && (
+        <button className="mini" disabled={more} onClick={() => to(value + big)}>
+          +{big}
+        </button>
+      )}
       {children}
     </span>
   );
