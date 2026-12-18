@@ -141,11 +141,12 @@ mixer.
   (the eyes a fixed depth under the crown, under any built-in helmet; the
   nose before them), the back at the shoulder blades and the back of the
   belt, on the middle of the torso's skinned vertices.
-  * **The head**: night optics and the thermal sight on a head mount
-    (bare heads; the ops-core figures' helmet carries the arm). Night
-    optics flip up by day and come down at night or below ground; the
-    thermal sight is always down. UAS goggles sit pushed up on the
-    forehead and come down while their drone flies.
+  * **The head**: the thermal sight on a head mount (bare heads; the
+    ops-core figures' helmet carries the arm), always down. Goggles are
+    worn whole on a strap, pushed up on the forehead until needed: the
+    multispectral goggles come down at night or below ground, the UAS
+    goggles while their drone flies. Pushed up on a tactical helmet they tip
+    further back and are let out a size, to sit on the shell's front.
   * **Slung**: the biggest long gun in the backpack, flat across the back,
     muzzle over the right shoulder. Drawn into the hand, it simply is
     there: no animation.

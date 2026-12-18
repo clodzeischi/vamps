@@ -177,7 +177,7 @@ const BELT_KITS: ItemId[] = ["trauma-kit-adv", "medkit"];
 
 /**
  * What an agent wears that the figure shows (docs/design/characters.md, "Worn"): the head gear,
- * lowered over the eyes when it's needed (night optics in the dark, UAS goggles while their drone
+ * lowered over the eyes when it's needed (the multispectral goggles in the dark, UAS goggles while their drone
  * flies; a thermal sight always), the biggest long gun in the backpack slung, and the best
  * trauma kit carried on the back of the belt.
  */

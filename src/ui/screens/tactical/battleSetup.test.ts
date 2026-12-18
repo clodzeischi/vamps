@@ -105,7 +105,7 @@ describe("what agents wear that the figure shows", () => {
     return { b, u };
   };
 
-  it("night optics are flipped up by day and lowered at night", () => {
+  it("the multispectral goggles are pushed up by day and lowered at night", () => {
     for (const night of [false, true]) {
       const { b, u } = one(night);
       u.gear.head = "night-optics";

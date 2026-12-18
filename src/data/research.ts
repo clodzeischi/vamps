@@ -695,17 +695,18 @@ const WRITTEN: ProjectDef[] = [
   {
     id: "image-intensification",
     kind: "research",
-    name: "Image intensification",
+    name: "Multispectral imaging",
     skills: { physics: 1 },
     points: 100,
     cost: 0,
     requires: ["signal-analysis"],
     proposal:
-      "Most operations take place at night, against an enemy that sees in the dark. Military image-intensifier tubes are commercially available. This study will adapt them for head-mounted use.",
+      "Most operations take place at night, against an enemy that sees in the dark. Commercial intensifier tubes work, but a tube on a helmet mount marks its wearer as a soldier. This study will put small multispectral cameras, low light and infrared fused, into something that passes for a ski goggle.",
     findings:
-      "Third-generation tubes on a head mount, with gain set for urban lighting, roughly double an operative's range of vision on a dark night.",
-    assessment: "Night optics reduce the enemy's advantage after dark. Recommend standard issue.",
-    outcome: "The workshops can make night optics: 14 tiles at night instead of 9.",
+      "Two camera modules, one on each half of a wraparound visor, fused onto the lens: roughly double an operative's range of vision on a dark night, in a frame nobody looks at twice.",
+    assessment:
+      "Multispectral goggles reduce the enemy's advantage after dark, and pass for sports gear. Recommend standard issue.",
+    outcome: "The workshops can make multispectral goggles: 14 tiles at night instead of 9.",
     trade: { public: true },
   },
   {
@@ -1504,16 +1505,16 @@ const WRITTEN: ProjectDef[] = [
   {
     id: "make-night-optics",
     kind: "engineering",
-    name: "Night optics",
+    name: "Multispectral goggles",
     skills: { electronics: 1 },
     points: 10,
     cost: 6000,
     requires: ["image-intensification"],
     repeatable: true,
     item: "night-optics",
-    outcome: "Night optics, into the armoury.",
-    proposal: "Intensifier tubes on head mounts.",
-    findings: "Night optics in the armoury.",
+    outcome: "Multispectral goggles, into the armoury.",
+    proposal: "Camera modules in ski-goggle frames.",
+    findings: "Multispectral goggles in the armoury.",
   },
   {
     id: "make-thermal-sight",

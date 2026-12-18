@@ -10,7 +10,7 @@ base's armoury stays a plain list with counts. Code: `sim/people/inventory.ts`
 * **Worn**: the hand (one weapon; none means a knife), armour, the head.
   There is no helmet item (user, 2026-12-14): tactical armour comes with
   its helmet (its armour and profile include it), as in Fallout 2. The head
-  takes what's worn on it: night optics, a thermal sight or UAS goggles
+  takes what's worn on it: the multispectral goggles, a thermal sight or UAS goggles
   (needed to fly a recon or FPV drone; tactical.md, Drones).
 * **Carried**: two **pockets** (2 × 2) and a **backpack** (4 × 5). Every item
   takes width × height cells, long things standing upright; no rotation.
@@ -50,7 +50,7 @@ the M110 2 × 4 and 2 × 5 with its can, the CADEX, the machine guns and the roc
   kit** put on the best weapon, armour and head gear for that posture
   (`issueBest`), chosen from the jet's hold first: the armoury only for
   what the hold has nothing for, even if it has better (user). On the head UAS goggles for one carrying a drone to fly, else
-  the thermal sight before night optics), with rounds and, if it allows them, grenades and a medkit;
+  the thermal sight before the multispectral goggles), with rounds and, if it allows them, grenades and a medkit;
   what the posture wouldn't carry goes back, and a worn piece swapped out
   lies where the new one came from. They sit under the operative's sheet,
   beside the slots they fill, where nothing they change can move them.

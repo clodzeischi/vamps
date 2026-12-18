@@ -91,7 +91,7 @@ export interface UnitSpec {
   kit?: "tactical" | "lowvis";
   /** Agents: what they wear on the head (its item: night-optics, thermal-sight, uas-goggles). */
   head?: string;
-  /** The head gear over the eyes (night optics at night, the goggles with a drone up); else up. */
+  /** The head gear over the eyes (the multispectral goggles at night, the UAS goggles with a drone up); else up. */
   lowered?: boolean;
   /** Agents: a long gun in the backpack, slung across the back (its model). */
   slung?: string;

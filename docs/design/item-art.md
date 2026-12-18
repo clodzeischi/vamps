@@ -59,9 +59,16 @@ coyote) is the same builder with a palette map, registered with
   Shaped as worn, so characters can wear the same meshes.
 * **Worn pieces** (`LOW_PARTS`, the low build only, no icon): head gear
   split where it moves, for the figures ([characters.md](characters.md),
-  Worn): `worn-band` (`-olive`), the head mount; `worn-nvg`, `worn-thermal`,
-  the optic on its arm, which flips up about `OPTIC_HINGE`. The UAS goggles
-  are worn whole.
+  Worn): `worn-band-olive`, the head mount; `worn-thermal`, the optic on
+  its arm, which flips up about `OPTIC_HINGE`. The goggles (UAS,
+  multispectral) are worn whole.
+* **Multispectral goggles** (`night-optics`; user, 2026-12-18): sleek, not
+  a tube on a mount (that's the commercial PVS kind, no research). A ski
+  goggle: a black shell wrapping temple to temple, one smoked lens with a
+  notch over the nose, a camera module proud of each half (an aluminium
+  face ring, three apertures), red LED dots beside each module and three
+  over the bridge, a wide flat strap round the back of the head; no band
+  over the crown.
 * **Carried items** stand as on a table, origin at the base's middle.
 * **Weapons are modelled loaded**; a gun and its loose magazine share one
   shape (`MAGS`). Magazines are built along a curved spine, every section

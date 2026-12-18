@@ -147,7 +147,7 @@ describe("the jet's sheet", () => {
     expect(stow(s, jet.id, "night-optics", 1)).toBeNull();
     const at = kitStores(s, a.id);
     expect(typeof at === "string" ? at : at.stores.map((x) => x.id)).toEqual(["armoury", jet.id]);
-    // Night optics from the hold onto their head, then back to the armoury.
+    // The multispectral goggles from the hold onto their head, then back to the armoury.
     expect(fromArmoury(s, a.id, "night-optics", { slot: "head" }, jet.id)).toBeNull();
     expect(jet.cargo?.items?.["night-optics"]).toBeUndefined();
     expect(gearOf(a).head).toBe("night-optics");

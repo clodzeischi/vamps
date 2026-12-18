@@ -193,7 +193,7 @@ feral 3 turns) · Forensic epidemiology (targeting picks feeding operations
 processing (station retrofit, SIGINT centre level 2) → Network science
 (more follow-up leads) → Cryptanalysis (SIGINT evidence stronger) ·
 Credibility assessment (CI +10) · Chronobiology (SIGINT and OSINT
-leads more often real) · Image intensification (night optics) · Doppler
+leads more often real) · Multispectral imaging (the goggles) · Doppler
 sensing (motion tracker) → Persistent ISR (ISR drone) · Tracking tags (a
 released thrall leads to its house's operation).
 
@@ -236,13 +236,13 @@ from the start, and ours once we've sold the research and it's got out
 | Strobe / flashbang | dazzle or stun (see the weaknesses) |
 | Lumen lamp, excimer lance | UV: no armour, ×1.6 on band, what they drop is ash; lamp 4 tiles, lance 20 |
 | UHMWPE vest, STF vest, heavy plate | armour 0.2 (claws −30%), 0.35 concealable, 0.65 (with its helmet) |
-| Night optics, thermal sight | the head: sight in the dark; vampires seen day or night |
+| Multispectral goggles, thermal sight | the head: sight in the dark; vampires seen day or night |
 | Motion tracker, ISR drone | show enemies near for a turn; the open ground round for 3 turns |
 | Haem serum | heals 25, then 5 a turn for 3 |
 | Sedative, vampire sedative | injector or bolt: a thrall sleeps; a vampire badly hurt goes into torpor and stays down (tactical.md) |
 | Advanced trauma kit | heals 20, two uses |
 
-The head takes one thing: night optics, a thermal sight or the UAS goggles
+The head takes one thing: the multispectral goggles, a thermal sight or the UAS goggles
 a drone pilot needs. The crossbow and the coated knife reward stealth.
 
 ## Pace

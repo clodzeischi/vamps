@@ -501,7 +501,7 @@ export const FERAL_TU = 4;
 /** Feral, by birth (a starving house) or for now (a chelation bolt). */
 export const isFeral = (u: Unit) => !!u.feral || (u.feralTurns ?? 0) > 0;
 
-/** Night optics, and a thermal sight on a vampire: how far they see. */
+/** The multispectral goggles, and a thermal sight on a vampire: how far they see. */
 export const OPTICS_SIGHT = 14;
 /** A motion tracker's sweep. */
 export const TRACKER = { range: 12, tu: 10 };
@@ -920,7 +920,7 @@ export function inCone(v: Pt3, facing: number, cone: number, p: Pt3): boolean {
 }
 
 /** How far `viewer` sees toward `p`: at night humans see only what's lit from afar, and by the moon
- *  (or with night optics); vampires see in the dark. */
+ *  (or with the multispectral goggles); vampires see in the dark. */
 /** An operative's profile in the fight: what they carry now (docs/design/inventory.md, "Profile"). */
 export const unitProfile = (u: Pick<Unit, "gear">): number =>
   u.gear ? allItems(u.gear).reduce((t, x) => t + profileOf(x), 0) : 0;

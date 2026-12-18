@@ -345,7 +345,7 @@ describe("light, fire and serum", () => {
 });
 
 describe("sensing gear", () => {
-  it("night optics see far in the dark; a thermal sight finds a hiding vampire", () => {
+  it("the multispectral goggles see far in the dark; a thermal sight finds a hiding vampire", () => {
     const b = setup();
     const a = agents(b)[0]!;
     const v = vamp(b);

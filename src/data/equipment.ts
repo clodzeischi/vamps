@@ -134,7 +134,7 @@ interface ItemDef {
   claws?: number;
   /** Haem serum: health back each turn after the first, for so many turns. */
   regen?: { per: number; turns: number };
-  /** Head-mounted optics (the head slot): night optics or a thermal sight. */
+  /** Head-mounted optics (the head slot): the multispectral goggles or a thermal sight. */
   optics?: "night" | "thermal";
   description: string;
 }
@@ -675,7 +675,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   },
   "night-optics": {
     id: "night-optics",
-    name: "Night optics",
+    name: "Multispectral goggles",
     slot: "head",
     size: [2, 2],
     kit: "plainclothes",
@@ -683,7 +683,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     optics: "night",
     requires: "image-intensification",
     description:
-      "Head-mounted image intensifier, flipped up by day. Extends night vision to 14 tiles (unaided, 7 to 11 by moonlight).",
+      "Ski-goggle headset: a small multispectral camera on each half fuses low light and infrared onto the lens. Slim enough to pass for sports gear; pushed up by day. Extends night vision to 14 tiles (unaided, 7 to 11 by moonlight).",
   },
   "thermal-sight": {
     id: "thermal-sight",
@@ -792,7 +792,8 @@ const PROFILE: Partial<Record<ItemId, number>> = {
   smg: 2,
   "smg-sd": 2,
   crossbow: 2,
-  "night-optics": 1,
+  // The multispectral goggles pass for sports gear (user).
+  "night-optics": 0,
   m249: 4,
   m240b: 4,
   rpg: 4,

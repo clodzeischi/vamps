@@ -1642,17 +1642,6 @@ def mount_arm(k, sw="black_paint"):
                 (-10, 128, -10), (10, 128, -10), (10, 148, -10), (-10, 148, -10)])
 
 
-def binocular(k):
-    """A binocular intensifier (after the PVS-31) on its arm: two tubes reaching forward, green lenses."""
-    mount_arm(k)
-    k.bar("plastic_black", 130, 160, -40, -10, 90)
-    for x in (-32, 32):
-        k.rod("plastic_black", (x, 140, -28), (x, 220, -28), 18, segs=12)
-        k.rod("glass_dark", (x, 220, -28), (x, 223, -28), 15, segs=12)
-        with k.detail():
-            k.rod("led_green", (x, 223, -28), (x, 224, -28), 8, segs=10)
-
-
 def thermal_monocular(k):
     """A thermal monocular on its arm before the right eye: a boxy body, a wide germanium lens."""
     mount_arm(k, "olive")
@@ -1662,12 +1651,103 @@ def thermal_monocular(k):
     k.rod("glass_dark", (-20, 240, -28), (-20, 243, -28), 22, segs=14)
 
 
+def multispectral_goggles(k):
+    """Multispectral goggles: a sleek ski goggle, not a tube on a mount. A black shell wraps the face
+    from temple to temple, its one smoked lens across the front with a notch over the nose; on each
+    half a small camera module (three apertures: low light, short-wave and long-wave infrared) sits
+    proud of the lens, red LED dots beside it and over the bridge; a wide strap round the back of the
+    head, as a ski goggle's (origin the centre of the head, the face toward -Y; worn as the UAS
+    goggles are, pushed up on the forehead by day)."""
+    m = math
+    n = 8 if k.low else 18          # sections across the wrap
+    t0 = m.radians(62)              # the wrap reaches round to the temples
+    deep = 1.1                      # the shell stands 10% further off the face, clear of brows and noses
+
+    def at(th, a, b):
+        return a * m.sin(th), b * deep * m.cos(th)
+
+    def z_of(x, top):
+        # The shell is a little shallower toward the temples; a notch rises over the nose.
+        taper = 6 * (x / 95) ** 2
+        if top:
+            return -6 - taper
+        return -56 + taper + 15 * m.exp(-(x / 17) ** 2)
+
+    def band(sw, a0, b0, a1, b1, zt=None, zb=None, inset=0):
+        """A wrapped strip from the ellipse (a0, b0) out to (a1, b1), section by section."""
+        for i in range(n):
+            ta, tb = -t0 + 2 * t0 * i / n, -t0 + 2 * t0 * (i + 1) / n
+            xa0, ua0 = at(ta, a0, b0)
+            xb0, ub0 = at(tb, a0, b0)
+            xa1, ua1 = at(ta, a1, b1)
+            xb1, ub1 = at(tb, a1, b1)
+            def zz(x, top):
+                if zt is not None and top:
+                    return zt(x)
+                if zb is not None and not top:
+                    return zb(x)
+                return z_of(x, top) + (-inset if top else inset)
+            k.hexa(sw, [(xa0, ua0, zz(xa0, False)), (xb0, ub0, zz(xb0, False)),
+                        (xb1, ub1, zz(xb1, False)), (xa1, ua1, zz(xa1, False)),
+                        (xa0, ua0, zz(xa0, True)), (xb0, ub0, zz(xb0, True)),
+                        (xb1, ub1, zz(xb1, True)), (xa1, ua1, zz(xa1, True))])
+
+    # Foam against the face, the shell, then the lens a skin proud of it inside a thin rim.
+    band("rubber", 88, 100, 92, 108, inset=3)
+    band("plastic_black", 92, 108, 100, 124)
+    band("glass_dark", 100, 124, 101.5, 126.5, inset=5)
+
+    def surface(th, out=0.0):
+        """A point on the lens at angle th, `out` mm proud along its normal; and that normal."""
+        x, u = at(th, 101.5 + out, 126.5 + out)
+        nx, nu = m.sin(th) / 101.5, m.cos(th) / (126.5 * deep)
+        ln = m.hypot(nx, nu)
+        return (x, u), (nx / ln, nu / ln)
+
+    # A camera module on each half: a low pod proud of the lens, three apertures in a triangle.
+    zc = -31
+    for side in (-1, 1):
+        th = side * m.radians(30)
+        (x, u), (nx, nu) = surface(th)
+        tx, tu = nu, -nx  # along the lens, toward the temple on the right side
+        k.rod("plastic_black", (x, u, zc), (x + nx * 7, u + nu * 7, zc), 12.5, segs=14)
+        fx, fu = x + nx * 7, u + nu * 7
+        # A machined face ring, so the apertures read against the black.
+        k.rod("aluminium", (fx, fu, zc), (fx + nx * 0.8, fu + nu * 0.8, zc), 11.5, segs=14)
+        fx, fu = fx + nx * 0.8, fu + nu * 0.8
+        for (dl, dz, r) in ((-4.6, 3.4, 3.6), (4.6, 3.4, 3.6), (0, -4.8, 3.0)):
+            cx, cu = fx + tx * dl, fu + tu * dl
+            k.rod("glass_dark", (cx, cu, zc + dz), (cx + nx * 1.2, cu + nu * 1.2, zc + dz), r, segs=10)
+        # Red LED dots: two outboard of the module.
+        for dz in (5, -5):
+            (lx, lu), _ = surface(th + side * m.radians(13))
+            k.rod("led_red", (lx, lu, zc + dz), (lx + nx * 2, lu + nu * 2, zc + dz), 2.2, segs=8)
+    # Three more over the bridge, on the rim.
+    for dx in (-9, 0, 9):
+        th = m.asin(dx / 100)
+        x, u = at(th, 100, 124)
+        k.rod("led_red", (x, u - 1, -11), (x, u + 2.5, -11), 1.8, segs=8)
+
+    # The strap: wide and flat, round the back of the head at the eyes' height, clipped at the
+    # temples.
+    step = 2 if k.low else 1
+    for i in range(0, 14, step):
+        a0 = t0 + (2 * m.pi - 2 * t0) * i / 14
+        a1 = t0 + (2 * m.pi - 2 * t0) * min(14, i + step) / 14
+        p = [(96 * m.sin(a), 106 * m.cos(a)) for a in (a0, a1)]
+        q = [(99 * m.sin(a), 109.5 * m.cos(a)) for a in (a0, a1)]
+        k.hexa("rubber",
+               [(p[0][0], p[0][1], -44), (p[1][0], p[1][1], -44), (q[1][0], q[1][1], -44), (q[0][0], q[0][1], -44),
+                (p[0][0], p[0][1], -18), (p[1][0], p[1][1], -18), (q[1][0], q[1][1], -18), (q[0][0], q[0][1], -18)])
+    for side in (-1, 1):
+        x, u = at(side * t0, 101, 112)
+        k.rod("plastic_black", (x - side * 4, u + 6, -31), (x + side * 2, u - 6, -31), 11, segs=8)
+
+
 @item(view="front")
 def night_optics(k):
-    """Night optics: the head mount and a binocular intensifier (after the PVS-31) at the eyes, its two
-    tubes reaching forward with green-tinted lenses."""
-    mount_band(k)
-    binocular(k)
+    """The multispectral goggles (the item keeps its id): see multispectral_goggles."""
+    multispectral_goggles(k)
     return {}
 
 
@@ -1725,9 +1805,7 @@ def uas_goggles(k):
 # Pieces the figures wear, built only for the game (no icon): head gear split where it moves, its
 # origin the centre of the head as the whole item's (characters.md, "Worn").
 LOW_PARTS = {
-    "worn-band": lambda k: mount_band(k),
     "worn-band-olive": lambda k: mount_band(k, "olive"),
-    "worn-nvg": binocular,
     "worn-thermal": thermal_monocular,
     "worn-medkit": lambda k: medkit(k),
     "worn-trauma": lambda k: medkit(k, main="fabric_red", panel="fabric_grey"),

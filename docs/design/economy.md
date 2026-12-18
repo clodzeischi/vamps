@@ -81,7 +81,7 @@ list plus the tumbler's 20%. Research at $1,500 a point (× difficulty).
   genetic genealogy), signals (Signal processing, Cryptanalysis,
   Credibility assessment), Palaeography, and the defence and
   industrial work (Composite armour, Bite-resistant weave, Shear-thickening
-  fluid, Boron carbide, Image intensification, Doppler sensing, Tracking
+  fluid, Boron carbide, Multispectral imaging, Doppler sensing, Tracking
   tags, Persistent ISR, Pyrotechnics, LED arrays, Pulsed xenon, Excimer
   lasers), however deep in our own vampire research their prerequisites
   sit (user, 2026-12-15: money buys a player with fiscal discipline past

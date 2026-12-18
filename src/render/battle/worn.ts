@@ -128,8 +128,11 @@ export function measureMounts(scene: THREE.Object3D, helmet: boolean): Mounts | 
 const HINGE = new THREE.Vector3(0, 0.04, 0.112);
 /** An optic flipped up by day: turned about the hinge (radians, the tubes swing up). */
 const FLIPPED = -1.85;
-/** UAS goggles pushed up on the forehead: turned about the head's centre (radians). */
+/** Goggles (UAS, multispectral) pushed up on the forehead: turned about the head's centre (radians). */
 const PUSHED_UP = -0.62;
+/** Goggles pushed up on a helmet: further back, and let out to go round the shell. */
+const PUSHED_UP_SHELL = -0.8;
+const SHELL_FIT = 1.18;
 /** On a built-in helmet, the optic's arm sits on the shell's shroud: forward and up (m). */
 const ON_SHELL = new THREE.Vector3(0, 0.015, 0);
 /** A slung long gun: its bore from low on the left hip to over the right shoulder. */
@@ -143,7 +146,7 @@ const BELT_PIECES: Record<string, string> = {
 
 /** The pieces a head item is drawn with: a band (bare heads only) and what turns. */
 const HEAD_PIECES: Record<string, { band?: string; part: string; pivot: "hinge" | "head" }> = {
-  "night-optics": { band: "worn-band", part: "worn-nvg", pivot: "hinge" },
+  "night-optics": { part: "night-optics", pivot: "head" },
   "thermal-sight": { band: "worn-band-olive", part: "worn-thermal", pivot: "hinge" },
   "uas-goggles": { part: "uas-goggles", pivot: "head" },
 };
@@ -200,7 +203,12 @@ export function wear(
       if (helmet) turn.position.add(ON_SHELL);
       part.position.copy(HINGE).negate();
       turn.rotation.x = look.lowered ? 0 : FLIPPED;
-    } else turn.rotation.x = look.lowered ? 0 : PUSHED_UP;
+    } else if (look.lowered) turn.rotation.x = 0;
+    else if (helmet) {
+      // Pushed up on a helmet: over the shell's front, the strap let out round it.
+      turn.rotation.x = PUSHED_UP_SHELL;
+      turn.scale.setScalar(SHELL_FIT);
+    } else turn.rotation.x = PUSHED_UP;
     turn.add(part);
     frame.add(turn);
     hang(h, frame, new THREE.Matrix4().makeTranslation(h.at));

@@ -443,7 +443,7 @@ export function equip(
 export const fliesDrones = (g: Gear) => g.stowed.some((x) => ITEMS[x.item].use === "launch");
 
 /** How good a worn item is for this gear (below 0: never chosen). On the head: UAS goggles for a
- *  drone's pilot, else the thermal sight before night optics. */
+ *  drone's pilot, else the thermal sight before the multispectral goggles. */
 const score = {
   weapon: (x: ItemId) => ITEMS[x].firepower ?? 0,
   armour: (x: ItemId) => ITEMS[x].armour ?? 0,
