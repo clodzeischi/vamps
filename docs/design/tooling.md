@@ -64,6 +64,12 @@ answering everything); `CALIBRATE=1` for the tactical calibration.
   otherwise silent).
 * **Block editor** (`npm run blocks`): [levels.md](levels.md). Saves
   through a dev-server endpoint (`scripts/block-files.mjs`).
+* **Research editor** (`npm run research`): the research tree as a graph,
+  a band per line of thought, to rework by hand (titles, the problem each
+  topic solves, what it gives, points, skills, requirements). Starts from
+  the game's research; saves a draft to `docs/research-tree.json` through
+  a dev-server endpoint (`scripts/research-file.mjs`), or exports it. The
+  draft is a design document: the game is changed to match it, never reads it.
 * **Material preview** (`npm run materials`): every procedural material on
   samples, close-ups, and at night with a circling lamp.
 

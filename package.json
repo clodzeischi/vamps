@@ -8,6 +8,7 @@
     "gallery": "vite --open /gallery.html",
     "materials": "vite --open /materials.html",
     "blocks": "vite --open /blocks.html",
+    "research": "vite --open /research.html",
     "scene": "vite --open /scene.html",
     "shot": "node scripts/shot.mjs",
     "draft": "node scripts/blocks/draft.mjs",

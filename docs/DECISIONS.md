@@ -506,3 +506,4 @@ docs (see [WEB_PORT.md](WEB_PORT.md)); this is only the trail. Entries before
 - 2026-12-19: Staff aptitudes grow twice as fast: about +1 a week of use to 75, then +1 every three weeks (was 15 and 45 days).
 - 2026-12-19: Our agents' kinds are named after intelligence doctrine: Source agent (was Informant), Support agent (was Facilitator), Influence agent (was PR); names only, saves unchanged.
 - 2026-12-19: The section can be tasked to find specialists for any role (a role and one aptitude; OSINT with some CI): two people strong in it (65–75, more with a strong section), an operative twice the work; they join the Hiring tab marked Found and wait 60 days.
+- 2026-12-19: A research editor (npm run research) for reworking the tree by hand: lines of thought as bands, topics as cards; its draft (docs/research-tree.json) says what the tree should become, and the game is changed to match it.
