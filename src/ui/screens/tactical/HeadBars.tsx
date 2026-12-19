@@ -78,6 +78,7 @@ export function headInfos(b: Battle, me: Unit | undefined, foes: Unit[]): HeadIn
       maxHp: u.maxHp,
       tags: [
         u.side === "enemy" && u.overwatch ? "REACT" : "",
+        u.haemorrhage ? "BLEEDING" : "",
         u.side === "agent" && u.concealed ? "HIDDEN" : "",
         u.side === "agent" && u.sneak ? "SNEAK" : "",
         u.dominated ? "DOM" : "",

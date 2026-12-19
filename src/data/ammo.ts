@@ -34,7 +34,7 @@ export const CALIBRES: Record<Calibre, CalibreDef> = {
   "762": { name: "7.62 mm", stack: 128, split: 32, batch: 128, size: [1, 1] },
   "338": { name: ".338 Lapua", stack: 40, split: 10, batch: 40, size: [1, 1], afterFall: 3 },
   "12g": { name: "12 gauge", stack: 160, split: 40, batch: 160, size: [1, 1] },
-  bolt: { name: "Bolt", stack: 8, split: 1, batch: 1, size: [1, 2] },
+  bolt: { name: "Bolt", stack: 8, split: 1, batch: 8, size: [1, 2] },
   "84mm": { name: "84 mm", stack: 1, split: 1, batch: 1, size: [1, 3] },
   battery: { name: "LED battery", stack: 4, split: 4, batch: 4, size: [1, 1] },
   capacitor: { name: "Capacitor charge", stack: 4, split: 4, batch: 4, size: [1, 1] },
@@ -86,6 +86,8 @@ export interface AmmoDef {
   pelletSpread?: number;
   /** It goes off where it stops (tactical.md): `damage` in full at the centre. */
   blast?: { radius: number; class?: DamageClass };
+  /** A broadhead: a person it wounds bleeds out over this many of its turns, unless it uses an IFAK. */
+  bleeds?: number;
   /** A chelation bolt: the vampire it hits goes feral a while. */
   chelation?: boolean;
   /** A sedative bolt: the thrall it hits sleeps; a vampire hit by its own kind goes down and stays down. */
@@ -229,12 +231,15 @@ const LIST: AmmoDef[] = [
     id: "bolt-standard",
     calibre: "bolt",
     name: "Bolt",
-    damage: 21,
+    damage: 24,
     spread: 1.2,
     class: "ballistic",
-    armour: 1,
+    // A broadhead cuts through soft armour: 60% of it counts (armour-piercing rounds still do better).
+    armour: 0.6,
+    bleeds: 2,
     cost: 60,
-    description: "Standard broadhead crossbow bolt. Silent.",
+    description:
+      "Standard broadhead crossbow bolt. Silent; cuts through soft armour. A thrall or familiar it wounds bleeds to death within two turns unless it uses an IFAK.",
   },
   {
     id: "bolt-coated",

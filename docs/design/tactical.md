@@ -146,7 +146,8 @@ domination), Tradecraft (quieter steps), Insight (crits).
 ## Enemies
 
 Six ranks (`TIERS`, battle.ts). Familiars and thralls are people (some carry
-an IFAK and patch themselves out of sight); the rest are vampires (torpor,
+an IFAK and patch themselves out of sight, or at once when a broadhead
+bolt has them bleeding out); the rest are vampires (torpor,
 the sun, UV), regenerating each turn (a feral 3, a vampire 4, an elite guard
 6, the elder 10) and resisting by their body (inventory.md, "Damage and
 resistance": vampires shrug off half of every bullet, so their health is

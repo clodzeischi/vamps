@@ -277,6 +277,10 @@ function podTurn(b: Battle, pod: Unit[]): BattleEvent[] {
  * shot (a familiar shoots from where it stands). With nobody in sight: closing on where they
  * were seen. A feral: from cover to cover toward them, unless it can strike this turn.
  */
+/** It stops to use its IFAK: badly hurt with no one in sight, or bleeding to death (whoever's watching). */
+const patchesUp = (b: Battle, e: Unit) =>
+  (!!e.haemorrhage || (e.hp < e.maxHp / 2 && !visibleFoes(b, e).length)) && !!healPlan(e, "medkit");
+
 function plannedMove(b: Battle, e: Unit): { path: Pt3[]; cost: number } | null {
   if (e.post || shaken(b, e)) return null;
   if (melee(e)) {
@@ -285,7 +289,7 @@ function plannedMove(b: Battle, e: Unit): { path: Pt3[]; cost: number } | null {
   }
   const w = WEAPONS[e.weapon];
   if (w.clip && e.ammo <= 0) return null;
-  if (e.hp < e.maxHp / 2 && !visibleFoes(b, e).length && healPlan(e, "medkit")) return null;
+  if (patchesUp(b, e)) return null;
   const familiar = e.tier === "familiar";
   const snap = attackCost(e);
   const foes = visibleFoes(b, e).filter((f) => f.kind !== "hostage" || f.side === "agent");
@@ -452,8 +456,8 @@ const shaken = (b: Battle, e: Unit) => {
  * where it was sent, else hold and look about.
  */
 function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
-  // Hurt, with an IFAK and nobody it knows of in sight: it patches itself up first.
-  if (e.hp < e.maxHp / 2 && !visibleFoes(b, e).length && healPlan(e, "medkit")) {
+  // Hurt, with an IFAK and nobody it knows of in sight, or bleeding out: it patches itself up first.
+  if (patchesUp(b, e)) {
     const r = commandHeal(b, e, e, "medkit");
     if (typeof r !== "string") return r;
   }

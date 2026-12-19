@@ -61,6 +61,8 @@ export function ammoEffects(id: AmmoId): string[] {
     out.push(
       `Blast, radius ${a.blast.radius}${a.blast.class && a.blast.class !== "blast" ? ` (${CLASS[a.blast.class].toLowerCase()})` : ""}`,
     );
+  if (a.bleeds)
+    out.push(`A thrall it wounds bleeds to death in ${a.bleeds} turns, unless it uses an IFAK`);
   if (a.sedates === "thrall") out.push("Puts a thrall to sleep, to be taken alive");
   if (a.sedates === "vampire")
     out.push("A vampire badly hurt goes into torpor and stays down; a fresh one is slowed");

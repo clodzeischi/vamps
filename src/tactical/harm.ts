@@ -339,6 +339,12 @@ export function wound(
       if (clot) seen.push(...notice(b, "slow-clotting", t, "It bleeds like the living"));
     }
   }
+  // A broadhead: a person it cuts and doesn't drop bleeds out over its next turns (turns.ts), unless
+  // an IFAK stops it.
+  if (a?.bleeds && t.kind === "thrall" && t.hp > 0 && !t.haemorrhage) {
+    t.haemorrhage = a.bleeds;
+    seen.push({ kind: "status", unit: t.id, text: "Bleeding", seen: seenByAgents(b, t, t) });
+  }
   const down = t.hp <= 0 ? downed(b, t, crit, overkill) : [];
   // A sedative bolt: after the hit, whatever it does.
   const under = a?.sedates && t.alive ? sedate(b, t, a.sedates) : [];

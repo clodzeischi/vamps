@@ -147,6 +147,9 @@ export interface Unit extends Pt3 {
   agnes?: boolean;
   /** Agents: down at 0 HP, turns left before bleeding out (0: not bleeding). */
   bleeding: number;
+  /** Thralls and familiars cut by a broadhead bolt: its turns left before it bleeds to death, on its
+   *  feet meanwhile (an IFAK stops it). */
+  haemorrhage?: number;
   /** Agents: down, but stabilized: out of the fight, and will live if the team wins or carries on. */
   stable: boolean;
   /** Agents: carrying a crate of what the bloodline kept (loot). */

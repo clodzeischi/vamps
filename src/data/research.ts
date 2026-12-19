@@ -143,7 +143,7 @@ const GUN_OF: Partial<Record<keyof typeof CALIBRES, ItemId>> = {
   capacitor: "excimer-lance",
 };
 
-/** Rounds in the workshop: a batch of each type (a box of small-arms rounds; bolts and rockets one at a time). */
+/** Rounds in the workshop: a batch of each type (a box of small-arms rounds, eight bolts; rockets one at a time). */
 const AMMO_PROJECTS: ProjectDef[] = AMMO_IDS.filter(
   (id) => !id.startsWith("silencer-") && id !== "montsegur-silencer",
 ).map((id) => {
@@ -155,7 +155,7 @@ const AMMO_PROJECTS: ProjectDef[] = AMMO_IDS.filter(
     kind: "engineering",
     name: batch > 1 ? `${a.name} (${batch})` : a.name,
     skills: chemical ? { chemistry: 1 } : { ballistics: 1 },
-    points: a.calibre === "84mm" || a.calibre === "capacitor" ? 4 : a.calibre === "bolt" ? 3 : 2,
+    points: a.calibre === "84mm" || a.calibre === "capacitor" ? 4 : a.calibre === "bolt" ? 1.5 : 2,
     cost: Math.round(batch * a.cost * 0.6),
     requires: [
       ...new Set(
@@ -167,7 +167,7 @@ const AMMO_PROJECTS: ProjectDef[] = AMMO_IDS.filter(
     repeatable: true,
     item: id,
     yields: batch,
-    outcome: `${batch > 1 ? (a.calibre === "battery" || a.calibre === "capacitor" ? `${a.name} (${batch})` : `${batch} rounds of ${a.name}`) : a.name}, into the armoury.`,
+    outcome: `${batch > 1 ? (a.calibre === "battery" || a.calibre === "capacitor" || a.calibre === "bolt" ? `${a.name} (${batch})` : `${batch} rounds of ${a.name}`) : a.name}, into the armoury.`,
     proposal: a.description,
     findings: `${a.name} in the armoury.`,
   };
@@ -1374,7 +1374,7 @@ const WRITTEN: ProjectDef[] = [
     kind: "engineering",
     name: `Silencer bolts (${b.short})`,
     skills: { chemistry: 1 },
-    points: 8,
+    points: 4,
     cost: 4_000,
     requires: ["antisense", `strain-${b.id}`],
     needs: `sample:${b.id}`,
@@ -1390,7 +1390,7 @@ const WRITTEN: ProjectDef[] = [
     kind: "engineering",
     name: "The Montségur silencer",
     skills: { chemistry: 1 },
-    points: 40,
+    points: 20,
     cost: 50_000,
     requires: ["root-strain"],
     needs: "sample:carcassonne",
@@ -1616,7 +1616,7 @@ const FEEDERS: Partial<Record<ItemId, Partial<Record<ItemId, number>>>> = {
   ...Object.fromEntries(
     AMMO_IDS.filter(
       (id) => AMMO[id].calibre === "bolt" && id !== "bolt-standard" && !!AMMO[id].cost,
-    ).map((id) => [id, { "bolt-standard": 1 }]),
+    ).map((id) => [id, { "bolt-standard": CALIBRES.bolt.batch }]),
   ),
 };
 

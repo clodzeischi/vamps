@@ -774,7 +774,7 @@ export const patchable = (b: Battle, u: Unit) =>
       o.side === u.side &&
       o.kind !== "vampire" &&
       active(o) &&
-      o.hp < o.maxHp &&
+      (o.hp < o.maxHp || !!o.haemorrhage) &&
       (o === u || adjacent(b.map, u, o)),
   );
 
@@ -819,6 +819,8 @@ export function commandHeal(
   else u.gear.stowed = u.gear.stowed.filter((x) => x !== plan.kit);
   const got = Math.min(healOf(plan.kit.item), t.maxHp - t.hp);
   t.hp += got;
+  // Tourniquets and dressings: a broadhead's bleeding stops.
+  delete t.haemorrhage;
   // Haem serum: more each turn after.
   const regen = ITEMS[plan.kit.item].regen;
   if (regen) t.regen = { ...regen };

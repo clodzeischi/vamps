@@ -150,8 +150,11 @@ price a round), 12 gauge (both shotguns), bolts
   it (harm range, spread), its damage class, how armour counts, and fire
   or blast (`ui/ammoInfo.ts`); not what each body resists, which tissue
   samples reveal (the Bloodlines screen).
-* **The workshop** makes small-arms rounds in batches of 64 (priced by
-  type); bolts and rockets one at a time.
+* **The workshop** makes small-arms rounds by the box (priced by type),
+  bolts eight at a time, rockets one at a time.
+* **The standard bolt** is a broadhead: 60% of armour counts against it,
+  and a thrall or familiar it wounds bleeds to death over its next two
+  turns (half of what's left, then the rest) unless it uses an IFAK.
 * **Enemies** carry a stack for their gun and drop what's left of it.
 
 ## Damage and resistance

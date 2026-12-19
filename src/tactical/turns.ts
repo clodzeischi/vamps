@@ -75,6 +75,25 @@ function startOfTurn(b: Battle, side: "agent" | "enemy"): BattleEvent[] {
       events.push({ kind: "death", unit: u.id, text: "Bled out" });
       continue;
     }
+    // Cut by a broadhead: it loses its share of what's left each turn, the last of it on the last.
+    if (u.haemorrhage) {
+      const loss = Math.ceil(u.hp / u.haemorrhage--);
+      u.hp -= loss;
+      if (u.hp <= 0) {
+        u.hp = 0;
+        u.alive = false;
+        delete u.haemorrhage;
+        dropLoot(b, u);
+        events.push({ kind: "death", unit: u.id, text: "Bled out" });
+        continue;
+      }
+      events.push({
+        kind: "status",
+        unit: u.id,
+        text: `Bleeding (−${loss})`,
+        seen: seenByAgents(b, u, u),
+      });
+    }
     if (u.regen && u.alive && !isDown(u)) {
       u.hp = Math.min(u.maxHp, u.hp + u.regen.per);
       if (--u.regen.turns <= 0) delete u.regen;
