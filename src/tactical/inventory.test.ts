@@ -24,7 +24,14 @@ import {
   reloadBlocker,
   shotCost,
 } from "./commands";
-import { commandInventory, floorNear, inventoryBlocker, setMode } from "./inventory";
+import {
+  commandInventory,
+  floorNear,
+  groundNear,
+  inventoryBlocker,
+  kitNear,
+  setMode,
+} from "./inventory";
 import { reach, stepSound, tuTo } from "./movement";
 import { newSkirmish } from "./setup";
 import { WEAPONS } from "./rules";
@@ -276,6 +283,34 @@ describe("the inventory on the battlescape", () => {
     expect(commandInventory(b, a, { floor: f.id }, { slot: "weapon" })).toBeNull();
     expect(a.gear.weapon).toBe(gun);
     expect(b.floor.some((x) => x.item === "rifle" && x.ours)).toBe(true);
+  });
+
+  it("a downed teammate's kit is in reach of one beside them, to take", () => {
+    const m = field();
+    m.spawns = [{ ...P(12, 12), side: "thrall" }];
+    m.lz = Array.from({ length: 9 }, () => P(2, 2));
+    const b = newSkirmish(m, 3, { ...DEFAULT_OPTIONS, night: false });
+    const [a, d] = agents(b);
+    Object.assign(a!, P(2, 2), { tu: 100, maxTu: 100 });
+    Object.assign(d!, P(3, 2), { hp: 0, bleeding: 3 });
+    const gun = d!.gear.weapon!;
+    const rounds = d!.ammo;
+    const stowed = d!.gear.stowed.length;
+    const [g] = kitNear(b, a!).filter((x) => x.item === gun);
+    expect(g!.ammo).toBe(rounds);
+    expect(groundNear(b, a!)).toHaveLength(stowed + 1);
+    // Out of their hand into ours: ours goes down; their gun, its rounds with it, is ours.
+    expect(commandInventory(b, a!, { floor: g!.id }, { slot: "weapon" })).toBeNull();
+    expect(a!.gear.weapon).toBe(gun);
+    expect(a!.ammo).toBe(rounds);
+    expect(d!.gear.weapon).toBeUndefined();
+    expect(kitNear(b, a!)).toHaveLength(stowed);
+    // Out of reach, or on their feet, it's theirs.
+    Object.assign(a!, P(6, 2));
+    expect(kitNear(b, a!)).toHaveLength(0);
+    Object.assign(a!, P(2, 2));
+    Object.assign(d!, { hp: 10, bleeding: 0 });
+    expect(kitNear(b, a!)).toHaveLength(0);
   });
 
   it("throws an incendiary from a pocket, or slower from the backpack", () => {

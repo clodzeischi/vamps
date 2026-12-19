@@ -349,7 +349,7 @@ export interface Battle {
   nextItem: number;
 }
 
-interface FloorItem extends Pt3 {
+export interface FloorItem extends Pt3 {
   id: string;
   item: ItemId;
   /** A gun's rounds and their type; a kit's uses. */

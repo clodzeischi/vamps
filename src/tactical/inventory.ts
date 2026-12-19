@@ -15,7 +15,16 @@ import {
   splitOff,
   type Gear,
 } from "../sim/people/inventory";
-import { type Battle, INV_TU, type Unit, active, fireMode, modesOf } from "./battle";
+import {
+  type Battle,
+  type FloorItem,
+  INV_TU,
+  type Unit,
+  active,
+  fireMode,
+  isDown,
+  modesOf,
+} from "./battle";
 import { holding, short } from "./commands";
 import { dropItem } from "./harm";
 import { handWeapon } from "./setup";
@@ -24,14 +33,56 @@ import { handWeapon } from "./setup";
 export type InvRef = Place | { floor: string };
 const isFloor = (r: InvRef): r is { floor: string } => "floor" in r;
 
-/** Items within reach on the ground: this tile and the eight round it, with nothing in the way. */
-export const floorNear = (b: Battle, u: Pt3) =>
-  b.floor.filter(
-    (f) =>
-      f.z === u.z &&
-      Math.max(Math.abs(f.x - u.x), Math.abs(f.y - u.y)) <= 1 &&
-      ((f.x === u.x && f.y === u.y) || lineOfSight(b.map, u, f)),
-  );
+/** Within reach: this tile and the eight round it, with nothing in the way. */
+const inReach = (b: Battle, u: Pt3, p: Pt3) =>
+  p.z === u.z &&
+  Math.max(Math.abs(p.x - u.x), Math.abs(p.y - u.y)) <= 1 &&
+  ((p.x === u.x && p.y === u.y) || lineOfSight(b.map, u, p));
+
+/** Items within reach on the ground. */
+export const floorNear = (b: Battle, u: Pt3) => b.floor.filter((f) => inReach(b, u, f));
+
+/** An item a downed operative carries, offered to a teammate as if on the ground. */
+type KitItem = FloorItem & { owner: Unit; place: Place };
+
+/** What downed operatives within reach carry (not what they wear): theirs to take. */
+export function kitNear(b: Battle, u: Unit): KitItem[] {
+  return b.units
+    .filter((o) => o !== u && o.kind === "agent" && o.alive && isDown(o) && inReach(b, u, o))
+    .flatMap((o) => {
+      const at = { x: o.x, y: o.y, z: o.z, ours: true, owner: o };
+      const hand: Place = { slot: "weapon" };
+      const out: KitItem[] = o.gear.weapon
+        ? [
+            {
+              ...at,
+              id: `kit:${o.id}:weapon`,
+              item: o.gear.weapon,
+              ammo: o.ammo,
+              ...(o.loaded ? { loaded: o.loaded } : {}),
+              place: hand,
+            },
+          ]
+        : [];
+      for (const s of o.gear.stowed)
+        out.push({
+          ...at,
+          id: `kit:${o.id}:${s.in}:${s.x}:${s.y}`,
+          item: s.item,
+          ...(s.ammo !== undefined ? { ammo: s.ammo } : {}),
+          ...(s.count !== undefined ? { count: s.count } : {}),
+          ...(s.loaded ? { loaded: s.loaded } : {}),
+          place: { in: s.in, x: s.x, y: s.y },
+        });
+      return out;
+    });
+}
+
+/** The ground near by, with the kit of downed teammates in reach. */
+export const groundNear = (b: Battle, u: Unit): FloorItem[] => [
+  ...floorNear(b, u),
+  ...kitNear(b, u),
+];
 
 const refTu = (r: InvRef) =>
   isFloor(r)
@@ -52,7 +103,7 @@ export function inventoryCost(from: InvRef, to: InvRef): number {
 /** The item at a reference: in the inventory, or on the ground near by. */
 function itemAtRef(b: Battle, u: Unit, r: InvRef): { item: ItemId; ammo?: number } | null {
   if (isFloor(r)) {
-    const f = floorNear(b, u).find((x) => x.id === r.floor);
+    const f = groundNear(b, u).find((x) => x.id === r.floor);
     return f ? { item: f.item, ammo: f.ammo ?? f.count } : null;
   }
   if ("slot" in r && r.slot === "weapon" && u.gear.weapon)
@@ -115,13 +166,18 @@ export function commandInventory(
   syncGear(u);
   if (isFloor(to) && isFloor(from)) return null;
   if (isFloor(from) && !isFloor(to)) {
-    const f = b.floor.find((x) => x.id === from.floor)!;
+    const f = groundNear(b, u).find((x) => x.id === from.floor)!;
     if ("slot" in to && u.gear[to.slot]) {
       const old = takeOut(u.gear, to)!;
       dropItem(b, u, old.item, old, true);
     }
     putIn(u.gear, f.item, to, f);
-    b.floor = b.floor.filter((x) => x !== f);
+    const k = kitNear(b, u).find((x) => x.id === f.id);
+    if (k) {
+      syncGear(k.owner);
+      takeOut(k.owner.gear, k.place);
+      syncHand(k.owner);
+    } else b.floor = b.floor.filter((x) => x.id !== f.id);
   } else if (isFloor(to) && !isFloor(from)) {
     const at = itemAt(u.gear, from);
     if (split && at?.stowed && at.count !== undefined) {

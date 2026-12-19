@@ -5,7 +5,7 @@ import { INV_TU, type Battle, type Unit } from "../../../tactical/battle";
 import { stepSound } from "../../../tactical/movement";
 import {
   commandInventory,
-  floorNear,
+  groundNear,
   inventoryBlocker,
   inventoryCost,
   type InvRef,
@@ -96,7 +96,7 @@ export function BattleInventory({
             ]}
           />
         }
-        ground={floorNear(b, me).map((f) => ({
+        ground={groundNear(b, me).map((f) => ({
           id: f.id,
           item: f.item,
           ammo: f.ammo,

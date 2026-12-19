@@ -203,7 +203,9 @@ fire; not one round). Vampires regenerate each turn (a vampire 4, a feral
   From the backpack +6 TU; reloading from the backpack +6 too.
 * **The ground**: the dead drop what they carried (not what they wear);
   enemies drop their gun and what's left of their rounds. Items show
-  on the map as small boxes. Downed operatives keep their kit.
+  on the map as small boxes. Downed operatives keep what they wear; what
+  they carry (the gun in hand, pockets, backpack) shows in the ground of a
+  teammate beside them, to take at the ground's cost.
 * **After the battle**: each survivor comes home with what they carried out;
   what their kit left at home goes back where it was (or into the backpack,
   or the armoury). With a win, everything on the ground (ours and the
