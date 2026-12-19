@@ -1,6 +1,6 @@
 // An item drawn as a box of its grid cells, and packing loose items into a grid.
 import { isAmmo, type AmmoId } from "../../data/ammo";
-import { ITEMS, type ItemId } from "../../data/equipment";
+import { ITEMS, SAMPLE_HOUSES, sampleOf, type ItemId } from "../../data/equipment";
 import { packGrid, sizeOf } from "../../sim/people/inventory";
 import { WEAPONS } from "../../tactical/rules";
 import { ItemPicture } from "./ItemPicture";
@@ -18,6 +18,18 @@ const kindClass = (item: ItemId) => {
   if (d.use) return "inv-use";
   return "inv-ammo";
 };
+
+/** A tissue sample's tag: every sample has the one canister, so the house (and an elder's or a feral's
+ *  mark) tells them apart in a grid. */
+function sampleTag(item: ItemId): { text: string; kind: string } | null {
+  const x = sampleOf(item);
+  if (!x) return null;
+  const house = SAMPLE_HOUSES[x.house].slice(0, 3).toUpperCase();
+  return {
+    text: x.kind === "vampire" ? house : `${house} ${x.kind === "elder" ? "E" : "F"}`,
+    kind: x.kind,
+  };
+}
 
 /** An item drawn as a box of its cells: its picture, coloured by kind; the name in the tooltip. */
 export function ItemBox({
@@ -48,6 +60,7 @@ export function ItemBox({
   const clip = d.weapon ? WEAPONS[d.weapon].clip : 0;
   const round = isAmmo(item) ? item : clip > 0 ? loaded : undefined;
   const tag = round ? ammoTag(round) : null;
+  const sample = sampleTag(item);
   const tip = itemTipLines(item, {
     ...(clip > 0 ? { ammo: ammo ?? 0 } : {}),
     ...(loaded ? { loaded } : {}),
@@ -63,6 +76,7 @@ export function ItemBox({
     >
       <ItemPicture item={item} w={ww * CELL - 4} h={hh * CELL - 4} />
       {tag && <span className={`ammo-tag ammo-${tag.kind}`}>{tag.text}</span>}
+      {sample && <span className={`ammo-tag sample-${sample.kind}`}>{sample.text}</span>}
       {count !== undefined || stack !== undefined ? (
         <span className="inv-item-count">×{count ?? stack}</span>
       ) : (

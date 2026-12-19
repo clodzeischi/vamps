@@ -4,6 +4,7 @@ import { type Installation } from "../../../../sim/core/state";
 import { ActionButton } from "../../../components/ActionButton";
 import { useGame, useStore } from "../../../store";
 import { Courier } from "../../../components/Gear";
+import { StockGrid } from "../../../components/Inventory";
 import { bloodlineName } from "./shared";
 import { LoadBar, type LoadItem } from "../../../components/LoadBar";
 import { byGroup } from "../../../../data/itemGroups";
@@ -18,6 +19,13 @@ export function Stores({ base }: { base: Installation }) {
   const openMarket = useStore((s) => s.openMarket);
   const cap = storageCapacity(base);
   const incoming = storageIncoming(g, base.id);
+  // Everything held here, samples too, by shelf.
+  const stock = byGroup(
+    (Object.keys(base.armoury ?? {}) as ItemId[]).filter(
+      (x) => x !== "knife" && (base.armoury?.[x] ?? 0) > 0,
+    ),
+    (x) => x,
+  ).flatMap((grp) => grp.items.map((item) => ({ item, count: base.armoury?.[item] ?? 0 })));
   // The space by what fills it: the armoury by shelf, what's on its way.
   const shelves = byGroup(Object.keys(base.armoury ?? {}) as ItemId[], (x) => x).map((grp) => ({
     id: grp.id,
@@ -47,6 +55,8 @@ export function Stores({ base }: { base: Installation }) {
       ) : (
         <p className="small dim">No storage room here: build one in Construction.</p>
       )}
+      <h4 className="section-title">In storage</h4>
+      {stock.length ? <StockGrid items={stock} /> : <p className="small dim">Nothing here yet.</p>}
       <h4 className="section-title">Artifacts</h4>
       {g.market.artifacts.length === 0 ? (
         <p className="small dim">

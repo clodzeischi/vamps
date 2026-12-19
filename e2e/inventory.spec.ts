@@ -195,3 +195,38 @@ test("an operative's kit: Tactical and Low-vis kit from the stock; the hold put 
   expect((spots as string[]).every((p) => Number(p.split(",")[0]) < 6)).toBe(true);
   game.ok("quick kits and the hold in order");
 });
+
+test("tissue samples show: in a base's storage, and dragged aboard a jet into its cold box", async ({
+  game,
+  page,
+}) => {
+  // Tall enough that the hold and the armoury below it are both on screen.
+  await page.setViewportSize({ width: 1440, height: 1300 });
+  await game.load("rich");
+  await game.clearEvents();
+  // A jet at home, and an elder's sample in its base's armoury.
+  await page.evaluate(
+    "{ const s = window.vamps.getState(), g = s.game, c = g.aircraft.find((a) => !a.flight && a.at?.id === a.baseId) ?? g.aircraft.find((a) => !a.flight); const b = g.installations.find((i) => i.id === c.baseId); b.armoury['sample-elder-huaca'] = 1; window.__jet = c.id; window.__base = b.id; window.vamps.setState({ rev: s.rev + 1 }); s.openBase(b.id, 'stores') }",
+  );
+  await expect(page.locator(".stock-grid .inv-item", { hasText: "HUA E" })).toBeVisible();
+  await page.evaluate(
+    "{ const s = window.vamps.getState(); s.openBase(window.__base, 'hangars', window.__jet) }",
+  );
+  const cold = page.locator(".jet-cold-box");
+  await expect(cold).toBeVisible();
+  const inArmoury = page.locator('[data-drop="store:armoury"] .inv-item', { hasText: "HUA E" });
+  await inArmoury.scrollIntoViewIfNeeded();
+  const sample = (await inArmoury.boundingBox())!,
+    box = (await cold.locator(".inv-grid").boundingBox())!;
+  await page.mouse.move(sample.x + 8, sample.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 60, box.y + 15, { steps: 8 });
+  await page.mouse.up();
+  await expect(cold.locator(".inv-item", { hasText: "HUA E" })).toBeVisible();
+  expect(
+    await page.evaluate(
+      "window.vamps.getState().game.aircraft.find((a) => a.id === window.__jet).cargo.items['sample-elder-huaca']",
+    ),
+  ).toBe(1);
+  game.ok("loading a sample");
+});

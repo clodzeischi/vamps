@@ -1261,6 +1261,10 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .ammo-coated { background: #8a4a2a; color: #fff; }
 .ammo-explosive { background: #e0aa22; }
 .ammo-chelation { background: #3a7a4a; color: #fff; }
+.sample-vampire, .sample-elder, .sample-feral { white-space: nowrap; }
+.sample-vampire { background: #c8ccd2; }
+.sample-elder { background: #d4a83a; }
+.sample-feral { background: #7a2a6a; color: #fff; }
 .ammo-silencer { background: #2a4a7a; color: #fff; }
 .ammo-shrapnel { background: #e6e2d8; }
 .ammo-sedative { background: #f2eee4; }

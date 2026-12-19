@@ -49,6 +49,7 @@ import {
   Inventory,
   InventoryWindow,
   StatSheet,
+  coldBoxView,
   type Ref,
   type StoreView,
 } from "./Inventory";
@@ -194,7 +195,13 @@ function Equip({ a }: { a: Agent }) {
       onMove={onMove}
       onUnload={away ? undefined : onUnload}
       // The jet's hold first, then the armoury.
-      stores={stores.map((x) => storeView(x, command, g)).reverse()}
+      // A jet's cold box with its hold (always, so nothing moves when the first sample goes in).
+      stores={stores
+        .flatMap((x) => {
+          const v = storeView(x, command, g);
+          return x.craft ? [coldBoxView(x.craft.id, x.craft.cargo?.items), v] : [v];
+        })
+        .reverse()}
       sheet={
         // The quick kits under the operative's sheet, beside the slots they fill: nothing above them
         // changes size, so they stay put when clicked (ui.md).

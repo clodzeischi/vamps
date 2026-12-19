@@ -142,7 +142,9 @@ sight.
   its inventory cells (rounds by the full stack); what an
   operative carries doesn't count. Nothing is bought, couriered or ferried
   into a full store, and a finished workshop job waits on the bench. What teams carry home and kit
-  taken off an operative always go in. The Stores tile shows the fill.
+  taken off an operative always go in. The Stores tile shows the fill, and
+  everything held there in a grid, one stack a kind with its count (tissue
+  samples too, each tagged with its house, and E for an elder, F for a feral).
 * **Training rooms**, one of each a base: each whole week (168 hours in a
   row) an operative spends at home gives +1 in its aptitude, up to 70; any
   hour away restarts the week. Tradecraft academy, Battle academy, Chapel
@@ -171,7 +173,9 @@ sight.
   16 × 6 hold. Seats come out or go back only **in its hangar**: a free
   seat out, or a seat back where the hold has 4 empty columns. Kit lies in the hold at its
   inventory size, rounds by the stack (500 rounds of 9 mm are four cells);
-  tissue samples ride in their cold box and take no room. **Each crate
+  tissue samples ride in their cold box and take no room; the cold box is
+  drawn under the hold (on the jet's sheet and in the kit window), always,
+  and a sample dragged to it or to the hold goes in. **Each crate
   lies where the player put it** (user, 2026-12-07): dropped on a cell,
   dragged within the hold, kept through loading and refits; what comes
   aboard without a place (loot, an armoury double-click) fills the first

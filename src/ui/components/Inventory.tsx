@@ -7,7 +7,7 @@
 // Drag an item to where it goes; dropped anywhere else (or Esc, or a right
 // click) it goes back. The caller decides what a move means (stock, time units).
 import { useMemo, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ITEMS, type ItemId } from "../../data/equipment";
+import { ITEMS, sampleOf, type ItemId } from "../../data/equipment";
 import {
   CONTAINERS,
   packGrid,
@@ -54,6 +54,8 @@ export interface StoreView {
   name: string;
   /** `off`: can't go in this inventory (shown dim). */
   items: { item: ItemId; count: number; note?: string; off?: boolean }[];
+  /** Rows drawn at the least, empty or not (an unfixed store; else 3). */
+  minRows?: number;
   /** A fixed grid (an aircraft's hold): its width and height. What's in it lies as packed, rounds by
    *  the stack, the empty cells drawn: the room left shows. */
   grid?: [number, number];
@@ -171,7 +173,7 @@ export function Inventory({
       {stores && stores.length > 0 && (
         <div className="inv-stores">
           {stores.map((st) => (
-            <StoreBox key={st.id} store={st} drag={drag} />
+            <StoreBox key={`${st.id}:${st.name}`} store={st} drag={drag} />
           ))}
         </div>
       )}
@@ -364,6 +366,55 @@ function GroundBox({
   );
 }
 
+/** What a base holds, to look at (its Stores tab): one stack a kind with its count, packed in rows;
+ *  tissue samples too, tagged by house. Nothing is lifted from here. */
+export function StockGrid({
+  items,
+  cols = STOCK_COLS,
+}: {
+  items: { item: ItemId; count: number }[];
+  cols?: number;
+}) {
+  const laid = useMemo(
+    () =>
+      packGrid(
+        items.map((r) => ({ id: r.item, item: r.item })),
+        cols,
+      ).laid,
+    [items, cols],
+  );
+  const count = new Map(items.map((r) => [r.item, r.count]));
+  const rows = Math.max(2, ...laid.map(({ p, y }) => y + sizeOf(p.item)[1]));
+  return (
+    <div
+      className="inv-grid inv-ground stock-grid"
+      style={{ width: cols * CELL, height: rows * CELL }}
+    >
+      {laid.map(({ p, x, y }) => (
+        <div key={p.id} className="inv-place" style={{ left: x * CELL + 1, top: y * CELL + 1 }}>
+          <ItemBox item={p.item} count={count.get(p.item)} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A jet's cold box, beside its hold: the tissue samples aboard, which take no cells. A store of the
+ *  jet's own id, so a sample dragged in or out loads or unloads it as the hold does. */
+export function coldBoxView(
+  craftId: string,
+  items: Partial<Record<ItemId, number>> | undefined,
+): StoreView {
+  return {
+    id: craftId,
+    name: "Cold box",
+    minRows: 1,
+    items: (Object.entries(items ?? {}) as [ItemId, number][])
+      .filter(([x, n]) => n > 0 && !!sampleOf(x))
+      .map(([item, count]) => ({ item, count })),
+  };
+}
+
 /** A store: the armoury (one stack a kind, with its count) or a hold (a fixed grid, as packed). Lifting
  *  takes one, or a stack of rounds. */
 export function StoreBox({
@@ -404,7 +455,9 @@ export function StoreBox({
   if (held && !fromHere) title = grid ? ": drop it in" : ": drop it here to put it back";
   else if (!store.items.length) title = ": empty";
   const w = grid ? grid[0] : cols;
-  const rows = grid ? grid[1] : Math.max(3, ...laid.map((l) => l.y + sizeOf(l.item)[1]));
+  const rows = grid
+    ? grid[1]
+    : Math.max(store.minRows ?? 3, ...laid.map((l) => l.y + sizeOf(l.item)[1]));
   return (
     <div className={`inv-box inv-store${grid ? " inv-hold" : ""}`}>
       <div className="inv-box-title">

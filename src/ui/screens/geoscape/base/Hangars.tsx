@@ -2,7 +2,7 @@
 // then its cabin and hold side by side, with the seats-to-cargo switch between them), and below,
 // apart, what's at the base to load from: people, captives and the armoury (docs/design/base.md,
 // cargo). Kit is dragged between the hold and the armoury, as an operative is kitted.
-import { useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AIRCRAFT, reachOf } from "../../../../data/aircraft";
 import { STAFF } from "../../../../data/installations";
 import { ITEMS, sampleOf, type ItemId } from "../../../../data/equipment";
@@ -51,6 +51,7 @@ import {
   holdCell,
   holdMove,
   StoreBox,
+  coldBoxView,
   type DragState,
   type Ref,
   type StoreView,
@@ -483,13 +484,8 @@ function Hold({ c, home, drag }: { c: Aircraft; home: boolean; drag: DragState }
     },
   };
   const cells = holdCells(c, items);
-  const samples = useMemo(
-    () =>
-      (Object.entries(items) as [ItemId, number][])
-        .filter(([x]) => sampleOf(x))
-        .reduce((t, [, n]) => t + n, 0),
-    [items],
-  );
+  // Always drawn, empty or not, so nothing below it moves when the first sample goes in.
+  const cold = coldBoxView(c.id, items);
   const allOut = (x: ItemId) => command((s) => stow(s, c.id, x, -(items[x] ?? 0)));
   return (
     <section className="jet-hold">
@@ -505,6 +501,12 @@ function Hold({ c, home, drag }: { c: Aircraft; home: boolean; drag: DragState }
           </div>
         </>
       )}
+      <div
+        className="jet-cold-box"
+        data-tip="Tissue samples ride in their cold box: they take no cells in the hold."
+      >
+        <StoreBox store={cold} drag={drag} cols={8} onDoubleClick={home ? allOut : undefined} />
+      </div>
       <div className="jet-hold-side small">
         <span data-tip="Every item takes its cells, as in a backpack; rounds by the stack.">
           Cells{" "}
@@ -512,14 +514,6 @@ function Hold({ c, home, drag }: { c: Aircraft; home: boolean; drag: DragState }
             {cells.used} / {cells.total}
           </b>
         </span>
-        {samples > 0 && (
-          <span data-tip="Tissue samples ride in their cold box: they take no room.">
-            Cold box{" "}
-            <b>
-              {samples} sample{samples === 1 ? "" : "s"}
-            </b>
-          </span>
-        )}
         {c.cargo?.devices?.length ? (
           <span>
             Seized devices <b>{c.cargo.devices.length}</b>
@@ -553,7 +547,7 @@ function AtBase({
     id: "armoury",
     name: "Armoury",
     items: Object.entries(base.armoury ?? {})
-      .filter(([x, n]) => (n ?? 0) > 0 && x !== "knife" && !sampleOf(x))
+      .filter(([x, n]) => (n ?? 0) > 0 && x !== "knife")
       .map(([item, count]) => ({ item: item as ItemId, count: count ?? 0 })),
   };
   const allIn = (x: ItemId) => {
