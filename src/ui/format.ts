@@ -31,4 +31,6 @@ export function timeLeft(ms: number): string {
   if (h >= 1) return `${h} h`;
   return `${Math.max(1, Math.round(ms / 60_000))} min`;
 }
+/** How long ago something was: "just now" under a minute, else "3 h ago". */
+export const ago = (ms: number) => (ms < 60_000 ? "just now" : `${timeLeft(ms)} ago`);
 export const pct = (p: number) => `${Math.round(p * 100)}%`;

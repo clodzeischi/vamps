@@ -111,8 +111,9 @@
   everything under the pointer (kind and name; with a jet selected, which
   can be flown to); a click on several **opens them out** as the jets'
   fan does: the city in the middle (it folds the fan), a circle per thing,
-  its kind beneath and its name in the tooltip; a circle selects its thing
-  (right-clicked with a jet selected, the Go to menu lists each).
+  its kind beneath and its name in the tooltip (a cover-up, a source
+  meeting, an agent's call… each by its own name); a circle selects its
+  thing, a jet at once (never a second fan) (right-clicked with a jet selected, the Go to menu lists each).
 * **Base screen header** (user): the title is the base and its region,
   "Base Padova (Italy and Malta)", then ◀ n of N ▶ with more than one
   base ([ and ] do the same, staying on the section), and ✕. No crumb trail (the base's buttons on the left are the

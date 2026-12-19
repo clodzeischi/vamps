@@ -245,6 +245,24 @@ test("several things in one city open out round it like the jets; a circle selec
   game.ok("a city opened out");
 });
 
+test("a jet on the ground among several things is selected from their fan, not fanned out again", async ({
+  game,
+  page,
+}) => {
+  await game.load("day-30-1");
+  await game.clearEvents();
+  // A jet waiting at the airfield of a source's city; the city is clicked.
+  const jet = await page.evaluate(
+    "(() => { const st = window.vamps.getState(), g = st.game; const a = g.assets[0], c = g.aircraft[0]; c.at = { kind: 'field', city: a.city, regionId: a.regionId }; c.pos = { ...a.pos }; window.vamps.setState({ rev: st.rev + 1 }); st.focusOn(null); st.pickMarkers([a.id, c.id]); return c.id; })()",
+  );
+  const fan = page.locator(".jet-fan");
+  await expect(fan.locator(".jet-fan-jet")).toHaveCount(2);
+  await fan.locator(".jet-fan-jet").nth(1).dispatchEvent("click");
+  await expect(fan).toHaveCount(0);
+  expect(await game.read((s) => ({ fan: s.fan, id: s.focus?.id }))).toEqual({ fan: null, id: jet });
+  game.ok("a jet picked from a fan");
+});
+
 test("a jet: picked in the roster, a right click says where it can go; loaded on its sheet", async ({
   game,
   page,

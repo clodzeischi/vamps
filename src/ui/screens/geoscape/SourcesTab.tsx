@@ -25,7 +25,7 @@ import {
   type Purpose,
 } from "../../../sim/intel/sources";
 import { ActionButton } from "../../components/ActionButton";
-import { money, timeLeft } from "../../format";
+import { ago, money } from "../../format";
 import { globe } from "../../globe";
 import { useGame, useStore } from "../../store";
 import { Para, SectionFile } from "./sources/file";
@@ -317,7 +317,7 @@ function Dossier({ a }: { a: Asset }) {
       </Para>
       <Para n={++n} head="Handling">
         {a.meetings
-          ? `${a.meetings} meeting${a.meetings > 1 ? "s" : ""}; the last ${timeLeft(g.time - a.lastMet)} ago.`
+          ? `${a.meetings} meeting${a.meetings > 1 ? "s" : ""}; the last ${ago(g.time - a.lastMet)}.`
           : "Not yet met."}{" "}
         {a.stage === "agent"
           ? `Recruited ${formatDate(a.recruitedAt)}; works for us as ${ASSET_KINDS[a.kind].name.toLowerCase()} at ${money(a.monthly)} a month.`

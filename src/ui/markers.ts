@@ -4,6 +4,7 @@ import { INSTALLATIONS } from "../data/installations";
 import { ASSET_KINDS } from "../sim/intel/humint";
 import { LEAD_KIND_NAMES } from "../sim/intel/operations";
 import { siteTitle } from "../sim/missions/dispatch";
+import { covertLabel } from "../sim/campaign/coverups";
 import { type GameState, isReady } from "../sim/core/state";
 
 export interface MarkerInfo {
@@ -55,7 +56,8 @@ export function markerInfo(g: GameState, id: string): MarkerInfo | null {
   if (c)
     return {
       id,
-      kind: c.startedAt ? "Cover-up under way" : "Cover-up",
+      // A cover-up, or a source meeting, an agent's call…: they share the list, not the name.
+      kind: c.startedAt ? `${covertLabel(c)} under way` : covertLabel(c),
       label: c.title,
       dot: "dot-coverup",
       destination: false,

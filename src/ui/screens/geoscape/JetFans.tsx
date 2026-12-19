@@ -11,6 +11,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { installationById, type Aircraft, type GameState } from "../../../sim/core/state";
 import { markerInfo } from "../../markers";
 import { destInfo } from "../../../sim/missions/flight";
+import { covertLabel } from "../../../sim/campaign/coverups";
 import type { LatLon } from "../../../sim/core/time";
 import { Icon, type IconName } from "../../components/Icon";
 import { globe } from "../../globe";
@@ -266,7 +267,12 @@ function spokeOf(g: GameState, id: string): { icon: IconName; name: string } {
       name: site.kind[0]!.toUpperCase() + site.kind.slice(1),
     };
   if (g.leads.some((x) => x.id === id)) return { icon: "lead", name: "Lead" };
-  if (g.coverUps.some((x) => x.id === id)) return { icon: "secrecy", name: "Cover-up" };
+  const covert = g.coverUps.find((x) => x.id === id);
+  if (covert)
+    return {
+      icon: covert.kind === "meeting" || covert.kind === "spot" ? "asset" : "secrecy",
+      name: covertLabel(covert),
+    };
   const asset = g.assets.find((x) => x.id === id);
   if (asset) return { icon: "asset", name: asset.stage === "contact" ? "Contact" : "Source" };
   const craft = g.aircraft.find((x) => x.id === id);
@@ -300,8 +306,12 @@ function pickFan(g: GameState, ids: string[]): { pos: LatLon; hub: Hub; spokes: 
         key: id,
         ...spokeOf(g, id),
         tip: `${info.kind}: ${info.label}`,
-        // One of several, picked: as if it had been clicked alone (a base with jets opens out).
-        pick: () => useStore.getState().pickMarkers([id]),
+        // One of several, picked: as if it had been clicked alone (a base with jets opens out), but a
+        // jet is selected there and then: it has fanned out once already.
+        pick: () =>
+          g.aircraft.some((x) => x.id === id)
+            ? useStore.getState().spotOn({ kind: "aircraft", id })
+            : useStore.getState().pickMarkers([id]),
       },
     ];
   });
