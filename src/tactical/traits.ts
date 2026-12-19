@@ -42,7 +42,7 @@ const TRAITS: Record<string, BloodlineTraits> = {
   jade: {
     ...BASE,
     hidden: true,
-    note: "The Jade Court: unseen until close, or until they strike.",
+    note: "The Jade Court: unseen beyond 5 tiles until they strike. Thermal sights and drones see them at 14.",
   },
   nullarbor: {
     ...BASE,

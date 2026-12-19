@@ -249,9 +249,18 @@ export interface Impact extends RayEnd {
   clear?: boolean;
   /** Left the map. */
   out?: boolean;
+  /** Walls it went through (an armour-piercing rifle round): where it met each, facing back. */
+  holes?: Hole[];
   unit: string | null;
   broke: Crossing[];
   door?: Crossing;
+}
+
+/** Where a round went through a wall: the point on it, the face it went in by, the wall's skin. */
+export interface Hole {
+  at: M3;
+  n: M3;
+  struck: Skin;
 }
 
 /** Two normal deviates from a uniform source (Box–Muller). */
@@ -307,8 +316,32 @@ export function trace(
   /** Follow only this far (metres), checking the end point too (a thrown grenade's flight, a
    *  short step at a time); the result is `clear` if nothing was met by then. */
   range?: number,
+  /** Walls it goes through before one stops it (an armour-piercing rifle round). */
+  walls = 0,
 ): Impact {
   const panes: Crossing[] = [];
+  const holes: Hole[] = [];
+  /** A wall (or a shut door, no stronger) on the edge (dx, dy) out of (x, y): one it can go through. */
+  const isWall = (x: number, y: number, z: number, dx: number, dy: number) => {
+    const k = edgeAt(m, x, y, z, dx, dy);
+    return k === E.WALL || k === E.SHUT;
+  };
+  const pierce = (t: number, x: number, y: number, z: number, dx: number, dy: number) => {
+    walls--;
+    const shut = edgeAt(m, x, y, z, dx, dy) === E.SHUT;
+    holes.push({
+      at: here(t),
+      n: { x: 0 - dx, y: 0, z: 0 - dy },
+      // A door: a garage's is steel, any other wood.
+      struck: shut
+        ? doorStyleAt(m, x, y, z, dx, dy) === "garage"
+          ? "metal"
+          : "wood"
+        : edgeSkinAt(m, x, y, z, dx, dy),
+    });
+    door = null;
+    struck = null;
+  };
   const level = (y: number) => Math.floor(y / LEVEL_H);
   let px = Math.floor(a.x / TILE),
     py = Math.floor(a.z / TILE);
@@ -370,6 +403,7 @@ export function trace(
     struck: hit,
     n,
     ...(door ? { door } : {}),
+    ...(holes.length ? { holes } : {}),
   });
   /** Stopped crossing an edge (dx, dy) out of (x, y). */
   const edgeStop = (t: number, x: number, y: number, z: number, dx: number, dy: number) =>
@@ -405,12 +439,37 @@ export function trace(
           viaY: Crossing[] = [];
         const okX = cross(px, py, z, sx, 0, h, viaX) && cross(x, py, z, 0, sy, h, viaX);
         const okY = cross(px, py, z, 0, sy, h, viaY) && cross(px, y, z, sx, 0, h, viaY);
-        if (!okX && !okY) return edgeStop(t, px, py, z, sx, 0);
-        door = null;
-        struck = null; // went round the other way
-        panes.push(...(okX ? viaX : viaY));
-      } else if (!cross(px, py, z, x - px, y - py, h, panes))
-        return edgeStop(t, px, py, z, x - px, y - py);
+        if (!okX && !okY) {
+          // Through one wall at the corner, if it can go through one and the other edge lets it by.
+          const through = (
+            a: [number, number, number, number],
+            b: [number, number, number, number],
+          ): boolean => {
+            if (walls <= 0) return false;
+            const [ax, ay, adx, ady] = a,
+              [bx, by, bdx, bdy] = b;
+            if (isWall(ax, ay, z, adx, ady) && cross(bx, by, z, bdx, bdy, h, panes))
+              return (pierce(t, ax, ay, z, adx, ady), true);
+            if (cross(ax, ay, z, adx, ady, h, panes) && isWall(bx, by, z, bdx, bdy))
+              return (pierce(t, bx, by, z, bdx, bdy), true);
+            return false;
+          };
+          door = null;
+          struck = null;
+          if (
+            !through([px, py, sx, 0], [x, py, 0, sy]) &&
+            !through([px, py, 0, sy], [px, y, sx, 0])
+          )
+            return edgeStop(t, px, py, z, sx, 0);
+        } else {
+          door = null;
+          struck = null; // went round the other way
+          panes.push(...(okX ? viaX : viaY));
+        }
+      } else if (!cross(px, py, z, x - px, y - py, h, panes)) {
+        if (walls > 0 && isWall(px, py, z, x - px, y - py)) pierce(t, px, py, z, x - px, y - py);
+        else return edgeStop(t, px, py, z, x - px, y - py);
+      }
       px = x;
       py = y;
     }

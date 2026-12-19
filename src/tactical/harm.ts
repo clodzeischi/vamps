@@ -22,6 +22,7 @@ import {
   type Figure,
   DRONE_BODY,
   type M3,
+  type Hole,
   type RayEnd,
   type ShotMode,
 } from "./ballistics";
@@ -436,6 +437,7 @@ export function fire(
   const [ea, eu] = normals(() => r.next());
   const rays: M3[] = [];
   const ends: RayEnd[] = [];
+  const holes: Hole[] = [];
   /** Edges the rounds broke, through them or into them (glass, fences). */
   const broke: Crossing[] = [];
   /** Closed doors a shotgun's pellets struck: blown in. */
@@ -447,8 +449,9 @@ export function fire(
   for (let k = 0; k < pellets; k++) {
     const [pa, pu] = pellets > 1 ? normals(() => r.next()) : [0, 0];
     const dir = deviate(from, aim, sigma * ea + pelletSigma * pa, sigma * eu + pelletSigma * pu);
-    const impact = trace(b.map, from, dir, figs, s.id, !!w.blast);
+    const impact = trace(b.map, from, dir, figs, s.id, !!w.blast, undefined, f.walls ?? 0);
     rays.push(impact.at);
+    if (impact.holes) holes.push(...impact.holes);
     ends.push({ struck: impact.struck, n: impact.n });
     broke.push(...impact.broke);
     if (impact.door && pellets > 1) breached.push(impact.door);
@@ -522,6 +525,7 @@ export function fire(
       aim,
       rays,
       ends,
+      ...(holes.length ? { holes } : {}),
       hits,
       reaction,
       melee: false,

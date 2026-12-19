@@ -33,6 +33,8 @@ export interface Fire {
   /** Fire harm added to a hit (incendiary). */
   fire?: number;
   ignites?: boolean;
+  /** Walls a round goes through (armour-piercing 7.62 and .338). */
+  walls?: number;
   ammo?: AmmoDef;
 }
 
@@ -54,6 +56,7 @@ export function fireOf(w: WeaponId, round?: AmmoId): Fire {
     armour: a.armour,
     ...(a.fire ? { fire: a.fire } : {}),
     ...(a.ignites ? { ignites: true } : {}),
+    ...(a.walls ? { walls: a.walls } : {}),
     ammo: a,
   };
 }

@@ -111,7 +111,7 @@ function newContext(s: GameState, m: Mission, mode: Ctx["mode"]): Ctx {
     fought: null,
     used: new Set(),
     revealed: null,
-    captive: null,
+    captives: { vampire: 0, thrall: 0 },
     devices: false,
     lost: new Set(),
     spoils: 0,
@@ -149,8 +149,10 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
   for (const a of missionCraft(s, m)) a.aboard = a.aboard.filter((id) => !dead.has(id));
   // A battle won by hand: whoever the team bound and carried out comes home, whatever the mission
   // (a rescue's guards, a lead that came to a fight), as a raid's captives do.
-  if (!c.captive && typeof mode === "object" && !mode.auto && mode.won)
-    c.captive = mode.captured > 0 ? "vampire" : (mode.thrallsTaken ?? 0) > 0 ? "thrall" : null;
+  if (typeof mode === "object" && !mode.auto && mode.won) {
+    c.captives.vampire = Math.max(c.captives.vampire, mode.captured);
+    c.captives.thrall = Math.max(c.captives.thrall, mode.thrallsTaken ?? 0);
+  }
   const aboard = loadHaul(s, c);
   aboard.push(...takeDevices(s, c, result));
 
@@ -245,57 +247,85 @@ function settleTarget(s: GameState, c: Ctx, result: Result) {
   }
 }
 
-/** A captive taken goes aboard (2 seats), on an aircraft whose base has a free cell. Returns a line
- *  for the debrief. */
+/** Everyone taken alive goes aboard (a seat each), the vampires first, on an aircraft whose base has a
+ *  free cell, as far as seats and cells go. Returns the lines for the debrief. */
 function loadHaul(s: GameState, c: Ctx): string[] {
-  return c.captive ? loadCaptive(s, c, haulSeats(s, c.m)) : [];
+  const out: string[] = [];
+  for (const kind of ["vampire", "thrall"] as const) {
+    const n = c.captives[kind];
+    if (n > 0) out.push(...loadCaptives(s, c, kind, n));
+  }
+  return out;
 }
 
-type Hold = ReturnType<typeof haulSeats>;
 const cargoOf = (a: Aircraft): Cargo => (a.cargo ??= { captives: [] });
 
-function loadCaptive(s: GameState, c: Ctx, hold: Hold): string[] {
+const SMALL = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
+const count = (n: number) => SMALL[n] ?? String(n);
+const thralls = (n: number, more = "") =>
+  n === 1 ? (more ? "one more thrall" : "a thrall") : `${count(n)} ${more}thralls`;
+const vampires = (n: number, more = "") =>
+  n === 1 ? (more ? "one more vampire" : "a vampire") : `${count(n)} ${more}vampires`;
+
+function loadCaptives(s: GameState, c: Ctx, kind: Captive["kind"], n: number): string[] {
   const { m } = c;
-  const kind = c.captive!;
-  const what = kind === "vampire" ? "a vampire" : "a thrall";
-  // Its id is taken now, whether or not it can be held (later ids stay the same).
-  const taken: Captive = {
-    id: `captive-${s.nextId++}`,
-    kind,
-    bloodline: m.bloodline,
-    takenAt: s.time,
-    city: m.city,
-    regionId: m.regionId,
-    ...(c.site?.netId ? { siteId: c.site.netId } : {}),
-  };
-  // A captive goes on an aircraft whose base has a free cell.
-  const cellAt = (a: Aircraft) => {
-    const b = installationById(s, a.baseId);
-    return !!b && freeCells(b, s) > 0;
-  };
-  const withCell = hold.filter((h) => cellAt(h.a));
-  const craft = withCell.find((h) => h.room >= LOAD.captive)?.a;
-  if (!withCell.length) {
-    const home = installationById(s, hold[0]?.a.baseId ?? "");
-    if (kind === "vampire" || m.leadKind !== "capture")
-      c.text.push(
-        `They could have taken ${what} alive, but ${home?.name ?? "our base"} has no free cell to hold one. Build containment.`,
-      );
-    return [];
+  const what = kind === "vampire" ? vampires : thralls;
+  const loaded: Record<string, number> = {};
+  let noCell = 0;
+  let noRoom = 0;
+  for (let i = 0; i < n; i++) {
+    // Its id is taken now, whether or not it can be held (later ids stay the same).
+    const taken: Captive = {
+      id: `captive-${s.nextId++}`,
+      kind,
+      bloodline: m.bloodline,
+      takenAt: s.time,
+      city: m.city,
+      regionId: m.regionId,
+      ...(c.site?.netId ? { siteId: c.site.netId } : {}),
+    };
+    // Seats and cells counted afresh: each captive loaded takes one of each (freeCells counts those aboard).
+    const hold = haulSeats(s, m);
+    const withCell = hold.filter((h) => {
+      const b = installationById(s, h.a.baseId);
+      return !!b && freeCells(b, s) > 0;
+    });
+    const craft = withCell.find((h) => h.room >= LOAD.captive)?.a;
+    if (!withCell.length) noCell++;
+    else if (!craft) noRoom++;
+    else {
+      cargoOf(craft).captives.push(taken);
+      loaded[craft.name] = (loaded[craft.name] ?? 0) + 1;
+    }
   }
-  if (!craft) {
+  const held = n - noCell - noRoom;
+  if (held === 1)
     c.text.push(
-      `They could have taken ${what} alive, but there was no room aboard ${withCell[0]!.a.name}. A second aircraft would have carried it.`,
+      kind === "vampire"
+        ? `One of them was taken alive, sedated, chained and hooded. It will keep ${SEDATION_HOURS} hours under sedation: get it to a cell before then.`
+        : `${noCell || noRoom ? "One thrall" : "The thrall"} is coming back with them for longer questioning.`,
     );
-    return [];
+  else if (held > 1)
+    c.text.push(
+      kind === "vampire"
+        ? `${count(held)[0]!.toUpperCase()}${count(held).slice(1)} of them were taken alive, sedated, chained and hooded. They will keep ${SEDATION_HOURS} hours under sedation: get them to cells before then.`
+        : `${count(held)[0]!.toUpperCase()}${count(held).slice(1)} thralls are coming back with them for longer questioning.`,
+    );
+  // Those there was no holding: a vampire destroyed where it lies, a thrall let go.
+  const fate = kind === "vampire" ? "destroyed on site" : "let go";
+  if (noCell && (kind === "vampire" || m.leadKind !== "capture")) {
+    const home = installationById(s, haulSeats(s, m)[0]?.a.baseId ?? "");
+    c.text.push(
+      held
+        ? `They took ${what(noCell, "more ")} alive, but ${home?.name ?? "our base"} had no cell left to hold ${noCell > 1 ? "them, so they were" : "it, so it was"} ${fate}. Build containment.`
+        : `They could have taken ${what(noCell)} alive, but ${home?.name ?? "our base"} has no free cell to hold ${noCell > 1 ? "them" : "one"}. Build containment.`,
+    );
   }
-  cargoOf(craft).captives.push(taken);
-  c.text.push(
-    kind === "vampire"
-      ? `One of them was taken alive, sedated, chained and hooded. It will keep ${SEDATION_HOURS} hours under sedation: get it to a cell before then.`
-      : "The thrall is coming back with them for longer questioning.",
-  );
-  return [`${what} taken alive, aboard ${craft.name}`];
+  if (noRoom)
+    c.text.push(
+      `They could have taken ${what(noRoom, held || noCell ? "more " : "")} alive, but there was no room aboard, so ${noRoom > 1 ? "they were" : "it was"} ${fate}. A second aircraft would have carried ${noRoom > 1 ? "them" : "it"}.`,
+    );
+  return Object.entries(loaded).map(([name, k]) => `${what(k)} taken alive, aboard ${name}`);
 }
 
 /**

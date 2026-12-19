@@ -6,6 +6,7 @@ import { ELDERS } from "../../../../data/people";
 import { basesUnderThreat, moveChance } from "../../../../sim/intel/networks";
 import { SITE_KINDS } from "../../../../sim/missions/common";
 import { siteTitle } from "../../../../sim/missions/dispatch";
+import { stealthWarning } from "../../../../sim/missions/stealth";
 import { basesInReach } from "../../../../sim/people/personnel";
 import { type GameState, type Site } from "../../../../sim/core/state";
 import { Panel } from "../../../components/Panel";
@@ -28,6 +29,7 @@ export function SitePanel({ site }: { site: Site }) {
   const threatened = site.kind === "lair" ? basesUnderThreat(g, site.bloodline) : [];
   const command = useStore((s) => s.command);
   const focusOn = useStore((s) => s.focusOn);
+  const hidden = stealthWarning(g, site.bloodline);
   return (
     <Panel
       title={site.kind === "lair" ? "Bloodline lair" : `Vampire ${kind.name.toLowerCase()}`}
@@ -46,6 +48,12 @@ export function SitePanel({ site }: { site: Site }) {
           {site.vampires === 1 ? "one vampire" : `${site.vampires} vampires`}
         </span>
       </div>
+      {hidden && (
+        <div className="kv kv-block bad">
+          <span>Hidden</span>
+          <span>{hidden}</span>
+        </div>
+      )}
       {site.kind === "lair" && ELDERS[site.bloodline] && (
         <div className="kv">
           <span>Sleeps here</span>

@@ -73,8 +73,8 @@ export interface Ctx {
   fought: FightResult | null;
   used: Set<OperatorAptitude>;
   revealed: Site | null;
-  /** Someone taken alive, to hold in containment if there's a cell. */
-  captive: "thrall" | "vampire" | null;
+  /** Those taken alive, to hold in containment as far as there are cells and seats. */
+  captives: { vampire: number; thrall: number };
   /** A den's phones and laptops seized (for DOMEX: sim/intel/exploit.ts). */
   devices: boolean;
   /** Agents taken by the other side (a double's trap): lost, like the dead. */
@@ -335,7 +335,7 @@ function interrogate(c: Ctx, bonus = 0) {
       "Questioning got nowhere. Whatever hold they have on him is stronger than fear of us.",
     );
   }
-  c.captive = "thrall"; // kept for longer questioning, if there's a cell
+  c.captives.thrall = Math.max(c.captives.thrall, 1); // kept for longer questioning, if there's a cell
 }
 
 /**
@@ -960,10 +960,13 @@ function strike(c: Ctx, threat: Threat, advantage: number): Result {
     // Our jet on the ground there carries out what the team takes.
     const odds = captureOdds(c, CAPTURE_CHANCE.aircraft);
     const fought = typeof c.mode === "object" ? c.mode : null;
-    if (fought ? fought.captured > 0 : threat.vampires > 0 && c.r.chance(odds.vampire))
-      c.captive = "vampire";
-    else if (fought ? (fought.thrallsTaken ?? 0) > 0 : c.r.chance(odds.thrall))
-      c.captive = "thrall";
+    // Fought by hand: everyone bound and carried out. Left to the team: a vampire, a thrall, or both.
+    c.captives = fought
+      ? { vampire: fought.captured, thrall: fought.thrallsTaken ?? 0 }
+      : {
+          vampire: threat.vampires > 0 && c.r.chance(odds.vampire) ? 1 : 0,
+          thrall: c.r.chance(odds.thrall) ? 1 : 0,
+        };
     if (c.site?.kind === "den")
       c.devices = fought ? (fought.devices ?? 0) > 0 : c.r.chance(DEVICES_CHANCE);
     c.text.push(

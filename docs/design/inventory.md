@@ -111,7 +111,9 @@ price a round), 12 gauge (both shotguns), bolts
 (crossbow), 84 mm (Carl Gustav). Code: `data/ammo.ts`.
 
 * **Types**. Small arms: ball, hollow-point (more harm, poor against
-  armour), armour-piercing (the reverse), incendiary (a share of fire), match
+  armour), armour-piercing (the reverse; in 7.62 and .338 it also goes
+  through one wall or shut door, at full harm, and on into whoever is behind it: a second
+  wall, a solid block or a floor stops it), incendiary (a share of fire), match
   (dearer: less spread, more harm), silver frangible, haemolytic. 12 gauge:
   buckshot (pellets), slug, incendiary (dragon's breath). Bolts: standard,
   coated, explosive, incendiary, haemolytic, chelation, the silencers. 84 mm:

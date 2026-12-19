@@ -277,6 +277,13 @@ export class Playback {
       return;
     }
     fx.muzzle(a, dirTo(r.aim), !!WEAPONS[r.weapon].suppressed);
+    // A wall an armour-piercing round went through: its dust on both faces.
+    for (const h of r.holes ?? []) {
+      const at = new THREE.Vector3(h.at.x, h.at.y, h.at.z);
+      const n = new THREE.Vector3(h.n.x, h.n.y, h.n.z);
+      fx.impact(at, n, dirTo(at), h.struck);
+      fx.impact(at, n.clone().negate(), dirTo(at), h.struck);
+    }
     r.rays.forEach((ray, k) => {
       const end = r.ends?.[k];
       if (!end?.struck) return;

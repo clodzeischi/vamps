@@ -90,6 +90,8 @@ export interface AmmoDef {
   chelation?: boolean;
   /** A sedative bolt: the thrall it hits sleeps; a vampire hit by its own kind goes down and stays down. */
   sedates?: "thrall" | "vampire";
+  /** Walls a round goes through before it can be stopped by one (armour-piercing 7.62 and .338: one). */
+  walls?: number;
   /** A silencer bolt: the house it was built against ("agnes": the Montségur silencer). */
   silences?: string;
   /** Price a round (a batch costs batch × this). */
@@ -135,7 +137,14 @@ function bullets(
     }),
     t("ap", "armour-piercing", 0.9, 1, 1.5, {
       armour: 1 / 3,
-      description: "Hardened core that defeats most armour, at slightly reduced damage.",
+      // A full-power rifle's hardened core: through a wall, and on into whoever is behind it.
+      ...(cal === "762" || cal === "338"
+        ? {
+            walls: 1,
+            description:
+              "Hardened core that defeats most armour, at slightly reduced damage. Goes through one wall.",
+          }
+        : { description: "Hardened core that defeats most armour, at slightly reduced damage." }),
     }),
     t("incendiary", "incendiary", 0.8, 1.05, 2.5, {
       fire: Math.round(ball.damage * 0.3),

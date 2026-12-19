@@ -56,6 +56,7 @@ export function ammoEffects(id: AmmoId): string[] {
   else if (a.armour === 0 && a.class !== "uv") out.push("Armour doesn't count");
   if (a.fire) out.push(`+${a.fire} fire a hit: burns a body in torpor`);
   if (a.ignites) out.push("Sets the ground alight");
+  if (a.walls) out.push(a.walls === 1 ? "Goes through a wall" : `Goes through ${a.walls} walls`);
   if (a.blast)
     out.push(
       `Blast, radius ${a.blast.radius}${a.blast.class && a.blast.class !== "blast" ? ` (${CLASS[a.blast.class].toLowerCase()})` : ""}`,

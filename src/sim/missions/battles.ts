@@ -1,4 +1,5 @@
 // Battles: a mission's fight played on the battlescape (tactical layer) or auto-resolved.
+import { seesHidden, stealthWarning } from "./stealth";
 import { merge } from "../../tactical/adversary";
 import { bringHome } from "../people/equipment";
 import { PERFECTI_SAMPLE, sampleOf, type ItemId } from "../../data/equipment";
@@ -27,7 +28,12 @@ export function battleBrief(s: GameState, m: Mission): string {
   const where = b.site
     ? `The ${SITE_KINDS[b.site].name.toLowerCase()} in ${m.city}`
     : `In ${m.city}, it has come to a fight`;
-  return `${where}: ${foes}. ${missionAgents(s, m).length} of ours on the ground. Take command, or leave it to the team.`;
+  const team = missionAgents(s, m);
+  const hidden = stealthWarning(s, m.bloodline);
+  const unseen = hidden
+    ? ` ${hidden}${seesHidden(team) ? "" : " Nobody on the team carries either."}`
+    : "";
+  return `${where}: ${foes}. ${team.length} of ours on the ground.${unseen} Take command, or leave it to the team.`;
 }
 
 /** The pending battle's play, for replay. */

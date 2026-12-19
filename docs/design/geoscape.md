@@ -168,7 +168,10 @@ in Veneto down."), never as something we knew of.
   strikes our bases.
 * Strikes and ambushes open the battlescape (or auto-resolve). Won strikes
   seize the bloodline's money (nest ~$100k, den ~$200k, lair ~$1.75M), and can take captives. Any battle won by hand (a rescue, a lead that came to a fight) brings
-  home whoever the team bound and carried out, as a strike does. (A haven is a
+  home whoever the team bound and carried out, as a strike does: every vampire
+  and thrall taken, the vampires first, one seat and one free cell each; those
+  there's no seat or cell for are let go (a vampire destroyed on site). Left to
+  the team, a strike takes at most a vampire and a thrall. (A haven is a
   skirmish size only.)
 
 ## Operatives

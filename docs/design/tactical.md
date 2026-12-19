@@ -375,7 +375,7 @@ vampires and dazzles people (blind a turn).
 | Huaca | rises a turn sooner |
 | Carcassonne | will +15 |
 | Sahel | thralls +12 HP |
-| Jade | unseen beyond 5 tiles until they strike |
+| Jade | unseen beyond 5 tiles until they strike; a thermal sight (Thermoregulation) or a drone sees them at 14. A Jade site's panel and the battle brief say so, and the brief says when nobody on the team carries either |
 | Nullarbor | go out by day; half the sun's damage |
 
 Strains, weaknesses and researched gear: [research.md](research.md).

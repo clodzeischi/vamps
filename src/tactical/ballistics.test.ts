@@ -15,6 +15,7 @@ import { E, edgeAt, emptyMap, setEdge, setTile, T, type BattleMap, type Pt3 } fr
 import { agents, DEFAULT_OPTIONS, enemies, type Battle } from "./battle";
 import { commandShoot, commandShootAt, forceBlocker } from "./commands";
 import { newSkirmish } from "./setup";
+import { fireOf } from "./rules";
 
 const P = (x: number, y: number, z = 0): Pt3 => ({ x, y, z });
 
@@ -60,6 +61,39 @@ describe("ballistics", () => {
     expect(estimate(m, sg, "shotgun", P(1, 10), P(18, 10), "thrall")).toBeLessThan(
       estimate(m, sg, "shotgun", P(5, 10), P(7, 10), "thrall") / 2,
     );
+  });
+
+  it("an armour-piercing rifle round goes through one wall and on into whoever is behind it; not two", () => {
+    const m = field();
+    const a = muzzle(P(2, 5), "agent");
+    const dir = deviate(a, pointAim(P(12, 5)), 0, 0);
+    const behind = [fig("t", P(12, 5))];
+    setEdge(m, 7, 5, 0, 1, 0, E.WALL, "brick");
+    // Ball stops at the wall.
+    expect(trace(m, a, dir, behind, "me").struck).toBe("brick");
+    // AP (one wall) goes through it, leaves a hole in its brick, and hits the man behind.
+    const ap = trace(m, a, dir, behind, "me", false, undefined, 1);
+    expect(ap.unit).toBe("t");
+    expect(ap.holes).toHaveLength(1);
+    expect(ap.holes![0]!.struck).toBe("brick");
+    // A second wall stops it.
+    setEdge(m, 9, 5, 0, 1, 0, E.WALL, "plaster");
+    const two = trace(m, a, dir, behind, "me", false, undefined, 1);
+    expect(two.unit).toBeNull();
+    expect(two.struck).toBe("plaster");
+    // A shut door is no stronger than a wall.
+    setEdge(m, 9, 5, 0, 1, 0, E.NONE);
+    setEdge(m, 7, 5, 0, 1, 0, E.SHUT, "plaster");
+    const door = trace(m, a, dir, behind, "me", false, undefined, 1);
+    expect(door.unit).toBe("t");
+    expect(door.door).toBeUndefined();
+  });
+
+  it("the 7.62 and .338 armour-piercing rounds go through a wall; others don't", () => {
+    expect(fireOf("m240b", "762-ap").walls).toBe(1);
+    expect(fireOf("cadex", "338-ap").walls).toBe(1);
+    expect(fireOf("m240b", "762-ball").walls).toBeUndefined();
+    expect(fireOf("rifle", "556-ap").walls).toBeUndefined();
   });
 
   it("a round says what it struck, for the view's effects: a unit, a surface's skin and its face, or nothing", () => {

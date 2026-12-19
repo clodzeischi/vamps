@@ -684,7 +684,7 @@ const WRITTEN: ProjectDef[] = [
     requires: ["vampire-physiology-2"],
     classification: "cdf",
     proposal:
-      "Their oxygen demand is low, which implies low heat output. If they run cold, they should be visible on thermal imaging. This study will measure their surface temperature.",
+      "Their oxygen demand is low, which implies low heat output. If they run cold, they should be visible on thermal imaging, even the Jade Court's, whom our teams can't make out until they are on them. This study will measure their surface temperature.",
     findings:
       "Their surface temperature sits a few degrees above ambient, colder than any living person and warmer than a corpse. On a thermal imager they appear as cold figures among warm ones. No concealment method observed defeats this, including the Jade Court's.",
     assessment:

@@ -39,7 +39,7 @@ import {
   type ShotOdds,
   type WeaponId,
 } from "./rules";
-import { estimate, spread, type M3, type RayEnd, type ShotMode } from "./ballistics";
+import { estimate, spread, type Hole, type M3, type RayEnd, type ShotMode } from "./ballistics";
 import { traitsOf, type BloodlineTraits } from "./traits";
 import type { Band, WeaknessId } from "../data/strains";
 import { ITEMS, profileOf } from "../data/equipment";
@@ -212,6 +212,8 @@ export type BattleEvent =
       rays: M3[];
       /** What each ray struck (a gun's shots; a blow has none). */
       ends?: RayEnd[];
+      /** Walls the rounds went through (armour-piercing rifle rounds): dust where each went in. */
+      holes?: Hole[];
       hits: ShotHit[];
       reaction: boolean;
       melee: boolean;
@@ -561,7 +563,7 @@ export const inSun = (b: Battle, u: Pt3 & { kind: string }) =>
 export const ELDER_WILL = 20;
 
 /** Jade Court: seen only within this many tiles until it strikes. */
-const HIDDEN_RANGE = 5;
+export const HIDDEN_RANGE = 5;
 
 // ---------------------------------------------------------------------------
 // Time units

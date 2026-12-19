@@ -13,6 +13,7 @@ import { tactical } from "./plays";
 import { WITNESS_SECRECY } from "./resolution";
 import type { GameState, Site } from "../core/state";
 import { DAY } from "../core/time";
+import { setRooms } from "../base/building";
 import { battleForMission, battleOutcome } from "../../tactical/campaign";
 import { checkEnd } from "../../tactical/turns";
 import { leftToTeam } from "../../tactical/autocombat";
@@ -199,6 +200,35 @@ describe("tactical battles in the campaign", () => {
     const hurt = s.agents.find((a) => a.id === second)!;
     expect(hurt.hp).toBeLessThan(hurt.vitality);
     expect(d.body).toMatch(/alive|cell/);
+  });
+
+  it("everyone bound and carried out comes home, the vampires first, as far as there are cells", () => {
+    tactical.on = true;
+    const s = strikeOnDen();
+    const base = s.installations.find((i) => i.kind === "base")!;
+    setRooms(base, "containment", 1); // three cells
+    decide(s, s.missions[0]!.id, "strike");
+    until(s, "battle", 3);
+    const m = s.missions[0]!;
+    finishBattle(s, m.id, {
+      won: true,
+      turns: 9,
+      dead: [],
+      health: {},
+      thrallsKilled: 2,
+      vampiresKilled: 0,
+      captured: 2,
+      thrallsTaken: 2,
+      lootShare: 1,
+      hostage: null,
+    });
+    const d = until(s, "debrief", 1)!;
+    const held = [
+      ...(base.captives ?? []),
+      ...s.aircraft.flatMap((a) => a.cargo?.captives ?? []),
+    ].map((c) => c.kind);
+    expect(held.sort()).toEqual(["thrall", "vampire", "vampire"]);
+    expect(d.body).toMatch(/one more thrall alive/);
   });
 
   it("on the battlescape secrecy is lost only to civilians who saw us, however long the fight", () => {
