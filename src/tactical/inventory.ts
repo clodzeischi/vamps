@@ -197,13 +197,10 @@ export function commandInventory(
 
 /** After the hand changes: the weapon, its rounds, and a fire mode it has. */
 function syncHand(u: Unit) {
-  const before = u.gear.weapon;
   u.weapon = handWeapon(u.gear);
-  // The rounds (and their type) go with the gun they were loaded into.
-  if (u.gear.weapon !== before) {
-    u.loaded = u.gear.loaded;
-    u.lastLoaded = u.gear.loaded ?? u.lastLoaded;
-  }
+  // The rounds (and their type) go with the gun they were loaded into, or were loaded into it.
+  u.loaded = u.gear.loaded;
+  u.lastLoaded = u.gear.loaded ?? u.lastLoaded;
   const w = WEAPONS[u.weapon];
   u.ammo = u.gear.weapon ? Math.min(w.clip, u.gear.ammo ?? 0) : w.clip;
   if (u.gear.weapon) u.gear.ammo = u.ammo;

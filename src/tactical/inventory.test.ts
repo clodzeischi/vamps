@@ -190,6 +190,31 @@ describe("the inventory on the battlescape", () => {
     expect(a.loaded).toBe("556-ap");
   });
 
+  it("a round dragged onto the gun in hand is the one it fires: the Montségur silencer silences Agnes", () => {
+    const b = duel(P(6, 2));
+    const a = agents(b)[0]!;
+    const v = enemies(b)[0]!;
+    Object.assign(v, { kind: "vampire", agnes: true });
+    a.gear.stowed = [
+      { item: "crossbow", in: "pack", x: 0, y: 0, ammo: 0 },
+      { item: "montsegur-silencer", in: "pocket0", x: 0, y: 0, count: 3 },
+    ];
+    expect(commandInventory(b, a, { in: "pack", x: 0, y: 0 }, { slot: "weapon" })).toBeNull();
+    expect(commandInventory(b, a, { in: "pocket0", x: 0, y: 0 }, { slot: "weapon" })).toBeNull();
+    expect(a.loaded).toBe("montsegur-silencer");
+    for (let i = 1; i < 20 && !v.silenced; i++) {
+      b.rng = i * 7919;
+      a.tu = 100;
+      commandShoot(b, a, v, "aimed");
+      if (!a.ammo) {
+        a.ammo = 1;
+        a.gear.ammo = 1;
+      }
+      expect(a.loaded).toBe("montsegur-silencer");
+    }
+    expect(v.silenced).toBe(true);
+  });
+
   it("stacks: a Shift-drag splits off the remainder over 40; a merge stops at 160; other rounds don't stack", () => {
     const g = emptyGear();
     g.stowed = [
