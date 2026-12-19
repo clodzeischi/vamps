@@ -40,7 +40,7 @@ export function requirementBlocker(asset: AssetKind, regionId: string): string |
   return null;
 }
 
-/** "A facilitator in South China". */
+/** "A support agent in South China". */
 export const requirementWords = (r: { asset: AssetKind; regionId: string }) =>
   `${withArticle(ASSET_KINDS[r.asset].name.toLowerCase())} in ${regionById(r.regionId)?.name ?? r.regionId}`;
 
@@ -86,8 +86,8 @@ const houseIn = (s: GameState, regionId: string) =>
 const TEXTS: Record<AssetKind, { title: string; text: string }[]> = {
   facilitator: [
     {
-      title: "Candidate facilitator, {city}",
-      text: "Tasked for a facilitator, the section has a name: {a role} in {city}. Financial records show debts out of proportion to salary; two complaints from colleagues, neither pursued. Whoever approaches should come with a reason to keep talking.",
+      title: "Candidate support agent, {city}",
+      text: "Tasked for a support agent, the section has a name: {a role} in {city}. Financial records show debts out of proportion to salary; two complaints from colleagues, neither pursued. Whoever approaches should come with a reason to keep talking.",
     },
     {
       title: "A name for the border, {city}",
@@ -96,7 +96,7 @@ const TEXTS: Record<AssetKind, { title: string; text: string }[]> = {
   ],
   informant: [
     {
-      title: "Candidate informant, {city}",
+      title: "Candidate source agent, {city}",
       text: "Asked for someone with a view of the house's periphery, the section proposes {a role} in {city}. Shift rosters put them on duty on the nights the pattern shows. Their own complaints about missing patients were filed and closed.",
     },
     {

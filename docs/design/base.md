@@ -9,12 +9,13 @@ Code: `sim/base/science.ts`, `sim/base/engineering.ts`,
   (a workshop, 10) and analysts (a fusion centre, 10;
   [intelligence.md](intelligence.md)). A monthly pool of 6 candidates of
   each, aptitudes shown; $20k vetting, then a salary. Padova starts with two
-  of each. **Staff work only in their room**: in transit, or at a base
+  of each. A stronger hire is found by tasking the section with a
+  specialist search ([intelligence.md](intelligence.md)). **Staff work only in their room**: in transit, or at a base
   whose lab (workshop, fusion centre) isn't built, they do nothing, and
   the queue they'd work waits ("no staff": paused, said why).
 * **Four aptitudes each**, rolled 40–60 (a candidate too weak or strong
   all round is rerolled), growing with the work that uses them (about +1
-  per 15 days to 75, slower after, capped at 100; 10% faster in a Brutal
+  a week to 75, one every three weeks after, capped at 100; 10% faster in a Brutal
   campaign).
   * Scientists: Biology, Psychology, Physics, Humanities.
   * Engineers: Ballistics, Avionics, Electronics, Chemistry.

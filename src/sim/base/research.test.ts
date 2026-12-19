@@ -56,7 +56,7 @@ import type { GameState, Installation } from "../core/state";
 import { engineeringQueue, placeProject, queueDays, teamOn, topOfQueue } from "./engineering";
 import { flatAptitudes, rollAptitudes } from "../people/aptitudes";
 import { researchBlocked, researchQueue, researchTeam, topOfResearch } from "./science";
-import { APTITUDE_ROLL, type Aptitudes } from "../../data/aptitudes";
+import { APTITUDE_GROWTH, APTITUDE_ROLL, type Aptitudes } from "../../data/aptitudes";
 import { PAY_AT_MIDDLE } from "../../data/agents";
 import { sectionPace } from "../intel/intel";
 import { DAY } from "../core/time";
@@ -292,7 +292,7 @@ describe("research", () => {
     s.research.done.push("archives-1", "vampire-physiology");
     expect(queueResearch(s, "composite-armour")).toBeNull(); // physics; 100 points at 1.8 a day
     for (let d = 0; d < 30; d++) dailyResearch(s);
-    expect(a!.aptitudes!.physics).toBeCloseTo(62);
+    expect(a!.aptitudes!.physics).toBeCloseTo(60 + 30 / APTITUDE_GROWTH.fastDays);
     expect(a!.aptitudes!.biology).toBe(60);
   });
 
@@ -815,7 +815,7 @@ describe("engineers", () => {
     const [e] = engineers(s, b, 1, 60);
     expect(queueJob(s, "make-9mm-ball", b.id, 99)).toBeNull();
     days(s, 30);
-    expect(e!.aptitudes!.ballistics).toBeCloseTo(62); // +1 per 15 days
+    expect(e!.aptitudes!.ballistics).toBeCloseTo(60 + 30 / APTITUDE_GROWTH.fastDays);
     expect(e!.aptitudes!.chemistry).toBe(60); // unused, unchanged
     e!.aptitudes!.ballistics = 99.99;
     days(s, 5);

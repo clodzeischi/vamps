@@ -55,7 +55,7 @@ the ground there or a flight still stops there. Bases aren't sold
 ([intelligence.md](intelligence.md)): analysts turn up leads where they are
 pointed. Stations and agents are **collection**: rates add over sources
 (`sigintRates` in `sim/core/commands.ts`: a station in the region 0.6, next door
-a third of that (user), a base's SIGINT centre as a station; `humintRates`: an informant
+a third of that (user), a base's SIGINT centre as a station; `humintRates`: a source agent
 0.2), and decide how often a lead comes by SIGINT or HUMINT rather than
 OSINT, which is mostly noise. Unfound operations still do their damage.
 
@@ -85,8 +85,8 @@ OSINT, which is mostly noise. Unfound operations still do their damage.
   The flight screen leaves them unticked.
 * **No landing where support is below 0** (user): a jet can't set down in
   a region at −1 or lower (a target, an airfield, a refuel) without a
-  facilitator there (a stealth jet is held back: it would make
-  facilitators pointless). Our own bases and
+  support agent there (a stealth jet is held back: it would make
+  support agents pointless). Our own bases and
   stations stay open to their jets. At the start that closes the three
   Chinas, Arabia and Iran & Afghanistan; the houses' media push more below
   0 as the war goes on, which is what media campaigns hold back
@@ -144,7 +144,7 @@ in Veneto down."), never as something we knew of.
 * **Lead notices** show where a lead came from: SIGINT and OSINT their own
   pictures (an OSINT lead is the section's product alone, no cardinal), the
   newscast for the news, the **HUMINT card only for what our sources give
-  us** (an informant's lead, a meeting or debrief, an agent's call); a
+  us** (a source agent's lead, a meeting or debrief, an agent's call); a
   parish's walk-in comes from the cardinal, with his portrait (user).
 * **On arrival** the player sets the strike package (who of those aboard
   goes in) and makes one short decision (2–4 plays per kind; a stakeout or a

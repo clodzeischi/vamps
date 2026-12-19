@@ -122,7 +122,7 @@ export const ASSET_KINDS: Record<
   { name: string; gives: string; base: number; weight: number; roles: string[] }
 > = {
   facilitator: {
-    name: "Facilitator",
+    name: "Support agent",
     base: 25_000,
     weight: 0.5,
     gives:
@@ -141,7 +141,7 @@ export const ASSET_KINDS: Record<
     ],
   },
   pr: {
-    name: "PR",
+    name: "Influence agent",
     base: 30_000,
     weight: 0.25,
     gives: "works opinion in the region for us, and blunts the bloodlines' media campaigns here",
@@ -154,7 +154,7 @@ export const ASSET_KINDS: Record<
     ],
   },
   informant: {
-    name: "Informant",
+    name: "Source agent",
     base: 25_000,
     weight: 0.25,
     gives:
@@ -208,8 +208,8 @@ export function accessBlocker(s: GameState, regionId: string): string | null {
   if (!isClosed(s, regionId) || hasAsset(s, regionId, "facilitator")) return null;
   const name = regionById(regionId)?.name ?? "That region";
   if (europeClosed(s) && isEurope(regionId))
-    return `${EUROPE_CLOSED} (A facilitator in ${name} would get a team in.)`;
-  return `${name} has turned against the Church: no jet of ours can land there without a facilitator.`;
+    return `${EUROPE_CLOSED} (A support agent in ${name} would get a team in.)`;
+  return `${name} has turned against the Church: no jet of ours can land there without a support agent.`;
 }
 
 /** A fee in line with what the asset is worth: more in rich regions, more where it's dangerous to help us. */

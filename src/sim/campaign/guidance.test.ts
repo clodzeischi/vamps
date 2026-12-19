@@ -84,7 +84,7 @@ describe("the guidance", () => {
       startedAt: s.time,
     });
     expect(playTo(s, 1)).toContain("cardinal:Intelligence");
-    expect(has(s, /informant.*France/)).toBe(true);
+    expect(has(s, /source agent.*France/)).toBe(true);
     expect(has(s, /SIGINT station/)).toBe(true);
     expect(build(s, "sigint", "british_isles", london)).toBeNull();
     expect(addSource(s, "informant", FRANCE)).toBeNull();

@@ -8,7 +8,7 @@ import { exploitOn, materials, ownerOf, subjectName } from "../../../sim/intel/e
 import { regionById } from "../../../data/regions";
 import { bloodlineById } from "../../../data/bloodlines";
 import { formatDate } from "../../../sim/core/time";
-import { ASSET_KINDS, dismissAsset, type Asset } from "../../../sim/intel/humint";
+import { ASSET_KINDS, dismissAsset, withArticle, type Asset } from "../../../sim/intel/humint";
 import {
   accessWords,
   arrangeMeeting,
@@ -320,8 +320,8 @@ function Dossier({ a }: { a: Asset }) {
           ? `${a.meetings} meeting${a.meetings > 1 ? "s" : ""}; the last ${ago(g.time - a.lastMet)}.`
           : "Not yet met."}{" "}
         {a.stage === "agent"
-          ? `Recruited ${formatDate(a.recruitedAt)}; works for us as ${ASSET_KINDS[a.kind].name.toLowerCase()} at ${money(a.monthly)} a month.`
-          : `Once recruited, would work for us as ${ASSET_KINDS[a.kind].name.toLowerCase()}.`}
+          ? `Recruited ${formatDate(a.recruitedAt)}; works for us as ${withArticle(ASSET_KINDS[a.kind].name.toLowerCase())} at ${money(a.monthly)} a month.`
+          : `Once recruited, would work for us as ${withArticle(ASSET_KINDS[a.kind].name.toLowerCase())}.`}
       </Para>
       {caught && (
         <Para n={++n} head="Counterintelligence">

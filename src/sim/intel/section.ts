@@ -15,7 +15,6 @@ import {
   post,
   type GameState,
   type SectionTask,
-  type SectionTaskKind,
   type TargetScope,
 } from "../core/state";
 import { type AssetKind } from "./humint";
@@ -40,13 +39,22 @@ import {
   requirementWords,
 } from "./requirements";
 import { staffAtWork } from "../people/personnel";
+import {
+  aptitudeName,
+  dropLapsedSpecialists,
+  findSpecialist,
+  roleName,
+  TALENT_LEADS,
+  talentPoints,
+} from "../people/talent";
+import { withArticle } from "./humint";
+import { APTITUDES, type Aptitude, type Role } from "../../data/aptitudes";
 
-/** Points one result of a task costs: a lead found, a candidate, a piece of evidence. */
-export const TASK_POINTS: Record<SectionTaskKind, number> = {
-  target: FIND_POINTS,
-  source: REQUIREMENT_POINTS,
-  lead: FIX_POINTS,
-};
+/** Points one result of a task costs: a lead found, a candidate, a specialist, a piece of evidence. */
+export function taskPoints(t: SectionTask): number {
+  if (t.kind === "talent") return talentPoints(t.role);
+  return { target: FIND_POINTS, source: REQUIREMENT_POINTS, lead: FIX_POINTS }[t.kind];
+}
 
 /** Why a task can't use the section's effort today (it passes down the queue), or null. */
 export function idleWhy(s: GameState, t: SectionTask): string | null {
@@ -61,15 +69,20 @@ export function idleWhy(s: GameState, t: SectionTask): string | null {
   return null;
 }
 
-/** "Targeting: Perfecti (all homelands)" · "Find a facilitator in South China" · "Investigate: Night orderly, Milan". */
+/** "Targeting: Perfecti (all homelands)" · "Find a support agent in South China" · "Investigate: Night orderly, Milan". */
 export function taskWords(s: GameState, t: SectionTask): string {
   if (t.kind === "target")
     return t.scope.kind === "house"
       ? `Targeting: ${bloodlineById(t.scope.id)?.short ?? t.scope.id} (all homelands)`
       : `Targeting: ${regionById(t.scope.id)?.name ?? t.scope.id}`;
   if (t.kind === "source") return `Find ${requirementWords(t)}`;
+  if (t.kind === "talent") return `Find ${talentWords(t.role, t.aptitude)}`;
   return `Investigate: ${leadById(s, t.leadId)?.title ?? "a lead"}`;
 }
+
+/** "a scientist strong in Biology". */
+export const talentWords = (role: Role, aptitude: Aptitude) =>
+  `${withArticle(roleName(role).toLowerCase())} strong in ${aptitudeName(role, aptitude)}`;
 
 /** The task the section is working now: the first that can use its effort. */
 export const activeTask = (s: GameState): SectionTask | undefined =>
@@ -109,6 +122,17 @@ export function addSource(s: GameState, asset: AssetKind, regionId: string): str
   return null;
 }
 
+/** Tasks the section with finding specialists: people of a role strong in one aptitude. */
+export function addTalent(s: GameState, role: Role, aptitude: Aptitude): string | null {
+  if (!APTITUDES[role]?.some((a) => a.id === aptitude)) return "Not one of that role's aptitudes.";
+  if (
+    s.section.tasks.some((t) => t.kind === "talent" && t.role === role && t.aptitude === aptitude)
+  )
+    return "Already in the queue.";
+  enqueue(s, { id: `task-${s.nextId++}`, kind: "talent", role, aptitude, found: 0, points: 0 });
+  return null;
+}
+
 /** Tasks the section with investigating a lead. */
 export function addInvestigation(s: GameState, leadId: string): string | null {
   const why = investigateBlocker(s, leadId);
@@ -144,7 +168,7 @@ export function placeTask(s: GameState, taskId: string, to: number): string | nu
 /** Days to the task's next result if the section worked it from now, or null with no analysts. */
 export function taskEta(s: GameState, t: SectionTask): number | null {
   const rate = sectionPace(s, t.kind).rate;
-  return rate > 0 ? Math.max(0, TASK_POINTS[t.kind] - t.points) / rate : null;
+  return rate > 0 ? Math.max(0, taskPoints(t) - t.points) / rate : null;
 }
 
 /** Works one task with the day's effort (a share of a day). Returns the share left over if it finished. */
@@ -152,7 +176,7 @@ function work(s: GameState, t: SectionTask, share: number): number {
   const rate = sectionPace(s, t.kind).rate;
   if (rate <= 0) return 0;
   t.points += rate * share;
-  const cost = TASK_POINTS[t.kind];
+  const cost = taskPoints(t);
   if (t.kind === "target") {
     while (t.points >= cost) {
       t.points -= cost;
@@ -177,6 +201,14 @@ function work(s: GameState, t: SectionTask, share: number): number {
       regionId: t.regionId,
     });
     return finish(s, t, rate);
+  }
+  if (t.kind === "talent") {
+    while (t.points >= cost && t.found < TALENT_LEADS) {
+      t.points -= cost;
+      findSpecialist(s, t.role, t.aptitude, sectionPace(s).on("osint"));
+      t.found++;
+    }
+    return t.found < TALENT_LEADS ? 0 : finish(s, t, rate);
   }
   const lead = leadById(s, t.leadId);
   let found = 0;
@@ -210,4 +242,5 @@ export function dailySection(s: GameState) {
   }
   const cases = new Set(s.leads.map((l) => l.caseId));
   s.cases = s.cases.filter((c) => cases.has(c.id));
+  dropLapsedSpecialists(s);
 }

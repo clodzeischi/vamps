@@ -405,7 +405,7 @@ export function composeLead(
     text:
       fill(template.text) +
       (profile
-        ? `\n\nThe source is ${withArticle(profile.role)}. Developed and recruited, they could work for us as ${withArticle(ASSET_KINDS[profile.asset].name.toLowerCase())} agent (${ASSET_KINDS[profile.asset].gives}).`
+        ? `\n\nThe source is ${withArticle(profile.role)}. Developed and recruited, they could work for us as ${withArticle(ASSET_KINDS[profile.asset].name.toLowerCase())} (${ASSET_KINDS[profile.asset].gives}).`
         : ""),
     missionId: null,
     via,

@@ -37,6 +37,15 @@ research, through a **queue of tasks** (user; `sim/intel/section.ts`):
   none yet; where nothing is going on, nothing turns up.
 * **Source development**, a source requirement (a kind of agent in a region, [covert.md](covert.md)):
   two candidates and it is done.
+* **Specialist search** (user): a role and one of its aptitudes ("a
+  scientist strong in Biology"), every role, operatives too; OSINT with
+  some CI (records and publications, not HUMINT, which is for running
+  agents). Two people, each a file posted as found: the aptitude asked for
+  65–75, lifted up to +10 by the section's OSINT over 50, the rest rolled
+  as anyone's (an operative's Vitality too). An operative takes twice the
+  section's work of a lay specialist. They join the Hiring tab's
+  candidates, marked Found, at the usual fee and pay, and wait 60 days,
+  through the monthly turnover (`sim/people/talent.ts`).
 * **Investigating** a lead (from the lead's panel: "develop" is the same
   thing): each piece of evidence says "for" or "against", more reliably by
   discipline and with the section's CI. Its text fits what the lead is about
@@ -60,7 +69,7 @@ SIGINT from a station in the region, HUMINT from agents there
 SIGINT 75%, volunteers 60%. Each piece of evidence is right this often
 (before CI): OSINT 60%, HUMINT 65%, SIGINT 80% (user: a station's
 intercepts settle a case; open sources barely move it). Stations don't pass leads on their own; volunteers
-come forward, and a high-tier informant reports operations near them
+come forward, and a high-tier source agent reports operations near them
 ([covert.md](covert.md)).
 A lead's story fits the channel it came by (only SIGINT says "intercepts";
 a priest passing it on is HUMINT or a walk-in). Who sends it (user): what
@@ -91,7 +100,7 @@ turns up what isn't there; the game never says "false".
 Clues pool **per house**:
 
 * A nest burned (exploited), a snatch, a captive questioned, a turned
-  thrall, HUMINT bait, an informant's debriefs once its den tree's nests
+  thrall, HUMINT bait, a source agent's debriefs once its den tree's nests
   are known ([covert.md](covert.md), Sources): **den clues**. Every 2 reveal a den as a strong
   lead.
 * **The lair** (user): whoever runs a den knows where the elder sleeps.

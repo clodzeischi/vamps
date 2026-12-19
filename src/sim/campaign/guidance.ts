@@ -78,7 +78,7 @@ const GOALS: Record<string, Goal> = {
   },
   informant: {
     id: "informant",
-    text: "Task the section: an informant in France & Benelux",
+    text: "Task the section: a source agent in France & Benelux",
     tip: "Intelligence (4): a source requirement. The section puts forward two candidates to meet.",
     done: (s) =>
       s.section.tasks.some((t) => t.kind === "source" && t.regionId === FRANCE) ||

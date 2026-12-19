@@ -116,7 +116,7 @@ default); the story beats above play either way. Code:
 | The briefing | the cardinal | Day 0 | Research the Vatican Digital Archives |
 | The laboratory | Dr. Lehmann | Research first opened (or 2 days on): the disciplines, a lead per project; "talk to Matteo Conti" | Research the archives |
 | The workshops | Conti | Workshops first opened (or 2 days on): materials, money, a lead; conversions | Convert two H&K 416s to suppressed |
-| Intelligence | the cardinal (he ran the Order's intelligence before his office) | The rifles begun (or 3 days on) | An informant in France; a SIGINT station elsewhere in Europe (the British Isles or the Nordic countries) |
+| Intelligence | the cardinal (he ran the Order's intelligence before his office) | The rifles begun (or 3 days on) | A source agent in France; a SIGINT station elsewhere in Europe (the British Isles or the Nordic countries) |
 | Handle it quietly | the cardinal | One of her nests found: four operators in plain clothes; by day, thralls on guard but seen; by night, unseen but they're awake | |
 | Reading a lead | the cardinal | The first lead a team could go to: confidence is a probability; develop or commit; a false raid in tactical kit costs | |
 | Bring one back | Dr. Lehmann, or the cardinal | Archives I done: "Bring back a tissue sample using a biopsy kit, or a live specimen." Archives I unlocks the biopsy kit and containment together | Make a biopsy kit (then the sample objective above) |
@@ -225,7 +225,7 @@ first guesses, to tune).
 
 | Front | Head | Lieutenant | While the head lives | Once the head falls |
 |---|---|---|---|---|
-| Influence operations | Ashgrove (N. America) | Huaca (S. America) | Influence operations worldwide wear support down (−0.002 a day everywhere outside Europe, about −0.4 at rest); their spending in Europe is why it turned on the Vatican, held at −2 | The world settles back toward where it started; Europe does not: it stays where it is until a media campaign wins it back (or facilitators get us in) |
+| Influence operations | Ashgrove (N. America) | Huaca (S. America) | Influence operations worldwide wear support down (−0.002 a day everywhere outside Europe, about −0.4 at rest); their spending in Europe is why it turned on the Vatican, held at −2 | The world settles back toward where it started; Europe does not: it stays where it is until a media campaign wins it back (or support agents get us in) |
 | Logistics | Nullarbor, Vos (Oceania) | Sahel, Zahra (Africa) | They control the world's fuel: refuelling anywhere but our own airfields costs secrecy (3), and the flight is traced: the jet's base may be raided for 15 days, by the house whose homeland it is in (3% a day; a raiding party of 4 thralls and a vampire, two waves fewer than an assault; the same follows an operator taken by a double) | Freedom of movement: our fuel stations cost half to run; refuelling elsewhere costs no secrecy (still $50,000) |
 | Counterintelligence | Jade, Shen Wuyou (Asia) | none | Doubles among candidates and source leads ×2 (at most 80%); SIGINT and OSINT leads real a quarter less often (more false leads); each recruited source 0.2% a day to be found and killed | Intelligence works as it should |
 
@@ -238,7 +238,7 @@ first guesses, to tune).
   front makes.
 * **Europe** is closed by support, not by a rule of its own: the fall
   leaves its regions below 0 (the influence front's doing), and no jet
-  lands below 0 without a facilitator ([geoscape.md](geoscape.md)). With
+  lands below 0 without a support agent ([geoscape.md](geoscape.md)). With
   Ashgrove dead it no longer sinks, but it doesn't recover on its own
   either (user): only a deliberate media campaign wins it back. Agnes runs no operations in
   Act II, so there is nothing there to strike until Act III, and without the
@@ -256,7 +256,7 @@ first guesses, to tune).
   worst; then Agnes. Open: tuning, and how hard each front bites by difficulty.
 
 **Act III: the return.** Opens when the silencer is researched (user).
-Europe stays denied: the Order gets in and out through facilitators. Agnes
+Europe stays denied: the Order gets in and out through support agents. Agnes
 is on the ropes and fights dirty: her people are heavily armed, tough,
 quick to use explosives, and raid our bases while the hunt goes on (user):
 a raid on the base of an operator one of her doubles took (doubles still

@@ -1,7 +1,7 @@
 // Save file format: versioned JSON, validated on the way in so a damaged or
 // hand-edited file is rejected with a clear message instead of crashing later.
 import { AIRCRAFT } from "../data/aircraft";
-import { ROLES } from "../data/aptitudes";
+import { aptitudeIds, ROLES, type Aptitude, type Role } from "../data/aptitudes";
 import { BLOODLINES } from "../data/bloodlines";
 import { isDifficultyId } from "../data/difficulty";
 import { isItemId } from "../data/equipment";
@@ -157,6 +157,9 @@ export const MIGRATIONS: Record<number, (state: Record<string, unknown>) => void
         ?.battle,
     );
   },
+  /** 19 → 20: the section searches for specialists (a "talent" task; candidates it found carry
+   *  `spotted`; docs/DECISIONS.md, 2026-12-19). Both are new; nothing to convert. */
+  19() {},
 };
 
 export function migrate(state: Record<string, unknown>, from: number): unknown {
@@ -177,6 +180,8 @@ function need(ok: unknown, what: string): asserts ok {
   if (!ok) throw new SaveError(`Save is damaged: ${what}.`);
 }
 
+/** One of a role's four aptitudes. */
+const isTalentAptitude = (role: Role, id: unknown) => aptitudeIds(role).includes(id as Aptitude);
 const isObject = (x: unknown): x is Record<string, unknown> =>
   !!x && typeof x === "object" && !Array.isArray(x);
 const isCount = (x: unknown) => Number.isInteger(x) && (x as number) >= 0;
@@ -362,6 +367,15 @@ function checkPeopleAndAircraft(s: GameState) {
     );
     need(areAptitudes(p.aptitudes, p.role), `${p.name}'s aptitudes`);
   }
+  for (const c of s.candidates)
+    need(
+      c.spotted === undefined ||
+        (isObject(c.spotted) &&
+          isTalentAptitude(c.role, c.spotted.aptitude) &&
+          typeof c.spotted.background === "string" &&
+          Number.isFinite(c.spotted.until)),
+      `${c.name}'s file`,
+    );
   for (const p of [...s.agents, ...s.staff])
     if (p.arriveAt !== undefined) num(p.arriveAt, `${p.name}'s arrival`);
   for (const p of s.staff) need(STAFF_KINDS.includes(p.role), `${p.name}'s role`);
@@ -489,6 +503,10 @@ function checkHouses(s: GameState) {
           (t.kind === "source" &&
             isAssetKind(t.asset) &&
             isRegionId(t.regionId) &&
+            isCount(t.found)) ||
+          (t.kind === "talent" &&
+            ROLES.includes(t.role) &&
+            isTalentAptitude(t.role, t.aptitude) &&
             isCount(t.found)) ||
           (t.kind === "lead" && typeof t.leadId === "string")),
       "section task",

@@ -224,7 +224,7 @@ function finish(
       heading: "Interrogation",
       title: ok ? `Turned: ${what}` : `Not turned: ${what}`,
       body: ok
-        ? `${who} sat with ${what} overnight. Toward morning it asked what would happen to it. It has agreed to return to ${houseName(c)} as our informant, which will take us one step further up the line.`
+        ? `${who} sat with ${what} overnight. Toward morning it asked what would happen to it. It has agreed to return to ${houseName(c)} as our source agent, which will take us one step further up the line.`
         : `${who} made no progress. It listened and gave nothing. Another session may go differently.`,
       ...base_,
       effects: ok ? "Ready to send back to its house" : "Still broken, not turned",
@@ -336,7 +336,7 @@ export function releaseToHouse(s: GameState, captiveId: string): string | null {
     body: `The thrall from ${captive.city} has returned to ${bl?.name ?? "its masters"} with a cover story for its absence. It now reports to us from inside the house, for as long as they do not notice.`,
     regionId,
     pos: a.pos,
-    effects: `${next} · Informant in ${region?.name}, $${a.monthly.toLocaleString("en-US")}/mo`,
+    effects: `${next} · Source agent in ${region?.name}, $${a.monthly.toLocaleString("en-US")}/mo`,
   });
   return null;
 }

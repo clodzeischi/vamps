@@ -1594,8 +1594,8 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 .task-go { display: flex; justify-content: flex-end; }
 .task-form .chip { padding: 3px 8px; font-size: var(--fs-small); justify-content: center; }
 .task-form .chips { flex-wrap: nowrap; gap: 4px; }
-.task-form .task-kinds { display: grid; grid-template-columns: 1fr 1fr; }
-.task-field .chips { display: grid; grid-template-columns: repeat(3, 1fr); }
+.task-form .task-kinds { display: grid; grid-template-columns: auto 1fr auto; }
+.task-field .chips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 /* The section's tab: a wider list than research's, for the tasking form and the lead cards. */
 .bloodlines-view .work-body { grid-template-columns: 420px minmax(0, 1fr); }
 /* The open leads as cards: the name and what to do with it, then the facts on one line. */

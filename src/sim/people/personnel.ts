@@ -160,7 +160,8 @@ const POOL: Record<Role, number> = {
 
 /** A new month's candidates, for every role. */
 export function refreshCandidates(s: GameState) {
-  s.candidates = [];
+  // Specialists the section found wait out their own time (sim/people/talent.ts).
+  s.candidates = s.candidates.filter((c) => c.spotted && c.spotted.until > s.time);
   for (const role of ROLES)
     for (let i = 0; i < POOL[role]; i++) s.candidates.push(generateCandidate(s, role));
 }

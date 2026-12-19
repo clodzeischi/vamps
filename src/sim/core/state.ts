@@ -8,6 +8,7 @@ import type { KitId } from "../../data/kit";
 import {
   APTITUDE_CAP,
   APTITUDES,
+  type Aptitude,
   type Aptitudes,
   type OperatorAptitude,
   type Role,
@@ -27,7 +28,7 @@ import type { Adversary } from "../../tactical/adversary";
 import type { Room } from "../base/building";
 import { AGNES } from "../../data/bloodlines";
 
-export const STATE_VERSION = 19;
+export const STATE_VERSION = 20;
 
 interface RegionState {
   /** -5 (backs the vampires) .. +5 (backs the OPV). Shown rounded. */
@@ -131,6 +132,9 @@ export interface Person {
 export interface Candidate extends Person {
   /** An operator's Vitality: their hit points. */
   vitality?: number;
+  /** Found by the section (sim/people/talent.ts): strong in this aptitude, their file's background,
+   *  and when they stop waiting for us. Kept through the monthly turnover until then. */
+  spotted?: { aptitude: Aptitude; background: string; until: number };
 }
 
 /** A person on a base's roster: they take a bed there. */
@@ -400,6 +404,15 @@ export type SectionTask =
       kind: "source";
       asset: AssetKind;
       regionId: string;
+      found: number;
+      points: number;
+    }
+  /** A specialist search: candidates of a role strong in one aptitude, found in records (OSINT). */
+  | {
+      id: string;
+      kind: "talent";
+      role: Role;
+      aptitude: Aptitude;
       found: number;
       points: number;
     }

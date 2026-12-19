@@ -80,7 +80,7 @@ export const OVERLAYS: OverlayDef[] = [
   {
     id: "humint",
     label: "HUMINT coverage",
-    tip: "What our agents hear: informants, and facilitators where we can't go",
+    tip: "What our agents hear: source agents, and support agents where we can't go",
     key: [{ color: HOLO, text: "agents reporting" }],
     read(g, id) {
       const rate = humintRates(g).get(id) ?? 0,
@@ -99,23 +99,23 @@ export const OVERLAYS: OverlayDef[] = [
   {
     id: "access",
     label: "Access",
-    tip: "Where our jets can land: a region below 0 support needs a facilitator",
+    tip: "Where our jets can land: a region below 0 support needs a support agent",
     key: [
       { color: RED, text: "closed to us" },
-      { color: AMBER, text: "open through a facilitator" },
+      { color: AMBER, text: "open through a support agent" },
     ],
     read(g, id) {
       const closed = isClosed(g, id);
       if (!closed) return { tint: null, text: "open to us" };
       return hasAsset(g, id, "facilitator")
-        ? { tint: { color: AMBER, k: 0.8 }, text: "open through a facilitator" }
+        ? { tint: { color: AMBER, k: 0.8 }, text: "open through a support agent" }
         : { tint: { color: RED, k: 0.9 }, text: "closed to us" };
     },
   },
   {
     id: "io",
     label: "IO",
-    tip: "Information operations: our PR campaigns and influence agents",
+    tip: "Information operations: our influence agents' campaigns",
     key: [{ color: VIOLET, text: "campaigns and influence agents" }],
     read(g, id) {
       const level = g.media[id],

@@ -14,13 +14,23 @@ import {
   leadTask,
   placeTask,
   removeTask,
-  TASK_POINTS,
+  taskPoints,
+  addTalent,
   taskEta,
   taskWords,
+  talentWords,
 } from "../../../sim/intel/section";
+import { roleName, TALENT_LEADS, TALENT_STAY_DAYS } from "../../../sim/people/talent";
 import { DAY } from "../../../sim/core/time";
 import type { SectionTaskKind } from "../../../sim/core/state";
-import type { Aptitude, AnalystAptitude } from "../../../data/aptitudes";
+import {
+  APTITUDES,
+  aptitudeIds,
+  ROLES,
+  type Aptitude,
+  type AnalystAptitude,
+  type Role,
+} from "../../../data/aptitudes";
 import { useState } from "react";
 import { BANDS, SILVER, WEAKNESSES } from "../../../data/strains";
 import { strainView } from "../../../sim/campaign/strains";
@@ -455,11 +465,13 @@ const APT_ROLES: Record<AnalystAptitude, string> = {
 const TASK_RESULT: Record<SectionTaskKind, string> = {
   target: "next lead",
   source: "next candidate",
+  talent: "next specialist",
   lead: "next piece of evidence",
 };
-const TASK_ICON: Record<SectionTaskKind, "findings" | "asset" | "lead"> = {
+const TASK_ICON: Record<SectionTaskKind, "findings" | "asset" | "lead" | "hire"> = {
   target: "findings",
   source: "asset",
+  talent: "hire",
   lead: "lead",
 };
 const leans = (kind: SectionTaskKind) => leansOn(TASK_SKILLS[kind]);
@@ -495,9 +507,11 @@ function TaskQueue() {
         const detail =
           t.kind === "source"
             ? `${t.found} of ${REQUIREMENT_LEADS} candidates`
-            : lead && kase
-              ? `${pct(confidence(g, lead))} confidence · ${kase.evidence.length} of ${MAX_EVIDENCE} pieces`
-              : null;
+            : t.kind === "talent"
+              ? `${t.found} of ${TALENT_LEADS} found`
+              : lead && kase
+                ? `${pct(confidence(g, lead))} confidence · ${kase.evidence.length} of ${MAX_EVIDENCE} pieces`
+                : null;
         return (
           <QueueRow
             key={t.id}
@@ -525,7 +539,7 @@ function TaskQueue() {
                   ? { text: "idle", tip: `${idle} Its share of the effort goes on down the queue.` }
                   : { text: "waiting", tip: "The section works the tasks above it first" }
             }
-            progress={t.points / TASK_POINTS[t.kind]}
+            progress={t.points / taskPoints(t)}
             progressTip={`Toward the ${TASK_RESULT[t.kind]}`}
             remove={{
               label: "Remove",
@@ -552,6 +566,11 @@ const TASK_KINDS = [
     label: "Source development",
     tip: `HUMINT: find ${REQUIREMENT_LEADS} candidates of a kind in a region, as source leads to make contact with and recruit.`,
   },
+  {
+    id: "talent",
+    label: "Specialist",
+    tip: `OSINT: find ${TALENT_LEADS} people of a role strong in one aptitude, from records and publications. They join the candidates on a base's Hiring tab and wait ${TALENT_STAY_DAYS} days.`,
+  },
 ] as const;
 
 /** Tasking the section: what kind of task (targeting, or developing a source), then its focus, each
@@ -559,7 +578,9 @@ const TASK_KINDS = [
 function NewTask() {
   const g = useGame();
   const command = useStore((s) => s.command);
-  const [kind, setKind] = useState<"target" | "source">("target");
+  const [kind, setKind] = useState<"target" | "source" | "talent">("target");
+  const [role, setRole] = useState<Role>("scientist");
+  const [apt, setApt] = useState<Aptitude>("biology");
   const [scope, setScope] = useState("");
   const [asset, setAsset] = useState<AssetKind>("informant");
   const [regionId, setRegionId] = useState("");
@@ -575,7 +596,7 @@ function NewTask() {
       </optgroup>
     ));
   const [sk, sid] = scope.split(":");
-  const where = kind === "target" ? scope : regionId;
+  const where = kind === "target" ? scope : kind === "source" ? regionId : apt;
   return (
     <section className="task-form">
       <h4 className="section-title">Task the section</h4>
@@ -593,7 +614,46 @@ function NewTask() {
           </button>
         ))}
       </div>
-      {kind === "target" ? (
+      {kind === "talent" ? (
+        <>
+          <div className="task-field">
+            <span className="task-label">Role</span>
+            <div className="chips" role="radiogroup" aria-label="Role">
+              {ROLES.map((r) => (
+                <button
+                  key={r}
+                  role="radio"
+                  aria-checked={role === r}
+                  className={`chip${role === r ? " on" : ""}`}
+                  onClick={() => {
+                    setRole(r);
+                    setApt(aptitudeIds(r)[0]!);
+                  }}
+                >
+                  {roleName(r)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="task-field">
+            <span className="task-label">Skill</span>
+            <div className="chips" role="radiogroup" aria-label="Aptitude">
+              {APTITUDES[role].map((a) => (
+                <button
+                  key={a.id}
+                  role="radio"
+                  aria-checked={apt === a.id}
+                  className={`chip${apt === a.id ? " on" : ""}`}
+                  data-tip={`${a.name}: ${a.covers}`}
+                  onClick={() => setApt(a.id)}
+                >
+                  {a.short}
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      ) : kind === "target" ? (
         <label className="task-field">
           <span className="task-label">Focus</span>
           <select className="lead-select" value={scope} onChange={(e) => setScope(e.target.value)}>
@@ -611,8 +671,8 @@ function NewTask() {
       ) : (
         <>
           <div className="task-field">
-            <span className="task-label">Source</span>
-            <div className="chips" role="radiogroup" aria-label="Kind of source">
+            <span className="task-label">Agent</span>
+            <div className="chips" role="radiogroup" aria-label="Kind of agent">
               {(["informant", "facilitator", "pr"] as AssetKind[]).map((k) => (
                 <button
                   key={k}
@@ -622,7 +682,7 @@ function NewTask() {
                   data-tip={`${ASSET_KINDS[k].name}: ${ASSET_KINDS[k].gives}.`}
                   onClick={() => setAsset(k)}
                 >
-                  {ASSET_KINDS[k].name}
+                  {ASSET_KINDS[k].name.replace(/ agent$/, "")}
                 </button>
               ))}
             </div>
@@ -651,16 +711,23 @@ function NewTask() {
                   "Into the section's queue, below any investigations.",
                   `Leans on ${leans("target")}.`,
                 ]
-              : [
-                  `Put forward ${REQUIREMENT_LEADS} ${ASSET_KINDS[asset].name.toLowerCase()} candidates there: ${ASSET_KINDS[asset].gives}.`,
-                  `Leans on ${leans("source")}.`,
-                ]
+              : kind === "source"
+                ? [
+                    `Put forward ${REQUIREMENT_LEADS} ${ASSET_KINDS[asset].name.toLowerCase()} candidates there: ${ASSET_KINDS[asset].gives}.`,
+                    `Leans on ${leans("source")}.`,
+                  ]
+                : [
+                    `Find ${TALENT_LEADS} of them: ${talentWords(role, apt)}. They wait ${TALENT_STAY_DAYS} days on the Hiring tab.`,
+                    `Leans on ${leans("talent")}.`,
+                  ]
           }
           onClick={() =>
             command((s) =>
               kind === "target"
                 ? addTarget(s, { kind: sk as "house" | "region", id: sid! })
-                : addSource(s, asset, regionId),
+                : kind === "source"
+                  ? addSource(s, asset, regionId)
+                  : addTalent(s, role, apt),
             )
           }
         />

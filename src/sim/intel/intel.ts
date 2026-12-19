@@ -98,6 +98,8 @@ export const TASK_SKILLS: Record<SectionTaskKind, Requirement> = {
   target: { osint: 0.35, sigint: 0.35, humint: 0.2, ci: 0.1 },
   source: { humint: 0.6, ci: 0.25, osint: 0.15 },
   lead: { ci: 0.5, sigint: 0.2, osint: 0.15, humint: 0.15 },
+  // Records and publications; CI vets who turns up (user: HUMINT is for running agents).
+  talent: { osint: 0.8, ci: 0.2 },
 };
 
 /** What research adds to each discipline's productivity (DISCIPLINE_BOOSTS), summed. */

@@ -33,7 +33,7 @@ assessment (value, betrayal risk) uses only what we know.
   1–2; the others 1–2, else 0–1), more than a mission gives, so a
   dedicated handler keeps up with the shooters.
 * **What agents do is their occupation's job** (the three below).
-  **Informants come in two tiers** (user), never shown, set by who they are
+  **Source agents come in two tiers** (user), never shown, set by who they are
   (`sourceTier`):
   * **Low** (night porter, nurse, paramedic, bartender, taxi dispatcher...):
     they have seen **one nest** and tell it at the first good meeting. After
@@ -52,7 +52,7 @@ assessment (value, betrayal risk) uses only what we know.
   false leads are only weak ones (no double candidates, source leads or
   agents turned). They read like anyone else (they play frightened). The trap
   springs at any meeting after the first (more at the pitch): the handler
-  is taken unless a facilitator's ratline gets them out (secrecy −2). A good meeting may
+  is taken unless a support agent's ratline gets them out (secrecy −2). A good meeting may
   **catch** one (the handler's Insight, easier with their habits known):
   then **Spring their trap** turns their next meeting into a lead for an
   armed team (the old double plays: the sweep, the snatch, the escape
@@ -66,10 +66,10 @@ assessment (value, betrayal risk) uses only what we know.
   silently.
 * **Where contacts come from**: source leads (**Make contact**: no team is
   ever sent to a source), a **source requirement** (user: the analysts are
-  told who and where, "a facilitator in South China"; a task in the
+  told who and where, "a support agent in South China"; a task in the
   section's queue ([intelligence.md](intelligence.md)), leaning on HUMINT,
   then CI (which vets out doubles) and OSINT; it puts forward two
-  candidates, about a week at the start; an informant is placed near a den
+  candidates, about a week at the start; a source agent is placed near a den
   of the region, and where a house works some candidates are its doubles),
   and **Look for a source** around a known nest or
   den (one operative, 3 days): someone in its periphery, with a view of the
@@ -77,9 +77,9 @@ assessment (value, betrayal risk) uses only what we know.
 
 | Job | Does | Fee/month |
 |---|---|---|
-| Facilitator (user: access and ratline in one) | Gets us in and out: opens regions below 0 support to our jets, Europe included after the fall; hears operations there (0.1); runs the ratline to our nearest base (dashed green on the globe; a handler out of a double's trap 60%). $25k each time they act | $25k |
-| Influence | +0.004 support a day; halves bloodline media damage there | $30k |
-| Informant | Low tier: its one nest, at the first meeting, then nothing. High tier: HUMINT collection in its region (0.2), its den tree at debriefs (and the next when it falls), and operations reported unasked | $25k |
+| Support agent (user: access and ratline in one) | Gets us in and out: opens regions below 0 support to our jets, Europe included after the fall; hears operations there (0.1); runs the ratline to our nearest base (dashed green on the globe; a handler out of a double's trap 60%). $25k each time they act | $25k |
+| Influence agent | +0.004 support a day; halves bloodline media damage there | $30k |
+| Source agent | Low tier: its one nest, at the first meeting, then nothing. High tier: HUMINT collection in its region (0.2), its den tree at debriefs (and the next when it falls), and operations reported unasked | $25k |
 
 Fees scale ×0.6–1.6 by region funding, +15% per point of hostility, and by
 motive (money ×1.5, faith ×0.5, grievance ×0.8), fixed at recruitment.
@@ -114,7 +114,7 @@ shows the cells; each opens its file.
 * **Broken → turned (thralls only, never a vampire).** Only an interrogator
   **above 150** Tradecraft + Insight can turn one (130 once Thrall
   dependence is studied); a session, against 70.
-* **Turned → sent back to its house**: it goes home as our informant (half
+* **Turned → sent back to its house**: it goes home as our source agent (half
   fee) and **reveals the next node**: a nest's thrall, the den over it (or
   a den's worth of clues if that den is known or burned); a den's thrall,
   the lair as a den's intel.

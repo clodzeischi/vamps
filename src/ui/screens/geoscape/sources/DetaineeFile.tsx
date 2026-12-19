@@ -142,7 +142,7 @@ export function DetaineeFile({ c, base }: { c: Captive; base: Installation }) {
                 label="Send back to its house"
                 blocker={releaseToHouseBlocker(g, c.id)}
                 tip={[
-                  "It goes home as ours: our informant inside the house, at half the fee.",
+                  "It goes home as ours: our source agent inside the house, at half the fee.",
                   "It shows us the next step up the line: a nest's thrall, its den; a den's, the elder.",
                 ]}
                 onClick={() => command((s) => releaseToHouse(s, c.id))}

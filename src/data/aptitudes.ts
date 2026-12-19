@@ -124,7 +124,7 @@ export const APTITUDE_MIDDLE = 50;
 /** Aptitudes grow with use, up to this. */
 export const APTITUDE_CAP = 100;
 /** Growth with use: +1 per `fastDays` of full use up to `fastUntil`, then +1 per `slowDays`. */
-export const APTITUDE_GROWTH = { fastUntil: 75, fastDays: 15, slowDays: 45 };
+export const APTITUDE_GROWTH = { fastUntil: 75, fastDays: 7, slowDays: 21 };
 
 /** How much faster everyone's aptitudes grow in a Brutal campaign (no saving in battle). */
 export const BRUTAL_GROWTH = 1.1;

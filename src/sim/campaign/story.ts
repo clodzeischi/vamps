@@ -727,7 +727,7 @@ function cardinalsContact(s: GameState) {
     title: `The cardinal's contact, ${where.city}`,
     text:
       `${cap(withArticle(role))} in ${where.city} has watched the same building for weeks: people taken in after dark, the same van at the same hours, a neighbour not seen since. ${they} went to a priest I have known for thirty years, and will speak to one of ours, once, in person.\n\n` +
-      `The source is ${withArticle(role)}. Developed and recruited, they could work for us as an informant agent (${ASSET_KINDS.informant.gives}).`,
+      `The source is ${withArticle(role)}. Developed and recruited, they could work for us as a source agent (${ASSET_KINDS.informant.gives}).`,
   });
   announceLead(
     s,

@@ -16,7 +16,7 @@ import { openFile, openFileBlocker } from "../../../../sim/intel/sources";
 const detailWord = (q: number) => (q >= 0.75 ? "solid" : q >= 0.5 ? "fair" : "thin");
 const VIA_WORDS: Record<LeadVia, string> = {
   volunteer: "a walk-in (doubles more likely)",
-  humint: "HUMINT: one of our informants",
+  humint: "HUMINT: one of our source agents",
   osint: "OSINT: open sources",
   sigint: "SIGINT",
   news: "the news: everyone has seen it",
@@ -57,7 +57,7 @@ export function LeadPanel({ lead }: { lead: Lead }) {
         <div className="kv">
           <span>Could become</span>
           <span>
-            {ASSET_KINDS[lead.asset].name} agent ({lead.who})
+            {ASSET_KINDS[lead.asset].name} ({lead.who})
           </span>
         </div>
       )}

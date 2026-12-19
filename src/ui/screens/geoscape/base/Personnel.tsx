@@ -17,7 +17,13 @@ import {
   monthlyPersonnelCost,
 } from "../../../../sim/people/personnel";
 import { type StaffRole } from "../../../../data/aptitudes";
-import { type Installation, isCraftDeployed, isDeployed } from "../../../../sim/core/state";
+import {
+  type Candidate,
+  type Installation,
+  isCraftDeployed,
+  isDeployed,
+} from "../../../../sim/core/state";
+import { aptitudeName } from "../../../../sim/people/talent";
 import { formatDate } from "../../../../sim/core/time";
 import { ActionButton } from "../../../components/ActionButton";
 import { money } from "../../../format";
@@ -214,7 +220,7 @@ export function Hiring({ base }: { base: Installation }) {
             <div key={c.id} className="tr">
               <span className="td-name">{agentName(c)}</span>
               <AptCells p={c} />
-              <span />
+              <Spotted c={c} />
               <PayCell p={c} />
               <ActionButton
                 mini
@@ -236,6 +242,21 @@ export function Hiring({ base }: { base: Installation }) {
       <StaffCandidates base={base} kind="engineer" />
       <StaffCandidates base={base} kind="analyst" />
     </>
+  );
+}
+
+/** A specialist the section found (sim/people/talent.ts): marked, their file in the tip. */
+function Spotted({ c }: { c: Candidate }) {
+  if (!c.spotted) return <span />;
+  return (
+    <span>
+      <span
+        className="tag tag-good"
+        data-tip={`Found by the section: strong in ${aptitudeName(c.role, c.spotted.aptitude)}.\n${c.spotted.background}\nWaits for us until ${formatDate(c.spotted.until)}.`}
+      >
+        Found
+      </span>
+    </span>
   );
 }
 
@@ -272,7 +293,7 @@ function StaffCandidates({ base, kind }: { base: Installation; kind: StaffRole }
               <span className="td-name">{p.name}</span>
               <AptCells p={p} />
               <AptPad role={kind} />
-              <span />
+              <Spotted c={p} />
               <PayCell p={p} />
               <ActionButton
                 mini

@@ -515,6 +515,41 @@ test("the section's tasks are added, reordered by dragging, and removed", async 
   await page.keyboard.press("Escape");
 });
 
+test("the section is tasked to find a specialist, and who it finds is marked on the Hiring tab", async ({
+  game,
+  page,
+}) => {
+  await game.load("day-0");
+  await game.clearEvents();
+  await page.keyboard.press("4");
+  const box = page.locator(".task-form");
+  await box.getByRole("radio", { name: "Specialist" }).click();
+  await box.getByRole("radio", { name: "Operative" }).click();
+  await box.getByRole("radio", { name: "FTH" }).click();
+  await box.getByRole("button", { name: "Queue", exact: true }).click();
+  expect(
+    await game.read((s) =>
+      s.game!.section.tasks.map((t) => t.kind === "talent" && [t.role, t.aptitude]),
+    ),
+  ).toContainEqual(["operator", "faith"]);
+  await page.keyboard.press("Escape");
+  // Someone the section found: the first scientist candidate, as its search leaves them.
+  await page.evaluate(`{
+    const st = window.vamps.getState();
+    const base = st.game.installations.find((i) => i.kind === "base");
+    st.command((g) => {
+      const c = g.candidates.find((x) => x.role === "scientist");
+      c.aptitudes.biology = 72;
+      c.spotted = { aptitude: "biology", background: "A virologist.", until: g.time + 5e9 };
+      return null;
+    });
+    st.openBase(base.id, "personnel");
+  }`);
+  await page.getByRole("button", { name: "Hiring", exact: true }).click();
+  await expect(page.locator(".tag", { hasText: "Found" })).toHaveCount(1);
+  game.ok("the specialist search");
+});
+
 test("the memorial remembers the Order's dead on Personnel's third tab", async ({ game, page }) => {
   await game.load("day-100-1");
   await game.clearEvents();
