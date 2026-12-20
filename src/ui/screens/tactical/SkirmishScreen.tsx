@@ -5,7 +5,7 @@
 // shot; yellow: the TU run out); the wheel steps the level. HUD after
 // Paradise Cracked: the action panel bottom left around the active item
 // (the weapon, or a grenade or trauma kit held ready from the backpack
-// strip), with fire modes, reload, sneak and the inventory. Squad cards top
+// strip), with fire modes, reload, crouch and the inventory. Squad cards top
 // left: small (name, HP, TU), the selected one grown. Over each unit's head
 // a bar; a seen enemy's shows the chance to hit and grows into its card.
 // What the enemies in view see is filled on the floor (amber: unaware; red:
@@ -207,7 +207,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
   /** Where the selected agent can walk, and at what cost. */
   const r = useMemo(
     () => (me && myTurn && !activeItem && ready(me) ? reach(b, me) : null),
-    [b, me, myTurn, activeItem, me?.x, me?.y, me?.z, me?.tu, me?.overwatch, me?.sneak],
+    [b, me, myTurn, activeItem, me?.x, me?.y, me?.z, me?.tu, me?.overwatch, me?.crouched],
   );
   const squad = squadOf(b);
   const canCommand = (u: Unit) => u.side === "agent" && onMap(u) && u.bleeding === 0 && !u.stable;

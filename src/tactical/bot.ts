@@ -39,7 +39,7 @@ import {
   commandStabilize,
   commandMove,
   commandShoot,
-  setSneak,
+  commandCrouch,
   shotCost,
 } from "./commands";
 import { endTurn } from "./turns";
@@ -141,7 +141,7 @@ export function playOut(
 }
 
 // ---------------------------------------------------------------------------
-// The stealth bot: every agent sneaks. Concealed, it keeps off every tile an
+// The stealth bot: every agent creeps, crouched. Concealed, it keeps off every tile an
 // enemy in view sees (its path too), and:
 // * with a blade, goes for a tile beside an enemy (behind it, out of its
 //   cone) and takes it down; else edges closer unseen;
@@ -223,13 +223,13 @@ export function stealthTurn(b: Battle, log?: (e: BattleEvent[]) => void) {
       }
       const foes = visibleFoes(b, a).filter((f) => f.side === "enemy");
       const avoid = watched(b, SCOUT);
-      // Sneak (quiet steps, guns held) once anyone is near; walk while they're far.
+      // Crouch (quiet steps, guns held while unfound) once anyone is near; walk while they're far.
       const nearest = Math.min(
         ...enemies(b)
           .filter((e) => active(e))
           .map((e) => distance(e, a)),
       );
-      setSneak(a, nearest <= 8);
+      commandCrouch(b, a, nearest <= 8);
       if (!a.concealed) {
         // Found: a good shot back, else out of sight.
         const best = foes.sort(
@@ -298,7 +298,7 @@ export function stealthTurn(b: Battle, log?: (e: BattleEvent[]) => void) {
           );
       if (!ok) break;
     }
-    // Hidden, it holds its fire through the enemy's turn (sneaking: a blade still strikes).
-    if (a.concealed) setSneak(a, true);
+    // Hidden, it holds its fire through the enemy's turn (crouched: a blade still strikes).
+    if (a.concealed) commandCrouch(b, a, true);
   }
 }

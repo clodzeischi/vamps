@@ -5,10 +5,16 @@
 // a hash of its tile, and tinted a little, so a wood of thirty trees built
 // from three layers doesn't repeat. Drawn as one instanced mesh per shape.
 //
-// Summer: a trunk and three canopy layers. Winter: a taller trunk and three
-// or four bare branch clusters round its top (the snow shader lays snow on
-// what faces up). Bushes (hedges) are canopy clumps; in winter a browner,
-// thinner mass (a beech hedge keeps its dead leaves) with twigs poking out.
+// Summer: a trunk forking into limbs, and a crown of a few dozen leaf clumps
+// filling an ellipsoid (flatter underneath), darker inside and below, lighter
+// on top, with gaps the limbs show through. Winter: a taller trunk and four or
+// five bare boughs round its top (the snow shader lays snow on what faces up).
+// Bushes (hedges) are canopy clumps; in winter a browner, thinner mass (a
+// beech hedge keeps its dead leaves) with twigs poking out.
+//
+// A tree is never scaled to fit: by a building its crown leans away from it
+// and stops flat at the wall, as a real one is pruned; a bough that would go
+// into it turns away, or isn't there.
 //
 // Looks only: the rules still see one tile of high cover.
 import * as THREE from "three";
@@ -209,7 +215,8 @@ function trunk(seed: number, h: number, r0: number, r1: number): THREE.BufferGeo
 
 /** The shapes, grown on first use and shared by every map. */
 let shapes: {
-  canopy: THREE.BufferGeometry[];
+  /** Leaf clumps: lumps of radius 1. */
+  clump: THREE.BufferGeometry[];
   bush: THREE.BufferGeometry[];
   bough: THREE.BufferGeometry[];
   /** Some of each bough's points (every few vertices), to measure its spread as placed. */
@@ -222,7 +229,7 @@ function grown() {
   if (shapes) return shapes;
   const bough = [71, 83, 97, 101].map((s) => branches(s, 1.0, 0.1));
   return (shapes = {
-    canopy: [11, 23, 37].map((s) => unit(layer(s, 1.0, 0.8, 5))),
+    clump: [11, 23, 37, 43].map((s) => lump(rand(s), 1, 2)),
     bush: [41, 53, 67].map((s) => layer(s, 1.0, 0.8, 5)),
     bough,
     boughPts: bough.map((g) => {
@@ -236,19 +243,6 @@ function grown() {
   });
 }
 
-/** A canopy layer scaled to 1 across (its widest, any way it's turned) and 1 high, centred. */
-function unit(g: THREE.BufferGeometry): THREE.BufferGeometry {
-  g.computeBoundingBox();
-  const b = g.boundingBox!;
-  const pos = g.getAttribute("position") as THREE.BufferAttribute;
-  let rad = 0;
-  for (let i = 0; i < pos.count; i++) rad = Math.max(rad, Math.hypot(pos.getX(i), pos.getZ(i)));
-  const cy = (b.min.y + b.max.y) / 2;
-  g.translate(0, -cy, 0);
-  g.scale(0.5 / rad, 1 / (b.max.y - b.min.y), 0.5 / rad); // (normals follow)
-  return g;
-}
-
 /** Colour, a little off: lightness and hue nudged by up to `l` and `h`. */
 function tint(r: Rand, hex: number, l: number, h: number) {
   const c = new THREE.Color(hex);
@@ -256,6 +250,24 @@ function tint(r: Rand, hex: number, l: number, h: number) {
   c.getHSL(hsl);
   return c.setHSL(hsl.h + span(r, -h, h), hsl.s, hsl.l * (1 + span(r, -l, l))).getHex();
 }
+
+/** A tree's own green: the leaf colour shifted toward a yellower (lime, birch) or bluer, darker
+ *  (oak, beech) green, and lighter or darker. */
+function species(r: Rand, hex: number) {
+  const c = new THREE.Color(hex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  const k = span(r, -1, 1);
+  return c
+    .setHSL(hsl.h - 0.035 * k, hsl.s * (1 + 0.15 * k), hsl.l * (1 + span(r, -0.18, 0.18) + 0.1 * k))
+    .getHex();
+}
+
+/** A colour times k. */
+const shade = (hex: number, k: number) => new THREE.Color(hex).multiplyScalar(k).getHex();
+
+/** Open air for a crown at a world point (x, z): no building there. */
+export type Open = (x: number, z: number) => boolean;
 
 /**
  * Foliage gathered while a level is built, then drawn as one instanced mesh
@@ -279,25 +291,25 @@ export class FoliageBatch {
 
   /**
    * A tree on the floor at (x, y top, z); `seed` from its tile. Its crown (or
-   * winter boughs) fills the storey above, spreading at most `reach` metres
-   * from the trunk (clear of buildings); with `crown` false (the storey above
-   * isn't shown) only the trunk stands, cut at the walls' height.
+   * winter boughs) fills the storey above, kept out of buildings (`open`)
+   * without being shrunk; with `crown` false (the storey above isn't shown)
+   * only the trunk stands, cut at the walls' height.
    */
   tree(
     x: number,
     top: number,
     z: number,
-    o: { seed: number; winter: boolean; crown: boolean; reach: number; cut: number },
+    o: { seed: number; winter: boolean; crown: boolean; open: Open; cut: number },
     leaf: number,
     bark: number,
   ) {
-    const { winter } = o;
+    const { winter, open } = o;
     const r = rand(o.seed);
     const S = grown();
     const tall = span(r, 0.9, 1.12);
     const yaw0 = r() * Math.PI * 2;
     const barkC = tint(r, bark, 0.15, 0.01);
-    const trunkH = (winter ? 3.9 : 3.4) * tall;
+    const trunkH = (winter ? 3.9 : 3.2) * tall;
     const girth = span(r, 1.0, 1.2);
     const lx = span(r, -0.05, 0.05),
       lz = span(r, -0.05, 0.05);
@@ -318,86 +330,113 @@ export class FoliageBatch {
     // Where a height up the (leaning) trunk is.
     const lean = new THREE.Quaternion().setFromEuler(new THREE.Euler(lx, yaw0, lz, "YXZ"));
     const on = (h: number) => new THREE.Vector3(0, h, 0).applyQuaternion(lean).add(base);
-    // The crown's radius: about two metres, less where a building is near.
-    const R = Math.max(0.6, Math.min(span(r, 1.9, 2.3), o.reach));
+    // The crown's radius, about two metres; leaning up to 0.8 m away from what's built round it.
+    const R = span(r, 1.9, 2.3);
+    let ax = 0,
+      az = 0;
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      if (!open(x + Math.cos(a) * R, z + Math.sin(a) * R))
+        ((ax -= Math.cos(a)), (az -= Math.sin(a)));
+    }
+    const al = Math.hypot(ax, az);
+    const shift = al ? Math.min(0.8, 0.25 * al) / al : 0;
+    const away = new THREE.Vector3(ax * shift, 0, az * shift);
     if (!winter) {
-      // Three layers, widest in the middle, in this tree's own order.
-      const order = [0, 1, 2].sort(() => r() - 0.5);
-      const c = tint(r, leaf, 0.14, 0.025);
-      const D = 2 * R;
-      const y0 = 2.4 * tall;
-      const slots = [
-        { y: y0 + 0.7, w: D * 0.85, h: 1.5 },
-        { y: y0 + 1.7, w: D, h: 1.7 },
-        { y: y0 + 2.7, w: D * 0.7, h: 1.4 },
-      ];
-      slots.forEach((sl, i) => {
-        const g = S.canopy[order[i]!]!;
-        const sw = sl.w * span(r, 0.9, 1.0);
-        const p = on(sl.y).add(new THREE.Vector3(span(r, -0.1, 0.1), 0, span(r, -0.1, 0.1)));
+      // Limbs: three or four boughs forking up from the trunk into the crown.
+      const limbs = 3 + (r() < 0.5 ? 1 : 0);
+      for (let i = 0; i < limbs; i++)
+        this.bough(on(trunkH * span(r, 0.62, 0.85)), r, span(r, 1.0, 1.3) * tall, barkC, open, {
+          yaw: yaw0 + (i / limbs) * Math.PI * 2 + span(r, -0.4, 0.4),
+          pitch: span(r, 0.35, 0.7),
+          roll: span(r, -0.15, 0.15),
+        });
+      // The crown: clumps through an ellipsoid, most toward its skin, few underneath.
+      const H = span(r, 1.4, 1.7) * tall;
+      const centre = on(trunkH + H * 0.55).add(away);
+      const c = species(r, leaf);
+      const u = new THREE.Vector3();
+      const clear = (p: THREE.Vector3, m: number) =>
+        open(p.x, p.z) &&
+        open(p.x + m, p.z) &&
+        open(p.x - m, p.z) &&
+        open(p.x, p.z + m) &&
+        open(p.x, p.z - m);
+      for (let i = 0; i < 40; i++) {
+        u.set(span(r, -1, 1), span(r, -1, 1), span(r, -1, 1));
+        if (u.lengthSq() > 1 || u.lengthSq() < 0.01) continue;
+        u.normalize();
+        if (u.y < -0.35 && r() < 0.6) continue;
+        const f = Math.sqrt(span(r, 0.3, 1.0));
+        const p = new THREE.Vector3(u.x * R * f, u.y * H * f * (u.y < 0 ? 0.7 : 1), u.z * R * f)
+          .multiplyScalar(0.66)
+          .add(centre);
+        const cr = span(r, 0.62, 0.95) * (0.75 + 0.25 * f);
+        if (!clear(p, cr * 0.6)) continue;
+        // Lit on top and at the skin; in its own shade inside and below.
+        const lit = 0.7 + 0.32 * ((u.y * f + 1) / 2) + 0.12 * f;
         this.put(
-          g,
+          S.clump[Math.floor(r() * S.clump.length)]!,
           "leaves",
           FoliageBatch.mtx(
             p,
             r() * Math.PI * 2,
-            span(r, -0.12, 0.12),
-            span(r, -0.12, 0.12),
-            new THREE.Vector3(sw, sl.h * span(r, 0.85, 1.12), sw),
+            span(r, -0.4, 0.4),
+            span(r, -0.4, 0.4),
+            new THREE.Vector3(cr, cr * span(r, 0.75, 0.95), cr),
           ),
-          tint(r, c, 0.06, 0.01),
+          tint(r, shade(c, lit), 0.06, 0.012),
         );
-      });
+      }
       return;
     }
     // Winter: four or five boughs round the trunk's top half, and a leader.
     const n = 4 + (r() < 0.5 ? 1 : 0);
     for (let i = 0; i < n; i++) {
       const yaw = yaw0 + (i / n) * Math.PI * 2 + span(r, -0.4, 0.4);
-      this.bough(base, on(trunkH * span(r, 0.6, 0.9)), r, R, span(r, 1.3, 1.7) * tall, barkC, {
+      this.bough(on(trunkH * span(r, 0.6, 0.9)), r, span(r, 1.3, 1.7) * tall, barkC, open, {
         yaw,
         pitch: span(r, 0.45, 0.85),
         roll: span(r, -0.15, 0.15),
       });
     }
-    this.bough(base, on(trunkH * 0.95), r, R, span(r, 0.8, 1.05) * tall, barkC, {
+    this.bough(on(trunkH * 0.95), r, span(r, 0.8, 1.05) * tall, barkC, open, {
       yaw: r() * 6.3,
       pitch: span(r, -0.2, 0.2),
       roll: span(r, -0.2, 0.2),
     });
   }
 
-  /** A bough at `at`, its size `want` but shrunk to spread no more than R from the trunk's foot (horizontally). */
+  /** A bough at `at`, `size` long, turned as asked; turned round in steps of 45° while it would
+   *  reach into a building, and left out if it can't help it (never shrunk). */
   private bough(
-    foot: THREE.Vector3,
     at: THREE.Vector3,
     r: Rand,
-    R: number,
-    want: number,
+    size: number,
     c: number,
+    open: Open,
     turn: { yaw: number; pitch: number; roll: number },
   ) {
     const S = grown();
     const k = Math.floor(r() * S.bough.length);
-    const q = new THREE.Quaternion().setFromEuler(
-      new THREE.Euler(turn.pitch, turn.yaw, turn.roll, "YXZ"),
-    );
-    const ox = at.x - foot.x,
-      oz = at.z - foot.z;
-    // Its spread at size 1, turned as placed; then the size that keeps it within R.
-    let s = want;
     const v = new THREE.Vector3();
-    for (const p of S.boughPts[k]!) {
-      v.copy(p).applyQuaternion(q);
-      const len = Math.hypot(v.x, v.z);
-      if (len * s + Math.hypot(ox, oz) > R) s = Math.max(0.3, (R - Math.hypot(ox, oz)) / len);
+    for (let step = 0; step < 8; step++) {
+      const q = new THREE.Quaternion().setFromEuler(
+        new THREE.Euler(turn.pitch, turn.yaw + (step * Math.PI) / 4, turn.roll, "YXZ"),
+      );
+      const fits = S.boughPts[k]!.every((p) => {
+        v.copy(p).applyQuaternion(q).multiplyScalar(size).add(at);
+        return open(v.x, v.z);
+      });
+      if (!fits) continue;
+      this.put(
+        S.bough[k]!,
+        "bark",
+        new THREE.Matrix4().compose(at, q, new THREE.Vector3(size, size, size)),
+        c,
+      );
+      return;
     }
-    this.put(
-      S.bough[k]!,
-      "bark",
-      new THREE.Matrix4().compose(at, q, new THREE.Vector3(s, s, s)),
-      c,
-    );
   }
 
   /** A bush (a tile of hedge) on the floor at (x, y top, z). */

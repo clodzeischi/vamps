@@ -38,7 +38,7 @@ describe("a dud on the battlescape", () => {
   it("a civilian who sees one of ours is a witness, once", () => {
     const b = setup();
     const a = agents(b)[0]!;
-    Object.assign(a, { x: 10, y: 6, tu: 100, sneak: false });
+    Object.assign(a, { x: 10, y: 6, tu: 100, crouched: false });
     const civ = b.units.find((u) => u.kind === "civilian")!;
     civ.facing = -Math.PI / 2; // up the map, toward the agent
     commandMove(b, a, P(10, 9));

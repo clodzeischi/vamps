@@ -1,5 +1,5 @@
 // The buttons of the action panel, bottom left (after Paradise Cracked): the
-// weapon console (fire modes, reload), the agent's own (sneak, backpack,
+// weapon console (fire modes, reload), the agent's own (crouch, backpack,
 // inventory), and Evacuate beside End turn. Each is a plain description; the
 // screen draws them and the keyboard runs them.
 import { AMMO, CALIBRES, isAmmo } from "../../../data/ammo";
@@ -9,13 +9,13 @@ import {
   commandReload,
   onLandingZone,
   reloadBlocker,
+  commandCrouch,
   reloadPlan,
-  setSneak,
   shotCost,
 } from "../../../tactical/commands";
 import {
+  CROUCH,
   modesOf,
-  SNEAK,
   TU_COST,
   type Battle,
   type BattleEvent,
@@ -49,7 +49,7 @@ export interface CommandContext {
   usableCount: number;
   stripOpen: boolean;
   act: (result: BattleEvent[] | string) => void;
-  /** Redraw after a change made in place (fire mode, sneak). */
+  /** Redraw after a change made in place (fire mode). */
   bump: () => void;
   toggleStrip: () => void;
   openInventory: () => void;
@@ -113,25 +113,30 @@ function fireModeCommand(c: CommandContext, mode: ShotMode): Command {
   };
 }
 
-/** Sneak, the backpack strip, the inventory. */
+/** Why crouching or standing up can't be done now (the same checks as the command, none of its effect). */
+function commandCrouchBlocker(c: CommandContext): string | null {
+  const r = commandCrouch(c.b, { ...c.me }, !c.me.crouched);
+  return typeof r === "string" ? r : null;
+}
+
+/** Crouch, the backpack strip, the inventory. */
 export function agentCommands(c: CommandContext): Command[] {
   const { me } = c;
-  const sneak: Command = {
-    id: "sneak",
+  const crouch: Command = {
+    id: "crouch",
     icon: "status-covert",
-    label: "Sneak",
-    key: "sneak",
-    on: me.sneak,
-    blocker: null,
+    label: "Crouch",
+    key: "crouch",
+    on: me.crouched,
+    blocker: commandCrouchBlocker(c),
     tip: [
-      me.sneak ? "Sneaking: on." : "Sneaking: off.",
-      `Cost: ${SNEAK.move}× TU. Heard at ${SOUND.sneak} tile (${stepSound({ ...me, sneak: false })} walking).`,
-      "Operator holds reaction fire. Can be used for knife takedowns from behind.",
+      me.crouched ? "Crouched." : "Standing.",
+      `${me.crouched ? "Standing up" : "Crouching"}: ${TU_COST.stance} TU.`,
+      "A smaller target, and a steadier aim.",
+      `Moves at ${CROUCH.move}× TU, heard at ${SOUND.crouched} tile (${stepSound({ ...me, crouched: false })} walking).`,
+      "Unseen, holds reaction fire. Comes up behind for knife takedowns.",
     ],
-    run: () => {
-      setSneak(me, !me.sneak);
-      c.bump();
-    },
+    run: () => c.act(commandCrouch(c.b, me, !me.crouched)),
   };
   const backpack: Command = {
     id: "backpack",
@@ -153,7 +158,7 @@ export function agentCommands(c: CommandContext): Command[] {
     tip: ["The operator's kit and stats."],
     run: c.openInventory,
   };
-  return [sneak, backpack, inventory];
+  return [crouch, backpack, inventory];
 }
 
 /** Leave the battle from the landing zone. */

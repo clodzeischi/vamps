@@ -80,7 +80,7 @@ export function headInfos(b: Battle, me: Unit | undefined, foes: Unit[]): HeadIn
         u.side === "enemy" && u.overwatch ? "REACT" : "",
         u.haemorrhage ? "BLEEDING" : "",
         u.side === "agent" && u.concealed ? "HIDDEN" : "",
-        u.side === "agent" && u.sneak ? "SNEAK" : "",
+        u.side === "agent" && u.crouched ? "CROUCH" : "",
         u.dominated ? "DOM" : "",
         u.drone === "fpv" ? fuseTag(b, u) : "",
       ].filter(Boolean),

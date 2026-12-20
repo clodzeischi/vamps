@@ -6,7 +6,7 @@ import {
   enemies,
   INV_TU,
   modesOf,
-  SNEAK,
+  CROUCH,
   RUMMAGE_TU,
   tuCost,
   TU_COST,
@@ -14,13 +14,13 @@ import {
   type Unit,
 } from "./battle";
 import {
+  commandCrouch,
   commandUnload,
   commandHeal,
   commandIncendiary,
   commandReload,
   commandShoot,
   holdForReactions,
-  setSneak,
   reloadBlocker,
   shotCost,
 } from "./commands";
@@ -365,16 +365,39 @@ describe("the inventory on the battlescape", () => {
   });
 });
 
-describe("sneaking and reaction fire", () => {
-  it("sneaking costs half again per step and quietens it to the next tile", () => {
+describe("crouching and reaction fire", () => {
+  it("crouched, each step costs half again and is heard only on the next tile", () => {
     const b = duel(P(15, 15));
     const a = agents(b)[0]!;
     a.tradecraft = 40; // a step heard 3 tiles off
     const walk = tuTo(b, reach(b, a), P(2, 6))!;
     expect(stepSound(a)).toBe(3);
-    setSneak(a, true);
-    expect(tuTo(b, reach(b, a), P(2, 6))).toBe(walk * SNEAK.move);
+    a.crouched = true;
+    expect(tuTo(b, reach(b, a), P(2, 6))).toBe(walk * CROUCH.move);
     expect(stepSound(a)).toBe(1);
+  });
+
+  it("crouching and standing up take time; without it, the agent stays as it is", () => {
+    const b = duel();
+    const a = agents(b)[0]!;
+    expect(commandCrouch(b, a, true)).toEqual([]);
+    expect(a.crouched).toBe(true);
+    expect(a.tu).toBe(100 - TU_COST.stance);
+    a.tu = TU_COST.stance - 1;
+    expect(commandCrouch(b, a, false)).toMatch(/TU/);
+    expect(a.crouched).toBe(true);
+  });
+
+  it("crouched and unfound, an agent holds its fire through the enemy's turn; found, it reacts", () => {
+    const b = duel();
+    const a = agents(b)[0]!;
+    a.crouched = true;
+    a.concealed = true;
+    holdForReactions(b);
+    expect(a.overwatch).toBe(false);
+    a.concealed = false;
+    holdForReactions(b);
+    expect(a.overwatch).toBe(true);
   });
 
   it("at the end of the turn, agents with time and rounds hold them for reaction fire; not without rounds", () => {

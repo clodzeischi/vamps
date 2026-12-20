@@ -17,11 +17,13 @@
 //   holds its ground and looks about.
 // * A pod stands down after CALM_AFTER turns with nothing seen or heard, if
 //   it knows of no agent and the house hasn't lost anyone.
-import type { Pt3 } from "./map/map";
+import { COVER_HALF, type Pt3 } from "./map/map";
 import {
   active,
   agents,
+  canCrouch,
   knownAgents,
+  TU_COST,
   attackCost,
   battleRng,
   enemies,
@@ -224,7 +226,10 @@ export function enemyTurn(b: Battle): BattleEvent[] {
     const pod = e.alerted
       ? enemies(b).filter((u) => u.pod === e.pod && u.alerted && ready(u))
       : [e];
-    for (const u of pod) done.add(u.id);
+    for (const u of pod) {
+      done.add(u.id);
+      rise(b, u);
+    }
     events.push(...(pod.length > 1 ? podTurn(b, pod) : alone(b, e)));
   }
   for (const d of patrolDrones(b)) if (!b.result) events.push(...patrol(b, d));
@@ -584,6 +589,8 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
       const now = bestTarget(b, e, e);
       // One the side has attacked as often as the difficulty allows this turn: it holds instead.
       if (now && now.chance >= 15 && e.tu >= snap && !capped(b, now.unit)) {
+        // Down on a knee to shoot, when that costs it no shot.
+        if (Math.floor((e.tu - TU_COST.stance) / snap) === Math.floor(e.tu / snap)) crouch(e, true);
         e.tu -= snap;
         face(e, now.unit);
         tally(b, now.unit);
@@ -632,7 +639,32 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
     events.push(...scan(b, e));
     break;
   }
+  ducks(b, e, snap);
   return events;
+}
+
+/** Crouches or stands up (TU_COST.stance), when it can: the AI's own, holding or not. */
+function crouch(e: Unit, on: boolean) {
+  if (e.crouched === on || !canCrouch(e) || e.tu < TU_COST.stance) return;
+  e.tu -= TU_COST.stance;
+  e.crouched = on;
+}
+
+/** Crouched with nobody it knows of in sight: it stands, to move at a walk. */
+function rise(b: Battle, e: Unit) {
+  if (e.crouched && !visibleFoes(b, e).length) crouch(e, false);
+}
+
+/**
+ * Its turn done beside low cover that faces someone it knows of: it ducks behind it, when that
+ * leaves the time for a shot it's holding (or it holds none).
+ */
+function ducks(b: Battle, e: Unit, snap: number) {
+  if (e.crouched || !canCrouch(e) || !active(e)) return;
+  const behind = knownAgents(b).some(
+    (a) => coverAgainst(b.map, e, a.seenAt ?? a).cover === COVER_HALF,
+  );
+  if (behind && (e.tu - TU_COST.stance >= snap || e.tu < snap)) crouch(e, true);
 }
 
 /**

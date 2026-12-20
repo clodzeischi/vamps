@@ -301,7 +301,7 @@ export type MaterialKey = keyof typeof MATERIALS;
  * a quiet level so units and items read; the relief and the light do the
  * work). Models keep all of theirs.
  */
-const SCENERY_CONTRAST = 0.45;
+export const SCENERY_CONTRAST = 0.45;
 const SCENERY_TONE = tone(SCENERY_CONTRAST);
 
 /**

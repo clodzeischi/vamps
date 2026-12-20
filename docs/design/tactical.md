@@ -27,10 +27,19 @@ and `tactical/battle.ts` (units, TU).
   in that mode (an aimed shot, a whole burst; wider cone, no crits), so the
   blue of the move range is what leaves that shot's TU; one with a blade strikes an enemy that steps next to it. No
   overwatch or hunker. Enemies react the same way.
-* **Sneak** (free toggle): steps cost 1.5× and are heard only on the next
-  tile; an enemy notices a sneaking operative only in its cone, not its
-  close ring (a knife can come up behind); it holds its gun's reaction fire
-  (a blade still strikes).
+* **Crouch** (C, 4 TU to crouch or to stand; after X-COM and Paradise
+  Cracked; user 2026-12-20): agents and thralls (not vampires or ferals).
+  Crouched, a figure is two thirds its height, so a smaller target anywhere
+  and only head and shoulders over low cover (nobody crouches on their
+  own); its cone is ×0.85; it walks with the sneak clip, its steps cost
+  1.5× and are heard only on the next tile. An enemy notices a crouched
+  operative only in its cone, not its close ring (a knife can come up
+  behind); crouched and still concealed, it holds its gun's reaction fire
+  (a blade still strikes); once found, it reacts. A shot is fired from the
+  standing shoulder (it rises over its cover to fire). The AI: a crouched
+  thrall with nobody in sight stands to move; it kneels to shoot when that
+  costs it no shot, and ends its turn crouched behind low cover that faces
+  someone it knows of.
 * **Movement** is any-angle (Theta*), costed by distance. Nobody walks
   through anybody. An operative who spots a new enemy stops there and keeps
   the TU.
@@ -490,7 +499,7 @@ and what it hears follows fixed ranges.
   Operatives start facing into the map.
 * **Hearing**: everyone hears sounds within their reach; walls and floors
   cut it to 60%. A step 4 tiles (an operative's 1 less per 40 Tradecraft; a
-  vampire's 2; sneaking 1); a blow 3; unsuppressed gunfire, a blast or a
+  vampire's 2; crouched 1); a blow 3; unsuppressed gunfire, a blast or a
   flashbang 20/25/30 by difficulty. Suppressed guns and crossbows are
   silent.
 * **What hearing does**: the team is shown a marker where it heard someone
@@ -634,11 +643,11 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
 
 * **Squad cards** top left; the selected one shows weapon, rounds, HP and
   TU bars (blue: can still attack; gold: the attack's reserve).
-* **Over each unit** a health bar with its state (SNEAK, REACT, TORPOR,
+* **Over each unit** a health bar with its state (CROUCH, REACT, TORPOR,
   BLEEDING…); hovering a seen enemy grows it into its card. It drops the
   moment the harm shows (the number pops up as a round strikes, a grenade
   goes off), not when the act is over (user).
-* **Action panel** bottom left: the operative's buttons (Sneak, Backpack,
+* **Action panel** bottom left: the operative's buttons (Crouch, Backpack,
   Inventory) and the weapon console (the active item, fire modes, reload).
   Backpack opens a strip of grenades, kits and devices to hold ready
   ([inventory.md](inventory.md)). Evacuate and End turn bottom right;
@@ -656,7 +665,7 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
 * **Camera** starts close, south-west of the landing zone looking in: about
   0.45 of the map's width back (user: closer, 2026-12-08); no zoom.
 * **Keys**: 1–8 operatives, Tab next, Enter end turn, T shoot, M fire mode,
-  L reload, U backpack, G incendiary, C sneak, I inventory, X evacuate,
+  L reload, U backpack, G incendiary, C crouch, I inventory, X evacuate,
   WASD pan, Q/E rotate, R/F levels.
 * **Skirmish** (main menu): mission type, loadout (`tactical/loadouts.ts`:
   eight roles each, a smaller team taking the first few; low vis,

@@ -203,6 +203,20 @@ export const MIGRATIONS: Record<number, (state: Record<string, unknown>) => void
     const sold = (state.market as { sold?: Record<string, unknown> } | undefined)?.sold;
     for (const id of Object.keys(sold ?? {})) if (gone.has(id)) delete sold![id];
   },
+  /** 21 → 22: crouching is a stance taken with C (docs/DECISIONS.md, 2026-12-20). A battle under
+   *  way: each unit's `sneak` becomes `crouched`. */
+  21(state) {
+    type B = { units?: Record<string, unknown>[] } | undefined;
+    const battle = (b: B) => {
+      for (const u of b?.units ?? []) {
+        u.crouched = !!u.sneak;
+        delete u.sneak;
+      }
+    };
+    for (const m of (state.missions ?? []) as { battle?: { live?: { battle?: B } } }[])
+      battle(m.battle?.live?.battle);
+    battle((state.defence as { live?: { battle?: B } } | undefined)?.live?.battle);
+  },
 };
 
 export function migrate(state: Record<string, unknown>, from: number): unknown {

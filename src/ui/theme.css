@@ -1285,7 +1285,7 @@ button.row-button.kv.small { font-size: var(--fs-small); }
 
 /* ----- The action panel, bottom left (Paradise Cracked style, user 2026-11-18) -----
    Two function groups that read apart at a glance:
-     the agent    round steel buttons in a column (sneak, backpack, inventory), cold blue light
+     the agent    round steel buttons in a column (crouch, backpack, inventory), cold blue light
      the weapon   a console: the active item in a recessed well, square brass keys in a sunken tray
                   (fire modes, then reload set apart) */
 .battle-panel { position: absolute; left: 16px; bottom: 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }

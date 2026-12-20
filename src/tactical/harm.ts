@@ -229,7 +229,7 @@ function figures(b: Battle): Figure[] {
       x: u.x,
       y: u.y,
       z: u.z,
-      h: figureHeight(b.map, u, u.kind),
+      h: figureHeight(u, u.kind),
       r: u.kind === "drone" ? DRONE_BODY.r : FIGURE.radius,
       ...(u.kind === "drone" ? { base: DRONE_BODY.base } : {}),
     });

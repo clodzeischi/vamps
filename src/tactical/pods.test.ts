@@ -137,3 +137,26 @@ describe("roll call", () => {
     for (const e of es.slice(6)) expect(e.rally).toEqual(b.muster);
   });
 });
+
+describe("crouching", () => {
+  it("a thrall facing the team over low cover ends its turn crouched behind it", () => {
+    const m = field();
+    setTile(m, 11, 10, 0, T.LOW, "crate");
+    const b = setup(m, P(2, 10), [P(12, 10)], { night: false });
+    const a = agents(b)[0]!;
+    Object.assign(a, { concealed: false, ammo: 0, overwatch: false });
+    const t = enemies(b)[0]!;
+    Object.assign(t, { alerted: true, post: P(12, 10) }); // it holds there
+    enemyTurn(b);
+    expect(t).toMatchObject(P(12, 10));
+    expect(t.crouched).toBe(true);
+  });
+
+  it("crouched with nobody in sight, a thrall stands to move", () => {
+    const b = setup(field(), P(2, 10), [P(30, 10)]);
+    const t = enemies(b)[0]!;
+    t.crouched = true;
+    enemyTurn(b);
+    expect(t.crouched).toBe(false);
+  });
+});

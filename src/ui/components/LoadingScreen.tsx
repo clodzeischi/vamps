@@ -14,7 +14,7 @@ const HINTS = [
   "Right-click moves; left-click selects and shoots.",
   "The wheel steps through the levels of a building.",
   "Tab picks the next operative; a number key picks one, pressed again it looks at them.",
-  "Next to low cover, operatives crouch behind it.",
+  "Crouch behind low cover: a smaller target, and a steadier aim.",
   "Q and E turn the camera; WASD pans.",
   "Blue outline: there's still time to shoot after the move.",
 ];

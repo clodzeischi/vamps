@@ -3,37 +3,57 @@ import type { Feature } from "./patch";
 
 const f = (x: number) => x.toFixed(4);
 
+/** 3D cells, for foliage (patterns on a lumpy crown with no seams where a 2D projection would
+ *  switch planes): x the distance to the nearest point, y its hash. */
+const LF_DECL = /* glsl */ `
+vec3 lfHash3(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+  p += dot(p, p.yxz + 33.33);
+  return fract((p.xxy + p.yxx) * p.zyx);
+}
+vec2 lfCells(vec3 p) {
+  vec3 n = floor(p), f = fract(p);
+  float md = 8.0, id = 0.0;
+  for (int k = -1; k <= 1; k++)
+    for (int j = -1; j <= 1; j++)
+      for (int i = -1; i <= 1; i++) {
+        vec3 g = vec3(float(i), float(j), float(k));
+        vec3 o = lfHash3(n + g);
+        vec3 r = g + o - f;
+        float d = dot(r, r);
+        if (d < md) { md = d; id = o.x; }
+      }
+  return vec2(sqrt(md), id);
+}
+`;
+
 /**
- * Leaves: overlapping clusters (cells), each its own shade, lit on top and
- * dark in the gaps between them; a finer layer of single leaves; the
- * underside in shadow; sun-yellowed patches. `size`: clusters a metre.
+ * Leaves: clusters of leaves (3D cells), each its own shade, deep shade
+ * between them; single leaves within, catching the light; the underside in
+ * shadow; sun-yellowed patches. `size`: clusters a metre.
  */
 export function leaves(name: string, size: number): Feature {
   return {
     name,
     bump: 1.4,
+    decl: LF_DECL,
     color: /* glsl */ `
 {
   vec3 base = diffuseColor.rgb;
-  // Warped, so clusters wander instead of sitting in a grid.
-  vec2 q = sUV * ${f(size)};
-  q += vec2(sFbm(q * 0.35, 3), sFbm(q * 0.35 + 7.0, 3)) * 1.4;
-  vec3 c1 = sCells(q);
-  vec3 c2 = sCells(q * 2.7 + 17.0);
-  float d1 = sFade(q.x), d2 = sFade(q.x * 2.7);
-  // Clusters: lit crowns, shaded on one side (the sun is up and to the side).
-  float dome1 = 1.0 - smoothstep(0.0, 0.9, c1.x);
-  float dome2 = 1.0 - smoothstep(0.0, 0.75, c2.x);
-  vec3 col = base * mix(1.0, 0.75 + 0.5 * c1.z, d1);
-  col *= mix(1.0, 0.7 + 0.45 * dome1, d1);
-  col = mix(col, base * vec3(1.15, 1.22, 0.82) * (0.8 + 0.4 * c2.z), dome2 * 0.35 * d2);
-  // Holes: deep shade where the foliage thins, in patches, not round every cluster.
-  float hole = smoothstep(0.62, 0.78, sFbm(q * 0.55 + 3.0, 3)) * (1.0 - dome1 * 0.6);
-  col *= 1.0 - 0.6 * hole * d1;
-  col *= mix(0.5, 1.05, smoothstep(-0.8, 0.7, sN.y));
-  col *= mix(vec3(1.0), vec3(1.18, 1.05, 0.65), smoothstep(0.55, 0.8, sFbm(sUV * 0.5, 3)) * 0.5);
+  vec3 lp = sP * ${f(size)};
+  vec2 c1 = lfCells(lp);
+  vec2 c2 = lfCells(lp * 3.1 + 17.0);
+  float d1 = sFadeAt(${f(size)}, sPx), d2 = sFadeAt(${f(size * 3.1)}, sPx);
+  float dome1 = 1.0 - smoothstep(0.0, 0.85, c1.x);
+  float dome2 = 1.0 - smoothstep(0.0, 0.7, c2.x);
+  vec3 col = base * mix(1.0, 0.74 + 0.52 * c1.y, d1);
+  col *= mix(0.86, 0.55 + 0.6 * dome1, d1);
+  col *= mix(1.0, 0.72 + 0.42 * dome2, d2);
+  col = mix(col, col * vec3(1.12, 1.18, 0.82), dome2 * c2.y * 0.6 * d2);
+  col *= mix(0.45, 1.08, smoothstep(-0.7, 0.75, sN.y));
+  col *= mix(vec3(1.0), vec3(1.16, 1.05, 0.68), smoothstep(0.55, 0.8, sFbm(sP.xz * 0.5, 3)) * 0.45);
   diffuseColor.rgb = col;
-  sH = (dome1 * 0.04 * d1 + dome2 * 0.015 * d2) * (1.0 - hole);
+  sH = dome1 * 0.04 * d1 + dome2 * 0.015 * d2;
 }
 `,
   };

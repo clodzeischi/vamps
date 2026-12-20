@@ -19,7 +19,7 @@ import {
   onMap,
   TU_PER_TILE,
   DRONE,
-  SNEAK,
+  CROUCH,
   TU_COST,
   unitAt,
   type BattleEvent,
@@ -90,7 +90,7 @@ export function reach(b: Battle, u: Unit, budget = u.tu, anyAngle = true): Reach
   cost.set(start, 0);
   const blocked = new Set<number>();
   for (const o of b.units) if (onMap(o) && o !== u) blocked.add(idx(m, o.x, o.y, o.z));
-  const tile = TU_PER_TILE * (u.sneak ? SNEAK.move : 1);
+  const tile = TU_PER_TILE * (u.crouched ? CROUCH.move : 1);
   // May a straight walk pass over a tile? Asked many times of each, so remembered (0: not asked yet, 1: no, 2: yes).
   const asked = new Uint8Array(m.w * m.h * m.levels);
   const clear = Array.from({ length: m.levels }, (_, z) => (x: number, y: number) => {
@@ -267,7 +267,14 @@ export function walk(
   const seen = (p: Pt3) => u.side === "agent" || seenByAgents(b, p, u);
   let segSeen = seen(u);
   const flush = () => {
-    if (seg.length) events.push({ kind: "move", unit: u.id, path: seg, seen: segSeen });
+    if (seg.length)
+      events.push({
+        kind: "move",
+        unit: u.id,
+        path: seg,
+        seen: segSeen,
+        ...(u.crouched ? { crouched: true } : {}),
+      });
     seg = [];
     segSeen = seen(u);
   };
@@ -374,7 +381,7 @@ export function walk(
       flush();
       if (charged !== undefined) {
         const used = Math.ceil(
-          pathCost(start, walked) * (u.sneak ? SNEAK.move : 1) + doors * TU_COST.door - 1e-6,
+          pathCost(start, walked) * (u.crouched ? CROUCH.move : 1) + doors * TU_COST.door - 1e-6,
         );
         u.tu += Math.max(0, charged - used);
       }
@@ -598,8 +605,8 @@ export const SOUND = {
   /** A step: a thrall's, an agent's (less with Tradecraft: −1 a 40); a vampire's is soft. */
   step: 4,
   vampireStep: 2,
-  /** Sneaking: heard only next to the agent. */
-  sneak: 1,
+  /** Crouched: heard only next to the unit. */
+  crouched: 1,
   /** A blow, a door. */
   blow: 3,
   door: 3,
@@ -612,7 +619,7 @@ export const loudness = (b: Battle) => LOUD[b.difficulty ?? "inquisitor"];
 /** How far a unit's step is heard. */
 export function stepSound(u: Unit): number {
   if (u.kind === "drone") return DRONE.sound;
-  if (u.sneak) return SOUND.sneak;
+  if (u.crouched) return SOUND.crouched;
   if (u.kind === "vampire") return SOUND.vampireStep;
   if (u.kind === "agent") return SOUND.step - Math.floor(Math.max(0, u.tradecraft) / 40);
   return SOUND.step;

@@ -28,7 +28,7 @@ import type { Adversary } from "../../tactical/adversary";
 import type { Room } from "../base/building";
 import { AGNES } from "../../data/bloodlines";
 
-export const STATE_VERSION = 21;
+export const STATE_VERSION = 22;
 
 interface RegionState {
   /** -5 (backs the vampires) .. +5 (backs the OPV). Shown rounded. */

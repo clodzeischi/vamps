@@ -50,6 +50,7 @@ import {
   tileIndex,
   leanFor,
   agents,
+  canCrouch,
   canReact,
   seenByAgents,
   sees,
@@ -688,13 +689,25 @@ export const commandIncendiary = (b: Battle, u: Unit, p: Pt3, from?: Stowed) =>
  * (−15 aim, no criticals), as often as the TU last.
  */
 export function holdForReactions(b: Battle) {
-  // A sneaking agent holds its fire (a blade still strikes what steps next to it).
-  for (const a of agents(b)) a.overwatch = canReact(a) && (!a.sneak || !!WEAPONS[a.weapon].melee);
+  // Crouched and still unfound, an agent holds its fire: it's creeping (a blade still strikes what
+  // steps next to it).
+  for (const a of agents(b))
+    a.overwatch = canReact(a) && (!a.crouched || !a.concealed || !!WEAPONS[a.weapon].melee);
 }
 
-/** Sneaking on or off: slower steps, heard only next to the agent. Free. */
-export function setSneak(u: Unit, on: boolean) {
-  u.sneak = on;
+/**
+ * Crouch or stand up (TU_COST.stance). Crouched, a unit is a smaller target, aims better and steps
+ * slower and quietly (battle.ts CROUCH).
+ */
+export function commandCrouch(b: Battle, u: Unit, on: boolean): BattleEvent[] | CommandError {
+  if (b.result) return "The battle is over";
+  if (u.crouched === on) return [];
+  if (!canCrouch(u)) return "Can't crouch";
+  const tired = holding(u) ?? short(u, TU_COST.stance);
+  if (tired) return tired;
+  u.tu -= TU_COST.stance;
+  u.crouched = on;
+  return [];
 }
 
 /** Turns an agent to face a tile (what it watches through the enemy's turn). Free. */

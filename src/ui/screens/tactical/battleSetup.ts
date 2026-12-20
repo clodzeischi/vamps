@@ -2,8 +2,7 @@
 // menu's setup, what the view should draw for each unit, and the damage an
 // event does (so health bars drop as each hit lands during playback).
 import { generateMap, type SiteSize } from "../../../tactical/map/mapgen";
-import { COVER_HALF, type Setting } from "../../../tactical/map/map";
-import { coverAround } from "../../../tactical/rules";
+import type { Setting } from "../../../tactical/map/map";
 import { traitsOf } from "../../../tactical/traits";
 import { peopleAt } from "../../../tactical/threat";
 import { newSkirmish } from "../../../tactical/setup";
@@ -216,9 +215,6 @@ export function unitSpecs(
 ): UnitSpec[] {
   const targets = new Set(foes.map((f) => f.id));
   return b.units.map((u) => {
-    // Next to low cover, people crouch (the look only).
-    const canCrouch = u.kind === "agent" || u.kind === "thrall";
-    const crouched = canCrouch && coverAround(b.map, u).some((c) => c === COVER_HALF);
     return {
       id: u.id,
       name: u.name,
@@ -248,7 +244,7 @@ export function unitSpecs(
       ...(u.role ? { role: u.role } : {}),
       ...(u.tier ? { tier: u.tier } : {}),
       ...(u.elder ? { elder: u.agnes ? "carcassonne" : b.bloodline } : {}),
-      crouched,
+      crouched: u.crouched,
       selected: u.id === me?.id && myTurn,
       targeted: myTurn && targets.has(u.id),
       // Ours (and our staff) are always seen.

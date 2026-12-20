@@ -39,7 +39,7 @@ import {
   type Skin,
 } from "./map/map";
 import { COVER_FULL, COVER_HALF, EDGE_INFO } from "./map/map";
-import { coverAgainst, coverAround, fireOf, leans, type Crossing, type WeaponId } from "./rules";
+import { coverAgainst, fireOf, leans, type Crossing, type WeaponId } from "./rules";
 import type { AmmoId } from "../data/ammo";
 
 /** A point in metres (x east, y up, z south). */
@@ -69,25 +69,28 @@ export const toWorld = (p: Pt3, h: number): M3 => ({
   z: (p.y + 0.5) * TILE,
 });
 
-/** Does a figure on this tile crouch (agents and thralls beside low cover, as drawn)? */
-const crouches = (m: BattleMap, p: Pt3, kind: string) =>
-  (kind === "agent" || kind === "thrall") && coverAround(m, p).some((c) => c === COVER_HALF);
-
 /** A standing figure's height. */
 const standingHeight = (kind: string) =>
   kind === "vampire" ? FIGURE.vampire : kind === "drone" ? DRONE_BODY.top : FIGURE.human;
 
-/** A figure's height where it stands (crouched beside low cover). */
-export const figureHeight = (m: BattleMap, p: Pt3, kind: string) =>
-  standingHeight(kind) * (crouches(m, p, kind) ? FIGURE.crouch : 1);
+/** A figure's height: standing, or crouched (battle.ts canCrouch). */
+export const figureHeight = (t: { crouched?: boolean }, kind: string) =>
+  standingHeight(kind) * (t.crouched ? FIGURE.crouch : 1);
 
 // ---------------------------------------------------------------------------
 // The cone
 
-/** What shapes a shot: the aimed or burst mode, reaction fire, a shot from concealment. */
+/** What shapes a shot: the aimed or burst mode, reaction fire, a shot from concealment, a crouched shooter. */
 export type ShotMode = "snap" | "aimed" | "burst";
 /** The cone grows or shrinks by these. */
-const SPREAD_MODS = { aimed: 0.55, snap: 1, burst: 1.3, reaction: 1.5, concealed: 0.85 };
+const SPREAD_MODS = {
+  aimed: 0.55,
+  snap: 1,
+  burst: 1.3,
+  reaction: 1.5,
+  concealed: 0.85,
+  crouched: 0.85,
+};
 
 /**
  * A shooter's skill, 0 to 100: mostly Combat (an agent's aim is 50 +
@@ -111,12 +114,14 @@ export function spread(
   mode: ShotMode = "snap",
   reaction = false,
   concealed = false,
+  crouched = false,
 ): number {
   // The round's spread through this gun (data/ammo.ts, rules.ts fireOf).
   const w = fireOf(s.weapon, s.loaded);
   let k = skillFactor(s) * SPREAD_MODS[mode];
   if (reaction) k *= SPREAD_MODS.reaction;
   if (concealed && !reaction) k *= SPREAD_MODS.concealed;
+  if (crouched) k *= SPREAD_MODS.crouched;
   return (w.spread * k * Math.PI) / 180;
 }
 
@@ -165,9 +170,14 @@ function coverTop(m: BattleMap, t: Pt3, from: Pt3): number {
  * Where a shot at a figure aims: the middle of what shows over its cover (its
  * chest when nothing's in front of it).
  */
-export function aimPoint(m: BattleMap, t: Pt3, kind: string, from: Pt3): M3 {
+export function aimPoint(
+  m: BattleMap,
+  t: Pt3 & { crouched?: boolean },
+  kind: string,
+  from: Pt3,
+): M3 {
   if (kind === "drone") return toWorld(t, (DRONE_BODY.base + DRONE_BODY.top) / 2);
-  const h = figureHeight(m, t, kind);
+  const h = figureHeight(t, kind);
   const top = coverTop(m, t, from);
   const y = top > 0 && top < h ? (top + h) / 2 : h * CHEST;
   return toWorld(t, y);
@@ -203,7 +213,7 @@ export function estimate(
   sigma: number,
   weapon: WeaponId,
   from: Pt3,
-  t: Pt3,
+  t: Pt3 & { crouched?: boolean },
   kind: string,
   loaded?: AmmoId,
 ): number {
@@ -211,7 +221,7 @@ export function estimate(
   const a = muzzle(from, "agent"),
     b = toWorld(t, 1);
   const dist = Math.max(0.5, Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z));
-  const h = figureHeight(m, t, kind);
+  const h = figureHeight(t, kind);
   const top = coverTop(m, t, from);
   const exposed =
     kind === "drone"

@@ -20,7 +20,7 @@ type BattleBindingId =
   | "reload"
   | "incendiary"
   | "useItem"
-  | "sneak"
+  | "crouch"
   | "inventory"
   | "evacuate"
   | "panForward"
@@ -162,7 +162,11 @@ export const BATTLE_GROUPS: BindingGroup[] = [
         label: "Backpack",
         note: "The grenades and trauma kits carried, to pick one",
       },
-      { id: "sneak", label: "Sneak on / off" },
+      {
+        id: "crouch",
+        label: "Crouch / stand up",
+        note: "Crouched: a smaller target, steadier aim, slow quiet steps",
+      },
       { id: "inventory", label: "Inventory" },
       { id: "evacuate", label: "Evacuate" },
     ],
@@ -205,7 +209,7 @@ export const DEFAULT_KEYS: KeyBindings = {
   fireMode: "KeyM",
   useItem: "KeyU",
   inventory: "KeyI",
-  sneak: "KeyC",
+  crouch: "KeyC",
   panForward: "KeyW",
   panBack: "KeyS",
   panLeft: "KeyA",

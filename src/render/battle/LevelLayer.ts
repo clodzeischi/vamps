@@ -28,7 +28,8 @@ import {
   type Skin,
 } from "../../tactical/map/map";
 import { litByLamps } from "../shaders/lamps";
-import { makeMaterial, surfaceFor, type MaterialKey } from "../shaders/materials";
+import { makeMaterial, SCENERY_CONTRAST, surfaceFor, type MaterialKey } from "../shaders/materials";
+import { grassShells } from "./grassShells";
 import {
   DOOR_LINTEL,
   HIGH,
@@ -61,29 +62,21 @@ const DRY_LEAVES = 0x6a5840;
 const hash = (a: number, b: number, c: number) =>
   (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) >>> 0;
 
-/**
- * How far a tree's crown on (x, y, z) may spread (metres from the trunk):
- * short of anything built in the two storeys above within three tiles (an
- * upper floor, a roof, a canopy) and of the map's edge.
- */
-function crownReach(m: BattleMap, x: number, y: number, z: number): number {
-  const R = 3;
-  let d = Math.min(x + 0.5, m.w - x - 0.5, y + 0.5, m.h - y - 0.5);
-  const built = (tx: number, ty: number) =>
-    tileAt(m, tx, ty, z + 1) !== T.VOID ||
-    tileAt(m, tx, ty, z + 2) !== T.VOID ||
-    (m.canopies ?? []).some(
-      (c) => c.z === z && tx >= c.x0 && tx <= c.x1 && ty >= c.y0 && ty <= c.y1,
+/** Open air for a tree's crown on level z, at a world point: nothing built on the storeys above
+ *  the tile there, and no canopy over it (off the map counts as open). */
+function crownOpen(m: BattleMap, z: number) {
+  return (wx: number, wz: number) => {
+    const tx = Math.floor(wx / TILE),
+      ty = Math.floor(wz / TILE);
+    if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h) return true;
+    return (
+      tileAt(m, tx, ty, z + 1) === T.VOID &&
+      tileAt(m, tx, ty, z + 2) === T.VOID &&
+      !(m.canopies ?? []).some(
+        (c) => c.z === z && tx >= c.x0 && tx <= c.x1 && ty >= c.y0 && ty <= c.y1,
+      )
     );
-  for (let ty = y - R; ty <= y + R; ty++)
-    for (let tx = x - R; tx <= x + R; tx++) {
-      if (tx < 0 || ty < 0 || tx >= m.w || ty >= m.h || !built(tx, ty)) continue;
-      // To the nearest point of that tile's square.
-      const gx = Math.max(0, Math.abs(tx - x) - 0.5),
-        gy = Math.max(0, Math.abs(ty - y) - 0.5);
-      d = Math.min(d, Math.hypot(gx, gy));
-    }
-  return d * TILE - 0.3;
+  };
 }
 
 /** One box to draw: centre, size, colour. */
@@ -299,6 +292,8 @@ export class LevelLayer {
     }
     for (const [key, list] of boxes.buckets)
       this.world.add(this.instanced(list, this.mat(key), true));
+    const shells = grassShells(boxes.buckets.get("grass") ?? [], LEVEL_H, SCENERY_CONTRAST);
+    if (shells) this.world.add(shells);
     const kitMeshes = kit?.meshes() ?? [];
     if (kitMeshes.length) this.world.add(...kitMeshes); // (add() with nothing complains)
     this.view.fx.setPropFlames(kit?.flames ?? []);
@@ -466,7 +461,7 @@ export class LevelLayer {
           winter,
           // The crown is the storey above (XCOM): shown with it.
           crown: this.view.level > z,
-          reach: crownReach(m, x, y, z),
+          open: crownOpen(m, z),
           cut: LEVEL_H - SLAB,
         },
         PALETTE.tree,

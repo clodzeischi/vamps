@@ -79,21 +79,24 @@ export class Playback {
         // Each one's steps in order, seen or not: what it walked before it came into view is jumped
         // (unseen), so it walks on from where it really is, never across the gap from where it was
         // last drawn (up through a floor from the basement); after it's last seen, the same.
-        const steps = new Map<string, { path: Pt3[]; seen: boolean }[]>();
+        const steps = new Map<string, { path: Pt3[]; seen: boolean; crouched: boolean }[]>();
         const after: BattleEventLike[] = [];
         let j = i;
         for (; j < events.length; j++) {
           const n = events[j]!;
           if (n.kind === "move" && n.group === e.group) {
             if (n.path.length)
-              steps.set(n.unit, [...(steps.get(n.unit) ?? []), { path: n.path, seen: n.seen }]);
+              steps.set(n.unit, [
+                ...(steps.get(n.unit) ?? []),
+                { path: n.path, seen: n.seen, crouched: !!n.crouched },
+              ]);
           } else if (n.kind === "door")
             this.view.geometry.showEdges([n.at, ...(n.more ?? [])], E.DOOR);
           else if (n.kind === "status") after.push(n);
           else if (n.kind !== "heard") break;
         }
         i = j - 1;
-        const ways = new Map<string, Pt3[]>();
+        const ways = new Map<string, { path: Pt3[]; crouched: boolean }>();
         for (const [id, list] of steps) {
           const first = list.findIndex((x) => x.seen);
           if (first < 0) {
@@ -102,12 +105,14 @@ export class Playback {
           }
           if (first > 0) this.jumpTo(id, list[first - 1]!.path.at(-1)!);
           const last = lastSeen(list);
-          ways.set(
-            id,
-            list.slice(first, last + 1).flatMap((x) => x.path),
-          );
+          ways.set(id, {
+            path: list.slice(first, last + 1).flatMap((x) => x.path),
+            crouched: list[first]!.crouched,
+          });
         }
-        await Promise.all([...ways].map(([id, way]) => this.animateMove(id, way)));
+        await Promise.all(
+          [...ways].map(([id, way]) => this.animateMove(id, way.path, way.crouched)),
+        );
         for (const [id, list] of steps) {
           const last = lastSeen(list);
           if (last >= 0 && last < list.length - 1) this.jumpTo(id, list.at(-1)!.path.at(-1)!);
@@ -115,7 +120,7 @@ export class Playback {
         if (after.length) await this.play(after);
         continue;
       }
-      if (e.kind === "move" && e.seen) await this.animateMove(e.unit, e.path);
+      if (e.kind === "move" && e.seen) await this.animateMove(e.unit, e.path, !!e.crouched);
       // Unseen: not shown walking, but where it is now, so its next seen move starts from there.
       else if (e.kind === "move" && e.path.length) this.jumpTo(e.unit, e.path.at(-1)!);
       else if (e.kind === "death") await this.animateDeath(e.unit, e.text);
@@ -329,7 +334,8 @@ export class Playback {
     this.view.figures.placeAbove(v, p);
   }
 
-  animateMove(id: string, path: Pt3[]) {
+  /** A walk along `path`: run, or crept crouched (the sneak clip, ending in a crouch). */
+  animateMove(id: string, path: Pt3[], crouched = false) {
     const v = this.view.units.get(id);
     if (!v || !path.length) return Promise.resolve();
     v.group.visible = true;
@@ -378,9 +384,10 @@ export class Playback {
       seg = 0;
     // A figure runs at its run clip's own pace (quickened by MOVE_RATE, clip and all), so its
     // feet keep to the ground; the boxes at 10.5 tiles a second.
-    const speed = v.figure?.speedFor(v.spec, "move") ?? (v.spec.side === "drone" ? 6 : 10.5) * TILE; // metres a second
+    const gait = crouched ? "sneak" : "move";
+    const speed = v.figure?.speedFor(v.spec, gait) ?? (v.spec.side === "drone" ? 6 : 10.5) * TILE; // metres a second
     this.view.input.focus(path.at(-1)!);
-    void v.figure?.play(v.spec, "move");
+    void v.figure?.play(v.spec, gait);
     v.figure?.setSpeed(MOVE_RATE);
     return this.animate((dt) => {
       d = Math.min(total, d + dt * speed);
@@ -401,7 +408,7 @@ export class Playback {
       this.view.figures.placeAbove(v, p);
       if (d < total) return false;
       v.figure?.setSpeed(1);
-      void v.figure?.play(v.spec, "idle");
+      void v.figure?.play(v.spec, crouched ? "crouch" : "idle");
       return true;
     });
   }

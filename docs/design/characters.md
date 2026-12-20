@@ -114,8 +114,7 @@ mixer.
   analysts `analyst_<f|m>` (fleece vest, field shirt and cargo trousers);
   other civilians and hostages by id.
 * **Poses to clips** (`clipFor`): by side and by how the weapon is carried
-  (rifle, pistol, unarmed: knives count as unarmed). Idle, crouch (beside
-  half cover), move (the run; a vampire's walk), fire, melee (knife; a vampire's bite), throw
+  (rifle, pistol, unarmed: knives count as unarmed). Idle, crouch (crouched), move (the run; a vampire's walk; crouched, the sneak), fire, melee (knife; a vampire's bite), throw
   (the weapon slung meanwhile: it's thrown right-handed), death (one of
   three, by id; also bleeding and stabilised), torpor. One-offs hold their
   last frame; a body loaded lying goes straight to it.

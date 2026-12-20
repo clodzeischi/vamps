@@ -97,8 +97,9 @@ export interface Unit extends Pt3 {
   seenTurn?: number;
   /** Agents, found: where the enemy last saw or heard it (where it hunts). */
   seenAt?: Pt3;
-  /** Agents: moving quietly (slower; footsteps heard only next to them). */
-  sneak: boolean;
+  /** Agents and thralls: crouched (C). A smaller target that aims better (ballistics.ts), and steps
+   *  quietly and slower (movement.ts); an agent so is noticed only in an enemy's cone. */
+  crouched: boolean;
   alive: boolean;
   evacuated: boolean;
   /** Vampires: turns until it rises from torpor (0: up and about). */
@@ -201,8 +202,9 @@ export interface ShotHit {
 
 export type BattleEvent =
   /** `path`: the points walked through, in straight legs (the view rounds the corners). */
-  /** `group`: moves made together (a pod's, moveTogether), played at once up to the next act. */
-  | { kind: "move"; unit: string; path: Pt3[]; seen: boolean; group?: number }
+  /** `group`: moves made together (a pod's, moveTogether), played at once up to the next act.
+   *  `crouched`: walked crouched (played with the sneak clip). */
+  | { kind: "move"; unit: string; path: Pt3[]; seen: boolean; group?: number; crouched?: boolean }
   /**
    * A shot (or a blow): fired from `from` at `aim` (metres), each round's
    * flight ending at one of `rays`; what it hit, and the damage done. `target`:
@@ -606,6 +608,8 @@ export const TU_COST = {
   biopsy: 12,
   inject: 12,
   door: 4,
+  /** Crouching or standing up. */
+  stance: 4,
 };
 
 /** Silver frangible rounds (docs/design/research.md, "Silver"): to humans, and to vampires. */
@@ -701,8 +705,10 @@ export const reactCost = (u: Pick<Unit, "weapon" | "mode"> & { kind?: UnitKind }
   u.kind === "drone" ? 0 : weaponTu(u, reactMode(u));
 /** Done for the turn: out of time, or holding it for reaction fire. */
 export const ready = (u: Unit) => u.tu > 0 && !u.overwatch;
-/** Sneaking: each step costs this much more (and is heard only next to the agent: sound.ts). */
-export const SNEAK = { move: 1.5 };
+/** Crouched: each step costs this much more (and is heard only next to the unit: movement.ts stepSound). */
+export const CROUCH = { move: 1.5 };
+/** Who can crouch: people with a gun or a blade (not a vampire, a feral, a bystander, a drone). */
+export const canCrouch = (u: Unit) => (u.kind === "agent" || u.kind === "thrall") && !isFeral(u);
 /** Whether a unit can react to movement with the TU it has: a gun with rounds in it, and the time for a shot in its mode. */
 export const canReact = (u: Unit) => {
   if (u.kind === "drone") return false;
@@ -1130,7 +1136,7 @@ export const coneOf = (
   tiles = 0,
   blindShot = false,
 ) =>
-  spread(u, mode, reaction, u.side === "agent" && !!u.concealed) *
+  spread(u, mode, reaction, u.side === "agent" && !!u.concealed, u.crouched) *
   rangeFactor(u.weapon, tiles) *
   (blindShot ? BLIND_SHOT_CONE : 1);
 
@@ -1181,12 +1187,12 @@ export function oddsAgainst(
 
 /**
  * Does this enemy notice this agent? Whenever it sees it: in its cone, or
- * close by; but a sneaking agent is noticed only in the cone (it can come up
+ * close by; but a crouched agent is noticed only in the cone (it can come up
  * behind for a takedown).
  */
 export function detects(b: Battle, e: Unit, a: Unit): boolean {
   if (!active(e) || !sees(b, e, a, a)) return false;
-  return !a.sneak || inCone(e, e.facing, sensesOf(b, e.kind, e.tier).cone, a);
+  return !a.crouched || inCone(e, e.facing, sensesOf(b, e.kind, e.tier).cone, a);
 }
 
 export { CONTAINERS };

@@ -75,7 +75,7 @@ export interface UnitSpec {
   /** False: the player can't see it. */
   visible?: boolean;
   overwatch?: boolean;
-  /** Next to low cover: drawn crouched (the look only; it changes no rule). */
+  /** Crouched (C; battle.ts Unit.crouched). */
   crouched?: boolean;
   /** Vampires: turns left in torpor (drawn lying down). */
   torpor?: number;

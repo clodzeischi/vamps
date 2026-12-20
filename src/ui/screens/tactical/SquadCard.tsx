@@ -41,7 +41,7 @@ export function SquadCard({
         </span>
       )}
       {u.overwatch && <span className="tag">React</span>}
-      {u.sneak && <span className="tag">Sneak</span>}
+      {u.crouched && <span className="tag">Crouch</span>}
       {u.dominated && <span className="tag bad">DOM</span>}
       {!u.alive && <span className="tag bad">KIA</span>}
       {u.alive && u.bleeding > 0 && <span className="tag bad">Bleeding {u.bleeding}</span>}

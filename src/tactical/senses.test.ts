@@ -116,15 +116,15 @@ describe("hearing", () => {
     expect(b.heard?.[t.id]).toBeUndefined();
   });
 
-  it("an enemy remembers where it heard the team; a sneaking agent is heard only next to it", () => {
+  it("an enemy remembers where it heard the team; a crouched agent is heard only next to it", () => {
     const b = setup(field(), P(2, 10), [{ p: P(10, 10), side: "thrall" }]);
     const a = agents(b)[0]!;
     const t = enemies(b)[0]!;
     t.facing = 0; // its back to the agent
-    a.sneak = true;
+    a.crouched = true;
     walk(b, a, [P(2, 10), P(7, 10)]);
     expect(t.heard).toBeUndefined();
-    a.sneak = false;
+    a.crouched = false;
     walk(b, a, [P(7, 10), P(8, 10)]);
     expect(t.heard).toMatchObject(P(8, 10));
   });
@@ -288,13 +288,13 @@ describe("behaviour", () => {
   });
 });
 
-describe("sneaking up", () => {
-  it("a sneaking agent comes up behind a thrall unnoticed and takes it down", () => {
+describe("creeping up", () => {
+  it("a crouched agent comes up behind a thrall unnoticed and takes it down", () => {
     const b = setup(field(), P(2, 10), [{ p: P(8, 10), side: "thrall" }]);
     const a = agents(b)[0]!;
     const t = enemies(b)[0]!;
     t.facing = 0; // away from the agent
-    Object.assign(a, { weapon: "knife", tu: 80, sneak: true });
+    Object.assign(a, { weapon: "knife", tu: 80, crouched: true });
     commandMove(b, a, P(7, 10));
     expect(a.concealed).toBe(true);
     commandShoot(b, a, t);

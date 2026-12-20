@@ -1,27 +1,87 @@
 # Vamps
 
-A strategy game of the secret war against vampires, in the tradition of the
+A strategy game about a covert war against vampires, in the tradition of the
 1994 X-COM. You run the **Ordo Potestatis Vera**, a secret branch of the
-Inquisition inside the Vatican, from a 3D geoscape: build SIGINT stations and
-Operational Bases, chase leads, dispatch teams, and keep the war hidden for
-as long as you can.
+Inquisition inside the Vatican, and hunt six vampire bloodlines across the
+world while the war is kept out of the news.
 
-**Play:** https://clodzeischi.github.io/vamps/ (desktop browser)
+**Play:** https://clodzeischi.github.io/vamps/ (a desktop browser with mouse
+and keyboard)
+
+![The main menu](docs/screenshots/menu.jpg)
+
+## The game
+
+In 1244 the Church burned the Cathar *Perfecti* at Montségur. Some of them
+walked out of the fire carrying a retrovirus: enormous healing, at the cost
+of a hunger for blood and burning in sunlight. Eight centuries later they rule
+six territorial houses, one per continent, and the Order is the Church
+cleaning up its own failure.
+
+There is no magic. Stakes do nothing. Bullets and blades put a vampire into
+torpor, and chemistry, fire and UV finish it. The game is about running a
+believable intelligence service, not about monsters.
+
+### Geoscape
+
+![The geoscape](docs/screenshots/geoscape.jpg)
+
+A 3D globe in real time with pause:
+
+* **Intelligence:** there is no radar. SIGINT stations, informants and
+  analysts turn up **leads**, true or false, each with an honest confidence.
+  You follow them up each house's network, from its nests to its lair.
+* **Operations:** dispatch teams by aircraft, raid dens, cover up what the
+  public saw, and keep the Order's secrecy up. Lose it and the war goes open.
+* **Bases:** build Operational Bases, recruit operatives, research
+  the biology of the condition, engineer equipment, and hold captives for
+  study.
+* **Money:** funding from the Vatican and its patrons, and the dark web for
+  what can't be bought openly.
+* **Campaign:** a story in acts, from the hunt for Agnes of Toulouse to Montségur.
+
+### Battlescape
+
+![A night battle in town](docs/screenshots/battle-night.jpg)
+
+Turn-based squad combat with time units:
+
+* **Real ballistics:** every round flies from the shoulder and stops at
+  whatever it meets, whether a wall, a car, a fence or a person. There are no
+  hit percentages, only a spread cone shown as a ring on the target.
+* **Cover and stance:** low walls, fences and cars stop rounds. Crouch (C) to
+  make yourself a smaller target and steady your aim. From behind full cover,
+  lean out round the corner to fire.
+* **Stealth:** every mission starts concealed. Thralls see in a cone and
+  hear footsteps, and a crouched operative can come up behind one with a
+  knife.
+* **Destructible maps:** glass, doors and fences break, grenades bounce off
+  walls, and rockets go off where they stop.
+* **The enemy:** thralls move as coordinated squads. Vampires see in the
+  dark, heal, and bend minds. Each house fights in its own way.
+* **Maps:** generated from hand-drawn blocks (town, countryside,
+  apartments, industrial, hospital, store), plus a hand-drawn lair for each
+  house. They come by day and by night, in rain or in snow.
+
+![A rural battle by day](docs/screenshots/battle-rural.jpg)
+
+**Skirmish** (from the main menu) drops you straight into a battle.
+
+## Development
 
 Built with TypeScript, Three.js and React (Vite). Saves live in the browser
 and can be exported to a file to continue on another computer.
 
-## Development
-
 ```sh
 npm install
 npm run dev     # local server
-npm test        # simulation tests
+npm test        # unit tests
+npm run e2e     # browser journeys (Playwright)
 npm run build   # production build in dist/
 ```
 
-Every push to `main` deploys to GitHub Pages. The design and plan of work are
-in [docs/WEB_PORT.md](docs/WEB_PORT.md).
+Every push to `main` deploys to GitHub Pages. The design docs and the plan
+of work start at [docs/WEB_PORT.md](docs/WEB_PORT.md).
 
 ## Credits
 

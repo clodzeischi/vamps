@@ -48,19 +48,35 @@ describe("ballistics", () => {
     expect(cepRadius(s, 20)).toBeCloseTo(2 * cepRadius(s, 10), 6);
   });
 
-  it("the AI's estimate: nearer is surer, cover hides most of a figure, a shotgun is for close work", () => {
+  it("the AI's estimate: nearer is surer, crouched behind cover hides most of a figure, a shotgun is for close work", () => {
     const m = field();
     const s = spread({ aim: 70, insight: 40, weapon: "rifle" });
     const near = estimate(m, s, "rifle", P(5, 5), P(9, 5), "thrall");
     const far = estimate(m, s, "rifle", P(1, 5), P(16, 5), "thrall");
     expect(near).toBeGreaterThan(far);
     setTile(m, 15, 5, 0, T.LOW, "crate");
-    expect(estimate(m, s, "rifle", P(1, 5), P(16, 5), "thrall")).toBeLessThan(far / 2);
+    expect(estimate(m, s, "rifle", P(1, 5), P(16, 5), "thrall")).toBeLessThan(far);
+    const down = { ...P(16, 5), crouched: true };
+    expect(estimate(m, s, "rifle", P(1, 5), down, "thrall")).toBeLessThan(far / 2);
     const sg = spread({ aim: 70, insight: 40, weapon: "shotgun" });
     expect(estimate(m, sg, "shotgun", P(5, 10), P(7, 10), "thrall")).toBeGreaterThan(0.9);
     expect(estimate(m, sg, "shotgun", P(1, 10), P(18, 10), "thrall")).toBeLessThan(
       estimate(m, sg, "shotgun", P(5, 10), P(7, 10), "thrall") / 2,
     );
+  });
+
+  it("crouched: a smaller target, and a steadier shooter", () => {
+    const m = field();
+    const s = spread({ aim: 70, insight: 40, weapon: "rifle" });
+    const standing = estimate(m, s, "rifle", P(1, 5), P(14, 5), "thrall");
+    const crouched = { ...P(14, 5), crouched: true };
+    expect(estimate(m, s, "rifle", P(1, 5), crouched, "thrall")).toBeLessThan(standing);
+    // Behind low cover, crouched, it shows only its head and shoulders over it.
+    setTile(m, 13, 5, 0, T.LOW, "crate");
+    const behind = estimate(m, s, "rifle", P(1, 5), P(14, 5), "thrall");
+    expect(estimate(m, s, "rifle", P(1, 5), crouched, "thrall")).toBeLessThan(behind);
+    const shooter = { aim: 70, insight: 40, weapon: "rifle" as const };
+    expect(spread(shooter, "snap", false, false, true)).toBeLessThan(spread(shooter));
   });
 
   it("an armour-piercing rifle round goes through one wall and on into whoever is behind it; not two", () => {

@@ -584,7 +584,7 @@ export function unit(u: UnitInit): Unit {
     ammo: WEAPONS[u.weapon].clip,
     tu: u.maxTu,
     overwatch: false,
-    sneak: false,
+    crouched: false,
     alive: true,
     evacuated: false,
     alerted: false,
