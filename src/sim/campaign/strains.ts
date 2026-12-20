@@ -3,18 +3,9 @@
 // ways: its Analysis's rumours (one of three true), what battles show
 // (suspected), and its Analysis topic (confirmed).
 import { bloodlineById } from "../../data/bloodlines";
-import {
-  silverRemarkable,
-  WEAKNESSES,
-  type Band,
-  type Strain,
-  type WeaknessId,
-} from "../../data/strains";
+import { silverRemarkable, WEAKNESSES, type Band, type WeaknessId } from "../../data/strains";
 import { researched } from "../base/research";
 import { addLog, type GameState, type Suspicion } from "../core/state";
-
-export const strainOf = (s: GameState, house: string): Strain | undefined =>
-  s.bloodlines[house]?.strain;
 
 export interface StrainView {
   /** The house is analysed: everything below is fact. */

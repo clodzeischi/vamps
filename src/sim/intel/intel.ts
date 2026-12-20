@@ -238,15 +238,6 @@ function pickDiscipline(r: Rng, w: Record<Discipline, number>): Discipline {
   return items.length ? r.weighted(items) : "osint";
 }
 
-/** The share of real leads Find turns up in a region: what each discipline would bring, weighted by how often it brings one. */
-export function findOdds(s: GameState, regionId: string): number {
-  const w = collection(s, regionId);
-  const total = w.osint + w.humint + w.sigint;
-  return total
-    ? (w.osint * PRIOR.osint + w.humint * PRIOR.humint + w.sigint * PRIOR.sigint) / total
-    : PRIOR.osint;
-}
-
 /** Targeting turns up one lead in the scope: a sign of an operation nobody has found, or noise. Where
  *  nothing is going on, nothing turns up. */
 export function findOne(s: GameState, scope: TargetScope): Lead | null {

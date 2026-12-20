@@ -499,8 +499,6 @@ export const HAEMOLYTIC = { damage: 0.9, slow: 0.2, slowClotting: 0.3 };
  * fresher one loses this share of its next turn.
  */
 export const VAMPIRE_SEDATION = { below: 0.5, longer: 3, slow: 0.3 };
-/** A coated round or blade against a vampire. */
-export const COATED = 2;
 /** A feral vampire: TU over a refined one's. */
 export const FERAL_TU = 4;
 /** Feral, by birth (a starving house) or for now (a chelation bolt). */

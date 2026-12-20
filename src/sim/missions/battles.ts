@@ -110,11 +110,6 @@ export function finishBattle(
 
 type Odds = { won: number; withdrew: number; lost: number };
 
-/** The auto-combat's odds for a waiting battle (for the event's buttons): the share won. */
-export function battleOdds(s: GameState, m: Mission): number {
-  return battleOddsFull(s, m)?.won ?? 0;
-}
-
 /** Won, withdrawn and lost, for a waiting battle (null: none waiting). A dud has nothing to fight:
  *  its odds are the search's, as won. */
 export function battleOddsFull(s: GameState, m: Mission): Odds | null {

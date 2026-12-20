@@ -94,13 +94,3 @@ export const unitsOf = (a: ActiveProject) => a.count ?? 1;
 /** The job of this kind already queued at a base, which more of the same joins. */
 export const queuedAt = (s: GameState, baseId: string, projectId: string) =>
   engineeringQueue(s, baseId).find((a) => a.projectId === projectId);
-
-/** Days until `qty` more of a job would be done at a base, at today's team: joining the order
- *  already queued for it, or after everything in the queue. */
-export function newJobDays(s: GameState, base: Installation, p: ProjectDef, qty = 1): number {
-  const queue = engineeringQueue(s, base.id);
-  const joins = p.repeatable ? queuedAt(s, base.id, p.id) : undefined;
-  const ahead = joins ? queueDays(s, joins) : queue.length ? queueDays(s, queue.at(-1)!) : 0;
-  const { rate } = teamOn(s, base, p);
-  return rate > 0 && Number.isFinite(ahead) ? Math.ceil(ahead + (qty * p.points) / rate) : Infinity;
-}

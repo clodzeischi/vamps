@@ -168,8 +168,6 @@ export const goodSecrecy = (s: GameState, _id: GoodId) =>
 
 const round = (n: number) => Math.round(n / 1_000) * 1_000;
 
-/** What a unit fetches at full demand, on this difficulty. */
-export const fullPrice = (s: GameState, id: GoodId) => round(basePrice(s, id) * priceScale(s));
 /** What the next unit fetches. */
 export const offerFor = (s: GameState, id: GoodId) =>
   round(basePrice(s, id) * demandOf(s, id) * priceScale(s));

@@ -40,8 +40,6 @@ export const US_STANCES = ["hostile", "wary", "open", "committed"] as const;
 export type UsStance = (typeof US_STANCES)[number];
 /** Why they would help: it decides what a meeting with them tests (sim/intel/sources.ts). */
 export type Motive = "faith" | "money" | "grievance" | "fear";
-/** Parts of the file we can't see until a meeting fills them in. */
-export type DossierField = "habits" | "access" | "motive" | "vamps" | "us";
 
 /** A HUMINT source (docs/design/covert.md): a person on the map with a file. A contact while we
  *  develop them; an agent once recruited, paid monthly, doing the job their occupation allows. */
@@ -185,19 +183,14 @@ const VOLUNTEER_RATE = 0.0015;
 /** Support a PR asset adds a day, and how much of the bloodlines' media damage gets through where one works. */
 const PR_SUPPORT_PER_DAY = 0.004;
 export const PR_MEDIA_DAMPING = 0.5;
-/** A facilitator's ratline: chance an unarmed agent caught by a double gets out along it; odds bonus for an armed escape; overland exfiltration time multiplier. */
+/** A facilitator's ratline: chance an unarmed agent caught by a double gets out along it; odds bonus for an armed escape. */
 export const RATLINE_ESCAPE = 0.6;
 export const RATLINE_FIGHT_BONUS = 0.2;
-export const RATLINE_SPEEDUP = 0.5;
 /** What a facilitator charges each time they do something for us (weapons on arrival, a ratline, a crate out). */
 export const FACILITATOR_FEE = 25_000;
 
 export const hasAsset = (s: GameState, regionId: string, kind: AssetKind) =>
   s.assets.some((a) => isAgent(a) && a.regionId === regionId && a.kind === kind);
-
-/** Our facilitator in a region (a recruited agent), if any. */
-export const facilitatorIn = (s: GameState, regionId: string) =>
-  s.assets.find((a) => isAgent(a) && a.regionId === regionId && a.kind === "facilitator");
 
 /** A region our jets can't set down in without a facilitator: support below 0 (docs/design/geoscape.md). */
 export const isClosed = (s: GameState, regionId: string) =>

@@ -38,9 +38,6 @@ export const FRONTS: Record<FrontId, FrontDef> = {
   ci: { id: "ci", name: "counterintelligence", head: "jade", steady: true },
 };
 
-/** The three heads of the fronts. */
-export const HEADS = Object.values(FRONTS).map((f) => f.head);
-
 /** How much harder every front still standing bites for each lesser house fallen (but a steady one). Tune. */
 export const FRONT_ESCALATION = 0.25;
 

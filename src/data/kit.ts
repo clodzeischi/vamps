@@ -47,5 +47,4 @@ export const KIT: Record<KitId, KitDef> = {
   },
 };
 
-export const KIT_IDS = Object.keys(KIT) as KitId[];
 export const isKitId = (k: unknown): k is KitId => typeof k === "string" && k in KIT;

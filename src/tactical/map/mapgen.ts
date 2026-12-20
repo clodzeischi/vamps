@@ -81,21 +81,11 @@ export interface Rect {
   x1: number;
   y1: number;
 }
-export const rw = (r: Rect) => r.x1 - r.x0 + 1;
-export const rh = (r: Rect) => r.y1 - r.y0 + 1;
-export const inset = (r: Rect, d: number): Rect => ({
-  x0: r.x0 + d,
-  y0: r.y0 + d,
-  x1: r.x1 - d,
-  y1: r.y1 - d,
-});
 export const centre = (r: Rect): Pt => ({
   x: Math.floor((r.x0 + r.x1) / 2),
   y: Math.floor((r.y0 + r.y1) / 2),
 });
 export const dist = (a: Pt, b: Pt) => Math.hypot(a.x - b.x, a.y - b.y);
-export const overlaps = (a: Rect, b: Rect, margin = 0) =>
-  a.x0 - margin <= b.x1 && b.x0 - margin <= a.x1 && a.y0 - margin <= b.y1 && b.y0 - margin <= a.y1;
 
 /** A building as placed: where its rooms are on each level, for spawns. */
 export interface Building {

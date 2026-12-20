@@ -64,10 +64,6 @@ export type ItemId =
  *  until then (the UV lamps, the UHMWPE vest, the thermal sight, the ISR drone). */
 export const WITHDRAWN = "withdrawn";
 
-/** Special rounds (docs/design/research.md, "Weapons and ammunition"): what a magazine or bolt loads. */
-/** A silencer bolt, one for each house (Antisense silencing). */
-export type SilencerId = `silencer-${SampleHouse}`;
-
 /** The houses a tissue sample can come from, and how a sample names them. */
 export const SAMPLE_HOUSES = {
   ashgrove: "Ashgrove",

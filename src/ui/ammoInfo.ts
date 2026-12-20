@@ -1,9 +1,8 @@
 // What the inventory shows of a round (docs/design/inventory.md, Ammunition):
-// its type's tag, coloured as its icon is painted, and its figures for the
-// tooltip, through each gun that fires it. Not what a body resists: that
+// its type's tag, coloured as its icon is painted, and its effects for the
+// tooltip. Not what a body resists: that
 // is learnt from tissue samples (the Bloodlines screen).
 import { AMMO, type AmmoId, type DamageClass } from "../data/ammo";
-import { fireOf, WEAPONS, type Fire, type WeaponId } from "../tactical/rules";
 
 /** A round's type, the part of its id after the calibre ("hp", "slug"; any house's silencer "silencer"). */
 export const ammoKind = (id: AmmoId) =>
@@ -42,10 +41,6 @@ const CLASS: Record<DamageClass, string> = {
   silver: "Silver",
 };
 
-/** One gun's line: its harm range and spread with this round. */
-const through = (f: Fire) =>
-  `${f.damage[0]}–${f.damage[1]} harm${f.pellets ? ` × ${f.pellets} pellets` : ""}, spread ${f.spread}°`;
-
 /** The round's effects, whatever gun fires it. */
 export function ammoEffects(id: AmmoId): string[] {
   const a = AMMO[id];
@@ -67,16 +62,4 @@ export function ammoEffects(id: AmmoId): string[] {
   if (a.sedates === "vampire")
     out.push("A vampire badly hurt goes into torpor and stays down; a fresh one is slowed");
   return out;
-}
-
-/** The tooltip lines for a stack of rounds: through each gun that takes them, then its effects. */
-export function ammoTipLines(id: AmmoId): string[] {
-  const a = AMMO[id];
-  const guns = Object.values(WEAPONS).filter((w) => w.calibre === a.calibre);
-  return [...guns.map((w) => `${w.name}: ${through(fireOf(w.id, id))}`), ...ammoEffects(id)];
-}
-
-/** The tooltip lines for a gun loaded with a round. */
-export function loadedTipLines(weapon: WeaponId, id: AmmoId): string[] {
-  return [through(fireOf(weapon, id)), ...ammoEffects(id)];
 }

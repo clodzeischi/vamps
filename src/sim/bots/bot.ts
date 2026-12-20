@@ -477,10 +477,6 @@ const PRIORITY = [
   "haematology",
   "pheromones",
   "archives-2",
-  "make-plasma",
-  "make-blockers",
-  "make-sterilisers",
-  "make-inserts",
 ];
 
 /** The dark web: sell whatever is in stock while its buyers are keen, everything when money is short.
@@ -560,18 +556,14 @@ function queueProjects(
   }
 }
 
-/** The tycoon's order: each trade good's research, then its workshop line, then the builder's order. */
+/** The tycoon's order: the research it sells first, then the builder's order. */
 const ECON_PRIORITY = [
   "archives-1",
   "vampire-physiology",
   "composite-armour",
-  "make-inserts",
   "uv-weaponry",
-  "make-sterilisers",
   "haematology",
-  "make-plasma",
   "pheromones",
-  "make-blockers",
   ...PRIORITY,
 ];
 

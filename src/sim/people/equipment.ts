@@ -126,10 +126,6 @@ export const addStock = (b: Installation, item: ItemId, n: number) => {
   if (left > 0) b.armoury[item] = left;
   else delete b.armoury[item];
 };
-export const itemKnown = (s: GameState, item: ItemId) =>
-  !ITEMS[item].requires ||
-  s.research.done.includes(ITEMS[item].requires!) ||
-  s.engineering.done.includes(ITEMS[item].requires!);
 
 // Buying is on the dark web (sim/economy/market.ts): a cart, shipped to a base in 40 hours.
 
@@ -526,25 +522,6 @@ export function issueBest(s: GameState, agentId: string, kit: KitId): string | n
     fromArmoury(s, a.id, want, undefined, from(want).id);
   }
   return null;
-}
-
-/** Whether the base's armoury has something better for this agent and kit (a weapon, armour or head gear). */
-export function issueWouldHelp(s: GameState, a: Agent, kit: KitId): boolean {
-  const b = readyBase(s, a.baseId);
-  if (!b || isDeployed(s, a)) return false;
-  const c = carried(a);
-  const cur = { weapon: c.weapon, armour: c.armour, head: c.head };
-  return WORN.some((slot) => {
-    const now = cur[slot] ? score[slot](cur[slot]!, c.gear) : 0;
-    return (Object.keys(ITEMS) as ItemId[]).some(
-      (x) =>
-        ITEMS[x].slot === slot &&
-        allowedWith(x, kit) &&
-        x !== "knife" &&
-        stockAt(b, x) > 0 &&
-        score[slot](x, c.gear) > now,
-    );
-  });
 }
 
 /** Everything an agent carries goes back to the armoury (released from service). */

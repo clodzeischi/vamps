@@ -2,13 +2,7 @@
 // "a scientist strong in Biology", the analysts go through records and publications (OSINT) and
 // put forward two people, each strong in what was asked. They join the month's candidates on the
 // Hiring tab and stay there a while, past the monthly turnover, before they take other work.
-import {
-  APTITUDE_CAP,
-  APTITUDES,
-  aptitudeIds,
-  type Aptitude,
-  type Role,
-} from "../../data/aptitudes";
+import { APTITUDE_CAP, APTITUDES, type Aptitude, type Role } from "../../data/aptitudes";
 import { STAFF } from "../../data/installations";
 import { rng } from "../core/rng";
 import { post, type Candidate, type GameState } from "../core/state";
@@ -32,9 +26,6 @@ export const roleName = (role: Role) => (role === "operator" ? "Operative" : STA
 
 export const aptitudeName = (role: Role, id: Aptitude) =>
   APTITUDES[role].find((a) => a.id === id)?.name ?? id;
-
-export const isTalentAptitude = (role: Role, id: unknown): id is Aptitude =>
-  aptitudeIds(role).includes(id as Aptitude);
 
 /** Who they were before: two backgrounds for each aptitude, in their file's words. */
 const BACKGROUNDS: Record<Aptitude, [string, string]> = {

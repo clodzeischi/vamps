@@ -30,8 +30,6 @@ export function noteBleeding(s: GameState, regionId: string, hit: number) {
   if (s.openWar && r && hit > 0) r.bled = (r.bled ?? 0) + hit;
 }
 
-export const isPatron = (s: GameState, regionId: string) => !!s.regions[regionId]?.patron;
-
 /** Month end: each patron's services pass on what they know; the region bled worst may call. */
 export function monthlyPatrons(s: GameState) {
   for (const [id, r] of Object.entries(s.regions)) if (r.patron) shareIntelligence(s, id);

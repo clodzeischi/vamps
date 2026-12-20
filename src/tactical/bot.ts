@@ -203,8 +203,7 @@ function sneakTo(
 }
 
 /** The stealth bot scouts: it knows what every enemy near sees (a careful player's patience). */
-let SCOUT = true;
-export const setScout = (on: boolean) => (SCOUT = on);
+const SCOUT = true;
 
 export function stealthTurn(b: Battle, log?: (e: BattleEvent[]) => void) {
   const note = (r: BattleEvent[] | string) => (typeof r === "string" ? false : (log?.(r), true));

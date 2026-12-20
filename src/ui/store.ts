@@ -169,7 +169,6 @@ export type BaseView =
 /** A full screen over the globe; one at a time. A base opens at a facility (and maybe one thing in it). */
 type Overlay =
   { kind: "base"; baseId: string; view: BaseView; item?: string } | { kind: ControlTab };
-export type OverlayKind = Overlay["kind"];
 
 interface Store {
   screen: ScreenId;

@@ -15,18 +15,6 @@ import {
   type Skin,
   type VehicleKind,
 } from "./map";
-import { type Rect } from "./mapgen";
-
-export const fill = (
-  m: BattleMap,
-  rect: Rect,
-  z: number,
-  t: (typeof T)[keyof typeof T],
-  skin: Skin,
-) => {
-  for (let y = rect.y0; y <= rect.y1; y++)
-    for (let x = rect.x0; x <= rect.x1; x++) setTile(m, x, y, z, t, skin);
-};
 
 /** A prop on open ground, if the tile is bare floor. */
 export function prop(
@@ -69,19 +57,13 @@ export function vehicle(
 }
 
 // Lot sides: 0 north (y0), 1 south (y1), 2 west (x0), 3 east (x1).
-/** The way out of a lot's side, and the side's tiles. */
-export const OUT = [
+/** The way out of a lot's side. */
+const OUT = [
   [0, -1],
   [0, 1],
   [-1, 0],
   [1, 0],
 ] as const;
-export function sideTiles(l: Rect, s: number): Pt[] {
-  const out: Pt[] = [];
-  if (s < 2) for (let x = l.x0; x <= l.x1; x++) out.push({ x, y: s === 0 ? l.y0 : l.y1 });
-  else for (let y = l.y0; y <= l.y1; y++) out.push({ x: s === 2 ? l.x0 : l.x1, y });
-  return out;
-}
 
 /** A road tile (a vehicle parked on the road counts). */
 export function isRoad(m: BattleMap, x: number, y: number): boolean {

@@ -241,8 +241,6 @@ export function loadCharacters(cs: Iterable<Character>): Promise<void> {
   return Promise.allSettled([...new Set(cs)].map(fetchCharacter)).then(() => undefined);
 }
 
-export const characterRequested = (c: Character) => fetching.has(c);
-
 /** What a figure is doing: a loop held until told otherwise, or a one-off. */
 export type Pose =
   "idle" | "crouch" | "move" | "sneak" | "fire" | "melee" | "throw" | "death" | "torpor";

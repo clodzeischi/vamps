@@ -20,9 +20,16 @@ import {
   type Spawn,
 } from "./map";
 import { type MapRequest, type Building, type Rect, dist, centre } from "./mapgen";
-import { ORTHO } from "./buildings";
 import type { BlockNode } from "./blocks";
-import { kerbSlot, kerbFree, OUT, sideTiles } from "./dressing";
+import { kerbSlot, kerbFree } from "./dressing";
+
+/** The four neighbours of a tile. */
+const ORTHO = [
+  [1, 0],
+  [0, 1],
+  [-1, 0],
+  [0, -1],
+] as const;
 
 // ---------------------------------------------------------------------------
 // Spawns and validation
@@ -304,34 +311,4 @@ export function shutDoors(m: BattleMap, r: Rng) {
           }
           if (shut) setEdge(m, x, y, z, dx, dy, E.SHUT, edgeSkinAt(m, x, y, z, dx, dy));
         }
-}
-
-/**
- * Floor-to-ceiling glass on a building's outer walls (a shopfront, a
- * penthouse): each plain wall or window edge on these sides of `rect`,
- * level z, becomes glass with this chance (corners left solid).
- */
-/** `chance`: a chance per pane, or which panes (by tile) are glass, for the same glazing on every floor. */
-export function glaze(
-  m: BattleMap,
-  r: Rng,
-  rect: Rect,
-  z: number,
-  sides: number[],
-  chance: number | ((x: number, y: number) => boolean),
-) {
-  for (const s of sides) {
-    const [dx, dy] = OUT[s]!;
-    for (const p of sideTiles(rect, s)) {
-      const corner = (p.x === rect.x0 || p.x === rect.x1) && (p.y === rect.y0 || p.y === rect.y1);
-      const e = edgeAt(m, p.x, p.y, z, dx, dy);
-      if (
-        !corner &&
-        (e === E.WALL || e === E.WINDOW) &&
-        walkable(m, p.x, p.y, z) &&
-        (typeof chance === "number" ? r.chance(chance) : chance(p.x, p.y))
-      )
-        setEdge(m, p.x, p.y, z, dx, dy, E.GLASS, "none");
-    }
-  }
 }

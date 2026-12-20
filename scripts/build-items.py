@@ -285,7 +285,7 @@ def item(view="side"):
     return deco
 
 
-# Magazines, shared by the guns and the loose magazines: (depth, width, length, bend, tilt, base).
+# Magazines, as the guns carry them: (depth, width, length, bend, tilt, base).
 MAGS = {
     "glock": (32, 22, 113, 0, 0, (4, 3, 9)),
     "mpx": (38, 25, 138, 7, 2, (5, 4, 9)),
@@ -1279,14 +1279,6 @@ def carl_gustav_game(k):
     k.side("plastic_black", 18, [(560, az + 50), (760, az + 50), (760, az + 108), (560, az + 108)])
 
 
-@game("box-m249", "belt-m240b", sw=lambda n: "olive" if n == "box-m249" else "black_paint")
-def ammo_game(k, sw):
-    """The ammunition box with its belt end, the M249's green and the M240B's black."""
-    k.bar(sw, -77, 77, 0, 108, 80)
-    k.bar("brass", -18, 40, 108, 116, 58, x=11)
-    k.bar("brass", -18, 40, 76, 116, 8, x=44)
-
-
 GRENADES = {  # the game's grenades: body, height, radius, a glowing band (from, to) or none
     "incendiary": ("enamel_grey", 118, 32, None),
     "frag": ("olive", 66, 32, None),
@@ -1345,84 +1337,7 @@ def ammo_can_game(k):
 
 
 # ----- Carried items, standing as on a table: millimetres in the guns' space (front toward +u).
-def loose_mag(k, kind, cart):
-    d, w, ln, bend, tilt, base = MAGS[kind]
-    mag(k, kind, (0, 0))
-    k.bar("plastic_black", -d * .35, d * .35, -1, 4, 3, x=w / 2 - 2.5)  # feed lips
-    k.bar("plastic_black", -d * .35, d * .35, -1, 4, 3, x=-w / 2 + 2.5)
-    cl, cr, *_ = CART[cart]
-    k.cartridge(cart, -d / 2 + 3, cr + .5)
-    return {}
-
-
-@item(view="upright")
-def mag_pistol(k):
-    """Glock 19 magazine, 15 rounds of 9 mm: 113 mm, a 9 mm round in the lips."""
-    return loose_mag(k, "glock", "9mm")
-
-
-@item(view="upright")
-def mag_smg(k):
-    """Sig Sauer MPX magazine, 20 rounds of 9 mm, a slight curve."""
-    return loose_mag(k, "mpx", "9mm")
-
-
-@item(view="upright")
-def mag_rifle(k):
-    """5.56 mm polymer magazine, 30 rounds, curved."""
-    return loose_mag(k, "stanag", "556")
-
-
-@item(view="upright")
-def mag_m110(k):
-    """7.62 mm magazine for the M110, 20 rounds: deep and short."""
-    return loose_mag(k, "sr25", "762")
-
-
-@item(view="three-quarter")
-def shells(k, box="fabric_red", head="brass"):
-    """A carton of 25 12-gauge shells, opened: 108 x 108 x 65 mm, the brass heads up, the lid folded back."""
-    k.hexa(box, [(-54, -54, 0), (54, -54, 0), (54, 54, 0), (-54, 54, 0),
-                          (-54, -54, 65), (54, -54, 65), (54, 54, 65), (-54, 54, 65)])
-    k.bar("paint_white", 30, 54.6, 18, 48, 70)  # the label, on the front
-    if k.low:  # the 25 heads as one brass top
-        k.bar(head, -52, 52, 63, 71, 104)
-    for i in range(0 if k.low else 5):
-        for j in range(5):
-            x, u = -42 + i * 21, -42 + j * 21
-            k.vcyl(head, 63, 72, 10.3, segs=10, x=x, u=u)
-            with k.detail():
-                k.vcyl("iron", 72, 72.6, 2.6, segs=6, x=x, u=u)
-    k.hexa(box, [(-54, -54, 65), (54, -54, 65), (54, -52, 65), (-54, -52, 65),
-                          (-54, -100, 150), (54, -100, 150), (54, -98, 151), (-54, -98, 151)])
-    return {}
-
-
-@item(view="three-quarter")
-def box_m249(k):
-    """The M249's plastic ammunition box with a belt end out of its feed gate: 80 x 154 x 108 mm."""
-    x1, u1, z1 = saw_box(k, -40, -77, 0)
-    # The belt end: out of the feed gate, linked rounds across the lid and over its left edge.
-    k.bar("plastic_black", -50, 50, z1, z1 + 12, 12, x=-26)
-    for i, (x, z) in enumerate(((-12, z1 + 6), (0.7, z1 + 6), (13.4, z1 + 6), (26.1, z1 + 6), (38, z1 - 2), (44, z1 - 14))):
-        k.cartridge("556", 28, z, x=x, link=True, forward=-1)
-    return {}
-
-
-@item(view="three-quarter")
-def belt_m240b(k):
-    """28 linked rounds of 7.62 for the M240B, laid in two rows folded back on themselves."""
-    pitch = 12.7
-    for row in range(2):
-        for i in range(14):
-            y = (i - 6.5) * pitch
-            k.cartridge("762", row * 76 - 76, 6.2, x=y, link=True)  # bullets toward +u
-    for i in (0, 1):  # the fold: two links bridging the rows
-        k.bar("iron", -10 + i * 10, 2 + i * 10, 0, 12, 5, x=(7.5 + i) * pitch)
-    return {}
-
-
-@item(view="upright")
+# The 84 mm round: not an item of its own, the shape under the 84 mm rounds' icons below.
 def rocket(k):
     """An 84 mm high-explosive round for the Carl Gustav, standing on its cartridge case: about 540 mm."""
     k.vcyl("aluminium", 0, 8, 45, segs=20)
@@ -1498,8 +1413,6 @@ variant("bolt-coated", bolt, "upright", (1, 2), head="rust", tip="copper")
 variant("bolt-silencer", bolt, "upright", (1, 2), head="municipal_blue", tip="steel")
 variant("montsegur-silencer", bolt, "upright", (1, 2), head="brass", tip="chrome")
 variant("bolt-chelation", bolt, "upright", (1, 2), head="bin_green", tip="steel")
-# Magnesium shells: the carton in grey, the heads bright.
-variant("magnesium-shells", shells, "three-quarter", "magnesium-shells", box="enamel_grey", head="chrome")
 
 
 # ----- Loose rounds (src/data/ammo.ts), one icon a type, read by one colour code across calibres
@@ -1613,8 +1526,6 @@ def rocket_icon(band):
 
 for _t, _band in (("he", "safety_yellow"), ("shrapnel", "paint_white"), ("incendiary", "hazard_orange")):
     ammo(f"84mm-{_t}", "upright", (1, 3))(rocket_icon(_band))
-# The Lantern suit: the plate carrier in black (the UV panels sit under the plates).
-variant("lantern-suit", tactical_vest, "front", "lantern-suit", C=BLACK)
 
 
 def mount_band(k, sw="black_paint"):
