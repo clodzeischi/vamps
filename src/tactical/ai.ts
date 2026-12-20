@@ -11,7 +11,7 @@
 //   reactions. A feral closes from cover to cover out of the guns' sight,
 //   and claws. Hurt past its tier's line (a familiar at half, a feral at
 //   30%) it pulls back out of sight instead. A vampire with a will may bend
-//   a mind when it has no good shot (the elder every turn, others once).
+//   a mind when it has no good shot (the elder every other turn, others once).
 // * Alerted, nobody in sight: it closes on where they were last seen (a
 //   familiar won't: it holds), else goes to look where it was sent, else
 //   holds its ground and looks about.
@@ -44,6 +44,12 @@ import {
   isFeral,
   inSun,
   traits,
+  ELDER_WILL_EVERY,
+  patrolDrones,
+  FRAG,
+  INCENDIARY,
+  isDown,
+  unitAt,
 } from "./battle";
 import {
   canStand,
@@ -58,10 +64,19 @@ import {
   tuTo,
   type GroupMove,
 } from "./movement";
-import { attack, burst } from "./harm";
-import { commandHeal, commandReload, healPlan } from "./commands";
+import { attack, blastArea, burst } from "./harm";
+import {
+  commandHeal,
+  commandReload,
+  commandThrow,
+  healPlan,
+  throwBlocker,
+  throwPreview,
+} from "./commands";
+import { stowedOf } from "../sim/people/inventory";
 import { hunt } from "./waves";
 import { isThrall, RUSH_RANGE, SPREAD, wayOf } from "./ways";
+import { INDOORS_FROM } from "./threat";
 import {
   capped,
   craftOf,
@@ -212,7 +227,40 @@ export function enemyTurn(b: Battle): BattleEvent[] {
     for (const u of pod) done.add(u.id);
     events.push(...(pod.length > 1 ? podTurn(b, pod) : alone(b, e)));
   }
+  for (const d of patrolDrones(b)) if (!b.result) events.push(...patrol(b, d));
   if (!b.result) events.push(...calm(b));
+  return events;
+}
+
+/**
+ * A patrol drone's turn: it looks, then flies its loop (drones.ts patrolRoute) as far as its TU go,
+ * on to the next waypoint each time it gets within a tile of one. What it sees, the house knows
+ * (movement.ts look).
+ */
+function patrol(b: Battle, d: Unit): BattleEvent[] {
+  const events = look(b, d);
+  const route = d.route ?? [];
+  if (!route.length) return events;
+  const r = reach(b, d, d.tu);
+  // The next waypoint it can get nearer to (one it's at, or can't get nearer, it passes on).
+  for (let tries = 0; tries < route.length; tries++) {
+    const goal = route[(d.leg ?? 0) % route.length]!;
+    const far = (p: Pt3) => distance(p, goal) + Math.abs(p.z - goal.z);
+    let best: { p: Pt3; far: number; cost: number } | null = null;
+    for (const [i, cost] of r.cost) {
+      const p = fromIdx(b.map, i);
+      const f = far(p);
+      if (!best || f < best.far || (f === best.far && cost < best.cost)) best = { p, far: f, cost };
+    }
+    if (!best || far(d) <= 1 || best.far >= far(d)) {
+      d.leg = ((d.leg ?? 0) + 1) % route.length;
+      continue;
+    }
+    const path = pathTo(b, r, best.p);
+    if (!path?.length) return events;
+    d.tu -= best.cost;
+    return [...events, ...walk(b, d, path)];
+  }
   return events;
 }
 
@@ -440,6 +488,37 @@ function retreat(b: Battle, e: Unit): BattleEvent[] {
   ];
 }
 
+/**
+ * A frag thrown, if one is worth it: at an operative it sees, 3 to INCENDIARY.range tiles off,
+ * where it comes to rest within a tile of them and catches two or more operatives (or one it has
+ * under a 35% shot at), and none of its own side, a prisoner or a bystander within a tile more.
+ * Null if it carries none, or has no such throw.
+ */
+function grenade(b: Battle, e: Unit): BattleEvent[] | null {
+  if (!stowedOf(e.gear, (x) => x === "frag").length) return null;
+  let best: { at: Pt3; n: number } | null = null;
+  for (const f of visibleFoes(b, e)) {
+    if (f.side !== "agent" || f.kind === "drone") continue;
+    if (distance(e, f) > INCENDIARY.range || distance(e, f) < 3) continue;
+    if (throwBlocker(b, e, f, "frag")) continue;
+    const land = throwPreview(b, e, f).land;
+    if (distance(land, f) > 1) continue;
+    const caught = blastArea(b, land, FRAG.radius + 1)
+      .map((x) => unitAt(b, x.q))
+      .filter((u): u is Unit => !!u && active(u));
+    if (caught.some((u) => u.side !== "agent" || u.kind === "hostage" || u.kind === "civilian"))
+      continue;
+    const hit = caught.filter(
+      (u) => u.kind === "agent" && distance(u, land) <= FRAG.radius && !isDown(u),
+    );
+    const worth = hit.length >= 2 || (hit.length === 1 && (bestTarget(b, e, e)?.chance ?? 0) < 35);
+    if (worth && (!best || hit.length > best.n)) best = { at: f, n: hit.length };
+  }
+  if (!best) return null;
+  const r = commandThrow(b, e, best.at, "frag");
+  return typeof r === "string" ? null : r;
+}
+
 /** Hurt past its tier's line, with an agent it knows of in sight? */
 const shaken = (b: Battle, e: Unit) => {
   const fallBack = tierOf(e).vampire && !isFeral(e) ? (wayOf(b).fallBack ?? 0) : 0;
@@ -479,6 +558,12 @@ function gunner(b: Battle, e: Unit, premoved = false): BattleEvent[] {
     }
     const foes = visibleFoes(b, e).filter((f) => f.kind !== "hostage" || f.side === "agent");
     if (foes.length) {
+      // A frag at two or more of them together (or one it can't hit behind cover).
+      const lob = grenade(b, e);
+      if (lob) {
+        events.push(...lob);
+        continue;
+      }
       const target = bestTarget(b, e, e);
       // No shot worth taking: a vampire with a will bends a mind instead.
       if ((!target || target.chance < bendBelow(b, e)) && !moved) {
@@ -590,8 +675,13 @@ function huntTo(b: Battle, e: Unit): Pt3[] {
 
 /** What standing in the daylight is worth to a vampire choosing a spot: the bite, and no healing. */
 const SUN_SPOT = 15;
+const sunlit = (b: Battle, e: Unit, p: Pt3) =>
+  e.kind === "vampire" && !traits(b).sunproof && inSun(b, { ...p, kind: e.kind });
+/** A late house's vampires (INDOORS_FROM) never step into the daylight: they wait indoors. */
+const indoors = (b: Battle, e: Unit) =>
+  e.kind === "vampire" && !b.night && (b.threat?.level ?? 1) >= INDOORS_FROM;
 const sunCost = (b: Battle, e: Unit, p: Pt3) =>
-  !traits(b).sunproof && inSun(b, { ...p, kind: e.kind }) ? SUN_SPOT : 0;
+  sunlit(b, e, p) ? (indoors(b, e) ? 1000 : SUN_SPOT) : 0;
 
 /** How good a spot is: the best shot from it, less how exposed it is (×`care`) to every known agent
  *  who can see it, less the sun's cost to a vampire. */
@@ -700,7 +790,9 @@ export function approachTo(
   const way = pathTo(b, full, fromIdx(b.map, goal.i)) ?? [];
   // The farthest tile along the way that a move this turn reaches, and that's free to stand on.
   const near = reach(b, e, budget);
-  for (let k = way.length - 1; k >= 0; k--) {
+  // Waiting indoors: it goes no further than the last tile before the sun.
+  const sun = indoors(b, e) ? way.findIndex((p) => sunlit(b, e, p)) : -1;
+  for (let k = (sun < 0 ? way.length : sun) - 1; k >= 0; k--) {
     const p = way[k]!;
     const c = tuTo(b, near, p);
     if (c === undefined || c > budget || !canStand(b, p)) continue;
@@ -713,7 +805,13 @@ export function approachTo(
 /** The agent a vampire with a will would bend now: the weakest-willed it knows of and sees within
  *  reach (null: it can't, or has no one to). */
 function bender(b: Battle, e: Unit): Unit | null {
-  if (e.will <= 0 || isFeral(e) || (e.dominatedOnce && !e.elder) || e.tu < tuCost("aimed"))
+  if (
+    e.will <= 0 ||
+    isFeral(e) ||
+    (e.dominatedOnce && !e.elder) ||
+    (e.elder && e.willTurn !== undefined && b.turn - e.willTurn < ELDER_WILL_EVERY) ||
+    e.tu < tuCost("aimed")
+  )
     return null;
   const marks = knownAgents(b).filter(
     (a) =>
@@ -736,7 +834,7 @@ export function dominateChance(will: number, faith: number): number {
  * A feral (or any vampire with only claws), alerted. Hurt below 30% with an
  * agent in sight of it: it falls back out of sight. An agent it can reach:
  * it closes and strikes while the TU last. Else a mind to bend, once (the
- * elder every turn). Else it closes on where they were seen, from cover to
+ * elder every other turn). Else it closes on where they were seen, from cover to
  * cover: the reachable spot nearer them that the fewest of them see. With
  * nobody known: it goes to look where it was sent, or holds.
  */
@@ -829,14 +927,15 @@ function clawPlan(b: Battle, e: Unit) {
 }
 
 /**
- * A vampire with a will bends a mind: once a battle (the elder whenever it
- * can), the weakest-willed agent it knows of and sees within reach. It takes
- * the rest of the turn. Null if it doesn't try.
+ * A vampire with a will bends a mind: once a battle (the elder every other
+ * turn, ELDER_WILL_EVERY), the weakest-willed agent it knows of and sees
+ * within reach. It takes the rest of the turn. Null if it doesn't try.
  */
 function dominate(b: Battle, e: Unit): BattleEvent[] | null {
   const mark = bender(b, e);
   if (!mark) return null;
   e.dominatedOnce = true;
+  e.willTurn = b.turn;
   e.tu = 0;
   e.hidden = false;
   face(e, mark);

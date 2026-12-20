@@ -87,6 +87,34 @@ describe("detainees", () => {
     expect(s.installations.flatMap((b) => b.captives ?? [])).toHaveLength(0);
   });
 
+  it("a den's thrall, turned and sent back, points to another den, never to the lair", () => {
+    const { s, c, ns } = held("thrall", "den");
+    ns.raided = true; // where it was taken
+    skill(s, 95, 95);
+    const team = [interrogators(s, c.id)[0]!.id];
+    sit(s, c.id, team, "broken");
+    expect(stageOf(sit(s, c.id, team, "flipped")!)).toBe("flipped");
+    expect(releaseToHouse(s, c.id)).toBeNull();
+    const known = s.networks.carcassonne!.sites.filter((x) => x.kind === "den" && x.known);
+    expect(known.length).toBe(1);
+    expect(known[0]!.id).not.toBe(ns.id);
+    expect(s.networks.carcassonne!.lairIntel).toHaveLength(0);
+  });
+
+  it("a vampire taken anywhere but a den (a rescue, a feeding), broken, gives a den clue as a nest does", () => {
+    const s = newCampaign("inquisitor", 1);
+    s.events = [];
+    const base = s.installations.find((i) => i.kind === "base")!;
+    setRooms(base, "containment", 1);
+    holdCaptive(s, base, "vampire", "carcassonne", "Milan", "italy");
+    const c = base.captives![0]!;
+    skill(s, 95, 95);
+    const clues = s.networks.carcassonne!.clues;
+    sit(s, c.id, [interrogators(s, c.id)[0]!.id], "broken");
+    expect(s.networks.carcassonne!.clues).toBe(clues + 1);
+    expect(s.networks.carcassonne!.lairIntel).toHaveLength(0);
+  });
+
   it("a den's vampire, broken, tells of the lair; it is never turned", () => {
     const { s, c } = held("vampire", "den");
     skill(s, 95, 95);

@@ -42,9 +42,16 @@ p10 / median / p90 and a monthly timeline (JSON to `reports/`). Options:
 `idle`, `responder`, `builder`, `campaign` (`sim/bots/bot.ts`). Bots read
 judged-event hints perfectly (an upper bound).
 
-Latest (campaign bot, 12 months): game over a few percent; a median of 1
-house destroyed; nobody wins in a year (reach per base is the limit); the
-idle bot never loses (no escalation yet).
+The campaign bot plays the climb (nests, den, lair per house): it ranks
+targets (a reachable feeding first, then rescues, lairs, dens, captures,
+leads, sites), takes Agnes's tissue home in Act I, pools at least 11 agents
+for a lair and holds a team there at poor odds while help can come, asks the
+section for a facilitator where a region shut it out, gathers the elders'
+samples at its BSL-4 base, and reaches a far lair with a chain of fuel
+stations, or across an ocean with a base just outside the lair's assault
+reach. Latest (Novice, 24 months, 4 seeds): no game over; 2 houses destroyed
+and a third lair found by month 12, then a plateau (money thins with 3–4
+bases), so nobody reaches Act III in two years.
 
 Also: `PROBE=1 npx vitest run src/sim/bots/probe.test.ts` (6 months
 answering everything); `CALIBRATE=1` for the tactical calibration.

@@ -225,10 +225,10 @@ first guesses, to tune).
 | Logistics | Nullarbor, Vos (Oceania) | Sahel, Zahra (Africa) | They control the world's fuel: refuelling anywhere but our own airfields costs secrecy (3), and the flight is traced: the jet's base may be raided for 15 days, by the house whose homeland it is in (3% a day; a raiding party of 4 thralls and a vampire, two waves fewer than an assault; the same follows an operator taken by a double) | Freedom of movement: our fuel stations cost half to run; refuelling elsewhere costs no secrecy (still $50,000) |
 | Counterintelligence | Jade, Shen Wuyou (Asia) | none | Doubles among candidates and source leads ×2 (at most 80%); SIGINT and OSINT leads real a quarter less often (more false leads); each recruited source 0.2% a day to be found and killed | Intelligence works as it should |
 
-* **A head is reached only through its lieutenant** (user). The lieutenant
-  has a lair of its own; winning it brings out what gives up the head's
-  lair (pinpointed at once). The head's own dens, their devices and
-  vampires, know nothing of it ([intelligence.md](intelligence.md)).
+* **A head is reached through its lieutenant, and its own network** (user,
+  2026-12-20: every house is climbed, none handed over). Its own dens tell
+  only the region of its lair; the lieutenant's lair, won, gives the rest.
+  Both are needed, in either order ([intelligence.md](intelligence.md)).
 * **Shen has no lieutenant** (user): his lair is found the ordinary way,
   by climbing his network, through all the doubles and false leads his own
   front makes.

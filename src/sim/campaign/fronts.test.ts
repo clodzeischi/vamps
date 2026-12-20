@@ -175,20 +175,32 @@ describe("the fronts", () => {
     expect(s.events.some((e) => /is lost$/.test(e.title))).toBe(true);
   });
 
-  it("a head's lair: never from its own dens while its lieutenant stands; the lieutenant's lair gives it up", () => {
+  it("a head's lair: its own den and its lieutenant's lair, in either order, pinpoint it", () => {
+    // Its den first: the region; the lieutenant's lair: the rest.
     const s = fallen();
     expect(standingLieutenant(s, "ashgrove")).toBe("huaca");
     expect(standingLieutenant(s, "jade")).toBeNull();
-    const den = networkOf(s, "ashgrove").sites.find((x) => x.kind === "den")!;
-    expect(learnOfLair(s, "ashgrove", den.id, "domex")).toBeNull();
-    expect(networkOf(s, "ashgrove").lairIntel).toEqual([]);
+    const dens = networkOf(s, "ashgrove").sites.filter((x) => x.kind === "den");
+    expect(learnOfLair(s, "ashgrove", dens[0]!.id, "domex")).toBe("narrowed");
+    expect(learnOfLair(s, "ashgrove", dens[1]!.id, "domex")).toBeNull(); // a second den knows no more
+    expect(s.bloodlines.ashgrove!.lairId).toBeNull();
     destroyBloodline(s, "huaca");
     expect(lairFromLieutenant(s, "huaca")).toHaveLength(1);
     expect(s.bloodlines.ashgrove!.lairId).toBeTruthy();
     expect(s.sites.some((x) => x.kind === "lair" && x.bloodline === "ashgrove")).toBe(true);
-    // Shen, with no lieutenant, is climbed to the ordinary way.
+
+    // The lieutenant's lair first: the region; then its own den: the place.
+    const t = fallen();
+    destroyBloodline(t, "sahel");
+    expect(lairFromLieutenant(t, "sahel")).toHaveLength(1);
+    expect(t.bloodlines.nullarbor!.lairId).toBeNull();
+    const den = networkOf(t, "nullarbor").sites.find((x) => x.kind === "den")!;
+    expect(learnOfLair(t, "nullarbor", den.id, "interrogation")).toBe("pinpointed");
+    expect(t.bloodlines.nullarbor!.lairId).toBeTruthy();
+
+    // Shen, with no lieutenant: one den is enough.
     const jadeDen = networkOf(s, "jade").sites.find((x) => x.kind === "den")!;
-    expect(learnOfLair(s, "jade", jadeDen.id, "domex")).toBe("narrowed");
+    expect(learnOfLair(s, "jade", jadeDen.id, "domex")).toBe("pinpointed");
   });
 
   it("a base a house knows of (a flight traced, one of ours taken) may be raided, lair found or not", () => {

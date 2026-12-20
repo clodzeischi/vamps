@@ -287,6 +287,10 @@ export interface Operation {
   handled?: boolean;
   /** The site in the house's network whose people run it (sim/intel/networks.ts). */
   siteId?: string;
+  /** A feeding: the night it starts (sim/intel/operations.ts, raiseAlarm). Unset on older saves' feedings. */
+  strikesAt?: number;
+  /** Its alarm came where no aircraft of ours could reach it in time: not ignored, only lost. */
+  beyond?: boolean;
 }
 
 /** The discipline a lead or a piece of evidence came by (docs/design/intelligence.md). */
@@ -333,6 +337,8 @@ export interface Lead {
   city: string;
   appearedAt: number;
   expiresAt: number;
+  /** A feeding alarm: when the feeding starts (it goes cold `FEEDING_LATE` hours after). */
+  alarm?: number;
   /** 0..1: how good the intel is. Better intel, better odds and warnings. */
   intel: number;
   title: string;

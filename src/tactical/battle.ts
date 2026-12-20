@@ -107,6 +107,11 @@ export interface Unit extends Pt3 {
   dominated: boolean;
   /** Vampires: has tried domination this battle. */
   dominatedOnce: boolean;
+  /** The elder: the turn it last tried (it tries again ELDER_WILL_EVERY turns on). */
+  willTurn?: number;
+  /** An enemy patrol drone (drones.ts patrolRoute): the loop it flies, and the waypoint it's making for. */
+  route?: Pt3[];
+  leg?: number;
   /** Jade Court: can't be seen beyond a few tiles until it strikes. */
   hidden: boolean;
   /** Vampires: taken in torpor, bound and carried off the map (a captive). */
@@ -562,6 +567,8 @@ export const inSun = (b: Battle, u: Pt3 & { kind: string }) =>
   u.kind === "vampire" && !b.night && !indoors(b.map, u);
 /** The Eldest's will over a vampire's (its health, aim and armour are its rank's, TIERS). */
 export const ELDER_WILL = 20;
+/** The elder bends a mind at most once in so many turns (every other turn). */
+export const ELDER_WILL_EVERY = 2;
 
 /** Jade Court: seen only within this many tiles until it strikes. */
 export const HIDDEN_RANGE = 5;
@@ -721,9 +728,12 @@ export const agents = (b: Battle) => b.units.filter((u) => u.side === "agent" &&
 export const knownAgents = (b: Battle) => agents(b).filter((a) => !a.concealed);
 /** Agents still concealed. */
 export const concealedAgents = (b: Battle) => agents(b).filter((a) => a.concealed);
-/** Every enemy still to deal with, including vampires in torpor. */
+/** Every enemy still to deal with, including vampires in torpor (not a patrol drone: it only looks). */
 export const enemies = (b: Battle) =>
-  b.units.filter((u) => u.side === "enemy" && onMap(u) && !u.sedated);
+  b.units.filter((u) => u.side === "enemy" && u.kind !== "drone" && onMap(u) && !u.sedated);
+/** The house's patrol drones still flying (threat.ts DRONES_FROM). */
+export const patrolDrones = (b: Battle) =>
+  b.units.filter((u) => u.side === "enemy" && u.kind === "drone" && active(u));
 export const unitAt = (b: Battle, p: Pt3) =>
   b.units.find((u) => onMap(u) && u.x === p.x && u.y === p.y && u.z === p.z);
 export const hostile = (a: Unit, c: Unit) =>

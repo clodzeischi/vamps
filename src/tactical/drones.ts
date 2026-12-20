@@ -315,4 +315,32 @@ export function fusesOut(b: Battle): BattleEvent[] {
 export const dronesRecovered = (b: Battle): ItemId[] =>
   b.result === "lost"
     ? []
-    : b.units.filter((u) => u.drone === "recon" && u.alive).map(() => DRONE_ITEM.recon);
+    : b.units
+        .filter((u) => u.drone === "recon" && u.side === "agent" && u.alive)
+        .map(() => DRONE_ITEM.recon);
+
+/**
+ * An enemy patrol drone's loop (threat.ts DRONES_FROM): eight waypoints on a ring `radius` tiles
+ * round `centre` (the hideout), each the nearest open air a level over the ground (else on it),
+ * kept two tiles in from the map's edge.
+ */
+export function patrolRoute(m: BattleMap, centre: Pt3, radius: number): Pt3[] {
+  const out: Pt3[] = [];
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2;
+    const x = Math.round(centre.x + Math.cos(a) * radius);
+    const y = Math.round(centre.y + Math.sin(a) * radius);
+    const cx = Math.max(2, Math.min(m.w - 3, x));
+    const cy = Math.max(2, Math.min(m.h - 3, y));
+    let best: Pt3 | null = null;
+    for (let r = 0; r <= 4 && !best; r++)
+      for (let dy = -r; dy <= r && !best; dy++)
+        for (let dx = -r; dx <= r && !best; dx++)
+          for (const z of [m.ground + 1, m.ground])
+            if (!best && flyable(m, cx + dx, cy + dy, z) && inBounds(m, cx + dx, cy + dy, z))
+              best = { x: cx + dx, y: cy + dy, z };
+    if (best && !out.some((p) => p.x === best!.x && p.y === best!.y && p.z === best!.z))
+      out.push(best);
+  }
+  return out;
+}

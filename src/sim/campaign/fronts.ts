@@ -167,6 +167,6 @@ export function frontsBriefing(): string {
     `${house("ashgrove")} runs influence operations worldwide, wearing down support for the Church; their money is why Europe turned on us. ${house("huaca")} answers to them.\n\n` +
     `${house("nullarbor")} controls fuel and freight. Refuel anywhere but our own airfields and they will know, and trace the flight home. ${house("sahel")} answers to them.\n\n` +
     `${house("jade")} hunts our people: more of those who come to us are theirs, our sources disappear, and our analysts chase phantoms.\n\n` +
-    `Each house that falls will make the others more dangerous. ${who("ashgrove")} and ${who("nullarbor")} trust no one with where they sleep but the houses that answer to them.`
+    `Each house that falls will make the others more dangerous. ${who("ashgrove")} and ${who("nullarbor")} tell their own dens no more than the region where they sleep; the houses that answer to them know the rest.`
   );
 }

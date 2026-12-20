@@ -43,14 +43,8 @@ function until(s: GameState, kind: string, days = 5) {
 }
 
 describe("bloodlines", () => {
-  it("two dens' intel finds the lair; her castle for the Perfecti, but only in Act 3", () => {
+  it("a den's intel finds the lair; her castle for the Perfecti, but only in Act 3", () => {
     const s = quiet();
-    const first = s.networks.carcassonne!.sites.find((x) => x.kind === "den")!;
-    first.raided = true;
-    s.networks.carcassonne!.lairIntel.push(first.id);
-    s.story.act = 3;
-    until(s, "none", 2);
-    expect(s.bloodlines.carcassonne!.lairId).toBeNull(); // one den isn't enough
     s.story.act = 1;
     burnDens(s, "carcassonne");
     until(s, "none", 2);

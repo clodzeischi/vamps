@@ -160,7 +160,7 @@ lower than it was).
 | Feral | 40 | 65 | 76 | claws | closes from cover to cover out of the guns' sight; falls back below 30% |
 | Vampire | 36 | 65 | 72 | rifle, semi-auto shotgun, M249, M110 | cover (weighed more than people do) and serious guns; bends a mind once |
 | Elite guard | 56 | 80 | 84 | every weapon, RPG too | sees 4 further; from mid game (the campaign's, once an elder has fallen; skirmish lairs) |
-| Elder | 100 | 85 | 84 | rifle, shotgun, M249 | an elite guard's ways; bends a mind every turn it can |
+| Elder | 100 | 85 | 84 | rifle, shotgun, M249 | an elite guard's ways; bends a mind every other turn |
 
 * **Alert, by pod**: a pod is alerted by seeing an operative, a comrade hit
   or killed in its sight (silent or not), being shot at, or hearing gunfire
@@ -203,6 +203,9 @@ lower than it was).
   operative is never a target.
 * **Difficulty is how clever, not how strong** (`CRAFT`, squad.ts): a house
   fights its own way at every difficulty; a harder one fights it better.
+  As the houses fall they learn: from threat level II the enemy plays the
+  next difficulty's craft, from IV the one after (`CRAFT_STEPS`, at most
+  Grand Inquisitor's; user, 2026-12-20).
 
   | | Novice | Inquisitor | Grand Inquisitor |
   |---|---|---|---|
@@ -239,21 +242,46 @@ for each rank met, with its battle figure drawn as a still
 
 ## Threat
 
-Harder means better kit, not more bodies (user, 2026-12-11;
-`tactical/threat.ts`). A fight's headcount comes from its site, house and
-mission, never the calendar. Two layers, both keyed to the houses fallen
-(Agnes's aside):
+The same figures, tougher as the war goes on (user, 2026-12-20;
+`tactical/threat.ts`): better kit, better hands, better tactics, a few more
+people. A fight's headcount comes from its site, house and mission (a nest
+3 people and 2 vampires, a den 5 and 3, a lair 14 and 6 with the elder;
+`SITE_KINDS`, missions/common.ts), each a clear step up. The **threat
+level** is I at the start and +1 a house fallen (Agnes's aside), so the
+first house is fought at I and Carcassonne, last, at VI (`MAX_THREAT`).
+The skirmish picks its level.
 
+| Level | The house | Kit | Ways |
+|---|---|---|---|
+| I | taken by surprise | street thralls (pistol, SMG); vampires with rifles or semi-auto shotguns; no armour, nothing heavy, not even an elite guard or the elder (`HEAVY_FROM`) | the difficulty's own |
+| II | ready | soldiers half the thralls (rifle or shotgun, UHMWPE vest, an IFAK); elite guards from here, once an elder has fallen | a difficulty step sharper |
+| III | at war | heavy thralls (M249 or M240B, STF vest, +15 health); vampire marksmen (M110) | |
+| IV | hardened | rocketeers (RPG); armoured vampires (M249, heavy plate); thralls carry frags (`FRAG_CHANCE`) | a second step sharper |
+| V | veterans | no street thralls left; more frags | its vampires wait out the day indoors (`INDOORS_FROM`) |
+| VI | the last house | the most of everything | patrol drones round the hideout (`DRONES_FROM`) |
+
+* **Kit** (`PRESETS`, the mixes in `THRALL_MIX`, `VAMPIRE_MIX`): the figure
+  stays the same; a vest worn counts as armour and lies on the body. Each
+  house tilts the mix its own way (below); the Nullarbor Kin's kit comes a
+  level early from II (at I they too are taken by surprise).
 * **Hardening**: each house fallen adds a little health, aim and TU to
   every unit of the houses still standing (`HARDENING`).
-* **Presets**: the **threat level** (I at the start, +1 a house fallen, at
-  most V) sets what thralls and vampires carry (`PRESETS`, the mixes in
-  `THRALL_MIX`, `VAMPIRE_MIX`): street thrall (pistol, SMG), soldier
-  (rifle or shotgun, UHMWPE vest, an IFAK), heavy thrall (M249 or M240B,
-  STF vest, +15 health), rocketeer (RPG); vampire (rifle, semi-auto
-  shotgun), marksman (M110), armoured vampire (M249, heavy plate). The
-  figure stays the same; a vest worn counts as armour and lies on the body.
-  Elite guards come as before. The skirmish picks its threat level.
+* **Numbers**: a tenth more people (thralls and familiars) a threat level
+  above I, set when a site is found (`peopleAt`); the vampires stay as
+  many.
+* **Craft**: the enemy fights a difficulty step cleverer from level II and
+  again at IV (Two tiers, above).
+* **Frags**: a thrall carrying one throws it, before anything else, at an
+  operative it sees 3 to 10 tiles off when it lands to catch two or more of
+  the team (or one it has under a 35% shot at), with none of its own, a
+  prisoner or a bystander within a tile of the blast. Bunching up is what
+  it punishes.
+* **Indoors by day**: the house's vampires never step into the sun, alerted
+  or not: they hold the rooms and wait for the team to come in.
+* **Patrol drones**: one (two when the enemy is twelve or more) flies a loop
+  round the hideout, a level up, all round and thermal like ours. What it
+  sees, every pod knows, and wakes. It only looks; it can be shot down, and
+  the fight is won without it.
 * The auto-combat, until it's recalibrated against the bot: foes 10% tougher
   and harder-hitting a level above I (`LEVEL_STRENGTH`, combat.ts).
 
@@ -270,8 +298,7 @@ with no new models (the elder is each house's one unique figure): the kit
 | Jade | the ambush | suppressed guns for every gun | an alerted pod with nobody in sight holds on overwatch until a known agent is within 8 tiles; cover counts more |
 | Nullarbor | the heavy hand | presets a threat level early; heavies, rocketeers, armour | with no shot worth taking they press on, like a wave; cover counts for less |
 
-Still to build: enemies throwing grenades and flying drones (the drone
-operator), and each house's adaptation path as houses fall (the plan's
+Still to build: each house's adaptation path as houses fall (the plan's
 steps).
 
 ## Bots
@@ -373,7 +400,8 @@ vampires and dazzles people (blind a turn).
 * **No climbing**: vampires walk as anyone does, up and down by the stairs
   only (user: they came through floors).
 * **Domination**: once a battle, will + d40 against Faith + d40; the
-  operative loses a turn. The eldest tries every turn it can't claw.
+  operative loses a turn. The eldest tries every other turn
+  (`ELDER_WILL_EVERY`; user, 2026-12-20: every turn made a lair a cliff).
 
 | Line | Trait (`tactical/traits.ts`) |
 |---|---|
@@ -647,7 +675,7 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   defence, the full eight for a lair), environment, time, weather, moon, enemy
   (the bloodline), difficulty (Senses; a campaign uses its own). The mission type drives the rest: nest, den and lair
   set the site (a lair its own map), rescue a den's prisoners on the long
-  map, escape an ambush across it, search a dud, hold a town against a feeding (the horde) or a base against waves (defence); and the threat level, I to V. The environment is the
+  map, escape an ambush across it, search a dud, hold a town against a feeding (the horde) or a base against waves (defence); and the threat level, I to VI. The environment is the
   ground, or a town round the hospital or supermarket the vampires hold.
 
 ## Auto-combat

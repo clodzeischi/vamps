@@ -14,7 +14,9 @@ import { bloodlineById } from "../../data/bloodlines";
 import { regionById } from "../../data/regions";
 import { aliveBloodlines, boldness, isDormant } from "../campaign/bloodlines";
 import { nearRegion, runner } from "./networks";
-import { maybeNoise, openCase, priorOf } from "./intel";
+import { alarmHours, maybeNoise, openCase, priorOf } from "./intel";
+import { sigintRates } from "../core/commands";
+import { flightPlan } from "../missions/flight";
 import { leadEngaged } from "../missions/missions";
 import {
   ASSET_KINDS,
@@ -22,6 +24,7 @@ import {
   sourceProfile,
   volunteerChance,
   withArticle,
+  accessBlocker,
   CLERGY,
   type AssetKind,
 } from "./humint";
@@ -40,7 +43,7 @@ import {
   type OperationKind,
   LeadVia,
 } from "../core/state";
-import { DAY, HOUR, type LatLon } from "../core/time";
+import { DAY, HOUR, localClock, localHour, type LatLon } from "../core/time";
 import { noteBleeding, patronFailed } from "../economy/patrons";
 import { doublesFactor } from "../campaign/fronts";
 
@@ -48,57 +51,74 @@ import { doublesFactor } from "../campaign/fronts";
  *  anywhere in them 10%; so what we miss shows on the activity map near the site that ran it. */
 const OP_REACH = { own: 0.6, next: 0.3 };
 
+/** A feeding is rare and costly (user, 2026-12-20): about one a house a month at the start, each worth
+ *  half a point of support in its region if nobody stops it. The others are small and frequent, and
+ *  most of what the section finds: rescues and recoveries too, now feedings come only as alarms. */
 const OP_KINDS: { kind: OperationKind; weight: number; damage: number }[] = [
-  { kind: "feeding", weight: 0.5, damage: 0.06 },
-  { kind: "recruitment", weight: 0.3, damage: 0.05 },
-  { kind: "infiltration", weight: 0.2, damage: 0.08 },
+  { kind: "feeding", weight: 0.06, damage: 0.5 },
+  { kind: "recruitment", weight: 0.56, damage: 0.025 },
+  { kind: "infiltration", weight: 0.38, damage: 0.04 },
 ];
+/** A feeding from an older save, launched before feedings came as alarms: what it cost then. */
+const LEGACY_FEEDING_DAMAGE = 0.06;
 
-/** Open war (docs/design/geoscape.md): the houses stop hiding. They mostly feed, and run their
- *  operations this many times as often; every one is on the news. */
+/** Open war (docs/design/geoscape.md): the houses stop hiding. They run their operations this many
+ *  times as often, feed three times as often as that, and every one is on the news. */
 const OPEN_WAR_KINDS: Record<OperationKind, number> = {
-  feeding: 0.75,
-  recruitment: 0.15,
-  infiltration: 0.1,
+  feeding: 0.09,
+  recruitment: 0.55,
+  infiltration: 0.36,
 };
 export const OPEN_WAR_TEMPO = 2;
 
+/** A feeding is set for one night, at a local hour between these (25 = 01:00), a day or more after the
+ *  house decides on it; the alarm comes `alarmHours` before (sim/intel/intel.ts), and a team on the
+ *  ground no later than `LATE` hours after it starts can still stop it. */
+const FEEDING_NIGHT = { from: 21, to: 25, after: [1.5, 3] as const };
+export const FEEDING_LATE = 2;
+/** An alarm is certain: it is happening. */
+const ALARM_PRIOR = 0.95;
+
 /** What the news makes of each operation: no sources, mostly rescues and feedings. */
 const NEWS_LEADS: Record<OperationKind, [NewsKind, number][]> = {
+  // A feeding is on the news as its alarm (raiseAlarm); this is for an older save's.
   feeding: [
-    ["rescue", 0.45],
-    ["feeding", 0.35],
-    ["recovery", 0.2],
+    ["rescue", 0.55],
+    ["recovery", 0.45],
   ],
   recruitment: [
-    ["capture", 0.5],
-    ["surveillance", 0.5],
+    ["rescue", 0.4],
+    ["capture", 0.35],
+    ["surveillance", 0.25],
   ],
   infiltration: [
-    ["surveillance", 0.6],
-    ["capture", 0.4],
+    ["recovery", 0.4],
+    ["surveillance", 0.35],
+    ["capture", 0.25],
   ],
 };
 type NewsKind = Exclude<LeadKind, "source" | "double">;
 
-/** What kind of lead each operation tends to produce. */
+/** What kind of lead each operation tends to produce. A feeding lead comes only as an alarm (raiseAlarm),
+ *  never as noise; what else a feeding leaves behind is found the usual way. */
 const LEADS_BY_OP: Record<OperationKind, [LeadKind, number][]> = {
   feeding: [
-    ["rescue", 0.25],
-    ["feeding", 0.2],
-    ["recovery", 0.2],
-    ["capture", 0.2],
-    ["source", 0.15],
+    ["rescue", 0.3],
+    ["recovery", 0.25],
+    ["capture", 0.25],
+    ["source", 0.2],
   ],
   recruitment: [
-    ["source", 0.4],
+    ["source", 0.3],
     ["capture", 0.3],
-    ["surveillance", 0.3],
+    ["rescue", 0.2],
+    ["surveillance", 0.2],
   ],
   infiltration: [
-    ["surveillance", 0.45],
-    ["source", 0.3],
+    ["surveillance", 0.3],
+    ["recovery", 0.25],
     ["capture", 0.25],
+    ["source", 0.2],
   ],
 };
 
@@ -316,9 +336,63 @@ function launchOperation(s: GameState, bloodlineId: string) {
     endsAt: s.time + r.real(4, 9) * DAY,
     leadId: null,
   };
+  // A feeding: one night, and we hear of it hours before (raiseAlarm), whatever else is going on.
+  if (op.kind === "feeding") {
+    const t = s.time + r.real(...FEEDING_NIGHT.after) * DAY;
+    const hour = r.real(FEEDING_NIGHT.from, FEEDING_NIGHT.to) % 24;
+    op.strikesAt = t + ((((hour - localHour(t, op.pos.lon)) % 24) + 24) % 24) * HOUR;
+    op.endsAt = op.strikesAt + FEEDING_LATE * HOUR;
+  }
   s.operations.push(op);
   // In open war nobody has to find it: it's on the news.
-  if (s.openWar) surfaceLead(s, op, "news");
+  if (s.openWar && !isAlarm(op)) surfaceLead(s, op, "news");
+}
+
+/** A feeding that comes as an alarm (all since 2026-12-20): only the alarm finds it. */
+export const isAlarm = (op: Operation) => op.strikesAt !== undefined;
+
+/** Whether any aircraft of ours could put a team at a lead before it goes cold (it is on `s.leads`). */
+function answerable(s: GameState, lead: Lead): boolean {
+  if (accessBlocker(s, lead.regionId)) return false;
+  return s.aircraft.some((a) => {
+    const plan = flightPlan(s, a.id, { kind: "lead", id: lead.id });
+    return !!plan && plan.lateBy === 0;
+  });
+}
+
+/** A feeding about to start: always heard of, `alarmHours` ahead (the better our collection there, the
+ *  sooner). Within reach of an aircraft of ours it is an alarm; beyond it, a line in the log and a mark
+ *  on the map, and its cost when it runs is only what any unstopped feeding costs. */
+function raiseAlarm(s: GameState, op: Operation) {
+  const via: LeadVia = s.openWar
+    ? "news"
+    : (sigintRates(s).get(op.regionId) ?? 0) > 0
+      ? "sigint"
+      : "osint";
+  const c = openCase(s, true, ALARM_PRIOR);
+  const lead = composeLead(
+    s,
+    { op, regionId: op.regionId, city: op.city, pos: op.pos },
+    via,
+    c.id,
+    "feeding",
+  );
+  lead.expiresAt = op.endsAt;
+  lead.alarm = op.strikesAt;
+  const hours = Math.max(1, Math.round((op.strikesAt! - s.time) / HOUR));
+  lead.text += `\n\nIt starts at about ${localClock(op.strikesAt!, op.pos.lon)} local time, in ${hours} hour${hours === 1 ? "" : "s"}. A team must be on the ground by ${localClock(op.endsAt, op.pos.lon)}.`;
+  s.leads.push(lead);
+  const near = answerable(s, lead);
+  s.leads.pop();
+  if (near) return announceLead(s, lead);
+  op.beyond = true;
+  announceLead(s, lead, undefined, true);
+  const b = bloodlineById(op.bloodline)!;
+  addLog(
+    s,
+    `${withArticle(`${b.short} feeding`).replace(/^./, (x) => x.toUpperCase())} in ${op.city} tonight. Nothing of ours can get there in time.`,
+    "bad",
+  );
 }
 
 /** A volunteer, in their own words: who they are and why they came to us.
@@ -429,7 +503,7 @@ export function composeLead(
 }
 
 /** Puts a lead on the map, and on the cardinal's desk if it is the Church's (`opener`: his own words for it). */
-export function announceLead(s: GameState, lead: Lead, opener?: string) {
+export function announceLead(s: GameState, lead: Lead, opener?: string, quiet = false) {
   const op = s.operations.find((o) => o.id === lead.opId);
   if (op) {
     op.leadId = lead.id;
@@ -437,6 +511,8 @@ export function announceLead(s: GameState, lead: Lead, opener?: string) {
   }
   s.leads.push(lead);
   noteActivity(s, lead.regionId);
+  // Out of reach: on the map, but no reason to stop the clock.
+  if (quiet) return;
   const via = lead.via;
   // Only the Church's own leads come across the cardinal's desk: a walk-in a parish passed up, with
   // a line of his. What our own collection finds is the product alone, under its picture (user).
@@ -473,7 +549,11 @@ function finishOperation(s: GameState, op: Operation, ignored: boolean) {
   const def = OP_KINDS.find((k) => k.kind === op.kind)!;
   const b = bloodlineById(op.bloodline)!;
   if (op.kind === "feeding") changeFeeding(s, op.bloodline, FEEDING.fed);
-  const hit = def.damage * b.pr * difficulty(s.difficulty).vampirePressure * (ignored ? 2.5 : 1);
+  // An alarm costs what it costs, answered badly or not at all: the town paid for it, not the record.
+  const alarm = isAlarm(op);
+  const damage = op.kind === "feeding" && !alarm ? LEGACY_FEEDING_DAMAGE : def.damage;
+  const hit =
+    damage * b.pr * difficulty(s.difficulty).vampirePressure * (ignored && !alarm ? 2.5 : 1);
   changeSupport(s, op.regionId, -hit);
   noteBleeding(s, op.regionId, hit);
   // Known now by what it cost, and whose it was (the log says): on the activity map.
@@ -487,9 +567,11 @@ function finishOperation(s: GameState, op: Operation, ignored: boolean) {
   const region = regionById(op.regionId)?.name ?? op.city;
   addLog(
     s,
-    ignored
-      ? `The lead went cold: ${what} ran its course before we acted. Support in ${region} down.`
-      : `There was ${what} that we didn't catch in time. Support in ${region} down.`,
+    alarm
+      ? `${capitalize(what)} ran until dawn. Support in ${region} down.`
+      : ignored
+        ? `The lead went cold: ${what} ran its course before we acted. Support in ${region} down.`
+        : `There was ${what} that we didn't catch in time. Support in ${region} down.`,
     "bad",
   );
 }
@@ -513,6 +595,11 @@ export function hourlyOperations(s: GameState) {
       s.time + (wait + r.int(0, 23) * HOUR) / (s.openWar ? OPEN_WAR_TEMPO : 1);
   }
 
+  // A feeding about to start is heard of, as soon as our collection there can tell.
+  for (const op of [...s.operations])
+    if (isAlarm(op) && !op.leadId && s.time >= op.strikesAt! - alarmHours(s, op.regionId) * HOUR)
+      raiseAlarm(s, op);
+
   // Leads go cold, unless a team is working them right now.
   const expired = new Set<string>();
   for (const l of s.leads) if (l.expiresAt <= s.time && !leadEngaged(s, l)) expired.add(l.id);
@@ -528,7 +615,7 @@ export function hourlyOperations(s: GameState) {
       finishOperation(
         s,
         op,
-        op.leadId !== null && !op.handled && !s.leads.some((l) => l.id === op.leadId),
+        op.leadId !== null && !op.handled && !op.beyond && !s.leads.some((l) => l.id === op.leadId),
       );
   }
 }
@@ -553,7 +640,7 @@ export const WALK_IN_OPENERS: Record<"open" | "hostage", string[]> = {
 export function dailyOperations(s: GameState) {
   const r = rng(s);
   for (const op of [...s.operations]) {
-    if (op.leadId) continue;
+    if (op.leadId || isAlarm(op)) continue;
     if (r.chance(volunteerChance(s, op.regionId))) surfaceLead(s, op, "volunteer", true);
   }
 }

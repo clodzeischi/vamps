@@ -73,7 +73,7 @@ export function objectives(s: GameState): Objective[] {
           tip: "Her lieutenants know where she sleeps. We need one of them alive, or at least their phones and laptops.",
         });
       if (den) out.push({ text: `Raid the ${agnes} den in ${den.city}` });
-      else if (st.act !== 1 && !lairPinpointed(net))
+      else if (st.act !== 1 && !lairPinpointed(s, AGNES))
         out.push({
           text: `Find a ${agnes} den`,
           tip: "Her nests answer to someone. What we take from them, and whom, leads up the line.",

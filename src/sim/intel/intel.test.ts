@@ -177,6 +177,7 @@ describe("the intelligence section", () => {
         city: "Padova",
         pos: { lat: 45.42, lon: 11.9 },
       });
+      lead.kind = "surveillance"; // a raid, not a meeting
       s.events = [];
       const heli = s.aircraft.find((a) => a.kind === "jet")!;
       const team = s.agents.slice(0, 2).map((a) => a.id);

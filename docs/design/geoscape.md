@@ -131,6 +131,33 @@ course, found or not, is logged afterwards for what it was ("There was a
 Perfecti recruitment cell in Vicenza that we didn't catch in time. Support
 in Veneto down."), never as something we knew of.
 
+**Feedings are alarms** (user, 2026-12-20): the disruption in the player's
+plans, and the quickest goodwill there is.
+
+* **Rare and costly.** About one a house a month at the start (6% of its
+  operations), busier as the months pass and houses fall. A feeding nobody
+  stops costs 0.5 support in its region only (× the house's `pr` and the
+  difficulty's pressure). Recruitment and infiltration run twice as often
+  at half the cost, and also turn up the rescues and recoveries, so overall
+  drain and lead flow are as before.
+* **Always heard of.** Each is set for one night (21:00–01:00 local, a day
+  or more out). It comes as a feeding lead `alarmHours` before it starts
+  (`sim/intel/intel.ts`): 2 hours at least (the news, the emergency
+  services), plus 12 for a SIGINT station on the region (a third of that
+  next door), 6 for a high-tier source there, 3 for the section's OSINT
+  (each scaled by the analysts' aptitude), ×1.25 with Chronobiology; 30 at
+  most. Only the alarm finds it: targeting, volunteers and informants
+  don't, and noise is never a feeding.
+* **Within reach, it stops the clock.** A team must be on the ground by
+  two hours after it starts (`FEEDING_LATE`). If an aircraft of ours,
+  wherever it is and whatever it is doing, could get there by then, the
+  alarm interrupts. If none could, it is a mark on the map and a line in
+  the log ("Nothing of ours can get there in time"): it runs and costs its
+  0.5, but isn't held against us (no pledge cut, no patron blame).
+* **Stopped:** +0.6 support in the region and +0.3 in each region next
+  door, less 0.1 for each of the town's people who died; the house goes
+  hungry. **Lost**: the feeding runs, 0.5 as if unanswered, and secrecy −2.
+
 * Lead kinds: capture and interrogate, volunteer source, double agent (an
   ambush posing as a source), surveillance, recovery, rescue (often a
   parish's tip: someone missing the police won't look for), feeding (a
@@ -235,12 +262,14 @@ in Veneto down."), never as something we knew of.
   launchers and blown doors cost nothing; cover-ups end. But the houses stop
   hiding, and the pressure comes from every side:
   * Every house runs its operations **twice as often** (`OPEN_WAR_TEMPO`),
-    mostly feedings (75%; recruitment 15%, infiltration 10%).
+    and feeds three times as often as that (9% of them).
   * **Everything is on the news**: each operation is a lead at once, by the
     news channel ("On the news", the newscast picture), nobody has to find
-    it. No sources and no traps: rescues, feedings and recoveries mostly.
+    it (a feeding at its alarm). No sources and no traps: rescues, captures
+    and recoveries mostly.
   * Each one we can't reach is an operation we knew of and let run: 2.5×
-    its support damage and a pledge cut. Spread too thin costs money.
+    its support damage and a pledge cut (a feeding: its 0.5, and only if an
+    aircraft could have reached it). Spread too thin costs money.
   * A found lair's assault on a base is twice as likely
     ([intelligence.md](intelligence.md)).
   * In Act II it comes with exposure: Agnes outs the Order, the Holy See

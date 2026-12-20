@@ -16,6 +16,7 @@ import {
   TIERS,
   inSun,
   survey,
+  patrolDrones,
 } from "./battle";
 import { healed } from "./adversary";
 import { burn, dropLoot } from "./harm";
@@ -164,6 +165,7 @@ export function endTurn(b: Battle): BattleEvent[] {
         healed((b.adversary ??= {}), e, b.bloodline, regen);
     }
   }
+  for (const d of patrolDrones(b)) d.tu = d.maxTu;
   events.push(...startOfTurn(b, "enemy"));
   if (!b.result) events.push(...enemyTurn(b));
   if (b.result) return events;

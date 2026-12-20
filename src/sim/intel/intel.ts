@@ -26,7 +26,7 @@ import { aptitude, growAptitudes, growth, skillOn } from "../people/aptitudes";
 import { sigintRates } from "../core/commands";
 import { humintRates } from "./humint";
 import { findNetSite, moveSite } from "./networks";
-import { announceLead, composeLead, type LeadSource } from "./operations";
+import { announceLead, composeLead, isAlarm, type LeadSource } from "./operations";
 import { rng, type Rng } from "../core/rng";
 import {
   addLog,
@@ -211,13 +211,46 @@ export function findRegions(f: TargetScope): string[] {
   return bloodlineById(f.id)?.homeRegions ?? [];
 }
 
-/** Operations in scope that nobody has found yet: what targeting can turn up. */
+/** Operations in scope that nobody has found yet: what targeting can turn up (a feeding comes as an alarm). */
 export const findable = (s: GameState, f: TargetScope): Operation[] => {
   const regions = new Set(findRegions(f));
   return s.operations.filter(
-    (o) => !o.leadId && regions.has(o.regionId) && (f.kind === "region" || o.bloodline === f.id),
+    (o) =>
+      !o.leadId &&
+      !isAlarm(o) &&
+      regions.has(o.regionId) &&
+      (f.kind === "region" || o.bloodline === f.id),
   );
 };
+
+/** How long before a feeding we hear of it, hours (user, 2026-12-20): a couple at least, from the
+ *  news and the emergency services; more with a SIGINT station on the region (or next door), a
+ *  high-tier source there, sharper analysts, and Chronobiology. */
+export const ALARM = {
+  base: 2,
+  /** Per unit of SIGINT collection weight: a station of its own (0.6) gives 12. */
+  sigint: 20,
+  /** A source of ours in the region who hears things. */
+  humint: 6,
+  /** The section's open sources, anywhere. */
+  osint: 3,
+  research: 1.25,
+  max: 30,
+} as const;
+
+export function alarmHours(s: GameState, regionId: string): number {
+  const pace = sectionPace(s);
+  const k = (id: AnalystAptitude) => pace.on(id) / APTITUDE_MIDDLE;
+  const sig = sigintRates(s).get(regionId) ?? 0;
+  const hum = (humintRates(s).get(regionId) ?? 0) > 0 ? 1 : 0;
+  const h =
+    ALARM.base +
+    ALARM.sigint * sig * k("sigint") +
+    ALARM.humint * hum * k("humint") +
+    ALARM.osint * k("osint");
+  const chrono = s.research.done.includes("pattern-analysis") ? ALARM.research : 1;
+  return Math.min(ALARM.max, h * chrono);
+}
 
 /** What a discipline can do in a region: its collection weight (OSINT always; SIGINT with a station in
  *  or next to it; HUMINT with assets there), times the section's aptitude for it. */
@@ -280,7 +313,7 @@ export function tagLead(s: GameState, house: string): Lead | null {
 
 /** A real lead on one of the house's operations nobody has found yet, if it has one. */
 function houseLead(s: GameState, house: string, via: LeadVia): Lead | null {
-  const ops = s.operations.filter((o) => o.bloodline === house && !o.leadId);
+  const ops = s.operations.filter((o) => o.bloodline === house && !o.leadId && !isAlarm(o));
   if (!ops.length) return null;
   const op = rng(s).pick(ops);
   const c = openCase(s, true, priorOf(s, via));

@@ -23,16 +23,7 @@ import {
   type GameState,
   type Installation,
 } from "../core/state";
-import {
-  addClues,
-  CLUES_PER_DEN,
-  findNetSite,
-  headHiddenLine,
-  learnOfLair,
-  networkOf,
-  revealSite,
-} from "./networks";
-import { standingLieutenant } from "../campaign/fronts";
+import { addClues, CLUES_PER_DEN, findNetSite, learnOfLair, pointToDen } from "./networks";
 import { recruitAsset, TURNED_FEE_SHARE } from "./humint";
 
 /** A session for an interrogator of 100 (Tradecraft and Insight together); 6 to 24 hours. */
@@ -250,11 +241,12 @@ function finish(
   let told: string;
   if (c.kind === "vampire" && site?.kind === "den") {
     const lair = learnOfLair(s, c.bloodline, site.id, "interrogation");
-    told = lair
-      ? `It runs a den, and the den answers to the elder. It gave ${who} the elder's location, approximately.`
-      : standingLieutenant(s, c.bloodline)
-        ? `It runs a den, but it does not know where the elder sleeps. ${headHiddenLine(c.bloodline, standingLieutenant(s, c.bloodline)!)}`
-        : "It runs a den, but what it knows of the elder we already hold.";
+    told =
+      lair === "pinpointed"
+        ? `It runs a den, and the den answers to the elder. It gave ${who} the elder's location.`
+        : lair
+          ? `It runs a den, and the den answers to the elder. It gave ${who} the region where the elder sleeps; the house keeps the rest from its dens.`
+          : "It runs a den, but what it knows of the elder we already hold.";
     effects =
       lair === "pinpointed"
         ? "The lair is pinpointed"
@@ -286,8 +278,8 @@ export function releaseToHouseBlocker(s: GameState, captiveId: string): string |
   return null;
 }
 
-/** A turned thrall goes back to its house as our informant, and shows us the next step up the line:
- *  a nest's thrall, the den over it; a den's, where the elder sleeps. */
+/** A turned thrall goes back to its house as our informant, and always points us to a den (user,
+ *  2026-12-20): a nest's thrall, the den over it; a den's, or one whose den we know, another of the house's. */
 export function releaseToHouse(s: GameState, captiveId: string): string | null {
   const why = releaseToHouseBlocker(s, captiveId);
   if (why) return why;
@@ -313,22 +305,13 @@ export function releaseToHouse(s: GameState, captiveId: string): string | null {
   a.bloodline = captive.bloodline;
   a.monthly = Math.round((a.monthly * TURNED_FEE_SHARE) / 1_000) * 1_000;
   const found = findNetSite(s, captive.siteId);
-  let next: string;
-  if (found?.site.kind === "den") {
-    const lair = learnOfLair(s, captive.bloodline, found.site.id, "interrogation");
-    next = lair
-      ? "It led us past the den's master toward the elder."
-      : addClues(s, captive.bloodline, 1).join(" · ");
-  } else {
-    const den =
-      found?.site.kind === "nest"
-        ? networkOf(s, captive.bloodline).sites.find((x) => x.id === found.site.parentId)
-        : undefined;
-    if (den && !den.known && !den.raided) {
-      revealSite(s, den, captive.bloodline);
-      next = `It led us to the den it answers to, in ${den.city}`;
-    } else next = addClues(s, captive.bloodline, CLUES_PER_DEN).join(" · ");
-  }
+  const own = found?.site.kind === "nest" ? found.site.parentId : undefined;
+  const den = pointToDen(s, captive.bloodline, own ?? undefined);
+  const next = den
+    ? den.id === own
+      ? `It led us to the den it answers to, in ${den.city}`
+      : `It led us to a den of its house, in ${den.city}`
+    : addClues(s, captive.bloodline, CLUES_PER_DEN).join(" · ");
   post(s, {
     kind: "coverup-result",
     heading: "Back to its house",

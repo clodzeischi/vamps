@@ -227,7 +227,7 @@ test("several things in one city open out round it like the jets; a circle selec
   game,
   page,
 }) => {
-  await game.load("day-30-1");
+  await game.load("day-100-2"); // a source and a site or two (day 30 may have neither)
   await game.clearEvents();
   // A lead or target moved into a source's city.
   const ids = await page.evaluate(

@@ -43,6 +43,7 @@ import { ELDER_BIO_INTEL, ELDER_NAME_INTEL, ELDERS } from "../../../data/people"
 
 import { REGIONS, regionById } from "../../../data/regions";
 import { lairLocked } from "../../../sim/campaign/bloodlines";
+import { standingLieutenant } from "../../../sim/campaign/fronts";
 import { houseFile } from "../../../sim/campaign/archive";
 import {
   CLUES_PER_DEN,
@@ -103,7 +104,7 @@ function statusWord(g: GameState, id: string) {
   const k = knowledge(g, id);
   if (k.destroyed) return `destroyed ${formatDate(k.st!.destroyedAt!)}`;
   if (k.lair) return "lair found";
-  if (lairLocked(g, id) && k.net && lairPinpointed(k.net)) return "lair out of reach";
+  if (lairLocked(g, id) && k.net && lairPinpointed(g, id)) return "lair out of reach";
   if (k.net?.lairIntel.length) return "the lair narrowed down";
   if (!k.net) return "untouched";
   if (k.dens) return "a den burned";
@@ -241,10 +242,14 @@ function Climb({ id }: { id: string }) {
         <span className={`climb-note${st?.lairId ? " warn-text" : ""}`}>
           {st?.lairId
             ? "found: the house may strike any of our bases it can reach"
-            : lockedLair && lairPinpointed(net)
+            : lockedLair && lairPinpointed(g, id)
               ? "pinpointed, but out of reach for now"
               : narrowed && lairNs
-                ? `somewhere in ${regionById(lairNs.regionId)?.name ?? "its homelands"}: we need more precise intel`
+                ? `somewhere in ${regionById(lairNs.regionId)?.name ?? "its homelands"}: ${
+                    standingLieutenant(g, id)
+                      ? `${bloodlineById(standingLieutenant(g, id)!)?.name ?? "its lieutenant"} knows the rest`
+                      : "one of its dens will tell us the rest"
+                  }`
                 : "hidden"}
         </span>
       </div>

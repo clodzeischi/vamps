@@ -17,7 +17,9 @@ Sites run the houses' **operations** (feeding, recruitment, infiltration):
 from a nest mostly, a den sometimes, the lair only when nothing else is
 left: in the site's own region 60%, a neighbouring homeland region 30%,
 anywhere in the homelands 10% (user), so what we miss shows on the activity
-map near the site that ran it. (Personnel by role, hunters,
+map near the site that ran it. A feeding is not found but always heard of,
+hours ahead, sooner with better collection there
+([geoscape.md](geoscape.md), Feedings are alarms). (Personnel by role, hunters,
 couriers and the rest, aren't modelled; operations stand in for them.)
 
 ## The section
@@ -113,16 +115,17 @@ Clues pool **per house**:
   stands): an operator at the base, Tradecraft, 56 hours
   for an operator of 50 (about 40 for one of 70), 24 to 112; shown in the
   Under way list; the devices are used up.
-* Each den tells it **once**; it takes **two dens'** intel. The first:
-  "We are confident that the lair is somewhere in X. We will need more
-  precise intel to pinpoint it. They now know that one of theirs was
-  taken. They may be looking for us as well." The second: "We have a
-  high-confidence grid for the lair... better to raid as soon as possible:
-  they are on high alert." A den burned with neither a vampire nor its
-  devices taken counts for nothing ("we will need another den"); two dens
-  are never waived. A house left without dens before its lair is
-  pinpointed (and with nothing from a den still to exploit) sets up a new
-  den, with nests under it, in its homelands.
+* **One den** pinpoints it (user, 2026-12-20: every house climbed, 2 nests
+  → den → lair): "We have a high-confidence grid for the lair... better to
+  raid as soon as possible: they are on high alert." A den won always
+  gives up its **phones and laptops**, so DOMEX alone will do; its master
+  taken alive is the quicker road. A second den knows no more. A house left
+  without dens before its lair is pinpointed (and with nothing from a den
+  still to exploit) sets up a new den, with nests under it, in its homelands.
+* **Clues from anywhere**: a vampire or thrall taken on any other mission (a
+  rescue, a feeding) and broken gives a den clue, as a nest's does; a
+  thrall turned and sent back always points to a den
+  ([covert.md](covert.md), Detainees).
 * Killing the elder destroys the house.
 * A failed raid moves a nest or den out of sight (a den loses a clue); a
   lair holds.
@@ -135,9 +138,10 @@ reach (a player who waits ten days more almost surely has guests): a defence bat
 defenders ([levels.md](levels.md), Defence); held or lost, the house waits
 before trying again. Lose and the base is lost.
 
-**A head's lair is found only through its lieutenant** (user; [story.md](story.md),
-the fronts): winning the lieutenant's lair pinpoints it; the head's own dens'
-devices and vampires know nothing of it. Shen, with no lieutenant, is found the
+**A head's lair needs its lieutenant too** (user; [story.md](story.md),
+the fronts): its own den gives the region ("somewhere in X... Only the
+lieutenant knows the rest"), the lieutenant's lair won gives the rest, in
+either order; neither alone finds it. Shen, with no lieutenant, is found the
 ordinary way.
 
 **A house that takes one of ours** (user): an operator taken by a house (a
@@ -151,8 +155,10 @@ assault on Padova (the fall, [story.md](story.md)); if it never gets far
 enough, she attacks anyway around day 60–75. Her network goes quiet in Act II and reopens in Act III,
 the den clues and lair intel kept.
 
-A house takes about 6 raids; Act III needs two lesser houses destroyed,
-three on Grand (about 12 or 18 raids), then her castle, with feedings and rescues between.
+A house takes about 4 raids (2 nests, a den, the lair; fewer with snatches,
+sources and turned thralls); Act III needs all five lesser houses destroyed
+(the Provirus takes every lesser elder's sample: about 20 raids), then her castle, with
+feedings and rescues between.
 
 **UI**: the Intelligence screen's Section tab, laid out like the other work screens (ui.md,
 Structure): on the left the tasking form (Targeting or Source development as

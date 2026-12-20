@@ -9,6 +9,8 @@ import { rng } from "../core/rng";
 import { destroyBloodline } from "../campaign/bloodlines";
 import { afterStrike, lairFromLieutenant } from "../intel/networks";
 import { isReal } from "../intel/intel";
+import { isAlarm } from "../intel/operations";
+import { neighboursOf } from "../../data/regions";
 import { freeCells, healPerDay } from "../people/personnel";
 import { LOAD } from "../base/transfers";
 import { findArtifact, shortName } from "../economy/market";
@@ -108,6 +110,7 @@ function newContext(s: GameState, m: Mission, mode: Ctx["mode"]): Ctx {
     secrecy: 0,
     seen: 0,
     support: 0,
+    supportAround: 0,
     clues: [],
     fought: null,
     used: new Set(),
@@ -158,6 +161,8 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
   aboard.push(...takeDevices(s, c, result));
 
   if (c.support) changeSupport(s, m.regionId, c.support);
+  if (c.supportAround)
+    for (const n of neighboursOf(m.regionId)) changeSupport(s, n, c.supportAround);
   if (c.secrecy) changeSecrecy(s, c.secrecy, `operation in ${m.city}`, m);
 
   const people = settlePeople(s, c, result, dead);
@@ -242,7 +247,8 @@ function settleTarget(s: GameState, c: Ctx, result: Result) {
           op.bloodline,
           op.kind === "feeding" ? -FEEDING.foiledFeeding : -FEEDING.foiled,
         );
-        c.support += 0.15;
+        // A feeding alarm pays its own way (plays.ts, FEEDING_STOPPED).
+        if (!isAlarm(op)) c.support += 0.15;
       } else if (op) op.handled = true;
     }
   }
@@ -421,6 +427,8 @@ function regionEffects(c: Ctx): string[] {
   const out: string[] = [];
   if (Math.abs(c.support) >= 0.05)
     out.push(`Support in ${regionName(c.m.regionId)} ${signed(c.support, 2)}`);
+  if (c.supportAround >= 0.05)
+    out.push(`Support in the regions around ${signed(c.supportAround, 2)}`);
   if (Math.abs(c.secrecy) >= 0.1) out.push(`Secrecy ${signed(c.secrecy, 1)}`);
   return out;
 }

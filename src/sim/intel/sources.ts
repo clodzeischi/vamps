@@ -40,7 +40,7 @@ import {
 import { DAY } from "../core/time";
 import { skillChance, teamSkill } from "../people/skill";
 import { dropLeadTasks, openCase } from "./intel";
-import { surfaceLead } from "./operations";
+import { isAlarm, surfaceLead } from "./operations";
 import type { Tier, Weights } from "./judged";
 import {
   ASSET_KINDS,
@@ -812,7 +812,13 @@ const TIP_CHANCE = 0.08;
  *  a HUMINT lead, without being asked. */
 function reportOperations(s: GameState, a: Asset, r: Rng) {
   for (const op of s.operations)
-    if (op.regionId === a.regionId && !op.leadId && op.endsAt > s.time && r.chance(TIP_CHANCE))
+    if (
+      op.regionId === a.regionId &&
+      !op.leadId &&
+      !isAlarm(op) &&
+      op.endsAt > s.time &&
+      r.chance(TIP_CHANCE)
+    )
       surfaceLead(s, op, "humint");
 }
 

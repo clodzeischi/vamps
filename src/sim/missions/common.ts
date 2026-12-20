@@ -1,7 +1,7 @@
 // What every stage of a mission shares: the kinds of vampire site, spoils, threat scaling, local time.
 import { regionById } from "../../data/regions";
 import { type Threat } from "./combat";
-import { threatFor, type ThreatState } from "../../tactical/threat";
+import { peopleAt, threatFor, type ThreatState } from "../../tactical/threat";
 import { housesFallen, type GameState, type Mission, type SiteKind } from "../core/state";
 import { HOUR } from "../core/time";
 
@@ -14,8 +14,6 @@ export const CAPTURE_CHANCE = {
   aircraft: { vampire: 0.3, thrall: 0.5 },
   carried: { vampire: 0.1, thrall: 0.25 },
 } as const;
-/** A den burned in the auto-combat: the chance its phones and laptops come out with the team. */
-export const DEVICES_CHANCE = 0.6;
 /** The capture odds, times this, with a sedative for its kind in the team's kit (at most CAPTURE_MOST). */
 export const SEDATED_CAPTURE = 2;
 export const CAPTURE_MOST = 0.8;
@@ -27,14 +25,14 @@ export const SITE_KINDS: Record<
   nest: {
     name: "Nest",
     thralls: 3,
-    vampires: 1,
+    vampires: 2,
     weight: 0.6,
-    description: "A fledgling and its keepers: a flat, a basement, a lock-up.",
+    description: "Fledglings and their keepers: a flat, a basement, a lock-up.",
   },
   den: {
     name: "Den",
-    thralls: 4,
-    vampires: 2,
+    thralls: 5,
+    vampires: 3,
     weight: 0.3,
     description: "A working site of the bloodline: feeding, storage, a few of them by day.",
   },
@@ -74,12 +72,17 @@ export function threatOf(s: GameState): ThreatState {
 }
 
 /**
- * A threat as it stands now: harder means better kit, not more bodies, so the counts stay; the
- * threat level rides along for the auto-combat (stronger foes) and the battlescape (presets).
+ * A threat as it stands now: a few more people as the houses fall (peopleAt), the vampires as
+ * they were; the threat level rides along for the auto-combat (stronger foes) and the
+ * battlescape (presets).
  */
 export function scaled(s: GameState, t: Threat): Threat {
   const level = threatOf(s).level;
-  return { thralls: t.thralls, vampires: t.vampires, ...(level > 1 ? { level } : {}) };
+  return {
+    thralls: peopleAt(t.thralls, level),
+    vampires: t.vampires,
+    ...(level > 1 ? { level } : {}),
+  };
 }
 
 export const missionAgents = (s: GameState, m: Mission) =>

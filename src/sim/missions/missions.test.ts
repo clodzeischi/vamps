@@ -368,12 +368,14 @@ describe("a mission, end to end", () => {
       checkEnd(b);
       expect(b.result).toBe("won");
       const support = s.regions.italy!.support;
+      const around = s.regions.balkans!.support;
       expect(finishBattle(s, m.id, battleOutcome(b))).toBeNull();
       const d = until(s, "debrief", 1)!;
       expect(d.title).toMatch(/^Success/);
       expect(d.body).toMatch(new RegExp(`${people.length - 1} of the ${people.length} people`));
       expect(s.operations.some((o) => o.id === "op-t")).toBe(false); // foiled
       expect(s.regions.italy!.support).toBeGreaterThan(support);
+      expect(s.regions.balkans!.support).toBeGreaterThan(around); // word gets around
     } finally {
       tactical.on = false;
     }
@@ -571,9 +573,8 @@ describe("sites and strikes", () => {
 });
 
 describe("a den's phones and laptops", () => {
-  it("come home with the team from a den burned in the auto-combat, often; with neither them nor a vampire, the debrief says so", () => {
-    let brought = 0,
-      lost = 0;
+  it("always come home with the team from a den burned in the auto-combat", () => {
+    let brought = 0;
     for (let seed = 1; seed <= 16; seed++) {
       const s = withLead("capture", seed);
       s.funds = 1e8;
@@ -597,16 +598,10 @@ describe("a den's phones and laptops", () => {
       if (!debrief || !/^Success/.test(debrief.title)) continue;
       homeAll(s);
       const home = s.installations.flatMap((i) => i.devices ?? []);
-      if (home.length) {
-        brought++;
-        expect(home[0]!.siteId).toBe(den.id);
-      } else if (!s.installations.some((i) => i.captives?.some((c) => c.siteId === den.id))) {
-        expect(debrief.body).toMatch(/We will need another den/);
-        lost++;
-      }
+      expect(home[0]?.siteId).toBe(den.id);
+      brought++;
     }
     expect(brought).toBeGreaterThan(3);
-    expect(brought + lost).toBeGreaterThan(5);
   });
 });
 

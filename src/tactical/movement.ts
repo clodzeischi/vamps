@@ -489,6 +489,14 @@ export function look(b: Battle, e: Unit): BattleEvent[] {
   const found = agents(b).filter((a) => detects(b, e, a));
   if (!found.length) return [];
   e.alertTurn = b.turn;
+  // A patrol drone radios what it sees: every pod of the house learns of them, and wakes.
+  if (e.kind === "drone") {
+    const pods = [...new Set(enemies(b).map((u) => u.pod))];
+    const events = found.flatMap((a) => reveal(b, a, pods));
+    for (const pod of pods)
+      if (enemies(b).some((u) => u.pod === pod && !u.alerted)) events.push(...alertPod(b, pod));
+    return events;
+  }
   const events = found.flatMap((a) => reveal(b, a, [e.pod]));
   if (!e.alerted) events.push(...alertPod(b, e.pod));
   return events;

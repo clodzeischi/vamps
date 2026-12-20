@@ -1,12 +1,14 @@
 // The houses' networks (docs/design/intelligence.md). Each house is a lair,
 // DENS dens under it and 2–4 nests under each den, placed when the campaign
 // starts. A site's people run the house's operations, so a lead points at a
-// real site. We climb: exploiting a raided nest, snatching one of its people
-// or questioning a captive gives a den clue; every CLUES_PER_DEN clues reveal
-// a den. A den raided gives the lair only through what the team brings out of
-// it: a vampire taken alive and interrogated, or phones and laptops exploited
-// (sim/intel/exploit.ts); each den once, LAIR_INTEL dens to pinpoint it. A
-// den burned with nothing taken knew what it knew for nothing. A house that
+// real site. We climb every house (user, 2026-12-20): exploiting a raided nest,
+// snatching one of its people or questioning a captive gives a den clue; every
+// CLUES_PER_DEN clues reveal a den, and a turned thrall points straight at one.
+// A den raided gives the lair only through what the team brings out of it: its
+// master taken alive and interrogated, or its phones and laptops (always
+// seized) exploited (sim/intel/exploit.ts); one den pinpoints it. A head of a
+// front also needs its lieutenant fallen: its own den narrows the lair to a
+// region, the lieutenant's lair gives the rest, in either order. A house that
 // runs out of dens before then sets up another. A found lair doesn't move:
 // the house strikes first, assaulting one of our bases until the lair is hit.
 // None of these counts is shown: the player reads where the hunt stands in words.
@@ -64,8 +66,8 @@ export const DENS = 3;
 export const NESTS_PER_DEN = [2, 4] as const;
 /** Den clues that reveal one den. */
 export const CLUES_PER_DEN = 2;
-/** Dens whose captive or devices told us of the lair, to pinpoint it. */
-export const LAIR_INTEL = 2;
+/** Dens whose captive or devices told us of the lair, to pinpoint it (a head: and its lieutenant fallen). */
+export const LAIR_INTEL = 1;
 /** Each page (raid, snatch, questioning) opens this much of the chronicle (data/lore.ts: 20..80; 100 is the lair). */
 export const PAGE_STEP = LORE_STEP;
 /** Once its lair is found, a house waits this long before it may strike, then tries on any day by
@@ -79,7 +81,7 @@ const OPEN_WAR_ASSAULT = 2;
 /** After an assault, won or lost, the house regroups this long. */
 const ASSAULT_RESPITE_DAYS = 20;
 /** A house strikes bases in its homelands or this close to its lair. */
-const ASSAULT_REACH_NM = 3000;
+export const ASSAULT_REACH_NM = 3000;
 /** What a house sends against a base (scaled like any site), and the defenders' edge at home. */
 const ASSAULT_THREAT: Threat = { thralls: 8, vampires: 3 };
 /** A raid from afar (fronts.ts): a strike party, not the lair's strength. Tune. */
@@ -249,7 +251,7 @@ export function revealSite(
     ns.known = true;
     return there;
   }
-  const t = ns.kind === "lair" ? SITE_KINDS.lair : scaled(s, SITE_KINDS[ns.kind]);
+  const t = scaled(s, SITE_KINDS[ns.kind]);
   const site: Site = {
     id: ns.kind === "lair" ? `lair-${bloodline}` : `site-${s.nextId++}`,
     netId: ns.id,
@@ -319,6 +321,17 @@ function nextDen(net: HouseNetwork): NetSite | undefined {
   return dens.sort((a, b) => burned(b) - burned(a))[0];
 }
 
+/** A den we don't know yet goes on the map: `preferId` if it still can (a turned thrall's own), else the
+ *  one the clues point to. Null: every den of the house is known or burned. */
+export function pointToDen(s: GameState, bloodline: string, preferId?: string): NetSite | null {
+  const net = networkOf(s, bloodline);
+  const own = net.sites.find((x) => x.id === preferId && x.kind === "den");
+  const den = own && !own.known && !own.raided ? own : nextDen(net);
+  if (!den) return null;
+  revealSite(s, den, bloodline);
+  return den;
+}
+
 /** Adds den clues; enough of them reveal a den. Returns lines for a debrief. */
 export function addClues(s: GameState, bloodline: string, n: number): string[] {
   if (n <= 0 || isDestroyed(s, bloodline)) return [];
@@ -330,8 +343,7 @@ export function addClues(s: GameState, bloodline: string, n: number): string[] {
     if (!den) break;
     const site = revealSite(s, den, bloodline);
     lines.push(`It all points one way: a den of the ${shortOf(bloodline)} in ${den.city}`);
-    const close =
-      !s.bloodlines[bloodline]?.lairId && !lairPinpointed(net) && !standingLieutenant(s, bloodline);
+    const close = !s.bloodlines[bloodline]?.lairId && denIntel(net) < LAIR_INTEL;
     post(s, {
       kind: "site",
       title: `A den of ${nameOf(bloodline)}: ${den.city}`,
@@ -439,8 +451,15 @@ export function siteLapsed(s: GameState, site: Site) {
   if (found && !found.site.raided) moveSite(s, found.site, found.bloodline);
 }
 
-/** Whether the lair is pinpointed: enough of its dens have told us. */
-export const lairPinpointed = (net: HouseNetwork) => net.lairIntel.length >= LAIR_INTEL;
+/** What a fallen lieutenant's lair told us of its head's (an entry of `lairIntel` that is no den). */
+const lieutenantMark = (lieutenant: string) => `from-${lieutenant}`;
+/** Dens that have told us of the lair. */
+export const denIntel = (net: HouseNetwork) =>
+  net.lairIntel.filter((x) => !x.startsWith("from-")).length;
+
+/** Whether the lair is pinpointed: a den of its has told us, and (a head) its lieutenant has fallen. */
+export const lairPinpointed = (s: GameState, bloodline: string) =>
+  denIntel(networkOf(s, bloodline)) >= LAIR_INTEL && !standingLieutenant(s, bloodline);
 
 /**
  * A den's captive or devices told us of the lair (sim/intel/exploit.ts). The
@@ -457,23 +476,21 @@ export function learnOfLair(
   const net = networkOf(s, bloodline);
   const lair = net.sites.find((x) => x.kind === "lair");
   if (!lair || net.lairIntel.includes(denId) || s.bloodlines[bloodline]?.lairId) return null;
-  // A head trusts none of its own with where it sleeps: only its lieutenant knows (fronts.ts).
-  const lieutenant = standingLieutenant(s, bloodline);
-  if (lieutenant) {
-    addLog(s, headHiddenLine(bloodline, lieutenant), "neutral");
-    return null;
-  }
+  // One den knows what any den knows.
+  if (denIntel(net) >= LAIR_INTEL) return null;
   net.lairIntel.push(denId);
   addPage(s, bloodline);
   const b = bloodlineById(bloodline)!;
   const region = regionById(lair.regionId)?.name ?? "its homelands";
-  if (!lairPinpointed(net)) {
+  if (!lairPinpointed(s, bloodline)) {
+    // A head: its dens know the region; only its lieutenant knows the rest (fronts.ts).
+    const lieutenant = standingLieutenant(s, bloodline)!;
     post(s, {
       kind: "info",
       heading: "The hunt for the lair",
       title: `The lair of ${b.name}: somewhere in ${region}`,
       body:
-        `We assess with confidence that the lair is in ${region}. Pinpointing it requires another of the house's dens, and whoever or whatever can be taken from it.\n\n` +
+        `We assess with confidence that the lair is in ${region}. ${headHiddenLine(bloodline, lieutenant)} When ${nameOf(lieutenant)} falls, what comes out of its lair should give us the rest.\n\n` +
         (how === "interrogation"
           ? "The house knows one of its own was taken, and may be looking for us."
           : "The house knows what was taken from the den and what it contains, and may be looking for us."),
@@ -494,10 +511,10 @@ export function learnOfLair(
   return "pinpointed";
 }
 
-/** Why a head's own dens can't give its lair up. */
+/** Why a head's own dens can't give its lair up in full. */
 export const headHiddenLine = (head: string, lieutenant: string) => {
   const name = nameOf(head);
-  return `${name.charAt(0).toUpperCase() + name.slice(1)} keeps where ${ELDERS[head]?.name ?? "its elder"} sleeps from its own dens. Only ${nameOf(lieutenant)} knows.`;
+  return `${name.charAt(0).toUpperCase() + name.slice(1)} tells its own dens no more than the region where ${ELDERS[head]?.name ?? "its elder"} sleeps. Only ${nameOf(lieutenant)} knows the rest.`;
 };
 
 /**
@@ -510,11 +527,27 @@ export function lairFromLieutenant(s: GameState, lieutenant: string): string[] {
   const net = networkOf(s, head);
   const lair = net.sites.find((x) => x.kind === "lair");
   if (!lair) return [];
-  while (net.lairIntel.length < LAIR_INTEL)
-    net.lairIntel.push(`from-${lieutenant}-${net.lairIntel.length}`);
+  if (!net.lairIntel.includes(lieutenantMark(lieutenant)))
+    net.lairIntel.push(lieutenantMark(lieutenant));
   addPage(s, head);
-  if (!lairLocked(s, head)) revealLair(s, head);
-  return [`What came out of the lair gives up the lair of ${nameOf(head)}`];
+  if (lairPinpointed(s, head)) {
+    if (!lairLocked(s, head)) revealLair(s, head);
+    return [
+      `What came out of the lair, with what its den told us, gives up the lair of ${nameOf(head)}`,
+    ];
+  }
+  // Its own den still to come: the region now, the place from one of its dens.
+  const b = bloodlineById(head)!;
+  const region = regionById(lair.regionId)?.name ?? "its homelands";
+  post(s, {
+    kind: "info",
+    heading: "The hunt for the lair",
+    title: `The lair of ${b.name}: somewhere in ${region}`,
+    body: `What came out of the lair of ${nameOf(lieutenant)} puts the lair of ${nameOf(head)} in ${region}. To pinpoint it we need one of its own dens: its master taken alive, or its phones and laptops.`,
+    regionId: lair.regionId,
+    pos: lair.pos,
+  });
+  return [`What came out of the lair puts the lair of ${nameOf(head)} in ${region}`];
 }
 
 /** The lair, pinpointed: the elder's own words, and where. */
@@ -546,9 +579,9 @@ function revealLair(s: GameState, bloodline: string) {
  */
 function rebuildDens(s: GameState, bloodline: string, pending: number) {
   const net = networkOf(s, bloodline);
-  if (lairPinpointed(net) || s.bloodlines[bloodline]?.lairId) return;
+  if (denIntel(net) >= LAIR_INTEL || s.bloodlines[bloodline]?.lairId) return;
   if (net.sites.some((x) => x.kind === "den" && !x.raided)) return;
-  if (net.lairIntel.length + pending >= LAIR_INTEL) return;
+  if (denIntel(net) + pending >= LAIR_INTEL) return;
   const b = bloodlineById(bloodline)!;
   const lair = net.sites.find((x) => x.kind === "lair");
   if (!lair) return;
@@ -646,7 +679,7 @@ export function dailyNetworks(s: GameState) {
     const st = s.bloodlines[b.id];
     const net = s.networks[b.id];
     if (!st || !net) continue;
-    if (!st.lairId && !lairLocked(s, b.id) && lairPinpointed(net)) revealLair(s, b.id);
+    if (!st.lairId && !lairLocked(s, b.id) && lairPinpointed(s, b.id)) revealLair(s, b.id);
     if (!st.lairId) rebuildDens(s, b.id, pendingDens(s, b.id));
     if (
       !st.lairId ||

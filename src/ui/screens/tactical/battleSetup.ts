@@ -5,6 +5,7 @@ import { generateMap, type SiteSize } from "../../../tactical/map/mapgen";
 import { COVER_HALF, type Setting } from "../../../tactical/map/map";
 import { coverAround } from "../../../tactical/rules";
 import { traitsOf } from "../../../tactical/traits";
+import { peopleAt } from "../../../tactical/threat";
 import { newSkirmish } from "../../../tactical/setup";
 import { LOADOUTS } from "../../../tactical/loadouts";
 import { HORDE_WAVES } from "../../../tactical/waves";
@@ -46,7 +47,10 @@ export function skirmishFromSetup(setup: SkirmishSetup, seed: number): Battle {
     setting: where,
     size,
     seed,
-    thralls: dud || escape || horde ? 0 : site.thralls + traitsOf(bloodline).extraThralls,
+    thralls:
+      dud || escape || horde
+        ? 0
+        : peopleAt(site.thralls + traitsOf(bloodline).extraThralls, Number(setup.threat)),
     vampires: dud || escape || horde ? 0 : site.vampires,
     civilians: lair
       ? 0
@@ -266,5 +270,5 @@ export function harmOf(e: BattleEvent): { id: string; n: number }[] {
 /** Agents first, then a freed prisoner, then drones in the air: the squad column, numbered. */
 export const squadOf = (b: Battle) => [
   ...b.units.filter((u) => u.kind === "agent" || (u.kind === "hostage" && u.side === "agent")),
-  ...b.units.filter((u) => u.kind === "drone" && u.alive),
+  ...b.units.filter((u) => u.kind === "drone" && u.side === "agent" && u.alive),
 ];

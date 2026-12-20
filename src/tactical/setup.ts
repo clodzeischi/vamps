@@ -9,7 +9,8 @@ import { captiveSpot, purge, sampleSpot, staffSpot } from "./defence";
 import { distance, WEAPONS, type WeaponId } from "./rules";
 import { traitsOf } from "./traits";
 import { LOADOUTS, roleGear } from "./loadouts";
-import { dress, threatFor, tiltOf, type ThreatState } from "./threat";
+import { dress, DRONES_FROM, threatFor, tiltOf, type ThreatState } from "./threat";
+import { patrolRoute } from "./drones";
 import { ELDERS } from "../data/people";
 import { ITEMS, PERFECTI_SAMPLE, type ItemId } from "../data/equipment";
 import {
@@ -33,6 +34,7 @@ import {
   agentTu,
   ELDER_WILL,
   ENEMY_TU,
+  DRONE,
   VAMPIRE_WILL,
   type Loot,
   fireMode,
@@ -203,7 +205,7 @@ export function newSkirmish(
         elder,
         ...(elder && opts.agnes ? { agnes: true, name: "Agnes of Toulouse" } : {}),
         // A gun is a real one, loaded: it can be picked up when they fall, with what's left of its rounds.
-        ...enemyGear(weapon, r.chance(0.5), r.chance(d.ifak ?? def.ifak), d.vest),
+        ...enemyGear(weapon, r.chance(0.5), r.chance(d.ifak ?? def.ifak), d.vest, d.frags),
       }),
     );
   });
@@ -259,6 +261,45 @@ export function newSkirmish(
     );
   }
   const loot: Loot[] = near(opts.loot ?? 0).map((p, i) => ({ id: `l${i}`, ...p, by: null }));
+  // The last house watches its ground from the air: a patrol drone (two round a big site) flies a
+  // loop round the hideout; what it sees, the whole house knows (ai.ts patrol).
+  const vamps = enemyUnits.filter((s) => s.side === "vampire");
+  const home = vamps.length ? vamps : enemyUnits;
+  if (threat.level >= DRONES_FROM && home.length && !opts.defence && !opts.horde && !opts.dud) {
+    const centre = {
+      x: Math.round(home.reduce((t, s) => t + s.x, 0) / home.length),
+      y: Math.round(home.reduce((t, s) => t + s.y, 0) / home.length),
+      z: map.ground,
+    };
+    const route = patrolRoute(map, centre, Math.round(Math.min(map.w, map.h) * 0.28));
+    const count = enemyUnits.length >= 12 ? 2 : 1;
+    const pod = Math.max(0, ...units.map((u) => u.pod)) + 1;
+    for (let k = 0; k < count && route.length >= 3; k++) {
+      const leg = Math.floor((k * route.length) / count);
+      const at = route[leg]!;
+      if (units.some((u) => u.x === at.x && u.y === at.y && u.z === at.z)) continue;
+      units.push(
+        unit({
+          id: `p${k}`,
+          kind: "drone",
+          side: "enemy",
+          name: "Patrol drone",
+          ...at,
+          hp: DRONE.hp,
+          maxHp: DRONE.hp,
+          aim: 0,
+          maxTu: DRONE.tu,
+          armour: 0,
+          weapon: "knife",
+          faith: 100,
+          drone: "recon",
+          pod: pod + k,
+          route,
+          leg: (leg + 1) % route.length,
+        }),
+      );
+    }
+  }
   map.spawns
     .filter((s) => s.side === "civilian")
     .forEach((s, i) => {
@@ -468,10 +509,17 @@ export const vestArmour = (vest?: ItemId) =>
 export const kitArmour = (g: Gear): number => vestArmour(g.armour);
 
 /** An enemy's gear and the rounds in its gun. */
-export function enemyGear(weapon: WeaponId, spare: boolean, ifak: boolean, vest?: ItemId) {
+export function enemyGear(
+  weapon: WeaponId,
+  spare: boolean,
+  ifak: boolean,
+  vest?: ItemId,
+  frags = 0,
+) {
   const gear = weapon === "claws" ? emptyGear() : thrallGear(weapon, spare);
   if (vest) gear.armour = vest;
   if (ifak) stowAnywhere(gear, "medkit");
+  for (let i = 0; i < frags; i++) stowAnywhere(gear, "frag");
   return gear.loaded
     ? { gear, loaded: gear.loaded, lastLoaded: gear.loaded, ammo: gear.ammo ?? 0 }
     : { gear };

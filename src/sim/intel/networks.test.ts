@@ -88,7 +88,7 @@ describe("the houses' networks", () => {
     expect(revealFromLead(s, op.bloodline, op.siteId, op).text).toMatch(/already know/);
   });
 
-  it("climbs: a burned nest is a den clue, two clues find a den, two dens' intel finds the lair", () => {
+  it("climbs: a burned nest is a den clue, two clues find a den, a den's intel finds the lair", () => {
     const s = quiet();
     const nests = kind(s, "huaca", "nest");
     const first = revealSite(s, nests[0]!, "huaca");
@@ -108,20 +108,12 @@ describe("the houses' networks", () => {
     const denSite = s.sites.find((x) => x.netId === den.id)!;
     expect(denSite.expiresAt).toBeGreaterThan(s.time + 1000 * DAY); // a den stays until it is hit
     afterStrike(s, denSite, "success");
-    expect(s.bloodlines.huaca!.lairId).toBeNull();
-    const other = kind(s, "huaca", "den").find((x) => !x.raided)!;
-    afterStrike(s, revealSite(s, other, "huaca"), "success");
-    // Burning dens isn't enough: what comes out of them is.
+    // Burning the den isn't enough: what comes out of it is.
     expect(s.bloodlines.huaca!.lairId).toBeNull();
     s.events = [];
-    expect(learnOfLair(s, "huaca", den.id, "interrogation")).toBe("narrowed");
-    expect(s.events.at(-1)!.title).toMatch(/somewhere in/);
-    expect(s.events.at(-1)!.body).toMatch(/one of its own was taken/);
-    expect(s.events.at(-1)!.body).not.toMatch(/\d/); // no counts shown
-    expect(learnOfLair(s, "huaca", den.id, "domex")).toBeNull(); // each den tells it once
-    expect(s.bloodlines.huaca!.lairId).toBeNull();
-    expect(learnOfLair(s, "huaca", other.id, "domex")).toBe("pinpointed");
+    expect(learnOfLair(s, "huaca", den.id, "interrogation")).toBe("pinpointed");
     expect(s.bloodlines.huaca!.lairId).toBe("lair-huaca");
+    expect(s.events.at(-1)!.body).not.toMatch(/\d/); // no counts shown
     expect(s.events.at(-1)!.title).toMatch(/The lair of The Huaca Line/);
     expect(s.events.at(-1)!.body).toMatch(/high alert/);
     expect(knowledgeOf(s, "huaca")).toBe(100);
@@ -140,10 +132,9 @@ describe("the houses' networks", () => {
       city: "x",
       siteId: dens[0]!.id,
     });
-    learnOfLair(s, "jade", dens[1]!.id, "domex");
     s.events = [];
     advance(s, DAY);
-    expect(kind(s, "jade", "den")).toHaveLength(DENS); // the captive may give the rest
+    expect(kind(s, "jade", "den")).toHaveLength(DENS); // the captive may still tell
     base.captives = [];
     advance(s, DAY);
     const fresh = kind(s, "jade", "den").filter((x) => !x.raided);

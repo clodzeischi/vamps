@@ -45,7 +45,6 @@ import {
   SPOILS,
   CAPTURE_CHANCE,
   CAPTURE_MOST,
-  DEVICES_CHANCE,
   SEDATED_CAPTURE,
   SITE_KINDS,
 } from "./common";
@@ -68,6 +67,8 @@ export interface Ctx {
   /** Secrecy lost to civilians on the battlescape: those who saw us, those who died. */
   seen: number;
   support: number;
+  /** Support in each neighbouring region (a feeding stopped: word gets around). */
+  supportAround: number;
   /** What we climbed of the house's network: den clues, dens found, the lair (sim/intel/networks.ts). */
   clues: string[];
   fought: FightResult | null;
@@ -394,8 +395,10 @@ function compromised(c: Ctx, advantage: number, bonus = 5): Result {
 const HORDE_THREAT: Threat = { thralls: 4, vampires: 1 };
 /** The team knew they were coming and chose its ground. */
 const HORDE_EDGE = 0.15;
-/** Support in the region for each of the town's people alive at the end, or dead. */
-const HORDE_CIVILIAN = { saved: 0.05, lost: 0.1 } as const;
+/** A feeding stopped (user, 2026-12-20): support in the region and in each next door; less each of the
+ *  town's people who died. Lost, it costs what an unstopped feeding does (sim/intel/operations.ts). */
+export const FEEDING_STOPPED = { region: 0.6, around: 0.3 } as const;
+const HORDE_CIVILIAN_LOST = 0.1;
 
 const ABORT: Play = {
   id: "abort",
@@ -735,7 +738,7 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
         const saved = typeof o === "object" ? o.civilians : undefined;
         if (saved) {
           const dead = saved.of - saved.alive;
-          c.support += saved.alive * HORDE_CIVILIAN.saved - dead * HORDE_CIVILIAN.lost;
+          c.support -= dead * HORDE_CIVILIAN_LOST;
           c.text.push(
             !dead
               ? "Every one of the people on those streets saw the morning."
@@ -745,7 +748,8 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
           );
         }
         if (won) {
-          if (!saved) c.support += 0.3;
+          c.support += FEEDING_STOPPED.region;
+          c.supportAround += FEEDING_STOPPED.around;
           c.secrecy -= 1;
           c.text.push(
             "They came at midnight and kept coming. The team held. By dawn the streets were quiet, and the house went hungry.",
@@ -754,7 +758,6 @@ const PLAYS: Record<Exclude<LeadKind, "double"> | "site", Play[]> = {
           return "success";
         }
         c.secrecy -= 2;
-        c.support -= 0.3;
         c.text.push(
           "The team could not hold the streets. The feeding went on around them until dawn.",
         );
@@ -967,8 +970,8 @@ function strike(c: Ctx, threat: Threat, advantage: number): Result {
           vampire: threat.vampires > 0 && c.r.chance(odds.vampire) ? 1 : 0,
           thrall: c.r.chance(odds.thrall) ? 1 : 0,
         };
-    if (c.site?.kind === "den")
-      c.devices = fought ? (fought.devices ?? 0) > 0 : c.r.chance(DEVICES_CHANCE);
+    // A den's phones and laptops always come out with a team that took it (user, 2026-12-20).
+    if (c.site?.kind === "den") c.devices = true;
     c.text.push(
       `The ${SITE_KINDS[c.site!.kind].name.toLowerCase()} is burned out: ${res.thrallsKilled} thralls dead, ${res.vampiresKilled} of them destroyed. What they kept there is ours now: phones, ledgers, a map with pins in it.`,
     );

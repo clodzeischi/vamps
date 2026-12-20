@@ -7,8 +7,10 @@
 // * The unit controller (ai.ts): each member plays its part with its own eyes, picking its spot
 //   and its target.
 // How clever both are is the difficulty's (CRAFT), not the house's (ways.ts): a house fights its
-// own way at every difficulty; a harder difficulty fights it better.
+// own way at every difficulty; a harder difficulty fights it better, and every house fights a
+// step better from threat level II and again at IV (craftOf).
 import type { DifficultyId } from "../data/difficulty";
+import { CRAFT_STEPS } from "./threat";
 import type { Pt3 } from "./map/map";
 import {
   active,
@@ -84,7 +86,17 @@ export const CRAFT: Record<DifficultyId, Craft> = {
   },
 };
 
-export const craftOf = (b: Battle): Craft => CRAFT[b.difficulty ?? "inquisitor"];
+/** The difficulties, from the most muddled to the sharpest. */
+const CRAFT_ORDER: DifficultyId[] = ["novice", "inquisitor", "grand"];
+
+/** How cleverly the enemy fights: the difficulty's craft, a step sharper at each of CRAFT_STEPS
+ *  the threat level has reached (the houses learn as they fall), at most the sharpest. */
+export function craftOf(b: Battle): Craft {
+  const level = b.threat?.level ?? 1;
+  const from = CRAFT_ORDER.indexOf(b.difficulty ?? "inquisitor");
+  const steps = CRAFT_STEPS.filter((l) => level >= l).length;
+  return CRAFT[CRAFT_ORDER[Math.min(CRAFT_ORDER.length - 1, from + steps)]!];
+}
 
 /** A member's part this turn: lead (the default), flank round the side, cover from where it is. */
 export type Part = "lead" | "flank" | "cover";

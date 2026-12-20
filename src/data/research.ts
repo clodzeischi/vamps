@@ -736,7 +736,8 @@ const WRITTEN: ProjectDef[] = [
       "Their circadian period is 24 hours 40 minutes, held to the night by darkness alone. It drifts in the weeks around midsummer, when nights are short. A household that drifts the same way in the same weeks is not keeping human hours. Analysts can now discard most false positives at the outset.",
     assessment:
       "A household keeping their hours is not human. The test removes most false alarms early. Recommend it as the first filter on SIGINT and OSINT leads.",
-    outcome: "SIGINT and OSINT leads are real 10 points more often.",
+    outcome:
+      "SIGINT and OSINT leads are real 10 points more often, and feedings are heard of a quarter sooner.",
   },
   {
     id: "cryptanalysis",

@@ -121,7 +121,7 @@ export function MainMenu() {
         </section>
 
         <footer className="mm-foot">
-          <span>v1.0.9</span>
+          <span>v1.0.10</span>
         </footer>
       </div>
     </div>
@@ -294,11 +294,12 @@ const MISSION_CHOICES: MissionChoice[] = (
 
 /** The threat levels (tactical/threat.ts): what the enemy carries. */
 const THREAT_CHOICES: { id: SkirmishThreat; label: string; tip: string }[] = [
-  { id: "1", label: "I", tip: "Street thralls with pistols and SMGs; vampires with rifles" },
-  { id: "2", label: "II", tip: "Soldier thralls with rifles and vests; vampire marksmen" },
-  { id: "3", label: "III", tip: "Heavy thralls with machine guns" },
-  { id: "4", label: "IV", tip: "Rocketeers; armoured vampires" },
-  { id: "5", label: "V", tip: "No street thralls left; every house hardened" },
+  { id: "1", label: "I", tip: "Taken by surprise: pistols, SMGs and rifles; no armour" },
+  { id: "2", label: "II", tip: "Soldier thralls in light vests; sharper tactics" },
+  { id: "3", label: "III", tip: "Heavy thralls with machine guns; vampire marksmen" },
+  { id: "4", label: "IV", tip: "Rocketeers, armoured vampires, frag grenades; sharper still" },
+  { id: "5", label: "V", tip: "No street thralls left; vampires wait out the day indoors" },
+  { id: "6", label: "VI", tip: "The last house: drones patrol the hideout" },
 ];
 
 function SkirmishTab() {

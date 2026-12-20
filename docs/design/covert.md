@@ -115,9 +115,10 @@ shows the cells; each opens its file.
   **above 150** Tradecraft + Insight can turn one (130 once Thrall
   dependence is studied); a session, against 70.
 * **Turned → sent back to its house**: it goes home as our source agent (half
-  fee) and **reveals the next node**: a nest's thrall, the den over it (or
-  a den's worth of clues if that den is known or burned); a den's thrall,
-  the lair as a den's intel.
+  fee) and **always points to a den** (user, 2026-12-20): a nest's thrall,
+  the den over it; a den's thrall, or one whose den is known or burned,
+  another den of the house (a den's worth of clues if none is left). Never
+  the lair: only a den's master or its devices give that.
 * Otherwise a thrall is **released** (to a convent hospital), a vampire
   **destroyed**. Operators in session are busy (status, Under way).
 * **Seized devices are attributed to a person** (as DOMEX is in F3EAD, user): a
