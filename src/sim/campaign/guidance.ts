@@ -125,11 +125,11 @@ const STEPS: Step[] = [
     speaker: "science",
     title: "The laboratory",
     body: (s) =>
-      `Anna Lehmann, head of research. Welcome to the laboratory.\n\n` +
-      `Let me give you a quick rundown. Research has been the cornerstone of this war. We focus on four broad categories: Biology, Psychology, Physics and Humanities. Each proposal will list the disciplines it draws on. Keep that in mind when making hiring decisions, as each scientist will bring different levels of expertise to the team.\n\n` +
-      `I suggest we begin with the Vatican Digital Archives. It is a lot of information, but with modern advances in data analysis we may be able to see something our predecessors missed.` +
+      `Hello! Anna Lehmann, head of research. Welcome to the laboratory. Mind the cables; we are still unpacking.\n\n` +
+      `The short version: research is how we stop losing people. Everything we learn in here ends up in a magazine, a vest or a medic's bag, and I would like every one of your operators to come back through that door. We work in four fields: Biology, Psychology, Physics and Humanities. Each proposal lists the ones it draws on, so hire with that in mind. The right scientist in the right field saves weeks.\n\n` +
+      `I would start with the Vatican Digital Archives. Eight hundred years of inquisitors' notes, and nobody has ever been able to search them properly. I suspect they knew more than we do, which is a little embarrassing for us, but useful.` +
       (advisorOf(s, "engineering")
-        ? `\n\nYou should also talk to our engineer, Matteo Conti. He runs the workshops.`
+        ? `\n\nYou should also meet Matteo Conti, who runs the workshops. Anything we work out, he builds.`
         : ""),
   },
   {
@@ -198,7 +198,7 @@ const STEPS: Step[] = [
     title: "Bring one back",
     body: (_s, voice) =>
       (voice === "science"
-        ? `This is incredible. The ancient Inquisitors were very close, but they lacked the proper tools to understand their subject's condition. If you can get me a tissue sample, we may yet make a pivotal discovery.\n\n`
+        ? `I was up half the night with the Montségur registers. The inquisitors were so close! They described all of it correctly and had no way to explain any of it. We do. Bring me a piece of one and I can tell you what they are, and what puts them down for good.\n\nPlease be careful getting it. Whatever bit those guards in 1244 still bites.\n\n`
         : `The laboratory reports that the vampire condition appears to have a defined set of biological characteristics that can be studied and understood. They are requesting a tissue sample.\n\n`) +
       `Bring back a tissue sample using a biopsy kit, or a live specimen.`,
     goals: [GOALS.biopsy!],

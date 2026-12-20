@@ -327,6 +327,11 @@ vampires and dazzles people (blind a turn).
 * **Torpor**: bullets and blades drop a vampire for 2 turns (3 by day); it
   rises at 40%. A neighbour **finishes** it (quiet) or **takes it alive**.
   Fire or the sun destroys a body in torpor.
+* **Agnes** heals 15 a turn, rises after one turn of torpor and can't be
+  finished, except by the **Montségur silencer** (a crossbow bolt) or the
+  **Montségur knife** (user, 2026-12-19: a backup for close quarters).
+  Either silences her when it hits; either used on her in torpor, a shot
+  or a finish, kills her at once (`endAgnes`).
 * **Taking them alive**: sedatives, an autoinjector into an enemy next to
   you (12 TU) or a crossbow bolt. The **sedative** puts a thrall to sleep for
   the rest of the battle (vampires burn it off); the **vampire sedative**
@@ -376,7 +381,7 @@ vampires and dazzles people (blind a turn).
 | Huaca | rises a turn sooner |
 | Carcassonne | will +15 |
 | Sahel | thralls +12 HP |
-| Jade | unseen beyond 5 tiles until they strike; a thermal sight (Thermoregulation) or a drone sees them at 14. A Jade site's panel and the battle brief say so, and the brief says when nobody on the team carries either |
+| Jade | its vampires (not thralls or familiars: user, 2026-12-19) unseen beyond 5 tiles until they strike; multispectral goggles (Multispectral imaging, from a Jade sample) or a drone see them at 14. A Jade site's panel and the battle brief say so, and the brief says when nobody on the team carries either |
 | Nullarbor | go out by day; half the sun's damage |
 
 Strains, weaknesses and researched gear: [research.md](research.md).
@@ -413,7 +418,7 @@ goggles.
   and it shows above the levels cut away. Aiming a flight, the path is drawn
   at that height, its end ring with a line and dot down to the floor below.
 * **Senses**: a thermal camera, all round, 16 tiles, whatever the light
-  (and the Jade Court's hidden vampires within 14, as a thermal sight). Heard
+  (and the Jade Court's hidden vampires within 14, as head optics do). Heard
   3 tiles off.
 * **Never attacks**: no shots, no doors, no inventory; nobody dominates it.
   The enemy that has found it shoots it like anyone of ours; shot down, it's
@@ -635,8 +640,8 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   are, haemolytic through an M249, an M240B and the CADEX for the
   vampires, an incendiary M240B and Carl Gustav, the silencer bolt made
   against the house fought, incendiaries,
-  xenon grenades, heavy plate, thermal sights, a motion tracker, an ISR
-  drone; every team comes by road). The team grows with the job (user,
+  xenon grenades, heavy plate, multispectral goggles, a motion tracker,
+  strobes; every team comes by road). The team grows with the job (user,
   2026-12-17; `SKIRMISH_TEAM`, ui/settings.ts): three for a nest or a dud,
   four for an escape, five for a den or a rescue, six for a feeding or a
   defence, the full eight for a lair), environment, time, weather, moon, enemy

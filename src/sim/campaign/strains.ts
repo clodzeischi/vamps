@@ -1,7 +1,7 @@
 // What we know of each house's strain (docs/design/research.md, "The houses'
 // weaknesses"). The strain is real from the start; knowing it comes three
-// ways: its History's rumours (one of three true), what battles show
-// (suspected), and its Strain topic (confirmed).
+// ways: its Analysis's rumours (one of three true), what battles show
+// (suspected), and its Analysis topic (confirmed).
 import { bloodlineById } from "../../data/bloodlines";
 import {
   silverRemarkable,
@@ -17,7 +17,7 @@ export const strainOf = (s: GameState, house: string): Strain | undefined =>
   s.bloodlines[house]?.strain;
 
 export interface StrainView {
-  /** Its Strain is sequenced: everything below is fact. */
+  /** The house is analysed: everything below is fact. */
   confirmed: boolean;
   band: Band | null;
   /** Silver's multiplier when confirmed; otherwise what we've seen of it, if anything. */
@@ -32,7 +32,7 @@ export interface StrainView {
 export function strainView(s: GameState, house: string): StrainView {
   const st = s.bloodlines[house];
   const strain = st?.strain;
-  const confirmed = !!strain && researched(s, `strain-${house}`);
+  const confirmed = !!strain && researched(s, `analysis-${house}`);
   const suspected = st?.suspected ?? [];
   const seen = !!strain && suspected.includes("silver") && silverRemarkable(strain.silver);
   return {
@@ -47,7 +47,7 @@ export function strainView(s: GameState, house: string): StrainView {
         : strain.weaknesses
             .filter((w) => suspected.includes(w))
             .map((id) => ({ id, known: "suspected" as const })),
-    rumours: strain && researched(s, `history-${house}`) ? [...strain.rumours] : null,
+    rumours: strain && researched(s, `analysis-${house}`) ? [...strain.rumours] : null,
   };
 }
 
@@ -67,7 +67,7 @@ export function suspect(s: GameState, house: string, what: Suspicion) {
   const st = s.bloodlines[house];
   if (!st || (st.suspected ?? []).includes(what)) return;
   (st.suspected ??= []).push(what);
-  if (researched(s, `strain-${house}`)) return; // already known for certain
+  if (researched(s, `analysis-${house}`)) return; // already known for certain
   const b = bloodlineById(house);
   const name = what === "silver" ? "Silver" : WEAKNESSES[what].name;
   addLog(s, `${b?.name ?? house}: ${SEEN_WORDS[what]}. ${name} is suspected.`, "good");

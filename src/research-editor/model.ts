@@ -69,11 +69,11 @@ const SEED_LINES: [Line, string][] = [
       question: "Who is she, and how do we end her?",
       color: "#e0675a",
     },
-    "archives-1 archives-2 palaeography strain-* lineage-* history-* family-tree perfecti-strain root-strain antisense",
+    "archives-1 archives-2 palaeography biocontainment provirus perfecti-strain",
   ],
   [
     { id: "enemy", name: "Knowing the enemy", question: "What are they?", color: "#c9a14a" },
-    "vampire-physiology vampire-physiology-2 biocontainment provirus forensic-pathology torpor-metabolism",
+    "vampire-physiology vampire-physiology-2 sensory-physiology analysis-* torpor-metabolism vampire-sedation",
   ],
   [
     {
@@ -82,7 +82,7 @@ const SEED_LINES: [Line, string][] = [
       question: "What puts a vampire down for good?",
       color: "#d9824a",
     },
-    "haemolytic-chemistry metalloporphyrins pyrotechnics haem-chelation uv-weaponry pulsed-xenon led-arrays excimer",
+    "haemolytic-chemistry metalloporphyrins pyrotechnics haem-chelation uv-weaponry pulsed-xenon excimer advanced-ballistics combat-stims",
   ],
   [
     {
@@ -91,7 +91,7 @@ const SEED_LINES: [Line, string][] = [
       question: "How do we bring one home?",
       color: "#9a7fd0",
     },
-    "vampire-sedation thrall-dependence tracking-tags",
+    "thrall-dependence tracking-tags",
   ],
   [
     {
@@ -100,7 +100,7 @@ const SEED_LINES: [Line, string][] = [
       question: "How do our people survive contact?",
       color: "#5aa0d8",
     },
-    "composite-armour bite-weave stf boron-carbide pheromones domination-neurology spiritual-exercises discernment pastoral-theology field-medicine combat-surgery haematology tissue-regeneration",
+    "composite-armour stf boron-carbide pheromones spiritual-exercises discernment pastoral-theology field-medicine combat-surgery trauma-3 haematology tissue-regeneration lab-automation workshop-tooling",
   ],
   [
     {
@@ -109,7 +109,7 @@ const SEED_LINES: [Line, string][] = [
       question: "How do we spot them before they strike?",
       color: "#5ac0a0",
     },
-    "sensory-physiology thermoregulation image-intensification doppler persistent-isr",
+    "image-intensification doppler narrative-control genetic-obfuscation",
   ],
   [
     {
@@ -118,7 +118,7 @@ const SEED_LINES: [Line, string][] = [
       question: "How does the section find where they are?",
       color: "#7ab05a",
     },
-    "signal-analysis advanced-signals pattern-analysis cryptanalysis psychophysiology stable-isotopes genealogy fournier-register forensic-epidemiology feral-neuropathology trace-evidence",
+    "signal-analysis advanced-signals pattern-analysis cryptanalysis psychophysiology stable-isotopes genealogy fournier-register forensic-epidemiology feral-neuropathology trace-evidence humint-training",
   ],
 ];
 
@@ -140,7 +140,7 @@ export function seedDraft(): Draft {
     version: 1,
     lines: SEED_LINES.map(([l]) => ({ ...l })),
     topics,
-    goal: topics.some((t) => t.id === "root-strain") ? "root-strain" : null,
+    goal: topics.some((t) => t.id === "perfecti-strain") ? "perfecti-strain" : null,
     scientists: 10,
   };
   layout(draft);

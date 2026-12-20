@@ -631,11 +631,7 @@ export function dailyPersonnel(s: GameState) {
 
 /** Hit points an agent recovers a day. */
 export const healPerDay = (s: GameState) =>
-  s.research?.done.includes("combat-surgery")
-    ? RESEARCH_EFFECTS.surgeryHealPerDay
-    : s.research?.done.includes("field-medicine")
-      ? RESEARCH_EFFECTS.healPerDay
-      : HEAL_PER_DAY;
+  s.research?.done.includes("field-medicine") ? RESEARCH_EFFECTS.healPerDay : HEAL_PER_DAY;
 
 /** A month's pay (a salary; an operator's upkeep): PAY_AT_MIDDLE at 50 in every aptitude, in proportion
  *  to their mean aptitude, to the $100. So a better hire costs more, and grows dearer as they learn. */

@@ -232,9 +232,10 @@ describe("tactical battles in the campaign", () => {
   });
 
   it("on the battlescape secrecy is lost only to civilians who saw us, however long the fight", () => {
-    const fought = (witnesses: number) => {
+    const fought = (witnesses: number, narrative = false) => {
       tactical.on = true;
       const s = strikeOnDen();
+      if (narrative) s.research.done.push("narrative-control");
       decide(s, s.missions[0]!.id, "strike");
       until(s, "battle", 3);
       const before = s.secrecy;
@@ -256,6 +257,8 @@ describe("tactical battles in the campaign", () => {
     };
     expect(fought(0)).toBeCloseTo(0, 1);
     expect(fought(2)).toBeCloseTo(10 * WITNESS_SECRECY, 1);
+    // Narrative control: some witnesses' stories are drowned out.
+    expect(fought(20, true)).toBeLessThan(fought(20));
   });
 
   it("a battle lost by hand fails the strike", () => {

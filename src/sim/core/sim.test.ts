@@ -605,6 +605,38 @@ describe("older saves", () => {
       else delete MIGRATIONS[v];
     }
   });
+
+  it("brings a save from before the research rework over: Strains become Analyses, the old topics go", () => {
+    const st = {
+      research: {
+        done: [
+          "archives-1",
+          "vampire-physiology",
+          "perfecti-strain",
+          "strain-jade",
+          "lineage-jade",
+        ],
+      },
+      engineering: { done: ["make-isr-drone", "station-retrofit"] },
+      projects: [
+        { projectId: "perfecti-strain" },
+        { projectId: "family-tree" },
+        { projectId: "provirus" },
+      ],
+      market: { sold: { "forensic-pathology": {}, "signal-analysis": {} } },
+    } as Record<string, unknown>;
+    MIGRATIONS[20]!(st);
+    const done = (st.research as { done: string[] }).done;
+    // The old Perfecti strain was her house analysed: it doesn't open Act III.
+    expect(done).toEqual(
+      expect.arrayContaining(["archives-1", "analysis-carcassonne", "analysis-jade"]),
+    );
+    expect(done).not.toContain("perfecti-strain");
+    expect(done).not.toContain("lineage-jade");
+    expect((st.engineering as { done: string[] }).done).toEqual(["station-retrofit"]);
+    expect(st.projects).toEqual([{ projectId: "provirus" }]);
+    expect(Object.keys((st.market as { sold: object }).sold)).toEqual(["signal-analysis"]);
+  });
 });
 
 describe("experience", () => {

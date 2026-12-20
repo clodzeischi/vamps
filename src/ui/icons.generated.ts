@@ -236,6 +236,7 @@ export const ICONS = {
   "bolt-haemolytic": B["barbed-arrow"],
   "bolt-coated": B["arrow-flights"],
   "coated-knife": B["dripping-knife"],
+  "montsegur-knife": B["dripping-knife"],
   "flashbang": B["flash-grenade"],
   "frag": B["grenade"],
   "strobe": B["sun-radiations"],

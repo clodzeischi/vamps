@@ -47,7 +47,7 @@ const BREAK_DIFFICULTY = { thrall: 45, vampire: 65 } as const;
 /** Flipping a thrall takes one interrogator above this (Tradecraft and Insight together, user); a
  *  vampire is never flipped. Thrall dependence studied lowers it. */
 export const FLIP_THRESHOLD = 150;
-export const FLIP_THRESHOLD_STUDIED = 130;
+export const FLIP_THRESHOLD_STUDIED = 120;
 const FLIP_DIFFICULTY = 70;
 
 export type DetaineeStage = "held" | "broken" | "flipped";

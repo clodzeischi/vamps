@@ -8,7 +8,7 @@
 import { installationById } from "../core/state";
 import { APTITUDE_MIDDLE, POINTS_PER_DAY, WASTE } from "../../data/aptitudes";
 import { staffAtWork } from "../people/personnel";
-import { projectById, type ProjectDef } from "../../data/research";
+import { projectById, RESEARCH_EFFECTS, type ProjectDef } from "../../data/research";
 import { growAptitudes, growth, requirementOf, skillOn } from "../people/aptitudes";
 import { synergy } from "./building";
 import type { ActiveProject, GameState, Installation } from "../core/state";
@@ -23,7 +23,11 @@ export function teamOn(s: GameState, base: Installation, p: ProjectDef) {
   const skills = people.map((x) => skillOn(req, x));
   const total = skills.reduce((t, k) => t + k, 0);
   const skill = people.length ? total / people.length : 0;
-  const rate = POINTS_PER_DAY * (total / APTITUDE_MIDDLE) * (1 + synergy(base, "workshop"));
+  const rate =
+    POINTS_PER_DAY *
+    (total / APTITUDE_MIDDLE) *
+    (1 + synergy(base, "workshop")) *
+    (s.engineering.done.includes("workshop-refit") ? RESEARCH_EFFECTS.workshopRefit : 1);
   return { engineers: people.length, rate, skill, waste: people.length ? wasteFor(skill) : 1 };
 }
 

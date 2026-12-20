@@ -18,7 +18,7 @@ import { ITEM_IDS, ITEMS, PERFECTI_SAMPLE, sampleOf, type ItemId } from "../../d
 import { AMMO, CALIBRES, isAmmo } from "../../data/ammo";
 import { AIRCRAFT, type AircraftKind } from "../../data/aircraft";
 import { freeBays } from "../people/personnel";
-import { PROJECTS, projectById } from "../../data/research";
+import { PROJECTS, projectById, RESEARCH_EFFECTS } from "../../data/research";
 import { addStock, stockAt } from "../people/equipment";
 import { learnTopic, prereqsMet, researched } from "../base/research";
 import { itemCount } from "../base/transfers";
@@ -160,8 +160,11 @@ export const demandOf = (s: GameState, k: MarketKey) => s.market.demand[k] ?? 1;
 const basePrice = (s: GameState, _id: GoodId): number =>
   TISSUE_PRICES.find(([r]) => r === null || s.research.done.includes(r))![1];
 
-/** Secrecy a sale costs: a sample is proof, so it is heavy, and set by difficulty. */
-export const goodSecrecy = (s: GameState, _id: GoodId) => difficulty(s.difficulty).tissueSecrecy;
+/** Secrecy a sale costs: a sample is proof, so it is heavy, and set by difficulty (less once
+ *  Genetic obfuscation hides what it is). */
+export const goodSecrecy = (s: GameState, _id: GoodId) =>
+  difficulty(s.difficulty).tissueSecrecy *
+  (s.research.done.includes("genetic-obfuscation") ? RESEARCH_EFFECTS.obfuscatedSale : 1);
 
 const round = (n: number) => Math.round(n / 1_000) * 1_000;
 
@@ -429,6 +432,7 @@ export interface Order {
 export function itemOnSale(s: GameState, item: ItemId): boolean {
   const d = ITEMS[item];
   if (!d.cost || housesFallen(s) < (d.afterFall ?? 0)) return false;
+  if (d.commercial && d.requires && researched(s, d.requires)) return true;
   return !d.requires || topicPublic(s, d.requires);
 }
 

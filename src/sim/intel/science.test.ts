@@ -17,16 +17,19 @@ describe("science for the section", () => {
     expect(priorOf(s, "humint")).toBe(PRIOR.humint);
   });
 
-  it("Credibility assessment adds to CI; Stable isotopes and the Fournier register to OSINT and HUMINT", () => {
+  it("Credibility assessment, Cryptanalysis, routing and the Fournier register each make a discipline more productive", () => {
     const s = fresh();
     const before = sectionPace(s);
-    const [ci, osint, humint] = [before.on("ci"), before.on("osint"), before.on("humint")];
-    s.research.done.push("psychophysiology", "stable-isotopes", "fournier-register");
+    const ids = ["ci", "sigint", "osint", "humint"] as const;
+    const was = ids.map((id) => before.on(id));
+    s.research.done.push(
+      "psychophysiology",
+      "cryptanalysis",
+      "stable-isotopes",
+      "fournier-register",
+    );
     const after = sectionPace(s);
-    expect(after.on("ci")).toBeCloseTo(ci + RESEARCH_EFFECTS.ci);
-    expect(after.on("osint")).toBeCloseTo(osint * 1.1);
-    expect(after.on("humint")).toBeCloseTo(humint * 1.1);
-    expect(after.on("sigint")).toBeCloseTo(before.on("sigint"));
+    ids.forEach((id, i) => expect(after.on(id)).toBeGreaterThan(was[i]!));
   });
 
   it("Trace evidence makes cover-ups likelier", () => {

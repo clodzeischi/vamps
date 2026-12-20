@@ -53,7 +53,7 @@ interface Elder extends Person {
   bloodline: string;
   /** What the Order knows of them, once it knows enough (the second page of the chronicle): who they
    *  were, their turning, what they have done since and where they stand now, in paragraphs
-   *  split by a blank line. The woman who turned them is never named (the Family Tree does that). */
+   *  split by a blank line. The woman who turned them is never named (the Perfecti strain does that). */
   bio: string;
   /** What they say when we find their lair. */
   reveal: string;

@@ -19,7 +19,7 @@ export const ARCHIVE: Record<string, ArchiveFile> = {
     paras: [
       {
         head: "Sources",
-        text: "The infirmarers' notebooks of the Inquisition's houses at Toulouse, Carcassonne and Rome, 1251–1790, held in the Apostolic Archive; the Order's medical case files, 1946 to the present; the trauma reviews conducted for Field medicine. The early notebooks are practical and unsigned; none attempts an explanation.",
+        text: "The infirmarers' notebooks of the Inquisition's houses at Toulouse, Carcassonne and Rome, 1251–1790, held in the Apostolic Archive; the Order's medical case files, 1946 to the present; the trauma reviews conducted for Advanced Trauma I. The early notebooks are practical and unsigned; none attempts an explanation.",
       },
       {
         head: "The course",
@@ -71,7 +71,7 @@ export const ARCHIVE: Record<string, ArchiveFile> = {
     paras: [
       {
         head: "Sources",
-        text: "The Provirus sequence; interrogations of two vampires and eleven thralls; the infirmarers' notebooks (see Field medicine); the inquisitors' records of the rite, 1244–1330.",
+        text: "The Provirus sequence; interrogations of two vampires and eleven thralls; the infirmarers' notebooks (see Advanced Trauma I); the inquisitors' records of the rite, 1244–1330.",
       },
       {
         head: "What it takes",
@@ -174,12 +174,13 @@ export const ARCHIVE: Record<string, ArchiveFile> = {
       },
     ],
   },
-  "family-tree": {
+  // The tree, once her strain is read (it was the Family Tree topic before the rework).
+  "perfecti-strain": {
     subject: "The phylogeny of the six lines",
     paras: [
       {
         head: "Sources",
-        text: "The elders' sequences of House Ashgrove, the Jade Court and the Nullarbor Kin (Lineage), the Perfecti strain from Agnes of Toulouse's tissue, and every Strain sequenced from the younger houses. Analysed by our laboratories with standard molecular-clock methods, calibrated on the dated splits the Archives give.",
+        text: "The elders' sequences of House Ashgrove, the Huaca Line, the Sahel Brood, the Jade Court and the Nullarbor Kin (the Provirus), the Perfecti strain from Agnes of Toulouse's tissue, and every house analysed from its vampires' samples. Analysed by our laboratories with standard molecular-clock methods, calibrated on the dated splits the Archives give.",
       },
       {
         head: "The tree",
@@ -195,7 +196,7 @@ export const ARCHIVE: Record<string, ArchiveFile> = {
       },
       {
         head: "Assessment",
-        text: "The war has one origin. We assess with high confidence that destroying Agnes of Toulouse will not end the other lines, but that no understanding of them is complete without her sequence. Her own strain, whole, is the laboratory's next priority.",
+        text: "The war has one origin. We assess with high confidence that destroying Agnes of Toulouse will not end the other lines, but that no understanding of them is complete without her sequence. Her own strain, now whole, is the means of ending her.",
       },
     ],
   },

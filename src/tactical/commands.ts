@@ -111,21 +111,28 @@ export function commandShoot(
   if (b.result) return "The battle is over";
   const hold = holding(u);
   if (hold) return hold;
-  // A body in torpor: only fire is worth shooting at it (incendiary rounds char it to ash).
+  // A body in torpor: only fire is worth shooting at it (incendiary rounds char it to ash), or
+  // the Montségur silencer, at hers.
   const burns = t.torpor > 0 && t.kind === "vampire" && !!fireOf(u.weapon, u.loaded).fire;
-  if (t.torpor > 0 && !burns) return "It's down: finish it, or burn it (incendiary rounds)";
+  const ends = t.torpor > 0 && !!t.agnes && silencesAgnes(u);
+  if (t.torpor > 0 && !burns && !ends)
+    return t.agnes && unstoppable(t)
+      ? "Only the Montségur silencer ends her: a bolt, or the knife"
+      : "It's down: finish it, or burn it (incendiary rounds)";
   if (WEAPONS[u.weapon].clip && u.ammo <= 0) return "Out of ammunition: reload";
   mode = fireMode(u, mode);
   const need = shotCost(u, mode);
   const tired = short(u, need);
   if (tired) return tired;
   // In its sight once it turns to it, and seen by the team.
-  const inSight = burns
+  const down = burns || ends;
+  const inSight = down
     ? sees(b, { ...u, facing: undefined }, t) && seenByAgents(b, t)
     : visibleFoes(b, u).includes(t);
-  if (!inSight) return (!burns && sightBlocker(b, u, t)) || "Can't see it";
+  if (!inSight) return (!down && sightBlocker(b, u, t)) || "Can't see it";
   if (!inReach(b, u, t)) return WEAPONS[u.weapon].melee ? "Not within reach" : "Out of range";
   u.tu -= need;
+  if (ends) return endAgnes(b, u, t);
   if (mode !== "burst" || !WEAPONS[u.weapon].burst)
     return attack(b, u, t, false, mode === "burst" ? "snap" : mode);
   return burst(b, u, t);
@@ -208,12 +215,32 @@ export function commandFinish(b: Battle, u: Unit, t: Unit): BattleEvent[] | Comm
   const tired = holding(u) ?? short(u, finishCost(b));
   if (tired) return tired;
   if (t.torpor <= 0) return "Not in torpor";
-  if (unstoppable(t)) return "Her blood won't take it";
+  // Her, unsilenced: only the Montségur knife in hand (or its bolt, shot) ends her.
+  if (unstoppable(t) && !(WEAPONS[u.weapon].silences === "agnes"))
+    return "Only the Montségur silencer ends her: a bolt, or the knife";
   if (!bodiesInReach(b, u).includes(t)) return "Get next to it first";
+  if (t.agnes) {
+    u.tu -= finishCost(b);
+    return endAgnes(b, u, t);
+  }
   u.tu -= finishCost(b);
   t.alive = false;
   face(u, t);
   return [{ kind: "death", unit: t.id, text: "Finished" }, ...checkEnd(b)];
+}
+
+/** The Montségur silencer in hand: the knife, or a crossbow loaded with its bolt. */
+export const silencesAgnes = (u: Unit) =>
+  WEAPONS[u.weapon].silences === "agnes" ||
+  (!!WEAPONS[u.weapon].clip && u.ammo > 0 && fireOf(u.weapon, u.loaded).ammo?.silences === "agnes");
+
+/** Agnes in torpor, the Montségur silencer driven or shot into her: she never rises. */
+function endAgnes(b: Battle, u: Unit, t: Unit): BattleEvent[] {
+  if (WEAPONS[u.weapon].clip) u.ammo = Math.max(0, u.ammo - 1);
+  t.silenced = true;
+  t.alive = false;
+  face(u, t);
+  return [{ kind: "death", unit: t.id, text: "Silenced for good" }, ...checkEnd(b)];
 }
 
 /** The prisoner, next to this agent and still bound. */
@@ -767,14 +794,16 @@ export function commandReload(b: Battle, u: Unit): BattleEvent[] | CommandError 
   ];
 }
 
-/** Who a kit can patch: the healer, or a person of its side next to it, hurt and on their feet. */
-export const patchable = (b: Battle, u: Unit) =>
+/** Who a kit can patch: the healer, or a person of its side next to it, hurt and on their feet.
+ *  A combat stim: hurt or not. */
+export const patchable = (b: Battle, u: Unit, item?: ItemId) =>
   b.units.filter(
     (o) =>
       o.side === u.side &&
       o.kind !== "vampire" &&
+      o.kind !== "drone" &&
       active(o) &&
-      (o.hp < o.maxHp || !!o.haemorrhage) &&
+      (o.hp < o.maxHp || !!o.haemorrhage || (!!item && !!ITEMS[item].stim)) &&
       (o === u || adjacent(b.map, u, o)),
   );
 
@@ -795,7 +824,8 @@ export function healBlocker(b: Battle, u: Unit, t: Unit, what?: Stowed | ItemId)
   if (!plan) return "No trauma kit";
   const tired = holding(u) ?? short(u, plan.cost);
   if (tired) return tired;
-  if (!patchable(b, u).includes(t)) return t.hp >= t.maxHp ? "Not hurt" : "Get next to them first";
+  if (!patchable(b, u, plan.kit.item).includes(t))
+    return t.hp >= t.maxHp && !ITEMS[plan.kit.item].stim ? "Not hurt" : "Get next to them first";
   return null;
 }
 
@@ -817,6 +847,13 @@ export function commandHeal(
   const left = (plan.kit.ammo ?? ITEMS[plan.kit.item].uses ?? 1) - 1;
   if (left > 0) plan.kit.ammo = left;
   else u.gear.stowed = u.gear.stowed.filter((x) => x !== plan.kit);
+  // A combat stim: time at once, over the maximum if need be; no health.
+  const stim = ITEMS[plan.kit.item].stim;
+  if (stim) {
+    t.tu += stim;
+    if (t !== u) face(u, t);
+    return [{ kind: "status", unit: t.id, text: `Stimmed (+${stim} TU)`, seen: true }];
+  }
   const got = Math.min(healOf(plan.kit.item), t.maxHp - t.hp);
   t.hp += got;
   // Tourniquets and dressings: a broadhead's bleeding stops.

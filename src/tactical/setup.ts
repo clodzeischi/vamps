@@ -198,7 +198,8 @@ export function newSkirmish(
         pod: pod[i]!,
         alerted: false,
         facing: r.real(0, Math.PI * 2),
-        hidden: tr.hidden,
+        // The house's stealth is its vampires' (its thralls and familiars are only people).
+        hidden: tr.hidden && vampire,
         elder,
         ...(elder && opts.agnes ? { agnes: true, name: "Agnes of Toulouse" } : {}),
         // A gun is a real one, loaded: it can be picked up when they fall, with what's left of its rounds.

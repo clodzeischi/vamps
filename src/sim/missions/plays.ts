@@ -895,7 +895,7 @@ function captureOdds(c: Ctx, base: { vampire: number; thrall: number }) {
 
 /** Auto-combat: a won fight's vampire bodies are sampled with the team's biopsy kits (four samples a
  *  kit) before they burn, the samples aboard. A lair's eldest is always sampled, kit or none: the
- *  house's destruction is never wasted on the Root Strain. */
+ *  house's destruction is never wasted on the Provirus. */
 function autoSamples(c: Ctx, killed: number) {
   const house = c.m.bloodline;
   if (!killed || !(house in SAMPLE_HOUSES)) return;

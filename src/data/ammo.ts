@@ -21,8 +21,8 @@ export interface CalibreDef {
   batch: number;
   /** Cells a stack takes. */
   size: [number, number];
-  /** Houses that must fall before the dark web sells it, or the workshops make it (its gun's too). */
-  afterFall?: number;
+  /** Research before the dark web sells its rounds or the workshops make them (its gun's too). */
+  requires?: string;
 }
 
 export const CALIBRES: Record<Calibre, CalibreDef> = {
@@ -32,7 +32,14 @@ export const CALIBRES: Record<Calibre, CalibreDef> = {
   "9mm": { name: "9 mm", stack: 160, split: 40, batch: 160, size: [1, 1] },
   "556": { name: "5.56 mm", stack: 240, split: 60, batch: 240, size: [1, 1] },
   "762": { name: "7.62 mm", stack: 128, split: 32, batch: 128, size: [1, 1] },
-  "338": { name: ".338 Lapua", stack: 40, split: 10, batch: 40, size: [1, 1], afterFall: 3 },
+  "338": {
+    name: ".338 Lapua",
+    stack: 40,
+    split: 10,
+    batch: 40,
+    size: [1, 1],
+    requires: "advanced-ballistics",
+  },
   "12g": { name: "12 gauge", stack: 160, split: 40, batch: 160, size: [1, 1] },
   bolt: { name: "Bolt", stack: 8, split: 1, batch: 8, size: [1, 2] },
   "84mm": { name: "84 mm", stack: 1, split: 1, batch: 1, size: [1, 3] },
@@ -345,7 +352,7 @@ const LIST: AmmoDef[] = [
     armour: 1,
     silences: house,
     cost: 4_000,
-    requires: "antisense",
+    requires: `analysis-${house}`,
     description: `Crossbow bolt carrying antisense strands synthesised against ${SILENCER_HOUSES[house]}. A vampire of that house it hits loses its armour and, once down, does not rise again. Against any other target, including Agnes, it acts as a standard bolt.`,
   })),
   {
@@ -358,9 +365,9 @@ const LIST: AmmoDef[] = [
     armour: 1,
     silences: "agnes",
     cost: 50_000,
-    requires: "root-strain",
+    requires: "perfecti-strain",
     description:
-      "Antisense bolt synthesised against Agnes of Toulouse. The only known means of keeping her in torpor.",
+      "Antisense bolt synthesised against Agnes of Toulouse. A hit on her feet stops her repair and strips her armour; shot into her body in torpor, it ends her.",
   },
   {
     id: "84mm-he",
@@ -415,7 +422,7 @@ const LIST: AmmoDef[] = [
     armour: 0,
     cost: 125,
     tactical: true,
-    requires: "led-arrays",
+    requires: "withdrawn", // data/equipment.ts WITHDRAWN
     description: "Rechargeable battery for the Lumen lamps. Four shots per battery.",
   },
   {

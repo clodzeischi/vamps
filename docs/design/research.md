@@ -33,33 +33,50 @@ productive or turns up leads ([intelligence.md](intelligence.md)).
   an assessment gives confidence ("we assess with high confidence"), the
   implication, a "Caution:" where one applies, and "Recommend …". No
   similes, jokes or dramatic lines.
+* **Every proposal runs the same way** (user, 2026-12-19): the problem in
+  the field, then what we need ("We need …": the benefit telegraphed, never
+  the item named), then "This study will …".
+* **Dr. Lehmann's own messages are not reports** (user, 2026-12-19): she
+  speaks personally and conversationally. She is cheerful, a little quirky
+  and dedicated, takes the war as deadly serious, and is personally set on
+  bringing every operator home. Each finished topic's notice comes from her
+  with a line of her own (`data/lehmann.ts`) while she is on the staff;
+  without her, the laboratory's plain notice.
 * **Findings are cut and dry** (user): what was found, in a few
   sentences. A topic with history behind it (the Archives, Palaeography's
-  sequels, the Fournier register, the Family Tree) adds a full write-up to
-  the **Archive** ([story.md](story.md)), and its report a button to read it
-  there. A Lineage's button opens its house's dossier.
+  sequels, the Fournier register, the Perfecti strain) adds a full write-up
+  to the **Archive** ([story.md](story.md)), and its report a button to read
+  it there. A house's Analysis button opens its dossier.
 
 ## The spine
+
+User, 2026-12-19 (the research rework, from the draft in
+`docs/research-tree.json`): research keeps pace with the houses. Fewer,
+cheaper gates; each house fought opens its own branch, so the player picks
+what to chase.
 
 | Topic | Needs | Gives |
 |---|---|---|
 | Vatican Digital Archives I | — | Montségur 1244 and the Perfecti; the **Biopsy kit** |
-| Vatican Digital Archives II | Archives I | The houses spread worldwide: **fuel tanks** (a job on an aircraft: more reach) |
+| Vatican Digital Archives II | Archives I | The houses spread worldwide: **fuel tanks** |
+| Vatican Digital Archives III | Archives II | Reading the old hands; the containment room |
 | Vampire Physiology I | Archives I, a vampire sample (or a captive) | **Silver rounds**; tissue sells higher |
-| The Perfecti strain | Physiology I, any Perfecti sample | Her strain, nearly whole; at 70% it brings the fall (story.md); done, the hunt for other elders |
+| Analysis: *house* (×6) | Physiology I, a sample of that house | Its band, weaknesses, silver and the three rumours; its **silencer bolt** |
 | Vampire Physiology II | Physiology I | Why light and fire burn them; what the sleep is |
-| Biocontainment | Physiology II | The **BSL-4 suite** |
-| The Provirus | Biocontainment [BSL-4] | The viral genome: opens Strains, Lineages, Antisense, Metalloporphyrins |
-| Lineage: *house* (×6) | Provirus, that house's elder sample [BSL-4] | Where the house split from the root (a chronicle page) |
-| The Family Tree | The three heads' Lineages: Ashgrove, Jade, Nullarbor ([story.md](story.md), the fronts) | One infection in 1244, Agnes its root; every discipline +5% |
-| The Root Strain | Family Tree, the Perfecti strain, a Perfecti sample [BSL-4] | The **Montségur silencer** (each uses up a Perfecti sample) |
+| Vampire Physiology III | Physiology II | Their senses: **strobe, flashbang** |
+| Biocontainment | Physiology II, Archives III | The **BSL-4 suite** |
+| The Provirus | Biocontainment, Physiology III, **every elder's sample but the Perfecti's** [BSL-4] | The viral genome; where each house split from the root |
+| The Perfecti strain | Provirus, Analysis: Perfecti, a Perfecti sample [BSL-4] | One infection in 1244, Agnes its root; the **Montségur silencer** and **knife** |
+
+**Analysis: Perfecti brings the fall** of Padova ([story.md](story.md)).
+**Elder samples are never used up** by research: the Provirus needs all
+five at one base (every house but Agnes's). Each Montségur silencer or knife uses up a Perfecti sample.
 
 Through the acts ([story.md](story.md)): Act I (Padova) Archives,
-Physiology and the Perfecti strain, whose work brings the fall. Act II:
-Biocontainment and the Provirus; each lesser house's lair destroyed brings
-home the elder sample its Lineage needs (always, kit or none); it ends with
-the Root Strain, from the tree, her strain and her house's blood (the
-Perfecti Sample carried out of Padova). Act III: the bolts used on her. Without the Montségur silencer, Agnes heals 15 a turn, rises after
+Physiology and Analysis: Perfecti. Act II: each lesser house's lair
+destroyed brings home its elder's sample (always, kit or none); with all
+five the Provirus, then the Perfecti strain. Act III opens with the strain.
+Without the Montségur silencer or knife, Agnes heals 15 a turn, rises after
 one turn of torpor and can't be finished; an auto-resolved strike on her
 lair fails without one.
 
@@ -73,7 +90,7 @@ sellable is a portion mark, not a lower banner.
 * A report is **CDF ONLY** if its findings turn on what the enemy is: the
   provirus, their light sensitivity, their senses, their blood, their
   domination, the houses' traffic. **OPV ONLY** for targeting-grade work
-  (each house's Strain). **RESTRICTED** for science that stands on its own:
+  (each house's Analysis). **RESTRICTED** for science that stands on its own:
   trauma medicine, armour, optics, signal processing.
 * Science the world already has (`trade: { public: true }`) is never
   OPV ONLY. Its report may be CDF ONLY where it turns the science on the
@@ -98,13 +115,23 @@ A won auto-resolved strike samples up to four bodies per kit carried.
 
 | Kind | From | Opens |
 |---|---|---|
-| Vampire | any refined vampire | Physiology I; that house's Strain |
-| Feral | a feral (a starving house) | the feral branch |
-| Elder | an elder | that house's Lineage |
+| Vampire | any refined vampire | Physiology I; that house's Analysis and branch |
+| Feral | a feral (a starving house) | Combat stimulants |
+| Elder | an elder | the Provirus (all five); also counts as its house's sample |
+
+A house's branch, each after its Analysis and needing a sample of that
+house (any of its vampires; user, 2026-12-19: an elder's came too late for
+the goggles to matter):
+Ashgrove **Narrative control**, Huaca **Feral neuropathology**, Sahel
+**Advanced ballistics**, Jade **Multispectral imaging**, Nullarbor
+**Porphyrin photochemistry**; the Perfecti's is Pheromone resistance (after
+its Analysis, with a vampire captive) and the strain itself.
 
 Samples are material like a captive: at a base with a laboratory and a
 scientist; [BSL-4] topics need them in a BSL-4 suite. Silencer bolts, the
-Montségur silencer and haem serum use samples up; vampires' and ferals'
+Montségur silencer and knife and haem serum use samples up (an elder's
+never: research and silencer bolts take another of that house's if one is
+there); vampires' and ferals'
 samples also sell as tissue. Also material: **captives** (thrall or
 vampire), **artifacts** (support or sale). Interrogation is paused until it
 is designed as a mechanic.
@@ -130,11 +157,11 @@ Each house's strain is rolled from the campaign seed (`data/strains.ts`):
 
 Folklore is the truth garbled: no garlic, no stakes. **The physics is
 always real**; knowledge only tells the player what to carry. Three ways
-to learn: **rumours** (a house's History names three, one true),
+to learn: **rumours** (a house's Analysis names three, one true),
 **observation** (the log notes an unusual result in sight of the team; the
-Bloodlines screen marks it *suspected*), **science** (the house's Strain
+Bloodlines screen marks it *suspected*), **science** (the Analysis
 confirms all). Each house's fixed trait ([tactical.md](tactical.md)) has a
-counter: Jade thermal sights, Huaca haemolytic rounds, Carcassonne
+counter: Jade multispectral goggles, Huaca haemolytic rounds, Carcassonne
 discernment and blockers, Nullarbor UV gear, Ashgrove and Sahel thrall
 work.
 
@@ -153,59 +180,62 @@ fight up close for surer leads and feral samples.
 |---|---|---|
 | BSL-4 suite | Biocontainment | virology on samples and captives |
 | Chapel | Pastoral theology | +1 Faith per whole week at home (to 70) |
-| Lumen gallery | LED arrays | vampires burn inside it in base raids (**not built**: waits for base raids) |
+| Containment | Archives III | holds captives |
+| Tradecraft academy | Advanced case officer training | trains case officers |
 
-One of each a base, hidden until researched, flat upkeep.
+One of each a base, hidden until researched, flat upkeep. **Refits**
+(workshop jobs, 400k each, for every base): the laboratory refit (after
+Laboratory automation) and the workshop refit (after Precision tooling)
+make scientists and engineers 20% faster.
 
 ## Branches
 
-**Medicine**: Field medicine (faster healing) → Combat surgery (advanced
-trauma kit) → Haematology (+5 Vitality to all; tissue sells higher) →
-Tissue regeneration (haem serum).
+**Medicine**: Advanced Trauma I (faster healing) → II (advanced trauma
+kit) → III (the jet's surgical module) · Haematology (+5 Vitality to all;
+tissue sells higher) → Tissue regeneration (haem serum, a quarter of a
+sample each).
 
 **Weapons**: Haemolytic chemistry (haemolytic rounds, crossbow and
-bolts) · Metalloporphyrins (coated knife and bolts: the silent kill) ·
-Antisense silencing (a silencer bolt per house whose Strain is done) ·
-Porphyrin photochemistry (UV flare) → LED arrays (lumen lamps) → Excimer
-lasers (excimer lance) · Pulsed xenon (Sparkle) · Pyrotechnics (magnesium
-shells).
+bolts) · Metalloporphyrins (after the Provirus: coated knife and bolts) ·
+Porphyrin photochemistry (a Nullarbor sample: UV flare) → Pulsed xenon
+(Sparkle) → Excimer lasers (excimer lance) · Pyrotechnics (incendiaries) ·
+Advanced ballistics (a Sahel sample: the CADEX and .338 on the market).
 
-**Armour**: Composite armour → Bite-resistant weave (UHMWPE vest) →
-Shear-thickening fluid (STF vest) → Boron carbide (heavy plate).
+**Armour**: Composite armour → Shear-thickening fluid (STF vest) → Boron
+carbide (heavy plate).
 
-**Senses and sleep**: Sensory physiology (strobe, flashbang) ·
-Thermoregulation (thermal sight) · Torpor metabolism (finishing costs
-less) → Vampire sedation (needs vampire material: the vampire sedative,
-an injector and a bolt, to take vampires alive) · Pheromone resistance (vampires land fewer blows).
+**Senses and sleep**: Vampire Physiology III (strobe, flashbang) → Torpor
+metabolism (finishing costs 5 TU less) · Vampire sedation (needs vampire
+material: the vampire sedative, an injector and a bolt).
 
-**Faith and the mind**: Spiritual Exercises (+5 Faith to all) · Domination
-neurology (needs a vampire captive: domination will −10) → Discernment of
-spirits (a dominated operative loses half a turn) · Thrall dependence
-(needs a thrall captive: turning thralls easier) → Pastoral theology (the
-Chapel; a released thrall raises support).
+**Faith and the mind**: Spiritual Exercises (+5 Faith to all) →
+Discernment of spirits (a dominated operative loses half a turn) · Thrall
+dependence (needs a thrall captive) → Pastoral theology (the Chapel; a
+released thrall raises support) · Pheromone resistance (domination will
+−10).
 
-**Feral** (needs a feral sample): Feral neuropathology (each house's
-feeding shown) → Haem chelation (chelation bolts: the vampire hit goes
-feral 3 turns) · Forensic epidemiology (targeting picks feeding operations
-×1.5).
+**Feral**: Feral neuropathology (a Huaca sample: each house's feeding shown)
+→ Haem chelation (chelation bolts) · Forensic epidemiology (targeting picks
+feeding operations ×1.5) · Combat stimulants (a feral sample: the combat
+stim, +20 TU to an operative at once).
 
-**Intelligence** (each a lasting boost to a discipline): Signal
-processing (station retrofit, SIGINT centre level 2) → Network science
-(more follow-up leads) → Cryptanalysis (SIGINT evidence stronger) ·
-Credibility assessment (CI +10) · Chronobiology (SIGINT and OSINT
-leads more often real) · Multispectral imaging (the goggles) · Doppler
-sensing (motion tracker) → Persistent ISR (ISR drone) · Tracking tags (a
-released thrall leads to its house's operation).
+**Intelligence**: Signal processing (station retrofit, SIGINT centre level
+2) → Network science (more follow-up leads) → Cryptanalysis (SIGINT +10%) ·
+Credibility assessment (CI +10%) · Chronobiology (SIGINT and OSINT leads
+more often real) · Multispectral imaging (a Jade sample: the goggles) ·
+Doppler sensing (motion tracker) → Tracking tags.
 
-**Forensics**: Forensic pathology → Trace evidence (cover-ups +10) ·
-Stable isotopes (OSINT +10%) · Forensic genetic genealogy (a sample
-brought home may give a HUMINT lead on its house).
+**Covert**: Trace evidence (cover-ups +10) · Non-attributable routing
+(OSINT +10%) → Genetic obfuscation (a tissue sale costs half the secrecy) ·
+Advanced case officer training (the tradecraft academy) · Narrative control
+(an Ashgrove sample: half of civilian sightings cost no secrecy) · Forensic
+genetic genealogy (a sample brought home may name a relative).
 
-**Lore**: Strain: *house* (its band, weaknesses and silver; with
-Antisense, its silencer) · Palaeography → History: *house* (three
-rumours, one true) · the Fournier register (HUMINT +10%).
+**Lore**: Archives III → the Fournier register (HUMINT +10%).
 
-| House | History | Lineage shows |
+**Facilities**: Laboratory automation, Precision tooling (the refits).
+
+| House | Analysis's records | The Provirus shows |
 |---|---|---|
 | Ashgrove | the Salem examinations (1692) | split ~1636–40 at Amsterdam, via the Separatists to New England; sister to Nullarbor |
 | Huaca | the trials for the extirpation of idolatry, Lima (1610–1660) | split ~1620 at Potosí, through the Genoese credit on its silver |
@@ -229,27 +259,28 @@ from the start, and ours once we've sold the research and it's got out
 | Crossbow | silent, 12 tiles, one bolt; standard, coated, explosive, incendiary, haemolytic, silencer and chelation bolts |
 | Coated bolt / knife | haemolytic harm; one dropped never rises |
 | Silencer bolt | its house's vampire loses its armour and never rises |
-| Montségur silencer | the same, for Agnes |
+| Montségur silencer, Montségur knife | Agnes silenced; on her in torpor, she dies at once |
 | Chelation bolt | the vampire hit goes feral for 3 turns |
 | UV flare | vampires can't enter the lit tiles |
 | Sparkle | UV to vampires within 2 tiles; bodies in torpor there turn to ash |
 | Strobe / flashbang | dazzle or stun (see the weaknesses) |
-| Lumen lamp, excimer lance | UV: no armour, ×1.6 on band, what they drop is ash; lamp 4 tiles, lance 20 |
-| UHMWPE vest, STF vest, heavy plate | armour 0.2 (claws −30%), 0.35 concealable, 0.65 (with its helmet) |
-| Multispectral goggles, thermal sight | the head: sight in the dark; vampires seen day or night |
-| Motion tracker, ISR drone | show enemies near for a turn; the open ground round for 3 turns |
+| Excimer lance | UV: no armour, ×1.6 on band, what they drop is ash; 20 tiles |
+| STF vest, heavy plate | armour 0.35 concealable, 0.65 (with its helmet) |
+| Multispectral goggles | the head: sight in the dark; vampires seen day or night, the Jade Court's hidden too |
+| Motion tracker | shows enemies near for a turn |
+| Combat stim | +20 TU to an operative at once (one use) |
 | Haem serum | heals 25, then 5 a turn for 3 |
 | Sedative, vampire sedative | injector or bolt: a thrall sleeps; a vampire badly hurt goes into torpor and stays down (tactical.md) |
 | Advanced trauma kit | heals 20, two uses |
 
-The head takes one thing: the multispectral goggles, a thermal sight or the UAS goggles
+The head takes one thing: the multispectral goggles or the UAS goggles
 a drone pilot needs. The crossbow and the coated knife reward stealth.
 
 ## Pace
 
 Points are scientist-days at 2.25 a day (1.5, sped up by half: user, the
 tree was too slow); a mid-tree topic is about 9 days with a lab of 10, and
-Archives I about 19 days with the two scientists Padova starts with. The whole tree is about 14,400 points: a good player gets
+Archives I about 19 days with the two scientists Padova starts with. The whole tree is about 9,100 points (cut from 14,400 in the 2026-12-19 rework): a good player gets
 through 65–75% of it, as in an X-COM run, and per-house and feral topics
 open only with samples of what they've fought.
 
@@ -258,6 +289,8 @@ open only with samples of what they've fought.
 * Bomb-pulse dating (it would give a lead's truth away), Digital forensics
   (phones and laptops come from dens now: it could shorten DOMEX).
 * Samples decaying outside a BSL-4 suite; the lumen gallery.
+* Withdrawn in the rework (2026-12-19): the lumen lamps, UHMWPE vest,
+  thermal sight and ISR drone (`requires: WITHDRAWN`; saves keep any held).
 * Bodies as targets (a haemolytic bolt finishing one from range, a lamp
   burning one); thin skin's longer burn; a feral's next target marked;
   ferals that never retreat; the Chapel restoring after domination.

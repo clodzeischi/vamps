@@ -37,6 +37,8 @@ export type ItemId =
   | "uv-flare"
   | "crossbow"
   | "coated-knife"
+  | "montsegur-knife"
+  | "combat-stim"
   | "flashbang"
   | "frag"
   | "strobe"
@@ -57,6 +59,10 @@ export type ItemId =
   | AmmoId
   | SampleId
   | typeof PERFECTI_SAMPLE;
+
+/** What the research tree no longer gives (user, 2026-12-19): kept for the combat pass, out of reach
+ *  until then (the UV lamps, the UHMWPE vest, the thermal sight, the ISR drone). */
+export const WITHDRAWN = "withdrawn";
 
 /** Special rounds (docs/design/research.md, "Weapons and ammunition"): what a magazine or bolt loads. */
 /** A silencer bolt, one for each house (Antisense silencing). */
@@ -119,9 +125,11 @@ interface ItemDef {
   courier?: boolean;
   /** Research or engineering that makes it available. */
   requires?: string;
-  /** Houses that must fall before the dark web sells it or the workshops make it (the CADEX and its
-   *  rounds: the late war's answer to plate, three houses down). */
+  /** Houses that must fall before the dark web sells it or the workshops make it. */
   afterFall?: number;
+  /** Bought on the dark web like anything else, once its research says what to buy (the CADEX and its
+   *  plain rounds, after Advanced ballistics). */
+  commercial?: boolean;
   /** The battle view's model (public/assets/items/models/<model>.glb) when it's shared, not the item's own. */
   model?: string;
   /** The inventory icon (public/assets/items/icons/<icon>.webp) when it's shared, not the item's own. */
@@ -134,6 +142,8 @@ interface ItemDef {
   claws?: number;
   /** Haem serum: health back each turn after the first, for so many turns. */
   regen?: { per: number; turns: number };
+  /** A combat stim: time units it gives at once, over the operative's maximum if need be. */
+  stim?: number;
   /** Head-mounted optics (the head slot): the multispectral goggles or a thermal sight. */
   optics?: "night" | "thermal";
   description: string;
@@ -187,8 +197,8 @@ const AMMO_ITEMS = Object.fromEntries(
       cost: a.cost,
       consumable: true,
       courier: true,
-      ...(a.requires ? { requires: a.requires } : {}),
-      ...(cal.afterFall ? { afterFall: cal.afterFall } : {}),
+      ...(a.requires || cal.requires ? { requires: a.requires ?? cal.requires } : {}),
+      ...(cal.requires && !a.requires ? { commercial: true } : {}),
       ...ammoArt(id),
       description: a.description,
     };
@@ -360,7 +370,8 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 25_000,
     firepower: 1.6,
     weapon: "cadex",
-    afterFall: 3,
+    requires: "advanced-ballistics",
+    commercial: true,
     description:
       ".338 Lapua Magnum bolt-action precision rifle, five-round magazine. Defeats body armour that stops 7.62 mm, at the cost of a slow rate of fire.",
   },
@@ -448,7 +459,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 3_000,
     armour: 0.2,
     claws: 0.7,
-    requires: "bite-weave",
+    requires: WITHDRAWN,
     description:
       "Concealable vest of ultra-high-molecular-weight polyethylene. Teeth and claws tend to slide off it.",
   },
@@ -534,6 +545,21 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     description:
       "Fighting knife with a porphyrin-coated blade. Silent. Double damage against vampires, and a vampire it brings down does not rise again.",
   },
+  "montsegur-knife": {
+    id: "montsegur-knife",
+    name: "Montségur knife",
+    slot: "weapon",
+    size: [1, 2],
+    kit: "plainclothes",
+    cost: 50_000,
+    firepower: 0.6,
+    weapon: "montsegur-knife",
+    requires: "perfecti-strain",
+    model: "coated-knife",
+    icon: "coated-knife",
+    description:
+      "Coated fighting knife carrying the Montségur silencer in its blade. Silent. As the coated knife against any vampire; a hit on Agnes of Toulouse stops her repair, and driven into her in torpor, it ends her.",
+  },
   flashbang: {
     id: "flashbang",
     name: "Flashbang",
@@ -591,6 +617,24 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     description:
       "Autoinjector of synthesised vampire repair factor: health at once, then more each turn.",
   },
+  "combat-stim": {
+    id: "combat-stim",
+    name: "Combat stim",
+    slot: "carried",
+    size: [1, 1],
+    kit: "plainclothes",
+    cost: 800,
+    use: "heal",
+    heals: 0,
+    stim: 20,
+    consumable: true,
+    courier: true,
+    requires: "combat-stims",
+    model: "haem-serum",
+    icon: "haem-serum",
+    description:
+      "Autoinjector of a stimulant synthesised from feral tissue. The operative, or one next to them, gets 20 time units at once, over their maximum if need be.",
+  },
   sedative: {
     id: "sedative",
     name: "Sedative injector",
@@ -643,7 +687,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 15_000,
     firepower: 0.8,
     weapon: "lumen-365",
-    requires: "led-arrays",
+    requires: WITHDRAWN,
     description:
       "UVA LED array behind a focusing lens. Its beam burns vampires and ignores armour; 60% more damage to a house sensitive at 365 nm. Dazzles people for one turn without injury.",
   },
@@ -656,7 +700,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 15_000,
     firepower: 0.8,
     weapon: "lumen-405",
-    requires: "led-arrays",
+    requires: WITHDRAWN,
     description:
       "Violet LED array behind a focusing lens. Its beam burns vampires and ignores armour; 60% more damage to a house sensitive at 405 nm. Dazzles people for one turn without injury.",
   },
@@ -693,7 +737,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     kit: "tactical",
     cost: 10_000,
     optics: "thermal",
-    requires: "thermoregulation",
+    requires: WITHDRAWN,
     description:
       "Head-mounted thermal imager. Vampires run below ambient body temperature and show as cold shapes out to 14 tiles, day or night, including the Jade Court.",
   },
@@ -730,7 +774,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     cost: 25_000,
     use: "device",
     courier: true,
-    requires: "persistent-isr",
+    requires: WITHDRAWN,
     description:
       "Quadcopter with a thermal camera. Once launched, it hovers overhead and shows anyone in the open within 15 tiles for 3 turns. Recovered after a victory. 15 TU to launch.",
   },
@@ -853,6 +897,7 @@ export type WeaponId =
   | "rpg"
   | "knife"
   | "coated-knife"
+  | "montsegur-knife"
   | "crossbow"
   | "lumen-365"
   | "lumen-405"
@@ -906,6 +951,8 @@ export interface WeaponDef {
   suppressed?: boolean;
   /** Porphyrin-coated (the coated knife): hits as a coated round. */
   coated?: boolean;
+  /** A silencer on the blade (the Montségur knife): as a silencer bolt of that house ("agnes": her). */
+  silences?: string;
   /** The furthest it reaches, in tiles (else as far as can be seen, or its optic sees). */
   maxRange?: number;
   /**
@@ -1173,6 +1220,20 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     melee: true,
     burst: 0,
     coated: true,
+    tu: { strike: 18 },
+    effectiveRange: 1,
+  },
+  "montsegur-knife": {
+    id: "montsegur-knife",
+    name: "Montségur knife",
+    damage: [6, 18],
+    spread: 0,
+    crit: 10,
+    clip: 0,
+    melee: true,
+    burst: 0,
+    coated: true,
+    silences: "agnes",
     tu: { strike: 18 },
     effectiveRange: 1,
   },

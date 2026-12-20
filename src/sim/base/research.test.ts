@@ -11,7 +11,6 @@ import { deserialize, serialize } from "../../save/format";
 import { newCampaign } from "../campaign/campaign";
 import { advance, dismissEvent } from "../core/clock";
 import { sigintRates } from "../core/commands";
-import { fight } from "../missions/combat";
 import { monthlyIncome } from "../economy/economy";
 import {
   monthlyPay,
@@ -31,7 +30,6 @@ import {
 } from "../people/personnel";
 import { flipThreshold } from "../intel/interrogation";
 import {
-  combatMods,
   dailyResearch,
   queueBlocker,
   queueJob,
@@ -58,7 +56,6 @@ import { flatAptitudes, rollAptitudes } from "../people/aptitudes";
 import { researchBlocked, researchQueue, researchTeam, topOfResearch } from "./science";
 import { APTITUDE_GROWTH, APTITUDE_ROLL, type Aptitudes } from "../../data/aptitudes";
 import { PAY_AT_MIDDLE } from "../../data/agents";
-import { sectionPace } from "../intel/intel";
 import { DAY } from "../core/time";
 
 const quiet = (seed = 1) => {
@@ -158,9 +155,9 @@ describe("staff and facilities", () => {
     expect(hireBlocker(s, b.id, "scientist")).toMatch(/No room/);
     expect(dismiss(s, staffOf(s, b.id, "scientist").at(-1)!.id)).toBeNull();
     expect(staffAt(s, b, "scientist")).toBe(9);
-    // Containment comes with the biopsy kit, after Vatican Digital Archives I.
-    expect(upgradeBlocker(s, b.id, "containment")).toMatch(/Needs Vatican Digital Archives I/);
-    s.research.done.push("archives-1");
+    // Containment comes with the houses' origins, after Vatican Digital Archives III.
+    expect(upgradeBlocker(s, b.id, "containment")).toMatch(/Needs Vatican Digital Archives III/);
+    s.research.done.push("archives-1", "archives-2", "palaeography");
     expect(upgradeBase(s, b.id, "containment")).toBeNull();
     expect(upgradeBase(s, b.id, "containment")).toBeNull();
     expect(upgradeBlocker(s, b.id, "containment")).toBeNull(); // the building is the cap now
@@ -170,6 +167,23 @@ describe("staff and facilities", () => {
 });
 
 describe("research", () => {
+  it("Dr. Lehmann speaks for a finished topic while she is with us; without her, the laboratory's notice", () => {
+    const finished = (withHer: boolean) => {
+      const s = quiet();
+      if (!withHer) s.staff = s.staff.filter((p) => p.advisor !== "science");
+      scientistsAt(s, padova(s), 4);
+      expect(queueResearch(s, "field-medicine")).toBeNull();
+      for (let d = 0; d < 60 && !s.research.done.includes("field-medicine"); d++) dailyResearch(s);
+      return s.events.find((e) => e.title === "Research complete: Advanced Trauma I")!;
+    };
+    const hers = finished(true);
+    expect(hers.speaker).toBe("science");
+    expect(hers.body).toMatch(/\n\n.*(New|report)/s); // her word, then what it opens
+    const plain = finished(false);
+    expect(plain.speaker).toBeUndefined();
+    expect(plain.scene).toBe("lab");
+  });
+
   it("every topic reads as a report; what is sold is a releasable portion, never the file", () => {
     for (const p of PROJECTS) {
       expect(p.proposal && p.outcome && p.findings, p.id).toBeTruthy();
@@ -202,7 +216,9 @@ describe("research", () => {
     expect(researchBlocker(s, "field-medicine")).toMatch(/Already in the queue/);
     const [med, arm] = researchQueue(s);
     expect(runDays(s, med!)).toBe(7); // 60 points
-    expect(runDays(s, arm!)).toBe(Math.ceil((60 + 80) / 9));
+    expect(runDays(s, arm!)).toBe(
+      Math.ceil((projectById("field-medicine")!.points + projectById("archives-1")!.points) / 9),
+    );
     for (let d = 0; d < 7; d++) dailyResearch(s);
     expect(s.research.done).toContain("field-medicine");
     expect(arm!.progress).toBe(0); // the next starts the day after
@@ -327,23 +343,26 @@ describe("the spine (docs/design/research.md)", () => {
     expect(researchBlocker(s, "vampire-physiology")).toBeNull();
   });
 
-  it("sequences a house's Strain only from a sample of that house", () => {
+  it("analyses a house only from a sample of that house", () => {
     const s = quiet();
     const b = padova(s);
-    s.research.done.push("archives-1", "vampire-physiology", "vampire-physiology-2");
+    s.research.done.push("archives-1");
     scientistsAt(s, b, 2);
-    expect(researchBlocker(s, "strain-huaca")).toBe("Not yet understood.");
-    s.research.done.push("biocontainment", "provirus");
-    setRooms(b, "bsl4", 1);
-    expect(researchBlocker(s, "strain-huaca")).toMatch(/The Huaca Line/);
+    expect(researchBlocker(s, "analysis-huaca")).toBe("Not yet understood.");
+    s.research.done.push("vampire-physiology");
+    expect(researchBlocker(s, "analysis-huaca")).toMatch(/The Huaca Line/);
     addStock(b, "sample-vampire-jade", 1);
     addStock(b, "sample-feral-huaca", 1);
-    expect(researchBlocker(s, "strain-huaca")).toMatch(/The Huaca Line/); // wrong house; feral
+    expect(researchBlocker(s, "analysis-huaca")).toMatch(/The Huaca Line/); // wrong house; feral
     addStock(b, "sample-elder-huaca", 1);
-    expect(researchBlocker(s, "strain-huaca")).toBeNull();
-    expect(researchBlocker(s, "history-huaca")).toBe("Not yet understood.");
-    s.research.done.push("archives-2", "palaeography");
-    expect(researchBlocker(s, "history-huaca")).toBeNull(); // any laboratory
+    expect(researchBlocker(s, "analysis-huaca")).toBeNull(); // an elder's will do
+    // The next step in the house's branch needs a sample of the house, any of its vampires'.
+    s.research.done.push("analysis-huaca");
+    expect(researchBlocker(s, "feral-neuropathology")).toBeNull();
+    addStock(b, "sample-elder-huaca", -1);
+    expect(researchBlocker(s, "feral-neuropathology")).toMatch(/The Huaca Line/);
+    addStock(b, "sample-vampire-huaca", 1);
+    expect(researchBlocker(s, "feral-neuropathology")).toBeNull();
   });
 
   it("builds the new rooms only once researched, and works their topics only there", () => {
@@ -352,30 +371,28 @@ describe("the spine (docs/design/research.md)", () => {
     s.funds = 1e9;
     scientistsAt(s, b, 2);
     expect(upgradeBlocker(s, b.id, "bsl4")).toBe("Needs Biocontainment.");
-    expect(upgradeBlocker(s, b.id, "tradecraft")).toBeNull(); // the academies need no research
-    expect(upgradeBlocker(s, b.id, "combat")).toBeNull();
+    expect(upgradeBlocker(s, b.id, "tradecraft")).toBe("Needs Advanced case officer training.");
+    expect(upgradeBlocker(s, b.id, "combat")).toBeNull(); // the battle academy needs no research
     expect(upgradeBlocker(s, b.id, "chapel")).toBe("Needs Pastoral theology.");
     s.research.done.push(
       "archives-1",
       "vampire-physiology",
       "vampire-physiology-2",
       "biocontainment",
+      "sensory-physiology",
     );
-    expect(researchBlocker(s, "provirus")).toMatch(/BSL-4 suite and a scientist/);
+    for (const h of ["ashgrove", "huaca", "sahel", "jade", "nullarbor"] as const)
+      addStock(b, `sample-elder-${h}`, 1);
+    expect(researchBlocker(s, "provirus")).toMatch(/BSL-4 suite, a laboratory/);
     expect(upgradeBlocker(s, b.id, "bsl4")).toBeNull();
     setRooms(b, "bsl4", 1);
     expect(upgradeBlocker(s, b.id, "bsl4")).toMatch(/No room for more/); // one a base
     expect(researchBlocker(s, "provirus")).toBeNull();
     // Each pays its upkeep flat, with containment's.
     expect(monthlyPersonnelCost(s).rooms).toBe(FACILITIES.bsl4.upkeep);
-    // A Strain's sample must be at the base with the suite.
-    s.research.done.push("provirus");
-    const other = { ...b, id: "elsewhere", rooms: [], armoury: {} } as Installation;
-    s.installations.push(other);
-    addStock(other, "sample-vampire-jade", 1);
-    expect(researchBlocker(s, "strain-jade")).toMatch(/BSL-4 suite, a laboratory/);
-    addStock(b, "sample-vampire-jade", 1);
-    expect(researchBlocker(s, "strain-jade")).toBeNull();
+    // The tradecraft academy, once its research is done.
+    s.research.done.push("trace-evidence", "archives-2", "humint-training");
+    expect(upgradeBlocker(s, b.id, "tradecraft")).toBeNull();
   });
 
   it("the faith topics: the Exercises, thrall dependence, pastoral theology and the chapel", () => {
@@ -422,38 +439,41 @@ describe("the spine (docs/design/research.md)", () => {
     expect(a.aptitudes.faith).toBe(42);
   });
 
-  it("the spine's end: the Perfecti strain from her house's blood; Lineages from elder samples, the Family Tree from the three heads', the Root Strain", () => {
+  it("the spine's end: the Provirus from every other elder's blood at one base, then her strain from her house's", () => {
     const s = quiet();
     const b = padova(s);
     scientistsAt(s, b, 2);
     setRooms(b, "bsl4", 1);
     s.research.done.push(
       "archives-1",
+      "archives-2",
+      "palaeography",
       "vampire-physiology",
       "vampire-physiology-2",
+      "sensory-physiology",
       "biocontainment",
-      "provirus",
     );
-    addStock(b, "sample-vampire-jade", 1);
-    expect(researchBlocker(s, "lineage-jade")).toMatch(/an elder of The Jade Court/);
-    addStock(b, "sample-elder-jade", 1);
-    expect(researchBlocker(s, "lineage-jade")).toBeNull();
-    expect(researchBlocker(s, "family-tree")).toBe("Not yet understood.");
-    s.research.done.push("lineage-jade");
-    expect(researchBlocker(s, "family-tree")).toBe("Not yet understood.");
-    s.research.done.push("lineage-sahel", "lineage-huaca"); // lieutenants' blood won't do
-    expect(researchBlocker(s, "family-tree")).toBe("Not yet understood.");
-    s.research.done.push("lineage-ashgrove", "lineage-nullarbor");
-    expect(researchBlocker(s, "family-tree")).toBeNull();
-    const before = sectionPace(s).on("osint");
-    s.research.done.push("family-tree");
-    expect(sectionPace(s).on("osint")).toBeCloseTo(before * 1.05);
-    expect(researchBlocker(s, "root-strain")).toBe("Not yet understood."); // her strain first
+    const elders = ["ashgrove", "huaca", "sahel", "jade", "nullarbor"] as const;
+    for (const h of elders.slice(0, 4)) addStock(b, `sample-elder-${h}`, 1);
+    addStock(b, "sample-vampire-nullarbor", 1); // not an elder's
+    expect(researchBlocker(s, "provirus")).toMatch(/elder of every house but the Perfecti/);
+    const other = { ...b, id: "elsewhere", rooms: [], armoury: {} } as Installation;
+    s.installations.push(other);
+    addStock(other, "sample-elder-nullarbor", 1); // all at one base
+    expect(researchBlocker(s, "provirus")).toMatch(/elder of every house but the Perfecti/);
+    addStock(b, "sample-elder-nullarbor", 1);
+    expect(researchBlocker(s, "provirus")).toBeNull();
+    s.research.done.push("provirus");
+    for (const h of elders) expect(stockAt(b, `sample-elder-${h}`)).toBe(1); // nothing used up
+    expect(researchBlocker(s, "perfecti-strain")).toBe("Not yet understood."); // her house first
+    s.research.done.push("analysis-carcassonne");
     expect(researchBlocker(s, "perfecti-strain")).toMatch(/a vampire of The Carcassonne Perfecti/);
-    addStock(b, "sample-vampire-carcassonne", 1); // any of her house will do
+    addStock(b, "sample-vampire-carcassonne", 1);
     expect(researchBlocker(s, "perfecti-strain")).toBeNull();
     s.research.done.push("perfecti-strain");
-    expect(researchBlocker(s, "root-strain")).toBeNull();
+    expect(visibleProjects(s, "engineering").map((p) => p.id)).toEqual(
+      expect.arrayContaining(["make-montsegur", "make-montsegur-knife"]),
+    );
   });
 
   it("makes silencer bolts, a batch to a sample, only for a sequenced house", () => {
@@ -463,9 +483,10 @@ describe("the spine (docs/design/research.md)", () => {
     const b = padova(s);
     s.funds = 1e9;
     engineers(s, b, 10);
-    s.research.done.push("antisense");
     expect(queueBlocker(s, "make-silencer-huaca", b.id, batch + 1)).toBe("Not yet understood.");
-    s.research.done.push("strain-huaca");
+    s.research.done.push("analysis-huaca");
+    expect(queueBlocker(s, "make-silencer-huaca", b.id, batch + 1)).toMatch(/tissue sample.*at /);
+    addStock(b, "sample-elder-huaca", 1); // an elder's blood is never used up by the workshops
     expect(queueBlocker(s, "make-silencer-huaca", b.id, batch + 1)).toMatch(/tissue sample.*at /);
     addStock(b, "sample-vampire-huaca", 1);
     expect(queueJob(s, "make-silencer-huaca", b.id, batch + 1)).toBeNull();
@@ -473,6 +494,7 @@ describe("the spine (docs/design/research.md)", () => {
     // One sample makes a batch; the next bolt waits for another.
     expect(stockAt(b, "silencer-huaca")).toBe(batch);
     expect(stockAt(b, "sample-vampire-huaca")).toBe(0);
+    expect(stockAt(b, "sample-elder-huaca")).toBe(1);
     addStock(b, "sample-vampire-huaca", 1);
     days(s, 5);
     expect(stockAt(b, "silencer-huaca")).toBe(batch + 1);
@@ -494,15 +516,20 @@ describe("the spine (docs/design/research.md)", () => {
     expect(stockAt(b, "sample-feral-jade")).toBe(0);
   });
 
-  it("opens the feral branch only with a feral sample", () => {
+  it("makes combat stims from a feral sample: time at once, hurt or not", () => {
     const s = quiet();
     const b = padova(s);
     scientistsAt(s, b, 2);
-    s.research.done.push("archives-1", "vampire-physiology", "vampire-physiology-2");
+    s.research.done.push(
+      "archives-1",
+      "vampire-physiology",
+      "analysis-huaca",
+      "feral-neuropathology",
+    );
     addStock(b, "sample-vampire-huaca", 1);
-    expect(researchBlocker(s, "feral-neuropathology")).toMatch(/feral vampire's tissue sample/);
+    expect(researchBlocker(s, "combat-stims")).toMatch(/feral vampire's tissue sample/);
     addStock(b, "sample-feral-huaca", 1);
-    expect(researchBlocker(s, "feral-neuropathology")).toBeNull();
+    expect(researchBlocker(s, "combat-stims")).toBeNull();
   });
 
   it("makes biopsy kits and batches of silver rounds into the base's armoury", () => {
@@ -541,12 +568,13 @@ describe("the spine (docs/design/research.md)", () => {
     expect(deserialize(serialize(s)).aircraft.find((a) => a.id === jet!.id)!.tanks).toBe(true);
   });
 
-  it("fits a surgical module to a jet, after combat surgery", () => {
+  it("fits a surgical module to a jet, after Advanced Trauma III", () => {
     const s = quiet();
     const b = padova(s);
     s.funds = 1e9;
-    expect(queueBlocker(s, "jet-surgery", b.id)).not.toBeNull(); // not yet known
     s.research.done.push("field-medicine", "combat-surgery");
+    expect(queueBlocker(s, "jet-surgery", b.id)).not.toBeNull(); // not yet known
+    s.research.done.push("trauma-3");
     expect(queueJob(s, "jet-surgery", b.id)).toBeNull();
     days(s, 90);
     expect(s.aircraft.filter((a) => a.surgery)).toHaveLength(1);
@@ -608,20 +636,17 @@ describe("engineering", () => {
     expect(AIRCRAFT.jet.price).toBeGreaterThan(projectById("build-jet")!.cost!); // cheaper than buying
   });
 
-  it("pheromone research changes fights; armour and weapons come from items", () => {
+  it("the laboratory and workshop refits make scientists and engineers faster", () => {
     const s = quiet();
-    expect(combatMods(s, "tactical")).toEqual({ vampireHit: 0 });
-    s.research.done.push("pheromones");
-    const m = combatMods(s, "tactical");
-    expect(m.vampireHit).toBeGreaterThan(0);
-    let base = 0,
-      up = 0;
-    for (let i = 0; i < 200; i++) {
-      const team = () => s.agents.slice(0, 3).map((a) => ({ ...a, stats: { ...a.aptitudes } }));
-      if (fight(rng({ rng: i }), team(), { thralls: 3, vampires: 2 }, 0).won) base++;
-      if (fight(rng({ rng: i }), team(), { thralls: 3, vampires: 2 }, 0, m).won) up++;
-    }
-    expect(up).toBeGreaterThanOrEqual(base);
+    const b = padova(s);
+    scientistsAt(s, b, 2);
+    engineers(s, b, 2);
+    const topic = projectById("field-medicine")!;
+    const job = projectById("make-biopsy-kit")!;
+    const [lab, shop] = [researchTeam(s, topic).rate, teamOn(s, b, job).rate];
+    s.engineering.done.push("lab-refit", "workshop-refit");
+    expect(researchTeam(s, topic).rate).toBeGreaterThan(lab);
+    expect(teamOn(s, b, job).rate).toBeGreaterThan(shop);
   });
 
   it("makes the researched armour, trauma kits and UV flares into the armoury", () => {
@@ -630,16 +655,15 @@ describe("engineering", () => {
     s.funds = 1e9;
     s.research.done.push("archives-1", "vampire-physiology", "composite-armour", "field-medicine");
     expect(visibleProjects(s, "research").map((p) => p.id)).toEqual(
-      expect.arrayContaining(["bite-weave", "stf"]),
+      expect.arrayContaining(["stf"]),
     );
-    s.research.done.push("bite-weave", "stf", "boron-carbide", "combat-surgery");
+    s.research.done.push("stf", "boron-carbide", "combat-surgery");
     s.research.done.push("vampire-physiology-2", "uv-weaponry");
     // The better kit is made from the plainer: a soft vest, a tactical vest, an IFAK.
     addStock(b, "soft-vest", 1);
     addStock(b, "tactical-vest", 1);
     addStock(b, "medkit", 1);
     for (const [job, item] of [
-      ["make-uhmwpe-vest", "uhmwpe-vest"],
       ["make-stf-vest", "stf-vest"],
       ["make-heavy-plate", "heavy-plate"],
       ["make-trauma-kit", "trauma-kit-adv"],

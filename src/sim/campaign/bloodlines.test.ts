@@ -104,7 +104,7 @@ describe("bloodlines", () => {
         expect(s.sites.some((x) => x.kind === "lair")).toBe(false);
         expect(aliveBloodlines(s).map((b) => b.id)).not.toContain("jade");
         expect(boldness(s)).toBeGreaterThan(1);
-        // Its elder's blood is aboard, biopsy kit or none: the Root Strain needs it.
+        // Its elder's blood is aboard, biopsy kit or none: the Provirus needs it.
         expect(s.aircraft.some((a) => (a.cargo?.items?.["sample-elder-jade"] ?? 0) > 0)).toBe(true);
       } else {
         expect(debrief.title).toMatch(/Failure/);

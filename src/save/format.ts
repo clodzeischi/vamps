@@ -160,6 +160,49 @@ export const MIGRATIONS: Record<number, (state: Record<string, unknown>) => void
   /** 19 → 20: the section searches for specialists (a "talent" task; candidates it found carry
    *  `spotted`; docs/DECISIONS.md, 2026-12-19). Both are new; nothing to convert. */
   19() {},
+  /** 20 → 21: the research rework (docs/DECISIONS.md, 2026-12-19). Each house's Strain becomes its
+   *  Analysis; History, Lineage, the Family Tree, the Root Strain, Antisense silencing and the topics
+   *  the tree no longer has are gone (their work in progress too). The Perfecti strain is now the
+   *  last step before her (Act III): done before the Root Strain, it was only her house analysed. */
+  20(state) {
+    const houses = ["ashgrove", "huaca", "carcassonne", "sahel", "jade", "nullarbor"];
+    const gone = new Set([
+      "family-tree",
+      "root-strain",
+      "antisense",
+      "forensic-pathology",
+      "domination-neurology",
+      "led-arrays",
+      "thermoregulation",
+      "persistent-isr",
+      "bite-weave",
+      "make-lumen-365",
+      "make-lumen-405",
+      "make-thermal-sight",
+      "make-isr-drone",
+      "make-uhmwpe-vest",
+      ...houses.flatMap((h) => [`strain-${h}`, `lineage-${h}`, `history-${h}`]),
+    ]);
+    const research = state.research as { done?: string[] } | undefined;
+    // Before the Root Strain, the Perfecti strain was her house's analysis (under way: start again).
+    const early = !research?.done?.includes("root-strain");
+    if (research?.done) {
+      const done = new Set(research.done);
+      if (done.has("perfecti-strain") && early) {
+        done.delete("perfecti-strain");
+        done.add("analysis-carcassonne");
+      }
+      for (const h of houses) if (done.has(`strain-${h}`)) done.add(`analysis-${h}`);
+      research.done = [...done].filter((id) => !gone.has(id));
+    }
+    const engineering = state.engineering as { done?: string[] } | undefined;
+    if (engineering?.done) engineering.done = engineering.done.filter((id) => !gone.has(id));
+    state.projects = ((state.projects ?? []) as { projectId?: string }[]).filter(
+      (p) => !gone.has(p.projectId ?? "") && !(p.projectId === "perfecti-strain" && early),
+    );
+    const sold = (state.market as { sold?: Record<string, unknown> } | undefined)?.sold;
+    for (const id of Object.keys(sold ?? {})) if (gone.has(id)) delete sold![id];
+  },
 };
 
 export function migrate(state: Record<string, unknown>, from: number): unknown {

@@ -297,9 +297,11 @@ export function wound(
   // What the team learns of it: as it was before a silencer strips its armour.
   record(b, t, f.class, 1 - resistanceOf(b, t, f.class), f.armour > 0 ? t.armour : undefined);
   if (f.fire) record(b, t, "fire", 1 - resistanceOf(b, t, "fire"));
-  // A silencer of its own house (the Montségur silencer, for Agnes): its armour goes, and it stays down.
+  // A silencer of its own house (the Montségur silencer, bolt or knife, for Agnes): its armour goes,
+  // and it stays down.
+  const silences = a?.silences ?? WEAPONS[s.weapon].silences;
   const silenced =
-    !!a?.silences && vampire && !t.silenced && a.silences === (t.agnes ? "agnes" : b.bloodline);
+    !!silences && vampire && !t.silenced && silences === (t.agnes ? "agnes" : b.bloodline);
   if (silenced) {
     t.silenced = true;
     t.doomed = true;

@@ -181,6 +181,12 @@ fire; not one round). Vampires regenerate each turn (a vampire 4, a feral
 
 * **IFAK**: 3 uses of 10 health. **Trauma kit**: 4 uses of 20. Some thralls
   and familiars carry an IFAK and use it when hurt and out of sight.
+* **Combat stim** (Combat stimulants): one use, +20 TU at once, on the
+  operative or one next to them, hurt or not; used like a kit ("Stim").
+* **Research gates the market too**: a commercial item behind research (the
+  CADEX and its .338, after Advanced ballistics) is bought once it is done.
+  Withdrawn items (lumen lamps, UHMWPE vest, thermal sight, ISR drone) are
+  no longer made; any held stay usable.
 
 ## In battle
 

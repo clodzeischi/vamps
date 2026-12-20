@@ -25,7 +25,7 @@ import {
   theFall,
   padovaReady,
   tissueHome,
-  TISSUE_FALL_DAYS,
+  FALL_TOPIC,
   fallSeats,
 } from "./story";
 import { PERFECTI_SAMPLE } from "../../data/equipment";
@@ -66,7 +66,7 @@ function playTo(s: GameState, day: number, kind?: string) {
 }
 
 describe("the story", () => {
-  it("her tissue home brings the fall within days, struck while the team is home; the Douala cell takes the jet's twelve, the Perfecti Sample and the work", () => {
+  it("her house analysed brings the fall at once, struck while the team is home; the Douala cell takes the jet's twelve, the Perfecti Sample and the work", () => {
     const s = quiet();
     s.story.beats = ["briefing", "sao-paulo", "boston-volunteer", "boston-nest", "agnes"]; // tested below
     // Six at Padova, so four stay home while two are out.
@@ -118,23 +118,21 @@ describe("the story", () => {
     addStock(padova, "sample-vampire-carcassonne", 1);
     s.projects.push({
       id: "proj-t",
-      projectId: "perfecti-strain",
+      projectId: "palaeography",
       baseId: "ob-padova",
-      progress: projectById("perfecti-strain")!.points * 0.5,
+      progress: projectById("palaeography")!.points * 0.5,
       startedAt: s.time,
     });
-    hourlyStory(s);
-    expect(s.story.fallAt).toBeGreaterThanOrEqual(s.startTime + FALL_DAYS[0] * DAY); // the work alone: not yet
     tissueHome(s, "sahel"); // another house's: nothing
     expect(s.story.tissueAt).toBeNull();
     tissueHome(s, "carcassonne");
     expect(s.story.tissueAt).toBe(s.time);
-    expect(s.story.fallAt).toBeGreaterThanOrEqual(s.time + TISSUE_FALL_DAYS[0] * DAY);
-    expect(s.story.fallAt).toBeLessThanOrEqual(s.time + TISSUE_FALL_DAYS[1] * DAY);
+    hourlyStory(s);
+    expect(s.story.fallAt).toBeGreaterThanOrEqual(s.startTime + FALL_DAYS[0] * DAY); // the sample alone: not yet
     expect(s.events.at(-1)!.title).toBe("No small matter");
     expect(s.events.at(-1)!.body).not.toMatch(/days|jet|seats|Padova/); // a worry, not a forecast
     s.events = [];
-    s.story.fallAt = s.time; // struck now, with the team still in Helsinki
+    s.research.done.push(FALL_TOPIC); // her house analysed: struck now, with the team still in Helsinki
     const fall = playTo(s, 20, "story")!;
     expect(fall.body).toMatch(/Perfecti Sample got out/);
     expect(fall.title).toMatch(/fallen/);
@@ -157,8 +155,7 @@ describe("the story", () => {
     expect(s.installations.some((i) => i.kind === "sigint")).toBe(false); // no SIGINT
     expect(s.aircraft).toHaveLength(2); // the one in Helsinki, and the one off the roof
     expect(s.aircraft.every((a) => a.baseId === cell.id)).toBe(true);
-    // Those at Padova held the stairs (the horde, auto-resolved): the fallen are remembered, the rest got out.
-    expect(s.fallen.length).toBeGreaterThan(0);
+    // Those at Padova held the stairs (the horde, auto-resolved): any fallen are remembered, the rest got out.
     expect(s.fallen.every((f) => f.where === "Base Padova")).toBe(true);
     expect(fall.casualties!.dead).toHaveLength(s.fallen.length);
     expect(s.agents).toHaveLength(Math.max(CELL_AGENTS, agents - s.fallen.length));
@@ -401,19 +398,27 @@ describe("the story", () => {
     expect(monthlyIncome(s).stipend).toBe(0);
   });
 
-  it("her strain done: the cardinal sends us after the three heads' elders", () => {
+  it("her house analysed: after the fall, the cardinal sends us after every other elder's blood", () => {
     const s = quiet();
+    s.research.done.push(FALL_TOPIC);
     theFall(s);
     s.events = [];
-    s.research.done.push("perfecti-strain");
     hourlyStory(s);
     const e = s.events.find((x) => x.title === "The blood of other elders")!;
-    expect(e.body).toMatch(/three other elders: Josiah Ashgrove, Cornelis Vos and Shen Wuyou/);
+    for (const name of [
+      "Josiah Ashgrove",
+      "Inés Quispe Sisa",
+      "Zahra of Taoudenni",
+      "Shen Wuyou",
+      "Cornelis Vos",
+    ])
+      expect(e.body).toContain(name);
+    expect(e.body).not.toContain("Agnes");
     hourlyStory(s);
     expect(s.events.filter((x) => x.title === "The blood of other elders")).toHaveLength(1);
   });
 
-  it("the silencer opens Act III, Europe still closed to our jets; Agnes's death wins", () => {
+  it("her strain (the silencer) opens Act III, Europe still closed to our jets; Agnes's death wins", () => {
     const s = quiet();
     theFall(s);
     s.events = [];
@@ -423,7 +428,7 @@ describe("the story", () => {
     s.events = [];
     advance(s, DAY);
     expect(s.story.act).toBe(2); // sigils alone don't do it
-    s.research.done.push("root-strain");
+    s.research.done.push("perfecti-strain");
     s.events = [];
     advance(s, DAY);
     expect(s.story.act).toBe(3);

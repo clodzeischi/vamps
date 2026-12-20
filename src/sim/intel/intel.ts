@@ -123,8 +123,7 @@ export function sectionPace(s: GameState, kind?: SectionTaskKind) {
   const boost = disciplineBoost(s);
   const on = (id: AnalystAptitude) =>
     people.length
-      ? (people.reduce((t, p) => t + aptitude(p, id), 0) / people.length) * (1 + (boost[id] ?? 0)) +
-        (id === "ci" && s.research.done.includes("psychophysiology") ? RESEARCH_EFFECTS.ci : 0)
+      ? (people.reduce((t, p) => t + aptitude(p, id), 0) / people.length) * (1 + (boost[id] ?? 0))
       : 0;
   return { analysts: people.length, rate: POINTS_PER_DAY * (total / APTITUDE_MIDDLE), on };
 }
@@ -507,14 +506,7 @@ function diagnostic(s: GameState, disc: Discipline, pace = sectionPace(s)): numb
   const ci = Math.max(-1, Math.min(1, (pace.on("ci") - APTITUDE_MIDDLE) / APTITUDE_MIDDLE));
   return Math.max(
     DIAGNOSTIC_RANGE[0],
-    Math.min(
-      DIAGNOSTIC_RANGE[1],
-      DIAGNOSTIC[disc] +
-        CI_DIAGNOSTIC * ci +
-        (disc === "sigint" && s.research.done.includes("cryptanalysis")
-          ? RESEARCH_EFFECTS.cryptanalysis
-          : 0),
-    ),
+    Math.min(DIAGNOSTIC_RANGE[1], DIAGNOSTIC[disc] + CI_DIAGNOSTIC * ci),
   );
 }
 

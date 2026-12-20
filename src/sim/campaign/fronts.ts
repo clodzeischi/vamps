@@ -38,7 +38,7 @@ export const FRONTS: Record<FrontId, FrontDef> = {
   ci: { id: "ci", name: "counterintelligence", head: "jade", steady: true },
 };
 
-/** The elders whose blood the Root Strain needs: the three heads (data/research.ts). */
+/** The three heads of the fronts. */
 export const HEADS = Object.values(FRONTS).map((f) => f.head);
 
 /** How much harder every front still standing bites for each lesser house fallen (but a steady one). Tune. */

@@ -5,7 +5,7 @@ import { isDestroyed } from "./bloodlines";
 import { lairPinpointed, networkOf } from "../intel/networks";
 import { regionById } from "../../data/regions";
 import { isCraftDeployed, type GameState } from "../core/state";
-import { inEurope } from "./story";
+import { FALL_TOPIC, inEurope } from "./story";
 import { FRONTS } from "./fronts";
 import { researched } from "../base/research";
 import { holdsHouseSample } from "../base/science";
@@ -39,8 +39,8 @@ export function objectives(s: GameState): Objective[] {
     }
     out.push({
       text: "Develop the Montségur silencer",
-      state: researched(s, "root-strain") ? "done" : undefined,
-      tip: "The three elders' blood and the Perfecti Sample: their Lineages, the Family Tree, then the Root Strain.",
+      state: researched(s, "perfecti-strain") ? "done" : undefined,
+      tip: "Every other elder's blood, at one base, for the Provirus; then a Perfecti sample for her strain.",
     });
     out.push(
       st.exposed
@@ -79,12 +79,12 @@ export function objectives(s: GameState): Objective[] {
           tip: "Her nests answer to someone. What we take from them, and whom, leads up the line.",
         });
       // The archives tell us we need her blood under a microscope; until then we don't know to ask.
-      if (st.act === 1 && researched(s, "archives-1") && !researched(s, "perfecti-strain")) {
+      if (st.act === 1 && researched(s, "archives-1") && !researched(s, FALL_TOPIC)) {
         const held = s.installations.some((i) => holdsHouseSample(i, AGNES));
         out.push(
-          held || s.projects.some((p) => p.projectId === "perfecti-strain")
+          held || s.projects.some((p) => p.projectId === FALL_TOPIC)
             ? {
-                text: "Sequence the Perfecti strain",
+                text: "Analyse the Perfecti",
                 tip: "Her house's blood is the oldest there is. The laboratory can learn from it what she is.",
               }
             : {

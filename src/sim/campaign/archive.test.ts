@@ -19,12 +19,13 @@ describe("the Archive", () => {
   it("files what is learned: a house's pages, lore research, the dispatches", () => {
     const s = newCampaign("inquisitor", 1);
     addPage(s, "jade");
-    s.research.done.push("archives-1", "lineage-jade", "signal-analysis");
+    s.research.done.push("archives-1", "provirus", "signal-analysis");
     s.story.dispatches = 2;
     expect(archiveKeys(s)).toEqual([
       "house:carcassonne",
       "house:jade",
       "research:archives-1",
+      "research:provirus",
       "dispatch:0",
       "dispatch:1",
     ]);
@@ -33,9 +34,8 @@ describe("the Archive", () => {
     expect(houseFile(s, "jade").lineage).toBeTruthy();
   });
 
-  it("links a report to its write-up, or a Lineage to its house", () => {
+  it("links a report to its write-up", () => {
     expect(archiveKeyOf("archives-1")).toBe("research:archives-1");
-    expect(archiveKeyOf("lineage-huaca")).toBe("house:huaca");
     expect(archiveKeyOf("signal-analysis")).toBeNull();
   });
 

@@ -98,7 +98,8 @@ export function ActionHints({
   if (activeItem && ITEMS[activeItem].use === "heal") {
     return (
       <div className="warn-text small battle-throw-hint">
-        Click the operative to patch (this one, or one next to them) · right click: the weapon
+        Click the operative to {ITEMS[activeItem].stim ? "stim" : "patch"} (this one, or one next to
+        them) · right click: the weapon
       </div>
     );
   }
@@ -179,17 +180,18 @@ export function TargetChips(p: ChipProps) {
         </button>
       ))}
       {healing &&
-        patchable(b, me).map((t) => {
+        patchable(b, me, p.activeItem ?? undefined).map((t) => {
+          const stim = p.activeItem ? ITEMS[p.activeItem].stim : undefined;
           const why = healBlocker(b, me, t, p.activeItem);
           return (
             <button
               key={`patch-${t.id}`}
               className={`target-chip finish${why ? " short" : ""}`}
-              data-tip={`Up to ${Math.min(heals, t.maxHp - t.hp)} health back.${why ? `\n${why}` : ""}`}
+              data-tip={`${stim ? `${stim} TU at once.` : `Up to ${Math.min(heals, t.maxHp - t.hp)} health back.`}${why ? `\n${why}` : ""}`}
               onClick={() => act(commandHeal(b, me, t, p.activeItem))}
             >
-              <Icon name="medkit" size={14} /> Patch {t === me ? "self" : t.name}{" "}
-              <span className="tu-cost">{healCost} TU</span>
+              <Icon name="medkit" size={14} /> {stim ? "Stim" : "Patch"}{" "}
+              {t === me ? "self" : t.name} <span className="tu-cost">{healCost} TU</span>
             </button>
           );
         })}

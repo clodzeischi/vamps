@@ -132,6 +132,13 @@ describe("pledges", () => {
 });
 
 describe("the dark web: goods and artifacts", () => {
+  it("Genetic obfuscation makes a tissue sale cost less secrecy", () => {
+    const s = quiet();
+    const before = goodSecrecy(s, "tissue");
+    s.research.done.push("genetic-obfuscation");
+    expect(goodSecrecy(s, "tissue")).toBeLessThan(before);
+  });
+
   it("sells tissue samples from the stores: worth more the more we know, at a cost in secrecy and demand", () => {
     const s = quiet();
     const b = padova(s);
@@ -341,24 +348,20 @@ describe("the dark web", () => {
     expect(forSale()).not.toContain("boron-carbide");
     expect(forSale()).not.toContain("image-intensification");
     s.research.done.push("signal-analysis", "vampire-physiology", "composite-armour", "stf");
-    expect(forSale()).toEqual(
-      expect.arrayContaining(["image-intensification", "doppler", "boron-carbide"]),
-    );
-    // Ours alone stays ours: no tissue, captive or virus work for sale.
+    expect(forSale()).toEqual(expect.arrayContaining(["doppler", "boron-carbide"]));
+    // Ours alone stays ours: no tissue, captive or virus work for sale (the goggles come from an elder).
     expect(forSale()).not.toContain("vampire-physiology-2");
-    expect(forSale()).not.toContain("thermoregulation");
+    s.research.done.push("analysis-jade");
+    expect(forSale()).not.toContain("image-intensification");
   });
 
-  it("the CADEX and its rounds wait for three houses to fall, on the dark web and in the workshops", () => {
+  it("the CADEX and its rounds wait for Advanced ballistics, on the dark web and in the workshops", () => {
     const s = quiet();
     const make = projectById("make-338-ball")!;
-    const fall = (id: string) => (s.bloodlines[id]!.destroyedAt = s.time);
-    fall("huaca");
-    fall("ashgrove");
     expect(itemOnSale(s, "cadex")).toBe(false);
     expect(itemOnSale(s, "338-ball")).toBe(false);
     expect(prereqsMet(s, make)).toBe(false);
-    fall("sahel");
+    s.research.done.push("vampire-physiology", "analysis-sahel", "advanced-ballistics");
     expect(itemOnSale(s, "cadex")).toBe(true);
     expect(itemOnSale(s, "338-ball")).toBe(true);
     expect(prereqsMet(s, make)).toBe(true);

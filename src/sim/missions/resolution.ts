@@ -39,6 +39,7 @@ import { nothingThere } from "./missions";
 import { missionCraft } from "./dispatch";
 import { SEDATION_HOURS } from "./flight";
 import { ITEMS, sampleOf, type ItemId } from "../../data/equipment";
+import { RESEARCH_EFFECTS } from "../../data/research";
 
 const RESULT_WORDS: Record<Result, string> = {
   success: "Success",
@@ -205,11 +206,21 @@ export const WITNESS_SECRECY = 0.07;
 function witnessed(c: Ctx) {
   const o = c.mode;
   if (typeof o !== "object" || !o.witnesses) return;
-  const cost = Math.round((o.witnessed ?? 0) * WITNESS_SECRECY * 10) / 10;
+  // Narrative control: each witness's story is drowned out by others, half the time.
+  const drowned = c.s.research.done.includes("narrative-control")
+    ? Array.from({ length: o.witnesses }).filter(() =>
+        c.r.chance(RESEARCH_EFFECTS.narrativeControl),
+      ).length
+    : 0;
+  const told = (o.witnesses - drowned) / o.witnesses;
+  const cost = Math.round((o.witnessed ?? 0) * told * WITNESS_SECRECY * 10) / 10;
   c.seen += cost;
   c.text.push(
     (o.witnesses === 1 ? "One civilian saw the team" : `${o.witnesses} civilians saw the team`) +
-      (cost ? "." : ", and saw nothing worth telling."),
+      (cost ? "." : ", and saw nothing worth telling.") +
+      (drowned && cost
+        ? ` The accounts we put out drowned ${drowned === 1 ? "one of them" : `${drowned} of them`} out.`
+        : ""),
   );
 }
 

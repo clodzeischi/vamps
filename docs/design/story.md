@@ -56,7 +56,7 @@ Lore only: no rule in battle or on the geoscape depends on it.
   (c. 1340), Shen at Macau (c. 1577), Inés at Potosí (c. 1620: sold to her as a girl c. 1585 and raised as her daughter, she knew what Agnes was from childhood and agreed to turn only as an ageing woman, at about 45), Josiah
   and Vos at Amsterdam (1636, 1640). Each elder then turns their own
   house's vampires. The records show "a woman of the Languedoc" at each
-  founding (Archives II); the Family Tree proves it was her.
+  founding (Archives II); the Perfecti strain proves it was her.
 
 ## Campaign arc (from the user's book)
 
@@ -123,14 +123,11 @@ default); the story beats above play either way. Code:
 | The first month's accounts | the cardinal | The first month-end: stipend, support, three months in debt | |
 | Keeping it quiet | the cardinal | The first cover-up offered: secrecy, and what zero means | |
 
-**The fall** is set by her tissue (user): the first time a team comes home
-with her tissue, her clock starts (`Mission.tissue`, `tissueHome`). Two
-ways (user): build a biopsy kit and fly a sample home, or build
-containment (14 days) and bring one of hers home alive. She brings the
-Sigil down on Padova **3 to 7 days** later (`TISSUE_FALL_DAYS`), aiming
-at about two weeks in, whatever the laboratory does with it: we never
-finish Vampire Physiology at Padova. If her tissue never comes home, she
-attacks anyway on a random day between **20 and 30** (`FALL_DAYS`). She
+**The fall** is set by the laboratory (user, 2026-12-19): her tissue coming
+home only puts her on notice (`tissueHome` posts the warning); she brings
+the Sigil down on Padova as soon as **Analysis: Perfecti** is done
+(`FALL_TOPIC`), so the player chooses when. If it never is, she attacks
+anyway on a random day between **20 and 30** (`FALL_DAYS`). She
 strikes only while Padova has a jet on its runway and an operator at home
 (`padovaReady`), and waits for as long as it takes. Until Padova falls no
 tissue can be sold: it is hers (`TISSUE_HELD`).
@@ -170,16 +167,15 @@ are the jets' own, as their cabins are laid out (`fallSeats`).
 
 The Perfecti Sample is the Order's for the rest of the war: it
 studies as a Perfecti sample (the Perfecti strain), no workshop uses it
-up, and it **can't be sold** (user): the Root Strain needs it, and Act II
-ends only when the silencer is made.
+up, and it **can't be sold** (user): the Perfecti strain needs it. The
+Montségur silencer and knife each use up another Perfecti sample, from the
+nests and dens left in Europe.
 
-**The other elders.** When the Perfecti strain is finished (after the
-fall), the cardinal: "We have learned a great deal about the Perfecti, the
-original strain, but some of the genetic data is incomplete... we will
-need to supplement it with genetic material from other elders." The tree
-needs the **three heads' elders** (Ashgrove, Shen Wuyou and Vos, below) on
-every difficulty; with the Perfecti Sample they give the Root Strain and the
-Montségur silencer (user). A won lair always brings its
+**The other elders.** Once Analysis: Perfecti is done and Padova has
+fallen, the cardinal names the five other elders: the Provirus needs a
+sample of **every elder but Agnes**, held at one base and never used up
+(user, 2026-12-19), and after it the Perfecti strain gives the Montségur
+silencer and knife. A won lair always brings its
 elder's sample home ([research.md](research.md)).
 
 **The battle for Padova** is a doomed horde battle against Agnes's elites
@@ -192,7 +188,7 @@ the operators at home fight three growing waves in the auto-combat, a share
 of the staff (in the jets' seats left by the operators) gets out for each wave held, the dead
 are mourned and the living leave by the roof to the runway. Tuned to be a slaughter: one
 wave held at most, now and then none. The random day comes from the seed
-(`fallDay`); the strain's work at 70% sets `fallAt` to now.
+(`fallDay`); Analysis: Perfecti done sets `fallAt` to now.
 
 Every installation in Europe is lost; operatives in the field and aircraft in
 the air survive. With no base abroad, the Church's mission house in Douala
@@ -210,8 +206,8 @@ houses who are using people as food, and multiplying in numbers. We are
 still duty-bound to protect the people from this ancient adversary. It is
 imperative that you continue the OPV operations. We still have access to
 some parts of Africa, North and South America, and Australia." No house is
-named first. **Act II ends with the bolt**: the Montségur silencer
-researched (the three heads' elders and the Perfecti Sample). Rules:
+named first. **Act II ends with the Perfecti strain** (every other elder's
+sample for the Provirus, then the Perfecti Sample). Rules:
 stipend at 20/35% by lesser sigils broken; Europe pays nothing; Agnes runs
 no operations. **Secrecy 0 = Agnes exposes the Order**: open war, stipend
 gone for good.
@@ -255,7 +251,7 @@ first guesses, to tune).
   freedom to fly into Asia; Jade last, against counterintelligence at its
   worst; then Agnes. Open: tuning, and how hard each front bites by difficulty.
 
-**Act III: the return.** Opens when the silencer is researched (user).
+**Act III: the return.** Opens when the Perfecti strain is researched (user, 2026-12-19).
 Europe stays denied: the Order gets in and out through support agents. Agnes
 is on the ropes and fights dirty: her people are heavily armed, tough,
 quick to use explosives, and raid our bases while the hunt goes on (user):
@@ -300,10 +296,10 @@ the section's files, nothing to act on. It holds:
   snatch or questioning; `knowledgeOf`; nothing says what is still to
   come): history and the elder's name, then portrait and bio, methods
   today, a secret, and when the lair is found, where the elder sleeps
-  (never a named city). Then its Lineage once sequenced, and the elder's
+  (never a named city). Then where it split from the root once the Provirus is done, and the elder's
   words once the lair is found.
 * **Research**: the full write-up of each lore topic done (research.md):
-  the Archives, the Fournier register, the Family Tree, and the bite
+  the Archives, the Fournier register, the Perfecti strain, and the bite
   (Field medicine), familiars and thralls (Thrall dependence) and
   turning (the Provirus).
 * **Dispatches**: the cardinal's from Europe, as they came.
@@ -313,7 +309,7 @@ case card: three or four flowing paragraphs telling who the elder was,
 how the woman of the Languedoc turned them, what they have done since,
 and where they stand with her now (Agnes's last paragraph: the houses
 defer to her, why unknown). The bios never name her as the one who
-turned them; the Family Tree does. Lesser-known history gets a clause of
+turned them; the Perfecti strain does. Lesser-known history gets a clause of
 introduction ("Taghaza, in the desert north of Timbuktu").
 
 Only what's been learned shows. The Intelligence screen keeps a house's

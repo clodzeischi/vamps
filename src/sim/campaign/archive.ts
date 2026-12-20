@@ -23,7 +23,7 @@ export interface HouseFile {
   named: boolean;
   told: boolean;
   entries: { title: string; text: string }[];
-  /** Where and when it split from the root, once its Lineage is done. */
+  /** Where and when it split from the root, once the Provirus (every elder's copy) is read. */
   lineage?: string;
   /** What the elder said when we found the lair. */
   words?: string;
@@ -41,7 +41,8 @@ export function houseFile(g: GameState, id: string): HouseFile {
     entries: (LORE[id] ?? [])
       .filter((e) => level >= e.at || (agnes && e.at <= AGNES_KNOWN))
       .map(({ title, text }) => ({ title, text })),
-    lineage: g.research.done.includes(`lineage-${id}`) ? LINEAGES[id] : undefined,
+    // Each elder's copy is read with the Provirus (data/research.ts), and places its house on the tree.
+    lineage: g.research.done.includes("provirus") ? LINEAGES[id] : undefined,
     words: st?.lairId || st?.destroyedAt ? ELDERS[id]?.reveal : undefined,
   };
 }
@@ -57,11 +58,9 @@ export const archiveResearch = (g: GameState): string[] =>
 /** The cardinal's dispatches received so far. */
 export const archiveDispatches = (g: GameState) => DISPATCHES.slice(0, g.story.dispatches);
 
-/** Where a research report's "In the Archive" goes, if anywhere: its write-up, or a Lineage's house. */
+/** Where a research report's "In the Archive" goes, if anywhere: its write-up. */
 export function archiveKeyOf(projectId: string): ArchiveKey | null {
-  if (ARCHIVE[projectId]) return `research:${projectId}`;
-  const lineage = /^lineage-(.+)$/.exec(projectId);
-  return lineage ? `house:${lineage[1]}` : null;
+  return ARCHIVE[projectId] ? `research:${projectId}` : null;
 }
 
 /** The Adversary is on file once the team has met any of them. */

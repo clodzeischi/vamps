@@ -49,7 +49,8 @@ import { combatMods } from "../base/research";
 import { announceLead, composeLead } from "../intel/operations";
 import { DAY, formatDate } from "../core/time";
 import { hourlyGuidance, startGuidance } from "./guidance";
-import { EUROPE_HELD_SUPPORT, frontsBriefing, HEADS } from "./fronts";
+import { EUROPE_HELD_SUPPORT, frontsBriefing } from "./fronts";
+import { ELDER_HOUSES } from "../base/science";
 import { removeAsset } from "../intel/humint";
 import { ELDERS } from "../../data/people";
 
@@ -58,7 +59,7 @@ export type Act = 1 | 2 | 3;
 export interface StoryState {
   act: Act;
   /** Act 1: from when the Serpenta Sigil strikes Padova (it waits for the team to be home).
-   *  A random day FALL_DAYS in, or TISSUE_FALL_DAYS after the Perfecti's tissue first comes home. */
+   *  A random day FALL_DAYS in, or as soon as the laboratory's Analysis: Perfecti is done. */
   fallAt: number;
   /** When the Perfecti's tissue first came home (her clock started), or null. */
   tissueAt: number | null;
@@ -86,13 +87,13 @@ export const ACT_NAMES: Record<Act, string> = {
   3: "Act III · The return",
 };
 
-/** The fall is set by her tissue (docs/design/story.md): TISSUE_FALL_DAYS after the first of
- *  the Perfecti's tissue comes home (a biopsy sample, or a vampire of hers taken alive), she
- *  brings the Serpenta Sigil down on Padova to take it back; if it never comes, she comes on a
- *  random day in FALL_DAYS. Either way she strikes only while Padova has a jet on its runway and
- *  an operator at home. */
+/** The fall is set by the laboratory (docs/design/story.md): the day Analysis: Perfecti is done,
+ *  she brings the Serpenta Sigil down on Padova; if it never is, she comes on a random day in
+ *  FALL_DAYS. Either way she strikes only while Padova has a jet on its runway and an operator at
+ *  home. */
 export const FALL_DAYS: [number, number] = [20, 30];
-export const TISSUE_FALL_DAYS: [number, number] = [3, 7];
+/** The topic that brings her: her house analysed from its tissue (user, 2026-12-19). */
+export const FALL_TOPIC = "analysis-carcassonne";
 /** Seats out of Padova: its jets at home, as their cabins are laid out (a new jet's if none is home);
  *  operators first, then the staff. */
 export const fallSeats = (s: GameState) => {
@@ -197,14 +198,13 @@ export function newStory(startTime: number, seed = 0, guidance = false): StorySt
 }
 
 /**
- * A team is home with tissue. The Perfecti's, the first time: her clock starts, and she comes for
- * Padova within days to take it back, whatever the laboratory does with it.
+ * A team is home with tissue. The Perfecti's, the first time: the cardinal's warning. She comes
+ * once the laboratory has analysed it (FALL_TOPIC), or on her own day.
  */
 export function tissueHome(s: GameState, bloodline: string) {
   const st = s.story;
   if (st.act !== 1 || bloodline !== AGNES || st.tissueAt !== null) return;
   st.tissueAt = s.time;
-  st.fallAt = Math.min(st.fallAt, s.time + rng(s).real(...TISSUE_FALL_DAYS) * DAY);
   post(s, {
     kind: "story",
     speaker: "cardinal",
@@ -602,7 +602,7 @@ export function inEurope(s: GameState, a: GameState["aircraft"][number]): boolea
   return !!m && isEurope(m.regionId);
 }
 
-/** The Montségur silencer researched: Act 3 (docs/design/story.md). Europe stays as hostile as it is:
+/** The Perfecti strain researched, and with it the Montségur silencer: Act 3 (docs/design/story.md). Europe stays as hostile as it is:
  *  the way in is facilitators. */
 function theReturn(s: GameState) {
   const st = s.story;
@@ -809,22 +809,20 @@ export function hourlyStory(s: GameState) {
   const st = s.story;
   if (st.act === 1) {
     if (s.time % DAY === 0 || !st.beats.length) playBeats(s);
-    // They wait for a jet and an operator at Padova, and strike while they are there.
+    // Her house analysed, she comes at once. They wait for a jet and an operator at Padova, and
+    // strike while they are there.
+    if (s.research.done.includes(FALL_TOPIC)) st.fallAt = Math.min(st.fallAt, s.time);
     if (s.time >= st.fallAt && padovaReady(s)) theFall(s);
-  } else if (st.act === 2 && s.research.done.includes("root-strain")) theReturn(s);
+  } else if (st.act === 2 && s.research.done.includes("perfecti-strain")) theReturn(s);
   else if (st.act === 2 && !st.exposed && st.nextDispatchAt !== null && s.time >= st.nextDispatchAt)
     playDispatch(s);
-  if (
-    !st.beats.includes("other-elders") &&
-    s.research.done.includes("perfecti-strain") &&
-    st.act !== 1
-  )
+  if (!st.beats.includes("other-elders") && s.research.done.includes(FALL_TOPIC) && st.act !== 1)
     otherElders(s);
   hourlyGuidance(s);
   if (!st.won && !s.gameOver && isDestroyed(s, AGNES)) victory(s);
 }
 
-/** The Perfecti strain done: what it lacks sets the hunt for the other houses' elders. */
+/** Her house analysed, after the fall: what the Provirus needs sets the hunt for the other houses' elders. */
 function otherElders(s: GameState) {
   s.story.beats.push("other-elders");
   post(s, {
@@ -832,8 +830,8 @@ function otherElders(s: GameState) {
     speaker: "cardinal",
     title: "The blood of other elders",
     body:
-      `The laboratory has completed its work on her sample. We now understand the Perfecti, the original strain, in considerable detail, but the genetic record is incomplete: eight hundred years of self-repair have overwritten the sections we need.\n\n` +
-      `To defeat the Perfecti elder, we need genetic material from three other elders: ${listed(HEADS.map((id) => ELDERS[id]?.name ?? id))}. Each preserves a different part of what she has lost. Locate their lairs and recover their blood.`,
+      `The laboratory has completed its work on her sample. We now understand the Perfecti in considerable detail, but her own strain cannot be read from her house's tissue alone: eight hundred years of self-repair have overwritten the sections we need.\n\n` +
+      `To read the virus whole, the laboratory needs the blood of every other elder: ${listed(ELDER_HOUSES.map((id) => ELDERS[id]?.name ?? id))}. Each preserves a different part of what she has lost. Locate their lairs and recover their blood.`,
   });
 }
 

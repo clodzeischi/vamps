@@ -32,7 +32,7 @@ describe("strains", () => {
     expect(deserialize(serialize(a)).bloodlines.jade!.strain).toEqual(a.bloodlines.jade!.strain);
   });
 
-  it("are known by History (rumours), battle (suspected) and Strain (confirmed)", () => {
+  it("are known by battle (suspected) and the house's Analysis (confirmed, with the rumours)", () => {
     const s = newCampaign("inquisitor", 3);
     const x = s.bloodlines.sahel!.strain;
     expect(strainView(s, "sahel")).toMatchObject({
@@ -40,8 +40,6 @@ describe("strains", () => {
       weaknesses: [],
       rumours: null,
     });
-    s.research.done.push("history-sahel");
-    expect(strainView(s, "sahel").rumours).toEqual(x.rumours);
     suspect(s, "sahel", x.weaknesses[0]);
     suspect(
       s,
@@ -51,8 +49,9 @@ describe("strains", () => {
     expect(strainView(s, "sahel").weaknesses).toEqual([
       { id: x.weaknesses[0], known: "suspected" },
     ]);
-    s.research.done.push("strain-sahel");
+    s.research.done.push("analysis-sahel");
     const v = strainView(s, "sahel");
+    expect(v.rumours).toEqual(x.rumours);
     expect(v).toMatchObject({ confirmed: true, band: x.band, silver: x.silver });
     expect(v.weaknesses.map((w) => w.known)).toEqual(["confirmed", "confirmed"]);
   });

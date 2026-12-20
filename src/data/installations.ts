@@ -237,8 +237,8 @@ export const FACILITIES: Record<BaseUpgradeKind, FacilityDef> = {
     max: ROOM_CAP,
     holds: 3,
     upkeep: 40_000,
-    // Unlocked with the biopsy kit: the archives say why we need one of them (user).
-    research: { atLevel: 0, id: "archives-1", name: "Vatican Digital Archives I" },
+    // Unlocked with the houses' origins: the archives say why we need one of them (user).
+    research: { atLevel: 0, id: "palaeography", name: "Vatican Digital Archives III" },
     gives: (f) => `${f.holds} cells for captives`,
   },
   bsl4: researchedRoom(
@@ -261,12 +261,15 @@ export const FACILITIES: Record<BaseUpgradeKind, FacilityDef> = {
     { id: "pastoral-theology", name: "Pastoral theology" },
     "operatives gain 1 Faith for each whole week at home here, to 70",
   ),
-  tradecraft: academy(
-    "tradecraft",
-    "Tradecraft academy",
-    "a tradecraft academy",
-    "surveillance lanes, a role-play floor and a locksmith's bench: operatives gain 1 Tradecraft for each whole week at home here, to 70",
-  ),
+  tradecraft: {
+    ...academy(
+      "tradecraft",
+      "Tradecraft academy",
+      "a tradecraft academy",
+      "surveillance lanes, a role-play floor and a locksmith's bench: operatives gain 1 Tradecraft for each whole week at home here, to 70",
+    ),
+    research: { atLevel: 0, id: "humint-training", name: "Advanced case officer training" },
+  },
   combat: academy(
     "combat",
     "Battle academy",
@@ -284,7 +287,7 @@ export const TRAINS: Partial<Record<BaseUpgradeKind, OperatorAptitude>> = {
   combat: "combat",
 };
 
-/** The academies: no research, one a base, paid flat. */
+/** The academies: one a base, paid flat (the tradecraft academy needs research). */
 function academy(kind: BaseUpgradeKind, name: string, article: string, gives: string): FacilityDef {
   const upkeep = 25_000;
   return {

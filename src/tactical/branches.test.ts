@@ -29,6 +29,7 @@ import {
   commandFinish,
   commandHeal,
   commandReload,
+  commandShoot,
   commandThrow,
 } from "./commands";
 import { countOf } from "../sim/people/inventory";
@@ -244,7 +245,8 @@ describe("silencer bolts and Agnes", () => {
     wound(b, a, v, 500, false); // down, and a coated hit would keep anyone else down
     expect(v.torpor).toBe(1);
     Object.assign(v, { x: 4, y: 3 });
-    expect(commandFinish(b, a, v)).toBe("Her blood won't take it");
+    expect(commandFinish(b, a, v)).toMatch(/Only the Montségur silencer ends her/);
+    expect(commandShoot(b, a, v)).toMatch(/Only the Montségur silencer ends her/);
     endTurn(b);
     expect(v.alive).toBe(true);
     expect(v.torpor).toBe(0);
@@ -256,6 +258,66 @@ describe("silencer bolts and Agnes", () => {
     wound(b, a, v, 500, false);
     expect(v.silenced).toBe(true);
     expect(commandFinish(b, a, v)).not.toBeTypeOf("string");
+  });
+
+  it("the Montségur knife silences her too, and the knife or the bolt ends her in torpor", () => {
+    // The knife: a hit silences her.
+    let b = setup();
+    let a = agents(b)[0]!;
+    let v = vamp(b);
+    v.agnes = true;
+    a.weapon = "montsegur-knife";
+    wound(b, a, v, 1, false);
+    expect(v.silenced).toBe(true);
+    // The knife, into her in torpor, unsilenced: she never rises.
+    b = setup();
+    a = agents(b)[0]!;
+    v = vamp(b);
+    v.agnes = true;
+    a.weapon = "crossbow";
+    a.loaded = "bolt-coated";
+    wound(b, a, v, 500, false);
+    Object.assign(v, { x: 4, y: 3 });
+    a.weapon = "montsegur-knife";
+    expect(commandFinish(b, a, v)).not.toBeTypeOf("string");
+    expect(v.alive).toBe(false);
+    // The bolt, shot into her body in torpor from across the room.
+    b = setup();
+    a = agents(b)[0]!;
+    v = vamp(b);
+    v.agnes = true;
+    wound(b, a, v, 500, false);
+    a.weapon = "crossbow";
+    a.loaded = "montsegur-silencer";
+    a.ammo = 1;
+    a.tu = 80;
+    expect(commandShoot(b, a, v, "aimed")).not.toBeTypeOf("string");
+    expect(v.alive).toBe(false);
+    expect(a.ammo).toBe(0);
+  });
+});
+
+describe("stims and stealth", () => {
+  it("a combat stim gives time at once, over the maximum, hurt or not", () => {
+    const b = setup();
+    const a = agents(b)[0]!;
+    a.gear.stowed = [{ item: "combat-stim", in: "pocket0", x: 0, y: 0 }];
+    a.tu = a.maxTu;
+    expect(commandHeal(b, a, a, "combat-stim")).not.toBeTypeOf("string");
+    expect(a.tu).toBeGreaterThan(a.maxTu);
+    expect(countOf(a.gear, "combat-stim")).toBe(0);
+  });
+
+  it("a hiding house hides its vampires, not its thralls and familiars", () => {
+    const m = field();
+    m.spawns = [
+      { ...P(8, 3), side: "vampire" },
+      { ...P(8, 5), side: "thrall" },
+    ];
+    m.lz = Array.from({ length: 9 }, () => P(3, 3));
+    const b = newSkirmish(m, 5, { ...DEFAULT_OPTIONS, bloodline: "jade" });
+    expect(vamp(b).hidden).toBe(true);
+    expect(thrall(b).hidden).toBe(false);
   });
 });
 
@@ -345,7 +407,7 @@ describe("light, fire and serum", () => {
 });
 
 describe("sensing gear", () => {
-  it("the multispectral goggles see far in the dark; a thermal sight finds a hiding vampire", () => {
+  it("the multispectral goggles see far in the dark, and find a hiding vampire", () => {
     const b = setup();
     const a = agents(b)[0]!;
     const v = vamp(b);
@@ -356,9 +418,9 @@ describe("sensing gear", () => {
     expect(plain).toBe(false);
     expect(sees(b, a, v, v)).toBe(true);
     v.hidden = true;
-    expect(sees(b, a, v, v)).toBe(false);
-    a.gear.head = "thermal-sight";
     expect(sees(b, a, v, v)).toBe(true);
+    delete a.gear.head;
+    expect(sees(b, a, v, v)).toBe(false);
   });
 
   it("a motion tracker shows enemies within 12 through the turn; a drone watches the open ground", () => {

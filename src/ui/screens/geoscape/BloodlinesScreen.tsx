@@ -302,8 +302,8 @@ function Weaknesses({ id }: { id: string }) {
     v.silver !== null
       ? `Silver rounds do ×${SILVER.vampire} to vampires, times ${short}'s ×${v.silver.toFixed(2)}`
       : v.silverSeen
-        ? "Seen in battle; its Strain would give the number"
-        : `Sequence its Strain, or watch silver hit one of ${short}'s vampires`;
+        ? "Seen in battle; its Analysis would give the number"
+        : `Analyse the house, or watch silver hit one of ${short}'s vampires`;
   return (
     <div className="climb">
       <h4 className="section-title">
@@ -347,7 +347,7 @@ function Weaknesses({ id }: { id: string }) {
                 ? WEAKNESSES[w.id].built
                   ? WEAKNESSES[w.id].effect
                   : `${WEAKNESSES[w.id].effect.replace(/\.$/, "")} (needs gear not made yet).`
-                : "Sequence its Strain, or see it at work in battle"
+                : "Analyse the house, or see it at work in battle"
             }
           >
             <span className="climb-label">Weakness</span>
@@ -361,7 +361,7 @@ function Weaknesses({ id }: { id: string }) {
       {v.rumours && (
         <div
           className="climb-row"
-          data-tip="From its History: folklore garbles everything; one is true"
+          data-tip="From its Analysis: the records' folklore garbles everything; one is true"
         >
           <span className="climb-label">Rumours</span>
           <span className="climb-note rumours">

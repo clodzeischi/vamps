@@ -6,6 +6,7 @@
 // material for engineering (a free hangar) at the base doing the work. What
 // is learned is known everywhere.
 import { itemSpace, storageFree } from "./storage";
+import { lehmannOn } from "../../data/lehmann";
 import { AIRCRAFT, reachOf, type AircraftKind } from "../../data/aircraft";
 import { VITALITY_CAP } from "../../data/agents";
 import type { StaffRole } from "../../data/installations";
@@ -30,6 +31,7 @@ import {
 } from "./engineering";
 import {
   acquireAircraft,
+  advisorOf,
   aircraftAt,
   freeCells,
   hangarsOf,
@@ -47,7 +49,6 @@ import {
   studyBase,
   studyWords,
   holdsMaterial,
-  holdsSample,
   isMaterialNeed,
   materialWords,
   researchDays,
@@ -85,13 +86,14 @@ import {
 function useSample(base: Installation, need: Need, share: number): boolean {
   const house = sampleNeedHouse(need);
   if (!house && need !== "vampire-material") return true;
-  const kinds = need.startsWith("elder:") ? (["elder"] as const) : (["vampire", "elder"] as const);
+  // An elder's blood is never used up by the workshops: the Provirus needs every one (user).
+  const kinds = need.startsWith("elder:") ? (["elder"] as const) : (["vampire"] as const);
   const left = (base.sampleUse ??= {});
   if ((left[need] ?? 0) < share - 1e-9) {
     // Vampire material for a workshop: any tissue sample.
     const id = house
       ? kinds.map((k) => sampleId(k, house as SampleHouse)).find((x) => stockAt(base, x) > 0)
-      : ITEM_IDS.find((x) => x !== PERFECTI_SAMPLE && sampleOf(x) && stockAt(base, x) > 0);
+      : ITEM_IDS.find((x) => x !== PERFECTI_SAMPLE && spareSample(x) && stockAt(base, x) > 0);
     if (!id) return false;
     addStock(base, id, -1);
     left[need] = (left[need] ?? 0) + 1;
@@ -99,6 +101,19 @@ function useSample(base: Installation, need: Need, share: number): boolean {
   left[need] = left[need]! - share;
   if (left[need]! < 1e-9) delete left[need];
   return true;
+}
+
+/** A sample the workshops may use up: any but an elder's. */
+const spareSample = (id: string) => !!sampleOf(id) && sampleOf(id)!.kind !== "elder";
+
+/** Material a workshop job can draw on at a base: a sample (of the house it names), never an elder's. */
+function holdsSpare(base: Installation, need: Need): boolean {
+  const house = sampleNeedHouse(need);
+  if (need.startsWith("elder:") || !(house || need === "vampire-material"))
+    return holdsMaterial(base, need);
+  return Object.entries(base.armoury ?? {}).some(
+    ([k, n]) => (n ?? 0) > 0 && spareSample(k) && (!house || sampleOf(k)!.house === house),
+  );
 }
 
 /** Its prerequisites are done: every one it requires, and enough of any it needs some of. */
@@ -299,7 +314,7 @@ export const needMetSomewhere = (s: GameState, p: ProjectDef) =>
 export const needWords = (need: Need): string =>
   isMaterialNeed(need) ? materialWords(need) : NEED_WORDS[need as FixedNeed];
 
-type FixedNeed = Exclude<Need, `sample:${string}` | `elder:${string}`>;
+type FixedNeed = Exclude<Need, `sample:${string}` | `elder:${string}` | "elders">;
 const NEED_WORDS: Record<FixedNeed, string> = {
   "vampire-material":
     "Needs a tissue sample or a captive vampire at a base with a laboratory and a scientist.",
@@ -420,10 +435,7 @@ export function queueBlocker(s: GameState, id: string, baseId: string, qty = 1):
       return free <= 0
         ? NEED_WORDS["free-hangar"]
         : `Only ${free} free hangar${free === 1 ? "" : "s"} at ${base.name}.`;
-  } else if (
-    isMaterialNeed(p.needs) &&
-    !(p.needs === "vampire-material" ? holdsSample(base) : holdsMaterial(base, p.needs))
-  )
+  } else if (isMaterialNeed(p.needs) && !holdsSpare(base, p.needs))
     return p.needs === "vampire-material"
       ? `Needs a tissue sample at ${base.name}.`
       : `${materialWords(p.needs).replace(/ at a base with .*$/, "")} at ${base.name}.`;
@@ -540,7 +552,6 @@ export function cancelProject(s: GameState, projectRunId: string): string | null
 export function combatMods(s: GameState, _kit: KitId, house?: string): CombatMods {
   const strain = house ? s.bloodlines[house]?.strain : undefined;
   return {
-    vampireHit: researched(s, "pheromones") ? RESEARCH_EFFECTS.vampireHit : 0,
     ...(strain ? { silver: strain.silver, thinSkin: strain.weaknesses.includes("thin-skin") } : {}),
   };
 }
@@ -745,12 +756,14 @@ function finish(s: GameState, a: ActiveProject, p: ProjectDef, base: Installatio
     ...(opened("engineering") ? ["New item available in the workshop."] : []),
     ...(opened("research") ? ["New research available."] : []),
   ];
+  // Dr. Lehmann says what it means while she is with us; otherwise the laboratory's plain notice.
+  const word = advisorOf(s, "science") ? lehmannOn(p.id) : undefined;
+  const notice = lines.length ? lines.join("\n") : "The report is in the research files.";
   post(s, {
     kind: "research",
-    scene: "lab",
-    heading: "Laboratories",
+    ...(word ? { speaker: "science" } : { scene: "lab", heading: "Laboratories" }),
     title: `Research complete: ${p.name}`,
-    body: lines.length ? lines.join("\n") : "The report is in the research files.",
+    body: word ? `${word}\n\n${notice}` : notice,
     regionId: base.regionId,
     pos: base.pos,
   });

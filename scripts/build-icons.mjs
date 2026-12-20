@@ -135,6 +135,7 @@ const ICONS = {
   "bolt-haemolytic": "barbed-arrow",
   "bolt-coated": "arrow-flights",
   "coated-knife": "dripping-knife",
+  "montsegur-knife": "dripping-knife",
   flashbang: "flash-grenade",
   frag: "grenade",
   strobe: "sun-radiations",

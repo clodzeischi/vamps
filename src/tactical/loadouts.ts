@@ -123,7 +123,7 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
       {
         weapon: "m249",
         armour: "heavy-plate",
-        head: "thermal-sight",
+        head: "night-optics",
         carry: ["trauma-kit-adv", "incendiary", "sparkle", "motion-tracker"],
         round: "556-haemolytic",
       },
@@ -136,8 +136,8 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
       {
         weapon: "cadex",
         armour: "heavy-plate",
-        head: "thermal-sight",
-        carry: ["trauma-kit-adv", "uv-flare", "isr-drone"],
+        head: "night-optics",
+        carry: ["trauma-kit-adv", "uv-flare", "strobe"],
         round: "338-haemolytic",
       },
       {
@@ -155,14 +155,14 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
       {
         weapon: "m240b",
         armour: "heavy-plate",
-        head: "thermal-sight",
+        head: "night-optics",
         carry: ["trauma-kit-adv", "sparkle", "frag"],
         round: "762-haemolytic",
       },
       {
         weapon: "crossbow",
         armour: "heavy-plate",
-        head: "thermal-sight",
+        head: "night-optics",
         carry: ["trauma-kit-adv", "strobe", "haem-serum"],
         round: "silencer",
       },

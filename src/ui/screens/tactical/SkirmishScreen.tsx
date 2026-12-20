@@ -642,7 +642,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       }
       const who = unitAt(b, p);
       if (!who) return;
-      if (healing && me && patchable(b, me).includes(who))
+      if (healing && me && patchable(b, me, activeItem ?? undefined).includes(who))
         return void act(commandHeal(b, me, who, activeItem));
       if (injecting && me && injectable(b, me).includes(who))
         return void act(commandInject(b, me, who, activeItem));

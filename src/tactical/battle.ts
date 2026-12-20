@@ -947,15 +947,15 @@ function sightRange(b: Battle, viewer: Viewer, p: Pt3, s: Senses): number {
 
 /**
  * Whether `viewer` sees `p` (and the unit there, if it's hiding): close by all
- * round, else in the cone it faces (sensesOf); blinded, only next to it. A
- * thermal sight finds a vampire (it runs cold) at OPTICS_SIGHT, day or night,
- * hiding or not.
+ * round, else in the cone it faces (sensesOf); blinded, only next to it.
+ * Head optics (multispectral goggles, or a thermal sight) find a vampire (it
+ * runs cold) at OPTICS_SIGHT, day or night, hiding or not.
  */
 export function sees(b: Battle, viewer: Viewer, p: Pt3, target?: Unit): boolean {
   const d = distance(viewer, p);
   if (viewer.blind) return d <= BLIND_NEAR && canSee(b.map, viewer, p, BLIND_NEAR);
   const thermal =
-    (opticsOf(viewer) === "thermal" || viewer.kind === "drone") && target?.kind === "vampire";
+    (opticsOf(viewer) !== undefined || viewer.kind === "drone") && target?.kind === "vampire";
   if (target?.hidden && d > (thermal ? OPTICS_SIGHT : HIDDEN_RANGE)) return false;
   const s = sensesOf(b, viewer.kind, viewer.tier);
   if (viewer.facing !== undefined && !inCone(viewer, viewer.facing, s.cone, p)) {
@@ -982,7 +982,7 @@ export function sightBlocker(b: Battle, u: Unit, t: Unit): string | null {
   if (u.blind) return "Blinded";
   if (sightPoint(b.map, u, t) === null) return "No line of fire";
   const d = distance(u, t);
-  const thermal = opticsOf(v) === "thermal" && t.kind === "vampire";
+  const thermal = opticsOf(v) !== undefined && t.kind === "vampire";
   if (t.hidden && d > (thermal ? OPTICS_SIGHT : HIDDEN_RANGE)) return "Too far to make out";
   const s = sensesOf(b, u.kind, u.tier);
   const range = Math.floor(sightRange(b, v, t, s));

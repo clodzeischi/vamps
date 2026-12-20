@@ -15,7 +15,7 @@ under stress); it never acts on a vampire, a victim or a room.
   It keeps the body's repair permanently switched on (The Provirus;
   Tissue regeneration).
 * It arose by mutation in **one person, Agnes of Toulouse, in spring 1244**.
-  Every line's copy is a direct copy of hers (The Family Tree). Each
+  Every line's copy is a direct copy of hers (the Perfecti strain). Each
   house's copy differs in a few genes, which is where each house is
   vulnerable (The Provirus; Antisense silencing).
 * Spread through **blood**, and through **saliva into a wound**. Not

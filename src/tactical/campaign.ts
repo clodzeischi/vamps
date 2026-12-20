@@ -129,7 +129,7 @@ export function battleForDefence(s: GameState): { battle: Battle; title: string;
     mods: {
       vampireDamage: mods.vampireDamage ?? 1,
       vampireAim: Math.round((mods.vampireHit ?? 0) * 100),
-      ...(researched(s, "domination-neurology") ? { will: RESEARCH_EFFECTS.will } : {}),
+      ...(researched(s, "pheromones") ? { will: RESEARCH_EFFECTS.will } : {}),
       ...(researched(s, "discernment") ? { discern: true } : {}),
       ...(researched(s, "torpor-metabolism") ? { finishLess: RESEARCH_EFFECTS.finishLess } : {}),
     },
@@ -324,7 +324,7 @@ export function battleForMission(
     mods: {
       vampireDamage: mods.vampireDamage ?? 1,
       vampireAim: Math.round((mods.vampireHit ?? 0) * 100),
-      ...(researched(s, "domination-neurology") ? { will: RESEARCH_EFFECTS.will } : {}),
+      ...(researched(s, "pheromones") ? { will: RESEARCH_EFFECTS.will } : {}),
       ...(researched(s, "discernment") ? { discern: true } : {}),
       ...(researched(s, "pheromones") ? { blockers: true } : {}),
       ...(researched(s, "torpor-metabolism") ? { finishLess: RESEARCH_EFFECTS.finishLess } : {}),

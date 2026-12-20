@@ -1,0 +1,1378 @@
+{
+  "version": 1,
+  "lines": [
+    {
+      "id": "hunt",
+      "name": "Global War",
+      "question": "Who is our enemy? How do we stop them?",
+      "color": "#e0675a"
+    },
+    {
+      "id": "enemy",
+      "name": "Vampire Physiology",
+      "question": "What are they?",
+      "color": "#c9a14a"
+    },
+    {
+      "id": "kill",
+      "name": "Combat",
+      "question": "How do we kill them easier?",
+      "color": "#d9824a"
+    },
+    {
+      "id": "alive",
+      "name": "Intelligence",
+      "question": "How do we hunt them?",
+      "color": "#9a7fd0"
+    },
+    {
+      "id": "stand",
+      "name": "Base",
+      "question": "How do we function more effectively?",
+      "color": "#5aa0d8"
+    },
+    {
+      "id": "see",
+      "name": "Secrecy",
+      "question": "How do we spot them before they strike?",
+      "color": "#5ac0a0"
+    }
+  ],
+  "topics": [
+    {
+      "id": "archives-1",
+      "title": "Vatican Digital Archives I",
+      "line": "hunt",
+      "problem": "Too many old records. Knowledge slips between generations of Inquisitors",
+      "benefit": "We can frame the vampire problem as solvable with science.",
+      "makes": [
+        "Biopsy kit"
+      ],
+      "points": 45,
+      "skills": {
+        "humanities": 1
+      },
+      "requires": [],
+      "needs": "",
+      "findings": "The Montségur registers of 1244–46 describe the condition now observed in the field. Affected Perfect survived mortal wounds, refused food and sickened in daylight. A fever passed from them to two guards. The accounts of the burning record fewer bodies than prisoners. Confirming the condition requires a tissue sample, kept cold, from an affected individual.",
+      "assessment": "We assess with high confidence that the condition recorded at Montségur is the one the Order now faces, and that it has been transmitted continuously since. The registers contain no further usable detail. Recommend that teams be equipped to take tissue from the next body they recover, and that containment be considered for a live subject.",
+      "notes": "",
+      "origin": "archives-1",
+      "x": 0,
+      "y": 0
+    },
+    {
+      "id": "archives-2",
+      "title": "Vatican Digital Archives II",
+      "line": "hunt",
+      "problem": "There are global vampire operations and they appear to be far more organized than just sporadic incidents.",
+      "benefit": "Tells us that the vampires are organized under ancient houses. They have hierarchy and discipline.",
+      "makes": [
+        "Jet fuel tanks"
+      ],
+      "points": 45,
+      "skills": {
+        "humanities": 1
+      },
+      "requires": [
+        "archives-1"
+      ],
+      "needs": "",
+      "findings": "The reports describe six separate lines on four continents. Each began on a trade route, namely the trans-Saharan salt road, Portuguese Macau, the silver of Potosí and Dutch shipping. In each account a woman from the Languedoc is present when the line begins. All six are beyond the current range of Order aircraft (2,600 nautical miles). Extended-range tanks of the type fitted to tanker aircraft would increase it substantially.",
+      "assessment": "The houses operate worldwide; the Order does not. Houses outside Europe are currently beyond any response. Recommend extended-range tanks as the first engineering priority, and bases on the continents named in the reports.",
+      "notes": "",
+      "origin": "archives-2",
+      "x": 270,
+      "y": 0
+    },
+    {
+      "id": "vampire-physiology-2",
+      "title": "Vampire Physiology II",
+      "line": "enemy",
+      "problem": "Physiology I established what they are. It did not establish why fire and daylight destroy them when small arms do not, or the mechanism of torpor. This study will examine their skin under controlled light and their metabolism in torpor.",
+      "benefit": "We understand why light and fire destroy them, and what the sleep is. Their light, their senses and their sleep can now be studied.",
+      "makes": [],
+      "points": 90,
+      "skills": {
+        "biology": 0.7,
+        "physics": 0.3
+      },
+      "requires": [
+        "vampire-physiology"
+      ],
+      "needs": "",
+      "findings": "Free porphyrins in the skin absorb light at specific wavelengths and convert surrounding oxygen into reactive species that destroy the cell. Daylight causes this damage slowly. Fire causes thermal damage faster than repair can reverse it. Torpor is the repair process drawing on all reserves; the heart rate falls to a few beats a minute while stores are spent on tissue. A subject roused early is measurably weaker. One left undisturbed recovers fully.",
+      "assessment": "Two exploitable failures are confirmed. They cannot repair light damage at the right wavelengths, and they cannot avoid torpor when badly injured. A vampire in torpor is helpless until it wakes. Recommend that work on their light sensitivity, senses and torpor proceed without delay.",
+      "notes": "",
+      "origin": "vampire-physiology-2",
+      "x": 540,
+      "y": 644
+    },
+    {
+      "id": "biocontainment",
+      "title": "Biocontainment",
+      "line": "hunt",
+      "problem": "The 1244 records report transmission from prisoners to guards. Live virus cannot be cultured until the laboratory meets maximum-containment standard. This study will establish the protocols, equipment and training required.",
+      "benefit": "We can handle live virus safely. The Provirus can now be studied.",
+      "makes": [],
+      "points": 150,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "vampire-physiology-2",
+        "archives-3"
+      ],
+      "needs": "",
+      "findings": "The virus survives outside a host for hours, not days. It is transmitted through blood, and through saliva into a wound; it is not airborne. That is sufficient to make any open bench a contamination risk. Protocols for a containment suite have been written and staff trained to them.",
+      "assessment": "With the protocols in force, the risk to laboratory staff is assessed as low, provided they are followed without exception. A single breach could infect a scientist. Recommend that live virus be handled only in a suite built to standard, with no exceptions for urgency.",
+      "notes": "",
+      "origin": "biocontainment",
+      "x": 810,
+      "y": 0
+    },
+    {
+      "id": "provirus",
+      "title": "The Provirus",
+      "line": "hunt",
+      "problem": "The virus integrates into the host genome. This study will locate the provirus and sequence it in full, so that each house's copy can be compared with the others.",
+      "benefit": "We can read the virus. Each house's Strain can be sequenced from a sample of its vampires.",
+      "makes": [],
+      "points": 250,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "biocontainment",
+        "vampire-physiology-3"
+      ],
+      "needs": "",
+      "findings": "It is a retrovirus, integrated into every host cell, that redirects the body's repair. In a bitten person it is fatal over time; in a convert it remodels the body instead. The deciding factor lies outside the virus. Each house's copy differs in a small number of genes, and those differences mark where each house is vulnerable.",
+      "assessment": "Each house is vulnerable where its copy differs from the others. Each house is therefore a separate problem, and each sample a separate opportunity. Recommend that teams recover tissue from every house they engage, and that each house be sequenced as soon as its material arrives.",
+      "notes": "",
+      "origin": "provirus",
+      "x": 1080,
+      "y": 0
+    },
+    {
+      "id": "archives-3",
+      "title": "Vatican Digital Archives III",
+      "line": "hunt",
+      "problem": "Who are the houses? Where did they come from?",
+      "benefit": "Origin stories on the lesser houses and their masters\nCan now build containment",
+      "makes": [],
+      "points": 80,
+      "skills": {
+        "humanities": 1
+      },
+      "requires": [
+        "archives-2"
+      ],
+      "needs": "",
+      "findings": "Staff can now read secretary hand, court hand, Gothic book hands, Ming clerical script and Ajami. The archives holding each house's records are identified.",
+      "assessment": "Each house's history is now readable. The folklore in those records is unreliable but not empty; it preserves what drove each house off in the past. Recommend that each house's archive be read in turn.",
+      "notes": "",
+      "origin": "palaeography",
+      "x": 540,
+      "y": 0
+    },
+    {
+      "id": "analysis-ashgrove",
+      "title": "Analysis: Ashgrove",
+      "line": "enemy",
+      "problem": "What are the strengths and weaknesses of House Ashgrove?",
+      "benefit": "Ashgrove's strengths and weaknesses",
+      "makes": [
+        "Silencer bolts (Ashgrove)"
+      ],
+      "points": 55,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "vampire-physiology"
+      ],
+      "needs": "sample:ashgrove",
+      "findings": "The Salem examinations, the 1692 files of the Court of Oyer and Terminer, record three things said to harm House Ashgrove. Folklore is unreliable; one of the three is accurate. All three are listed on the Bloodlines screen.",
+      "assessment": "One account is accurate and the others are folklore. Only the house's Strain will confirm which. Until it is sequenced, recommend that teams treat all three as possible and rely on none.",
+      "notes": "",
+      "origin": "history-ashgrove",
+      "x": 540,
+      "y": 152
+    },
+    {
+      "id": "history-huaca",
+      "title": "Analysis: Huaca",
+      "line": "enemy",
+      "problem": "What are the strengths and weaknesses of House Huaca?",
+      "benefit": "Huaca's strengths and weaknesses",
+      "makes": [
+        "Silencer bolts (Huaca)"
+      ],
+      "points": 55,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "vampire-physiology"
+      ],
+      "needs": "sample:huaca",
+      "findings": "The Archbishop of Lima's trials for the extirpation of idolatry, 1610–1660, record three things said to harm The Huaca Line. Folklore is unreliable; one of the three is accurate. All three are listed on the Bloodlines screen.",
+      "assessment": "One account is accurate and the others are folklore. Only the house's Strain will confirm which. Until it is sequenced, recommend that teams treat all three as possible and rely on none.",
+      "notes": "",
+      "origin": "history-huaca",
+      "x": 540,
+      "y": 234
+    },
+    {
+      "id": "history-carcassonne",
+      "title": "Analysis: Perfecti",
+      "line": "enemy",
+      "problem": "What are the strengths and weaknesses of House Perfecti?",
+      "benefit": "Perfecti's strengths and weaknesses",
+      "makes": [
+        "Silencer bolts (Perfecti)"
+      ],
+      "points": 55,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "vampire-physiology"
+      ],
+      "needs": "sample:carcassonne",
+      "findings": "The Doat collection, the inquisitors' records of Languedoc, record three things said to harm The Carcassonne Perfecti. Folklore is unreliable; one of the three is accurate. All three are listed on the Bloodlines screen.",
+      "assessment": "One account is accurate and the others are folklore. Only the house's Strain will confirm which. Until it is sequenced, recommend that teams treat all three as possible and rely on none.",
+      "notes": "As soon as this research is done, is when Agnes attacks Padova.",
+      "origin": "history-carcassonne",
+      "x": 540,
+      "y": 480
+    },
+    {
+      "id": "analysis-sahel",
+      "title": "Analysis: Sahel",
+      "line": "enemy",
+      "problem": "What are the strengths and weaknesses of House Sahel?",
+      "benefit": "Sahel's strengths and weaknesses",
+      "makes": [
+        "Silencer bolts (Sahel)"
+      ],
+      "points": 55,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "vampire-physiology"
+      ],
+      "needs": "sample:sahel",
+      "findings": "The Timbuktu manuscripts of the Ahmed Baba Institute record three things said to harm The Sahel Brood. Folklore is unreliable; one of the three is accurate. All three are listed on the Bloodlines screen.",
+      "assessment": "One account is accurate and the others are folklore. Only the house's Strain will confirm which. Until it is sequenced, recommend that teams treat all three as possible and rely on none.",
+      "notes": "",
+      "origin": "history-sahel",
+      "x": 540,
+      "y": 562
+    },
+    {
+      "id": "history-jade",
+      "title": "Analysis: Jade",
+      "line": "enemy",
+      "problem": "What are the strengths and weaknesses of House Jade?",
+      "benefit": "Jade's strengths and weaknesses",
+      "makes": [
+        "Silencer bolts (Jade)"
+      ],
+      "points": 55,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "vampire-physiology"
+      ],
+      "needs": "sample:jade",
+      "findings": "The archive of the Jinyiwei, the Ming Embroidered Uniform Guard, record three things said to harm The Jade Court. Folklore is unreliable; one of the three is accurate. All three are listed on the Bloodlines screen.",
+      "assessment": "One account is accurate and the others are folklore. Only the house's Strain will confirm which. Until it is sequenced, recommend that teams treat all three as possible and rely on none.",
+      "notes": "This is where we learn that we can't see their vamps from more than 5 tiles. That reminds me, that should only apply to vamps. Thralls and familiars are just humans without special abilities.",
+      "origin": "history-jade",
+      "x": 540,
+      "y": 316
+    },
+    {
+      "id": "history-nullarbor",
+      "title": "Analysis: Nullarbor",
+      "line": "enemy",
+      "problem": "What are the strengths and weaknesses of House Nullarbor?",
+      "benefit": "Nullarbor's strengths and weaknesses",
+      "makes": [
+        "Silencer bolts (Nullarbor)"
+      ],
+      "points": 55,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "vampire-physiology"
+      ],
+      "needs": "sample:nullarbor",
+      "findings": "The archive of the VOC in The Hague record three things said to harm The Nullarbor Kin. Folklore is unreliable; one of the three is accurate. All three are listed on the Bloodlines screen.",
+      "assessment": "One account is accurate and the others are folklore. Only the house's Strain will confirm which. Until it is sequenced, recommend that teams treat all three as possible and rely on none.",
+      "notes": "",
+      "origin": "history-nullarbor",
+      "x": 540,
+      "y": 398
+    },
+    {
+      "id": "spiritual-exercises",
+      "title": "The Spiritual Exercises",
+      "line": "kill",
+      "problem": "The Spiritual Exercises of Ignatius train attention to one's own mental states. The 1244 depositions describe guards whose will was taken from them. This study will adapt the Exercises as attention training for operatives exposed to the same.",
+      "benefit": "Every operative and every recruit from now on: +5 Faith.",
+      "makes": [],
+      "points": 100,
+      "skills": {
+        "psychology": 1
+      },
+      "requires": [],
+      "needs": "",
+      "findings": "The four-week Exercises were condensed into a ten-day programme of examen and composition of place, taught as drill. Trained operatives detect the onset of outside influence and hold against it longer.",
+      "assessment": "The effect is modest, measurable and lasting. Trained operatives resist the houses' influence better. Recommend inclusion in every recruit's formation.",
+      "notes": "",
+      "origin": "spiritual-exercises",
+      "x": 0,
+      "y": 960
+    },
+    {
+      "id": "thrall-dependence",
+      "title": "Thrall dependence",
+      "line": "alive",
+      "problem": "A thrall deprived of its master's blood shows withdrawal. This study will observe a thrall held in containment to establish the craving, its duration and the subject's willingness to cooperate in exchange for relief.",
+      "benefit": "Reduces interrogator competence requirement for turning a Thrall by 20%",
+      "makes": [],
+      "points": 120,
+      "skills": {
+        "psychology": 0.5,
+        "biology": 0.5
+      },
+      "requires": [
+        "vampire-physiology"
+      ],
+      "needs": "thrall-captive",
+      "findings": "The master's blood carries opioid-like peptides, as their bite does. A thrall cut off from it follows the course of opioid withdrawal, and can be approached as an addicted subject would be, through the craving and through shame. The withdrawal timeline identifies the best point to make an offer.",
+      "assessment": "A thrall in custody is in withdrawal, and the craving gives the interrogator leverage. An offer timed to the withdrawal curve can turn a thrall that would otherwise return to its master. Recommend that the withdrawal timeline be issued to all officers who interrogate thralls.",
+      "notes": "",
+      "origin": "thrall-dependence",
+      "x": 540,
+      "y": 1522
+    },
+    {
+      "id": "pastoral-theology",
+      "title": "Pastoral theology",
+      "line": "stand",
+      "problem": "Operatives return from the field with lasting psychological effects. Released thralls return to families who do not know what happened to them. This study will develop a pastoral programme for both, and specify a chapel to house it.",
+      "benefit": "A chapel can be built: operatives gain 1 Faith for each whole week at home with one, to 70. A thrall released goes home and raises support in its region.",
+      "makes": [],
+      "points": 150,
+      "skills": {
+        "psychology": 0.5,
+        "humanities": 0.5
+      },
+      "requires": [
+        "spiritual-exercises",
+        "thrall-dependence"
+      ],
+      "needs": "",
+      "findings": "Confession, spiritual direction and a rule of life stabilise operatives between deployments. A released thrall received by a trained priest returns home with a favourable view of the Church, and expresses it locally.",
+      "assessment": "Cost is one room and one priest per base. The return is steadier operatives, and released thralls who improve local support. Both effects accumulate. Recommend a chapel with permanent staff at each base.",
+      "notes": "",
+      "origin": "pastoral-theology",
+      "x": 810,
+      "y": 1756
+    },
+    {
+      "id": "vampire-physiology-3",
+      "title": "Vampire Physiology III",
+      "line": "enemy",
+      "problem": "How can we turn their advantage into disadvantage?",
+      "benefit": "The workshops can make strobes, which dazzle vampires, and flashbangs, which stun thralls.",
+      "makes": [
+        "Strobes",
+        "Flashbangs"
+      ],
+      "points": 80,
+      "skills": {
+        "biology": 0.6,
+        "psychology": 0.4
+      },
+      "requires": [
+        "vampire-physiology-2"
+      ],
+      "needs": "",
+      "findings": "Their retinas are almost entirely rod cells, backed by a reflective layer (tapetum lucidum). A flicker at the right frequency saturates them and causes several seconds of disorientation. Their hearing extends well into the high frequencies. A flashbang disorients people; a strobe tuned to their retina disorients vampires. Susceptibility varies by house.",
+      "assessment": "Their senses can be overloaded by the right flicker or the right noise, and some houses are far more susceptible than others. Recommend strobes against vampires and flashbangs against thralls, and that each house's susceptibility be noted in mission planning.",
+      "notes": "",
+      "origin": "sensory-physiology",
+      "x": 810,
+      "y": 152
+    },
+    {
+      "id": "haemolytic-chemistry",
+      "title": "Haemolytic chemistry",
+      "line": "kill",
+      "problem": "The injection used to finish a vampire in torpor coagulates its blood. This study will develop a means of delivering the agent at range, by round or bolt.",
+      "benefit": "The workshops can make haemolytic magazines, the crossbow and haemolytic bolts. A vampire hit by them loses time, and one they drop never rises.",
+      "makes": [
+        "Crossbows",
+        "9 mm haemolytic (160)",
+        "5.56 mm haemolytic (240)",
+        "7.62 mm haemolytic (128)",
+        ".338 Lapua haemolytic (40)",
+        "Bolt (8)",
+        "Coated bolt (8)",
+        "Explosive bolt (8)",
+        "Incendiary bolt (8)",
+        "Haemolytic bolt (8)",
+        "Chelation bolt (8)",
+        "Sedative bolt (8)",
+        "Vampire sedative bolt (8)"
+      ],
+      "points": 200,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "haematology"
+      ],
+      "needs": "",
+      "findings": "A frangible round with a gelling core loses some energy in fragmentation but leaves the agent in the wound. The target slows as its blood thickens, and one that enters torpor with the agent present does not recover. A crossbow bolt delivers a larger dose, without report.",
+      "assessment": "For the first time an inflicted wound outlasts their repair. A vampire that enters torpor with the agent in its blood does not recover. Recommend haemolytic rounds as standard issue where vampires are expected, and the crossbow where a team must operate quietly.",
+      "notes": "",
+      "origin": "haemolytic-chemistry",
+      "x": 810,
+      "y": 796
+    },
+    {
+      "id": "metalloporphyrins",
+      "title": "Metalloporphyrins",
+      "line": "kill",
+      "problem": "Their repair depends on haem, and the virus has altered the enzymes that make and break it down. A porphyrin with a substituted metal centre may block those enzymes. This study will identify one.",
+      "benefit": "The workshops can make the coated knife and coated bolts: silent, double harm to vampires, and the ones they drop never rise.",
+      "makes": [
+        "Coated knives",
+        "Coated bolt (8)"
+      ],
+      "points": 300,
+      "skills": {
+        "biology": 0.6,
+        "physics": 0.4
+      },
+      "requires": [
+        "haematology",
+        "provirus"
+      ],
+      "needs": "",
+      "findings": "Tin protoporphyrin binds the repair enzyme irreversibly. Applied to a blade or a bolt, it doubles the harm of the wound, and a vampire that enters torpor with it in the blood does not recover. It is the first silent means of killing them.",
+      "assessment": "This gives a silent kill at blade's reach or bolt range, a distance few teams will want to close. Recommend that coated weapons be issued to operatives trained for the approach.",
+      "notes": "",
+      "origin": "metalloporphyrins",
+      "x": 1350,
+      "y": 878
+    },
+    {
+      "id": "torpor-metabolism",
+      "title": "Torpor metabolism",
+      "line": "enemy",
+      "problem": "In torpor the heart slows to a few beats a minute. Blood distribution in that state determines where an injection acts fastest. This study will map it.",
+      "benefit": "Finishing a vampire in torpor takes 5 TU less.",
+      "makes": [],
+      "points": 140,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "vampire-physiology-3"
+      ],
+      "needs": "",
+      "findings": "In torpor, blood pools in the great veins of the trunk. An injection there, rather than into a limb, reaches the heart within seconds.",
+      "assessment": "Speed matters when finishing a vampire in a room where others are still active. Recommend that all operatives be drilled on the trunk injection site.",
+      "notes": "",
+      "origin": "torpor-metabolism",
+      "x": 1080,
+      "y": 152
+    },
+    {
+      "id": "vampire-sedation",
+      "title": "Vampire sedation",
+      "line": "enemy",
+      "problem": "Their blood breaks down every available anaesthetic within seconds. An agent their enzymes cannot break down, delivered into the great veins where blood pools in torpor, may keep one sedated long enough for extraction. This study will develop one.",
+      "benefit": "Vampire sedative: an injector and a crossbow bolt, to take vampires alive.",
+      "makes": [
+        "Vampire sedative",
+        "Vampire sedative bolt (8)"
+      ],
+      "points": 140,
+      "skills": {
+        "chemistry": 0.6,
+        "biology": 1
+      },
+      "requires": [
+        "vampire-physiology-3"
+      ],
+      "needs": "vampire-material",
+      "findings": "A modified barbiturate bound to a carrier their enzymes do not recognise reaches the heart and remains active. A badly injured vampire is sedated at once. One already in torpor stays down for hours instead of minutes. A healthy vampire resists and is only slowed.",
+      "assessment": "Vampires can now be taken alive with a reasonable chance of holding them. A live vampire has greater intelligence value than a dead one. Recommend that sedatives be carried on every operation with a planned capture, and that containment be ready to receive.",
+      "notes": "",
+      "origin": "vampire-sedation",
+      "x": 1080,
+      "y": 234
+    },
+    {
+      "id": "discernment",
+      "title": "Discernment of spirits",
+      "line": "kill",
+      "problem": "The Ignatian rules for the discernment of spirits teach a person to distinguish their own impulses from imposed ones. Combined with the domination findings, they may shorten an operative's recovery from domination. This study will test a training programme.",
+      "benefit": "A dominated operative loses half a turn, not a whole one.",
+      "makes": [],
+      "points": 200,
+      "skills": {
+        "psychology": 1
+      },
+      "requires": [
+        "spiritual-exercises"
+      ],
+      "needs": "",
+      "findings": "Operatives trained to recognise the moment of domination recover control in moments rather than minutes. The training does not prevent domination.",
+      "assessment": "The training shortens domination but does not prevent it. All operatives are assessed to benefit. Recommend inclusion in standard formation.",
+      "notes": "",
+      "origin": "discernment",
+      "x": 270,
+      "y": 878
+    },
+    {
+      "id": "tissue-regeneration",
+      "title": "Tissue regeneration",
+      "line": "stand",
+      "problem": "Their repair rebuilds fractured bone overnight. This study will attempt to isolate the factors that drive it, and assess whether a dose could accelerate healing in our operatives.",
+      "benefit": "The workshops can make haem serum: a strong heal, and more over the next turns. Creates 4 shots per sample",
+      "makes": [
+        "Haem serum"
+      ],
+      "points": 220,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "haematology",
+        "vampire-physiology-2"
+      ],
+      "needs": "",
+      "findings": "The repair is driven by a small set of growth factors that the virus keeps permanently active. Extracted from their tissue and stabilised, a small dose closes a wound in a person within the hour. The dose carries no infection risk. It can be produced only from their tissue.",
+      "assessment": "Their repair can be used to treat our wounded. Caution: each dose consumes recovered tissue, and supply depends on what teams bring home. Recommend that serum be reserved for wounds that would otherwise end an operation.",
+      "notes": "",
+      "origin": "tissue-regeneration",
+      "x": 810,
+      "y": 1838
+    },
+    {
+      "id": "pyrotechnics",
+      "title": "Pyrotechnics",
+      "line": "kill",
+      "problem": "Fire is the most reliable means of killing them. This study will develop a shotgun shell that delivers it.",
+      "benefit": "The workshops can make magnesium shells: whoever they hit stands in fire for a turn.",
+      "makes": [
+        "9 mm incendiary (160)",
+        "5.56 mm incendiary (240)",
+        "7.62 mm incendiary (128)",
+        ".338 Lapua incendiary (40)",
+        "12 gauge dragon's breath (160)",
+        "Explosive bolt (8)",
+        "Incendiary bolt (8)",
+        "84 mm incendiary"
+      ],
+      "points": 120,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [
+        "vampire-physiology-2"
+      ],
+      "needs": "",
+      "findings": "Magnesium burns hotter than their repair can compensate for. A shell carries enough to ignite a target for several seconds, which is lethal to their tissue.",
+      "assessment": "Fire is effective and well understood, and a magnesium shell delivers it at range. Recommend issue to teams expecting an engagement in the open; use with care in confined spaces.",
+      "notes": "",
+      "origin": "pyrotechnics",
+      "x": 810,
+      "y": 1124
+    },
+    {
+      "id": "pulsed-xenon",
+      "title": "Pulsed xenon",
+      "line": "kill",
+      "problem": "A camera flash is a xenon lamp discharging a capacitor in a millisecond. A larger lamp without the ultraviolet-blocking glass would emit a flash at the wavelengths that burn them. This study will build and test one.",
+      "benefit": "The workshops can make the Sparkle: an ultraviolet flash grenade that kills vampires for good.",
+      "makes": [
+        "Sparkles"
+      ],
+      "points": 200,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [
+        "uv-weaponry"
+      ],
+      "needs": "",
+      "findings": "A grenade-sized xenon lamp, fired once at full charge, emits more ultraviolet in a millisecond than an hour of noon sun. It burns all of their tissue it reaches, and the damage does not repair. The effect on our personnel is glare only.",
+      "assessment": "The flash causes damage beyond their repair and no lasting harm to our personnel. We assess it as the most effective area weapon available to the Order. Recommend wide issue, with operatives trained to throw before entry.",
+      "notes": "",
+      "origin": "pulsed-xenon",
+      "x": 1080,
+      "y": 960
+    },
+    {
+      "id": "excimer",
+      "title": "Excimer lasers",
+      "line": "kill",
+      "problem": "LEDs cannot reach the deep ultraviolet. A xenon-chloride excimer laser, of the type used in corneal surgery, emits at 308 nanometres over long range. This study will build a portable version.",
+      "benefit": "The workshops can make the excimer lance and its capacitors.",
+      "makes": [
+        "Excimer lances",
+        "Capacitor charge (4)"
+      ],
+      "points": 450,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [
+        "pulsed-xenon"
+      ],
+      "needs": "",
+      "findings": "A xenon-chloride tube, capacitor bank and cooling jacket fit a single-operator carry. The beam crosses a street and burns them at the far side, without sound, and does negligible harm to a person in its path.",
+      "assessment": "The lance kills at range and without report. It is heavy, and capacitor capacity limits its rate of fire. Recommend issue to one operative per team on operations against known vampire strength.",
+      "notes": "",
+      "origin": "excimer",
+      "x": 1350,
+      "y": 796
+    },
+    {
+      "id": "image-intensification",
+      "title": "Multispectral imaging",
+      "line": "kill",
+      "problem": "Most operations take place at night, against an enemy that sees in the dark. Commercial intensifier tubes work, but a tube on a helmet mount marks its wearer as a soldier. This study will put small multispectral cameras, low light and infrared fused, into something that passes for a ski goggle.",
+      "benefit": "The workshops can make multispectral goggles: 14 tiles at night instead of 9.",
+      "makes": [
+        "Multispectral goggles"
+      ],
+      "points": 100,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [
+        "signal-analysis",
+        "history-jade"
+      ],
+      "needs": "",
+      "findings": "Two camera modules, one on each half of a wraparound visor, fused onto the lens: roughly double an operative's range of vision on a dark night, in a frame nobody looks at twice.",
+      "assessment": "Multispectral goggles reduce the enemy's advantage after dark, and pass for sports gear. Recommend standard issue.",
+      "notes": "Dump the thermal goggles. Multispectrals will now work both as NVGs and Jade detectors",
+      "origin": "image-intensification",
+      "x": 810,
+      "y": 878
+    },
+    {
+      "id": "doppler",
+      "title": "Doppler sensing",
+      "line": "kill",
+      "problem": "Through-wall radar is used by rescue teams to detect breathing in collapsed buildings. It would detect thralls waiting behind a door. This study will adapt a handheld unit.",
+      "benefit": "The workshops can make the motion tracker: everything moving within 12 tiles shows, through walls.",
+      "makes": [
+        "Motion trackers"
+      ],
+      "points": 150,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [
+        "signal-analysis"
+      ],
+      "needs": "",
+      "findings": "A handheld 3 GHz radar detects movement through a brick wall at about twelve metres. It detects vampires as well as people. It cannot distinguish friend from foe.",
+      "assessment": "Walls no longer conceal movement behind them. Operators must be trained to read the display, which does not distinguish friend from foe. Recommend one tracker per team for operations in buildings.",
+      "notes": "We need to change how this works. Instead of revealing every unit, it should show icons like the 'noise'",
+      "origin": "doppler",
+      "x": 270,
+      "y": 960
+    },
+    {
+      "id": "tracking-tags",
+      "title": "Tracking tags",
+      "line": "alive",
+      "problem": "A released thrall returns to its house. A concealed tag would allow it to be followed. This study will develop an implant and a reporting method.",
+      "benefit": "A thrall released from containment carries a tag: 60% of the time it leads to one of its house's operations.",
+      "makes": [],
+      "points": 200,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [
+        "doppler"
+      ],
+      "needs": "",
+      "findings": "A tag the size of a grain of rice, implanted under the skin of the shoulder while the subject is sedated, reports over the mobile network once a day. Most released thralls return home within a week.",
+      "assessment": "Most released thralls carry the tag back to their house. Careless use will alert the houses to the method. Recommend that every released thrall be tagged, and that resulting leads be acted on promptly.",
+      "notes": "",
+      "origin": "tracking-tags",
+      "x": 540,
+      "y": 1604
+    },
+    {
+      "id": "feral-neuropathology",
+      "title": "Feral neuropathology",
+      "line": "alive",
+      "problem": "Some vampires engage without weapons, speech or domination. The sample recovered from one differs from the others. This study will establish the effect of starvation on their brain.",
+      "benefit": "Each house's feeding level is shown on the Bloodlines screen.",
+      "makes": [],
+      "points": 200,
+      "skills": {
+        "biology": 0.6,
+        "psychology": 0.4
+      },
+      "requires": [
+        "history-huaca"
+      ],
+      "needs": "feral-sample",
+      "findings": "Deprived of blood, the repair process continues and takes haem wherever it can, beginning with the forebrain. The result keeps its speed and strength but loses planning, speech and the ability to dominate. A house that cannot feed its vampires produces these. A house in that state cannot conceal it, and its feeding level can now be read from its operations.",
+      "assessment": "A house's hunger is readable from its operations. Recommend that the section monitor each house's feeding level, and that operations be timed to strike a house when it is starving.",
+      "notes": "",
+      "origin": "feral-neuropathology",
+      "x": 810,
+      "y": 1276
+    },
+    {
+      "id": "haem-chelation",
+      "title": "Haem chelation",
+      "line": "kill",
+      "problem": "If starvation produces the feral state, removing haem from the blood should produce it at once in a well-fed vampire. This study will test a chelating agent.",
+      "benefit": "The workshops can make chelation bolts: a vampire hit goes feral for 3 turns.",
+      "makes": [
+        "Chelation bolt (8)"
+      ],
+      "points": 250,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "feral-neuropathology",
+        "haematology"
+      ],
+      "needs": "",
+      "findings": "A chelating agent delivered in a bolt head binds the free haem in their blood within seconds. The target loses higher function and attacks the nearest person, friend or foe. The effect lasts minutes, until the repair process recovers haem.",
+      "assessment": "A vampire hit attacks whoever is nearest. Among its own it is a weapon; near our personnel it is a hazard. Recommend use at range, against groups.",
+      "notes": "",
+      "origin": "haem-chelation",
+      "x": 1080,
+      "y": 878
+    },
+    {
+      "id": "forensic-epidemiology",
+      "title": "Forensic epidemiology",
+      "line": "alive",
+      "problem": "Feedings produce bodies, and bodies enter the public record through coroners' reports, death notices and mortality statistics. A starving house produces more of them. This study will test whether feedings can be detected in that data.",
+      "benefit": "Improves early detection of feeding parties by 50%",
+      "makes": [],
+      "points": 150,
+      "skills": {
+        "biology": 0.6,
+        "humanities": 0.4
+      },
+      "requires": [
+        "feral-neuropathology"
+      ],
+      "needs": "",
+      "findings": "Excess deaths clustered by cause, location and week show the houses' feedings as an outbreak would show. Open-source searches now begin from these clusters.",
+      "assessment": "The houses' feeding is visible in public mortality data, and the method costs only analyst time. Recommend that the section's open-source work start from mortality clusters.",
+      "notes": "",
+      "origin": "forensic-epidemiology",
+      "x": 1080,
+      "y": 1276
+    },
+    {
+      "id": "trauma-1",
+      "title": "Advanced Trauma I",
+      "line": "kill",
+      "problem": "Operatives take a lot of punishment in combat. We need to let them heal faster.",
+      "benefit": "Wounded operatives recover 50% faster",
+      "makes": [],
+      "points": 60,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [],
+      "needs": "",
+      "findings": "The third-day fever is not the viral infection, which is slower and treated separately. Their saliva carries a peptide anticoagulant, related to the hirudins of the medicinal leech, that keeps a bite bleeding for hours and triggers a systemic inflammatory response two days later. Medics have been treating it with antibiotics and transfusion. Early tranexamic acid, a corticosteroid on day two and a thrombin-soaked pressure dressing close the wound and prevent the fever.",
+      "assessment": "The fever has been treated as an infection, at a cost in recovery time. With correct treatment a bitten operative returns to duty sooner. Recommend the revised protocol for all medics at all bases.",
+      "notes": "",
+      "origin": "field-medicine",
+      "x": 0,
+      "y": 796
+    },
+    {
+      "id": "composite-armour",
+      "title": "Composite armour",
+      "line": "kill",
+      "problem": "A vampire's strike is slower and heavier than a bullet and concentrated on a point, and police vests rated against 9 mm fail under it. Operatives in plain clothes cannot carry military plate through an airport. This study will test laminates light enough to wear under a coat, on gel blocks at the Politecnico, against strike values measured from our casualties.",
+      "benefit": "Lighter and stronger armour can now be studied.",
+      "makes": [],
+      "points": 100,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [],
+      "needs": "",
+      "findings": "A claw strike delivers about 60 joules on a fingertip-sized contact area. That is less energy than a pistol round, but on a smaller area and over ten times the duration. Aramid weave alone stretches and fails. A thin boron-carbide face bonded to twelve plies of aramid, with a polyurethane interlayer, spreads the load before it reaches the weave. The panel weighs under two kilograms, does not show under a jacket and also performs as a rifle insert.",
+      "assessment": "The panel stops claw strikes and rifle rounds and conceals under a jacket. The underlying materials science is known outside the Order. Recommend further development of armour for our operatives.",
+      "notes": "",
+      "origin": "composite-armour",
+      "x": 0,
+      "y": 878
+    },
+    {
+      "id": "signal-analysis",
+      "title": "Signal processing",
+      "line": "alive",
+      "problem": "The houses use phones, banks and couriers, and leave records. Order SIGINT stations were fitted out in the 1990s and process content only. This study will characterise a house's logistics from metadata, payments and camera footage, and assess whether station hardware collects the right data.",
+      "benefit": "The workshops can retrofit the SIGINT stations, and a SIGINT centre can be raised to its second level.",
+      "makes": [
+        "Tier 2 SIGINT facilities"
+      ],
+      "points": 90,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [],
+      "needs": "",
+      "findings": "The houses control what they say but not when. A nest keeps a nocturnal pattern no shift worker sustains for years, with calls between 23:00 and 04:00, no traffic for two hours either side of dawn and the same handsets inactive every summer solstice. Payments for blood arrive in round sums through the same three or four clinics. None of this requires content. Current station hardware discards it before analysis.",
+      "assessment": "The houses' traffic identifies them by its timing alone. Our stations collect this data and discard it. Recommend that every station be retrofitted to retain it, and that the SIGINT centres be upgraded.",
+      "notes": "",
+      "origin": "signal-analysis",
+      "x": 0,
+      "y": 1358
+    },
+    {
+      "id": "advanced-signals",
+      "title": "Network science",
+      "line": "alive",
+      "problem": "Nest traffic patterns are now known. The older houses conceal theirs, and their thralls keep normal hours. This study will model the traffic that is absent, who never contacts whom, and what that absence indicates.",
+      "benefit": "Improves lead quality by 50%",
+      "makes": [],
+      "points": 140,
+      "skills": {
+        "physics": 0.6,
+        "psychology": 0.4
+      },
+      "requires": [
+        "signal-analysis",
+        "routing"
+      ],
+      "needs": "",
+      "findings": "A covert network leaves a gap where its centre should be. A den's thralls contact one another constantly but never call two particular numbers, and the holders of those numbers call no one. Graphed over three months, the gap is unambiguous. The method applies to any covert network, which gives it commercial value to hedge funds.",
+      "assessment": "The method locates the centre of any covert network by the gap it leaves. Caution: its commercial value creates pressure to sell it. Recommend that the section apply it to every lead with supporting evidence.",
+      "notes": "",
+      "origin": "advanced-signals",
+      "x": 270,
+      "y": 1276
+    },
+    {
+      "id": "pattern-analysis",
+      "title": "Chronobiology",
+      "line": "alive",
+      "problem": "Their circadian clock holds the same nocturnal rhythm for decades, through every season, which no human shift worker sustains. Characterised precisely, its signature can be searched for in phone traffic, card payments and camera footage. This study will characterise it.",
+      "benefit": "SIGINT and OSINT leads are real 10 points more often.",
+      "makes": [],
+      "points": 180,
+      "skills": {
+        "biology": 0.6,
+        "psychology": 0.4
+      },
+      "requires": [
+        "signal-analysis",
+        "vampire-physiology"
+      ],
+      "needs": "",
+      "findings": "Their circadian period is 24 hours 40 minutes, held to the night by darkness alone. It drifts in the weeks around midsummer, when nights are short. A household that drifts the same way in the same weeks is not keeping human hours. Analysts can now discard most false positives at the outset.",
+      "assessment": "A household keeping their hours is not human. The test removes most false alarms early. Recommend it as the first filter on SIGINT and OSINT leads.",
+      "notes": "",
+      "origin": "pattern-analysis",
+      "x": 540,
+      "y": 1276
+    },
+    {
+      "id": "cryptanalysis",
+      "title": "Cryptanalysis",
+      "line": "alive",
+      "problem": "The older houses encrypt all traffic, with schemes their thralls set up decades ago and have not changed. Old schemes carry known weaknesses. This study will attack them.",
+      "benefit": "10% bonus to SIGINT",
+      "makes": [],
+      "points": 220,
+      "skills": {
+        "physics": 0.7,
+        "humanities": 0.3
+      },
+      "requires": [
+        "advanced-signals"
+      ],
+      "needs": "",
+      "findings": "Their keys are derived from a few dozen texts, chiefly scripture and family records, and a thrall who sets up a key for one nest reuses it elsewhere. Content cannot be read at will, but intercepts now show much more of who is in contact with whom.",
+      "assessment": "Their traffic is not readable at will, but its structure now is. Recommend that SIGINT evidence be weighted accordingly in the section's assessments.",
+      "notes": "",
+      "origin": "cryptanalysis",
+      "x": 540,
+      "y": 1440
+    },
+    {
+      "id": "psychophysiology",
+      "title": "Credibility assessment",
+      "line": "alive",
+      "problem": "Source reliability is currently assessed by officer judgment and, at some stations, by polygraph examination. Polygraph examination records physiological arousal, not deception, and is not a reliable basis for source validation (National Research Council, 2003). Methods with stronger empirical support are available. The Concealed Information Test (CIT) measures recognition of case-specific details. Cognitive-load interviewing uses reverse-order recall and the staged disclosure of evidence. Verifiability assessment counts the details in an account that can be independently checked. This study will train section personnel in these methods with forensic psychologists, and determine whether they apply to thralls acting under a master's instruction.",
+      "benefit": "10% bonus to CI",
+      "makes": [],
+      "points": 200,
+      "skills": {
+        "psychology": 0.7,
+        "biology": 0.3
+      },
+      "requires": [
+        "advanced-signals"
+      ],
+      "needs": "",
+      "findings": "The methods performed as reported in the literature. No single behavioural indicator of deception was identified. Thralls differed from human sources in three respects. Their accounts remained consistent under reverse-order recall. Their accounts contained few verifiable details. On CIT they showed a recognition response to details specific to their master's house. Source accounts are now assessed primarily on verifiable content.",
+      "assessment": "Polygraph results will no longer be used in source validation. Recommend that counter-intelligence apply CIT, cognitive-load interviewing and verifiability assessment to all sources in contact. Expected result: earlier identification of doubles.",
+      "notes": "",
+      "origin": "psychophysiology",
+      "x": 540,
+      "y": 1358
+    },
+    {
+      "id": "trace-evidence",
+      "title": "Trace evidence",
+      "line": "see",
+      "problem": "Cover-ups of our scenes and theirs currently rely on experience. This study will train cover-up teams in what a forensic laboratory recovers from a scene.",
+      "benefit": "Cover-ups are 10 points likelier to succeed.",
+      "makes": [],
+      "points": 120,
+      "skills": {
+        "physics": 0.6,
+        "biology": 0.4
+      },
+      "requires": [],
+      "needs": "",
+      "findings": "A police laboratory examines fibres, glass, soil and bloodstain patterns. Teams now know what must be removed before it arrives.",
+      "assessment": "Teams know what to remove before a police laboratory arrives. Recommend that every cover-up team be briefed to this standard.",
+      "notes": "",
+      "origin": "trace-evidence",
+      "x": 0,
+      "y": 1990
+    },
+    {
+      "id": "routing",
+      "title": "Non-attributable Routing",
+      "line": "alive",
+      "problem": "Our analysts need to do persistent research and monitoring of resources that are likely under vamp control. We need advanced signal cloaking.",
+      "benefit": "10% bonus to OSINT",
+      "makes": [],
+      "points": 150,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [],
+      "needs": "",
+      "findings": "With a mass spectrometer, a single tooth places a person's childhood within a few hundred kilometres. Open-source searches can begin from the correct town.",
+      "assessment": "A single tooth narrows a person's origin to a region. Recommend routine sampling of the dead recovered in the field.",
+      "notes": "",
+      "origin": "stable-isotopes",
+      "x": 0,
+      "y": 1276
+    },
+    {
+      "id": "genealogy",
+      "title": "Forensic genetic genealogy",
+      "line": "alive",
+      "problem": "The houses convert people they know, including siblings, cousins and children. Human DNA from a sample, run against public genealogy databases, could identify a relative still outside. This study will establish the method.",
+      "benefit": "Each tissue sample brought home has a 25% chance of a HUMINT lead on its house.",
+      "makes": [],
+      "points": 150,
+      "skills": {
+        "biology": 0.7,
+        "humanities": 0.3
+      },
+      "requires": [
+        "vampire-physiology-2"
+      ],
+      "needs": "",
+      "findings": "The method performs as it does in police cold cases. A third cousin in a database narrows the search to one family. A family that has lost a member to a house often has another member with relevant knowledge.",
+      "assessment": "Each sample recovered is a possible route to a family with knowledge of a house. Recommend that all tissue be submitted for genealogy as standard.",
+      "notes": "",
+      "origin": "genealogy",
+      "x": 810,
+      "y": 1358
+    },
+    {
+      "id": "fournier-register",
+      "title": "The Fournier register",
+      "line": "alive",
+      "problem": "This study traces the family lineages to the original Cathar collaborators. We believe that many of those families are still in the vampire periphery. Perhaps not all maintain the same allegiance.",
+      "benefit": "10% bonus to HUMINT",
+      "makes": [],
+      "points": 220,
+      "skills": {
+        "humanities": 1
+      },
+      "requires": [
+        "archives-3"
+      ],
+      "needs": "",
+      "findings": "The register names forty-one households that sheltered the Perfect after 1244. Twenty-six of those surnames remain on the same farms. Agnes has drawn on these families since. Several are assessed as willing to talk.",
+      "assessment": "The families who sheltered the Perfect remain in place, and Agnes has used them for seven centuries. Several are assessed as willing to talk. Recommend that HUMINT officers approach with caution, since some will report the approach to her.",
+      "notes": "",
+      "origin": "fournier-register",
+      "x": 810,
+      "y": 1440
+    },
+    {
+      "id": "trauma-2",
+      "title": "Advanced Trauma II",
+      "line": "kill",
+      "problem": "Current IFAK is not sufficient.",
+      "benefit": "Workshops can now make advanced trauma kits.",
+      "makes": [
+        "Advanced trauma kit"
+      ],
+      "points": 90,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "trauma-1"
+      ],
+      "needs": "",
+      "findings": "Most deaths were from haemorrhage at the limbs and the junctions (groin and armpit), where a vampire's grip tears the vessels. A tourniquet cannot reach a junctional wound. Junctional clamps, haemostatic gauze, cold-stored whole blood in the vehicle and a medic trained to pack a wound prevent most of these deaths. The surgeons confirm this is standard military practice.",
+      "assessment": "Most of our dead could have been saved with the right equipment and training. Recommend advanced trauma kits for every team, and one operative per team trained to use them.",
+      "notes": "",
+      "origin": "combat-surgery",
+      "x": 270,
+      "y": 796
+    },
+    {
+      "id": "vampire-physiology",
+      "title": "Vampire Physiology I",
+      "line": "enemy",
+      "problem": "If we are to be successful in this hunt, we must separate the fact from fiction. By studying the sample we can gain better understanding of the physiological properties of vampires.",
+      "benefit": "As we suspected, there is nothing supernatural about their physiology. It is subject to the same laws of nature as us. It's just different. While the origin and full ",
+      "makes": [
+        "9 mm silver frangible (160)",
+        "5.56 mm silver frangible (240)",
+        "7.62 mm silver frangible (128)",
+        ".338 Lapua silver frangible (40)"
+      ],
+      "points": 75,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "archives-1"
+      ],
+      "needs": "vampire-material",
+      "findings": "The subject is human and carries an integrated retrovirus. The provirus drives tissue repair faster than our instruments can measure; a wound closes under the microscope. The subject cannot synthesise its own haem and must take it from blood. Its skin carries a high load of free porphyrins, which turn light into reactive oxygen that destroys the cell. The post-injury sleep is a metabolic shutdown (torpor) that occurs when repair demand exceeds supply. Fire and light are the only agents observed to overcome the repair. On the bench, silver also inhibited it. The repair enzymes take up silver ions and stall, and a frangible round that breaks into silver particles leaves enough in a wound to delay closure for minutes.",
+      "assessment": "This is the first laboratory description of the enemy, and it changes doctrine. Small arms do not kill them; they hold them in place for light, fire or silver. Recommend immediate issue of silver frangible ammunition to all teams, and parallel study of their weapons, scent and blood.",
+      "notes": "",
+      "origin": "vampire-physiology",
+      "x": 270,
+      "y": 152
+    },
+    {
+      "id": "perfecti-strain",
+      "title": "The Perfecti strain",
+      "line": "hunt",
+      "problem": "Tissue from the Perfecti, the house of Agnes, is the oldest material available. Its viral sequence is expected to be the closest to the original infection. This study will sequence it.",
+      "benefit": "Her strain, nearly whole. To finish it: the elders of other houses, their samples, and their Lineages.",
+      "makes": [
+        "Montsegur Silencer bolt"
+      ],
+      "points": 350,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "provirus",
+        "history-carcassonne"
+      ],
+      "needs": "sample:carcassonne",
+      "findings": "The Perfecti sequence is largely recovered. The sections needed to design a countermeasure against Agnes are missing; eight centuries of her own repair have overwritten them. Every other house has gaps as well, in different places. Completing her sequence requires comparison with the other houses' elders.",
+      "assessment": "Her sequence cannot be completed from her own house's material. We assess that the route to Agnes runs through the other houses' lairs. Recommend that the elders of other houses be destroyed and sampled, and their Lineages sequenced, before an assault on her stronghold is planned.",
+      "notes": "",
+      "origin": "perfecti-strain",
+      "x": 1350,
+      "y": 0
+    },
+    {
+      "id": "stf",
+      "title": "Shear-thickening fluid",
+      "line": "kill",
+      "problem": "A soft vest that stiffened on impact would stop heavier strikes and remain concealable. Shear-thickening fluids flow under slow pressure and lock solid on impact. This study will test an aramid vest impregnated with one.",
+      "benefit": "The workshops can make the STF vest: near plate protection that can still be hidden.",
+      "makes": [
+        "STF vest"
+      ],
+      "points": 250,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [
+        "composite-armour"
+      ],
+      "needs": "",
+      "findings": "Silica particles a few hundred nanometres across, suspended in polyethylene glycol, lock solid in under a millisecond on impact and flow again immediately after. Impregnated into aramid, they stop a claw strike and most pistol rounds at a third of the weight of a plate. The vest still conceals under a jacket.",
+      "assessment": "The vest gives near-plate protection and remains concealable. Recommend it as standard armour for plainclothes and covert operations.",
+      "notes": "",
+      "origin": "stf",
+      "x": 270,
+      "y": 1042
+    },
+    {
+      "id": "boron-carbide",
+      "title": "Boron carbide",
+      "line": "kill",
+      "problem": "Tactical operations do not require concealment, and an operative can carry full plate. This study will produce full-torso plates of hot-pressed boron carbide, the hardest ceramic in defence production, over an STF backing.",
+      "benefit": "The workshops can make heavy plate: the best armour we have, for tactical kit.",
+      "makes": [
+        "Heavy plate"
+      ],
+      "points": 300,
+      "skills": {
+        "physics": 1
+      },
+      "requires": [
+        "stf"
+      ],
+      "needs": "",
+      "findings": "Boron carbide is the third-hardest material known, after diamond and cubic boron nitride. Hot-pressed into full-torso plates over an STF backing, it defeats rifle rounds and spreads a claw strike across the chest. It is heavy and visibly military.",
+      "assessment": "This is the best armour available to the Order, and it cannot be concealed. Recommend issue for tactical operations only.",
+      "notes": "",
+      "origin": "boron-carbide",
+      "x": 540,
+      "y": 878
+    },
+    {
+      "id": "uv-weaponry",
+      "title": "Porphyrin photochemistry",
+      "line": "kill",
+      "problem": "Nullarbor's sun resistance has really puzzled our scientists. Their unique evolutionary adaptation needs to be studied and leveraged against other houses.",
+      "benefit": "The workshops can make UV flares, which vampires won't enter. The lamp can be released: a licensee sells it as a steriliser and pays us for it.",
+      "makes": [
+        "UV flare"
+      ],
+      "points": 150,
+      "skills": {
+        "physics": 0.7,
+        "biology": 0.3
+      },
+      "requires": [
+        "history-nullarbor"
+      ],
+      "needs": "",
+      "findings": "Their porphyrins absorb most strongly between 300 and 410 nanometres. Damage scales with intensity, not total dose. A flash of a few milliseconds at the right band does more than an hour of noon sun. A steady source at that band does less damage, but they will not enter its light while it lasts. A thrown canister of UV diodes and a battery denies ground to them. The same source in a cabinet sterilises an operating theatre in under a minute.",
+      "assessment": "A steady source at the right band denies ground to them and gives a team control of a doorway or corridor. Recommend UV flares for every team, and licensing of the lamp to the hospital trade.",
+      "notes": "",
+      "origin": "uv-weaponry",
+      "x": 810,
+      "y": 1042
+    },
+    {
+      "id": "pheromones",
+      "title": "Pheromone resistance",
+      "line": "kill",
+      "problem": "Survivors and operatives report a sweet, faintly metallic smell immediately before losing the ability to move. This study will isolate the exhaled compound, establish its effect and test whether it can be blocked.",
+      "benefit": "Vampires' domination is weaker: will −10.",
+      "makes": [],
+      "points": 150,
+      "skills": {
+        "biology": 0.6,
+        "psychology": 0.4
+      },
+      "requires": [
+        "history-carcassonne"
+      ],
+      "needs": "vampire-captive",
+      "findings": "The compound is a volatile steroid related to androstenone. It binds vomeronasal and olfactory receptors and triggers a freeze response of a few seconds, during which a victim does not flee and an operative does not evade. A competitive blocker, given as a nasal spray before a raid, occupies the receptors first. Training covers the remainder.",
+      "assessment": "The freeze response can be blocked before contact. Recommend that the blocker be given to every operative before each raid.",
+      "notes": "",
+      "origin": "pheromones",
+      "x": 810,
+      "y": 960
+    },
+    {
+      "id": "haematology",
+      "title": "Haematology",
+      "line": "kill",
+      "problem": "Blood from feeding victims behaves abnormally in the laboratory. It clots late and carries oxygen for longer than normal. This study will identify what in their blood persists in a victim's, and whether it has medical use.",
+      "benefit": "Every operative, and every recruit, gains 5 vitality. The plasma work can be released: a licensee makes and sells it, and pays us for it.",
+      "makes": [],
+      "points": 180,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "trauma-1",
+        "vampire-physiology"
+      ],
+      "needs": "",
+      "findings": "Victims' red cells carry a modified haemoglobin, transferred from the feeder's saliva, that binds oxygen more tightly and releases it more slowly in muscle. In small quantities it is harmless and persists for the life of the cell. A course of the purified protein measurably raised a volunteer's endurance and tolerance of blood loss within a month. The same work yields a synthetic plasma that clots on demand.",
+      "assessment": "A protein recovered from their victims makes our operatives harder to kill, with a lasting effect. Recommend the course for every operative and recruit, and licensing of the plasma work.",
+      "notes": "",
+      "origin": "haematology",
+      "x": 540,
+      "y": 960
+    },
+    {
+      "id": "trauma-3",
+      "title": "Advanced Trauma III",
+      "line": "kill",
+      "problem": "Operatives may need to perform missions back to back. We have to provide medical support in flight.",
+      "benefit": "Workshops can configure jets with inflight surgical support module.",
+      "makes": [
+        "Jet surgical module"
+      ],
+      "points": 150,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "trauma-2"
+      ],
+      "needs": "",
+      "findings": "",
+      "assessment": "",
+      "notes": "Let's change the module to where it just heals units instantly instead of using up IFAK",
+      "origin": null,
+      "x": 540,
+      "y": 796
+    },
+    {
+      "id": "new-topic",
+      "title": "Combat Stims",
+      "line": "kill",
+      "problem": "Using feral tissue samples we can generate combat stimulants that would allow our operatives to keep up with feral vampires",
+      "benefit": "",
+      "makes": [
+        "stimpack"
+      ],
+      "points": 150,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "feral-neuropathology"
+      ],
+      "needs": "",
+      "findings": "",
+      "assessment": "",
+      "notes": "Need a new item - a stimpack. Consumable, you make 4 out of feral vamp tissue sample. Restores TU to 100%.",
+      "origin": null,
+      "x": 1080,
+      "y": 796
+    },
+    {
+      "id": "genetic-obfuscation",
+      "title": "Genetic Obfuscation",
+      "line": "see",
+      "problem": "There are ways to hide the true nature of vampire cell tissue without destroying its scientific value to the pharmaceutical community",
+      "benefit": "Selling tissue samples on dark web costs 2 secrecy instead of 4",
+      "makes": [],
+      "points": 250,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "routing",
+        "vampire-physiology-2"
+      ],
+      "needs": "",
+      "findings": "",
+      "assessment": "",
+      "notes": "",
+      "origin": null,
+      "x": 810,
+      "y": 1990
+    },
+    {
+      "id": "humint-training",
+      "title": "Advanced Case Officer Training",
+      "line": "see",
+      "problem": "The Inquisition has tremendous amount of experience running deep cover agent networks and developing penetrations into organizations. We must leverage that experience.",
+      "benefit": "Player can now build tradecraft academy on base",
+      "makes": [],
+      "points": 210,
+      "skills": {
+        "humanities": 0.5,
+        "psychology": 0.5
+      },
+      "requires": [
+        "trace-evidence",
+        "archives-2"
+      ],
+      "needs": "",
+      "findings": "",
+      "assessment": "",
+      "notes": "",
+      "origin": null,
+      "x": 540,
+      "y": 1990
+    },
+    {
+      "id": "narrative-control",
+      "title": "Narrative Control",
+      "line": "see",
+      "problem": "We want to study how House Ashgrove was able to totally dominate the narrative. They were able to get ahead of any story and shape the public discourse in favorable direction. ",
+      "benefit": "Being seen by a civilian during an operation has a 50% chance of having no impact on secrecy.",
+      "makes": [],
+      "points": 200,
+      "skills": {
+        "psychology": 0.5,
+        "humanities": 0.5
+      },
+      "requires": [
+        "analysis-ashgrove"
+      ],
+      "needs": "",
+      "findings": "",
+      "assessment": "",
+      "notes": "",
+      "origin": null,
+      "x": 810,
+      "y": 2072
+    },
+    {
+      "id": "advanced-ballistics",
+      "title": "Advanced Ballistics",
+      "line": "kill",
+      "problem": "Dealing with hardened Huaca fighters up close is incredibly dangerous. We need a more effective stand-off tool.",
+      "benefit": "Player can build CADEX long range sniper rifle",
+      "makes": [
+        "cadex rifle"
+      ],
+      "points": 150,
+      "skills": {
+        "biology": 1
+      },
+      "requires": [
+        "analysis-sahel"
+      ],
+      "needs": "",
+      "findings": "",
+      "assessment": "",
+      "notes": "Need to move/add all appropriate ammo here",
+      "origin": null,
+      "x": 800,
+      "y": 570
+    }
+  ],
+  "goal": "history-carcassonne",
+  "scientists": 10
+}

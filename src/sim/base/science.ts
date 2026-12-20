@@ -6,12 +6,13 @@
 import { APTITUDE_MIDDLE, POINTS_PER_DAY, RESEARCH_PACE } from "../../data/aptitudes";
 import {
   projectById,
+  RESEARCH_EFFECTS,
   STUDY_ROOM_WORDS,
   type Need,
   type ProjectDef,
   type StudyRoom,
 } from "../../data/research";
-import { bloodlineById } from "../../data/bloodlines";
+import { AGNES, BLOODLINES, bloodlineById } from "../../data/bloodlines";
 import { sampleId, sampleOf, type SampleHouse } from "../../data/equipment";
 import { stockAt } from "../people/equipment";
 import { requirementOf, skillOn } from "../people/aptitudes";
@@ -40,7 +41,11 @@ export function researchTeam(s: GameState, p: ProjectDef) {
   }
   return {
     scientists: people.length,
-    rate: POINTS_PER_DAY * RESEARCH_PACE * (total / APTITUDE_MIDDLE),
+    rate:
+      POINTS_PER_DAY *
+      RESEARCH_PACE *
+      (total / APTITUDE_MIDDLE) *
+      (s.engineering.done.includes("lab-refit") ? RESEARCH_EFFECTS.labRefit : 1),
     skill: people.length ? plain / people.length : 0,
   };
 }
@@ -90,13 +95,24 @@ export const sampleNeedHouse = (need: Need | undefined): string | null =>
 export const holdsElderSample = (b: Installation, house: string) =>
   stockAt(b, sampleId("elder", house as SampleHouse)) > 0;
 
+/** The houses whose elders the Provirus needs: every one but hers (she is the last to fall). */
+export const ELDER_HOUSES = BLOODLINES.filter((x) => x.id !== AGNES).map((x) => x.id);
+
+/** An elder's sample of every house but hers at a base. */
+export const holdsAllElders = (b: Installation) =>
+  ELDER_HOUSES.every((h) => holdsElderSample(b, h));
+
 /** A need for material in a laboratory: any vampire material, or one house's sample. */
 export const isMaterialNeed = (need: Need | undefined): need is Need =>
-  need === "vampire-material" || need === "feral-sample" || !!sampleNeedHouse(need);
+  need === "vampire-material" ||
+  need === "feral-sample" ||
+  need === "elders" ||
+  !!sampleNeedHouse(need);
 
 export const holdsMaterial = (b: Installation, need: Need) => {
   const house = sampleNeedHouse(need);
   if (need === "feral-sample") return holdsFeralSample(b);
+  if (need === "elders") return holdsAllElders(b);
   if (!house) return holdsVampireMaterial(b);
   return need.startsWith("elder:") ? holdsElderSample(b, house) : holdsHouseSample(b, house);
 };
@@ -106,6 +122,8 @@ export function materialWords(need: Need): string {
   const house = sampleNeedHouse(need);
   if (need === "feral-sample")
     return "Needs a feral vampire's tissue sample at a base with a laboratory and a scientist.";
+  if (need === "elders")
+    return `Needs a tissue sample from the elder of every house but the Perfecti (${ELDER_HOUSES.map((h) => bloodlineById(h)?.short ?? h).join(", ")}), all at a base with a laboratory and a scientist.`;
   return house
     ? `Needs a tissue sample from ${need.startsWith("elder:") ? "an elder" : "a vampire"} of ${bloodlineById(house)?.name ?? house} at a base with a laboratory and a scientist.`
     : "Needs a tissue sample or a captive vampire at a base with a laboratory and a scientist.";
