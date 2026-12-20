@@ -70,7 +70,7 @@ export function objectives(s: GameState): Objective[] {
           text: narrowed
             ? `Pinpoint her lair: somewhere in ${regionById(lairAt.regionId)?.name ?? "her homelands"}`
             : "Find her lair",
-          tip: "Her lieutenants know where she sleeps. One of them alive, or what they carry, will tell us.",
+          tip: "Her lieutenants know where she sleeps. We need one of them alive, or at least their phones and laptops.",
         });
       if (den) out.push({ text: `Raid the ${agnes} den in ${den.city}` });
       else if (st.act !== 1 && !lairPinpointed(net))

@@ -38,7 +38,7 @@ export function changeSecrecy(
       kind: "open-war",
       scene: "newscast",
       title: "The Masquerade is broken",
-      body: "The Order's existence is now public, ending eight centuries of secrecy. The Holy See has acknowledged the Order, and the bloodlines are no longer concealing themselves. This is open war.",
+      body: "The Order's existence is now public, ending eight centuries of secrecy. The Holy See has denied any knowledge of the Order, and the bloodlines are no longer concealing themselves. This is open war.",
     });
   }
 }

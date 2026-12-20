@@ -109,7 +109,8 @@ export const ELDERS: Record<string, Elder> = {
     title: "The Salt Queen of the Sahel Brood",
     portrait: "zahra.jpg",
     bio: "Zahra ran salt caravans across the Sahara in the 1340s, when slabs cut at the mines of Taghaza, in the desert north of Timbuktu, were carried south to the markets of the Mali empire. About 1340 she was turned on the Timbuktu road by a woman travelling with a Majorcan trader (see Archives II).\n\nWhen the Taghaza mines were abandoned at the end of the sixteenth century, the trade moved to Taoudenni, and Zahra moved with it; the name she is known by dates from then. She has built the brood as she built her caravans. She selects and breeds thralls for endurance as she once bred camels, and the brood grows slowly and is hard to wear down.\n\nIts holdings follow the old routes: transport, mining and the security that guards them, from the Maghreb to the Cape.\n\nShe is the eldest of the five lesser elders by nearly three centuries. Brood detainees place only one figure above her: a woman from the north, whom they do not name, and whose envoys Zahra receives standing.",
-    reveal: "Tread carefully, young Inquisitor. For you are treading on the bones of your predecessors.",
+    reveal:
+      "Tread carefully, young Inquisitor. For you are treading on the bones of your predecessors.",
     prompt:
       "a commanding Saharan woman, apparent age 45, dark skin, indigo veil drawn back from her face, silver and amber jewellery, a heavy indigo robe, standing in a lamplit desert fortress of salt-block walls at night",
   },

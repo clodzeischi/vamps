@@ -67,7 +67,7 @@ const GOALS: Record<string, Goal> = {
   station: {
     id: "station",
     text: "Build a SIGINT station elsewhere in Europe",
-    tip: "Right-click land in another European region and choose New SIGINT station. A station collects in its region for the section.",
+    tip: "Right-click on a region in Europe other than Italy and select New SIGINT station. SIGINT stations collect intelligence from the region's communications.",
     done: (s) =>
       s.installations.some(
         (i) =>
@@ -126,10 +126,10 @@ const STEPS: Step[] = [
     title: "The laboratory",
     body: (s) =>
       `Hello! Anna Lehmann, head of research. Welcome to the laboratory. Mind the cables; we are still unpacking.\n\n` +
-      `The short version: research is how we stop losing people. Everything we learn in here ends up in a magazine, a vest or a medic's bag, and I would like every one of your operators to come back through that door. We work in four fields: Biology, Psychology, Physics and Humanities. Each proposal lists the ones it draws on, so hire with that in mind. The right scientist in the right field saves weeks.\n\n` +
-      `I would start with the Vatican Digital Archives. Eight hundred years of inquisitors' notes, and nobody has ever been able to search them properly. I suspect they knew more than we do, which is a little embarrassing for us, but useful.` +
+      `The short version: research is a major pillar of any campaign. We work in four fields: Biology, Psychology, Physics and Humanities. Each proposal lists the ones it draws on, so hire with that in mind. The right scientist in the right field saves weeks.\n\n` +
+      `I would start with the Vatican Digital Archives. We have 800 years' worth of documents. As much as I would love for your team to go through them over the next six months, I suspect they may have other things to do. Let me and my team dig into those records and distil them into something actionable.` +
       (advisorOf(s, "engineering")
-        ? `\n\nYou should also meet Matteo Conti, who runs the workshops. Anything we work out, he builds.`
+        ? `\n\nYou should also meet Matteo Conti, who runs the workshops. We work very closely with the workshops, since they basically build all of our ideas.`
         : ""),
   },
   {
@@ -144,7 +144,7 @@ const STEPS: Step[] = [
       `Matteo Conti. I keep the workshops running.\n\n` +
       `Here we can rapidly prototype new designs, improve our existing weapons and equipment, or build anything else for the mission.\n\n` +
       `Our projects fall into four broad categories: Ballistics, Avionics, Electronics and Chemistry. A ballistics expert will help build ammunition and weapons faster.\n\n` +
-      `Some projects are to build new things, other projects are to improve existing items. May I suggest that if you intend to deploy an armed team into a European city, you convert some of your H&K 416 rifles into suppressed variants? ` +
+      `Some projects are to build new things, other projects are to improve existing items. I recommend we start by fitting suppressors to some of your rifles, especially if you plan to deploy your team to a populated area. ` +
       `You probably don't want to wake up the whole town.`,
     goals: [GOALS.suppressed!],
   },
@@ -158,8 +158,8 @@ const STEPS: Step[] = [
     body: () =>
       `Before I took this job, I ran the Order's intelligence branch. I know the work well, and I will be glad to advise you.\n\n` +
       `Agnes is an adversary like no other. It is safe to assume that she is the oldest, wisest, and most dangerous creature on Earth. She has tremendous resources and resolve.\n\n` +
-      `The intelligence section works on tasks one at a time. You can tell them to work a specific target, or to build a pool of potential sources in a region. Each task draws on expertise in its own discipline: investigating leads, for example, leans heavily on counterintelligence.\n\n` +
-      `To find her you will need every intelligence tool we have, from SIGINT to human sources. Find her before she finds us. Begin by building a network in France and Benelux. ` +
+      `The OPV's intelligence section works on tasks one at a time. You can tell them to work a specific target, or to build a pool of potential sources in a region. Each task draws on expertise in its own discipline: investigating leads, for example, leans heavily on counterintelligence.\n\n` +
+      `To find her you will need every intelligence tool we have, from SIGINT to human sources. Find her before she finds us. Begin by building an agent network in France and Benelux. ` +
       `Also look at our SIGINT coverage and consider building another station in Europe.`,
     goals: [GOALS.informant!, GOALS.station!],
   },
@@ -171,7 +171,7 @@ const STEPS: Step[] = [
     body: (s) => {
       const nest = s.sites.find((x) => x.bloodline === AGNES && x.kind === "nest");
       return (
-        `A nest of hers${nest ? ` in ${nest.city}` : ""}: the first of her people within our reach in a very long time. Send a small team, four operators in plain clothes with weapons they can hide, and handle it quietly.\n\n` +
+        `A nest of hers${nest ? ` in ${nest.city}` : ""}: she is careful, but her people are not always. Send a small team, four operators in plain clothes with concealable weapons, and handle it quietly.\n\n` +
         `Time your assault carefully. A strike by day risks exposing the team; a strike by night is dangerous, because they are awake and hunting.`
       );
     },
@@ -198,7 +198,7 @@ const STEPS: Step[] = [
     title: "Bring one back",
     body: (_s, voice) =>
       (voice === "science"
-        ? `I was up half the night with the Montségur registers. The inquisitors were so close! They described all of it correctly and had no way to explain any of it. We do. Bring me a piece of one and I can tell you what they are, and what puts them down for good.\n\nPlease be careful getting it. Whatever bit those guards in 1244 still bites.\n\n`
+        ? `I was up late with the Montségur registers. The Inquisition made very detailed notes, but they lacked the modern science to make sense of any of it. If you can bring me a tissue sample from a vampire, we might be able to understand our target better than the old Inquisition ever could.\n\nJust be careful. They are extremely dangerous up close.\n\n`
         : `The laboratory reports that the vampire condition appears to have a defined set of biological characteristics that can be studied and understood. They are requesting a tissue sample.\n\n`) +
       `Bring back a tissue sample using a biopsy kit, or a live specimen.`,
     goals: [GOALS.biopsy!],
@@ -216,8 +216,8 @@ const STEPS: Step[] = [
     ready: (s) => s.coverUps.some((c) => !!templateById(c.template)),
     title: "Keeping it quiet",
     body: () =>
-      `Sometimes this war spills into public view. When it does, we may have a chance to change the story that is told about it.\n\n` +
-      `Secrecy is the Order's most important armor. If it fails completely, everything we do becomes public and the war becomes an open one, on terms we do not choose. Protect it as much as you can.`,
+      `Sometimes this war spills into public view. Occasionally we get a chance to shape the story before it spreads.\n\n` +
+      `Secrecy is the Order's most important armour. If it fails completely, everything we do becomes public and the war becomes an open one, on terms we do not choose. Protect it as much as you can.`,
   },
 ];
 
