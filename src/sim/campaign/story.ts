@@ -224,7 +224,7 @@ export const isEurope = (regionId: string) => regionById(regionId)?.group === "E
 /** Act 2: no building or operations in Europe. */
 export const europeClosed = (s: GameState) => s.story.act === 2;
 export const EUROPE_CLOSED =
-  "Europe is closed to us: it has turned against the Church since Padova fell.";
+  "Europe is closed to us: Agnes and her allies turned it against the Church.";
 export const lesserBroken = (s: GameState) => LESSER.filter((id) => isDestroyed(s, id)).length;
 
 /** Share of the Holy See's stipend that reaches the Order. */
@@ -298,7 +298,7 @@ export function theFall(
     holdDefence(s, "fall", AGNES, padova, {
       title: `${padova.name}: the Serpenta Sigil`,
       body:
-        `${padova.name} is under assault at dusk by a force larger than our estimates of the Sigil's strength. The base cannot be held. Hold the stairs as long as possible while the staff evacuate by the roof to the runway, then withdraw. Our jets there take ${fallSeats(s)}, operators first. The fusion centre and the SIGINT centre are being destroyed per the drill.` +
+        `${padova.name} is under assault by the Serpenta Sigil. The base cannot be held. Hold the stairs as long as possible while the staff evacuate by the roof to the runway, then withdraw. Our jets there take ${fallSeats(s)}, operators first. The classified materials are being destroyed per the drill.` +
         (sampleAtStake(s, padova)
           ? `\n\nThe Perfecti Sample is in the laboratory. An operator must carry it out by the roof: it is what she has come for.`
           : ""),
@@ -506,7 +506,7 @@ export function theFall(
       `Valsecchi, on the reserve channel, from a room in the Apostolic Palace that I am assured is not monitored.\n\n` +
       `The Holy See can no longer support the Order openly. Our accounts are monitored, our allies are under pressure, and some in the Curia are now in contact with her. Officially, the Order no longer exists. ` +
       `Nonetheless, the war continues. I will pass you what I can: leads, funds, and whatever I learn of her activity in Europe.\n\n` +
-      `This channel stays open.`,
+      `This channel stays open. Be safe.`,
     regionId: refuge.regionId,
     pos: refuge.pos,
   });
@@ -515,7 +515,9 @@ export function theFall(
     speaker: "cardinal",
     title: "Standing orders",
     body:
-      `We have been dealt a major setback. We lost Europe. For now. There are still five lesser houses who are using people as food, and multiplying in numbers. We are still duty-bound to protect the people from this ancient adversary. It is imperative that you continue the OPV operations. We still have access to some parts of Africa, North and South America, and Australia.\n\n` +
+      `We have been dealt a major setback. We lost Europe. For now. There are still five lesser houses that are using people as food, and multiplying. ` +
+      `We are still duty-bound to protect the people from this ancient adversary. It is imperative that you continue the OPV operations. We still have access to ` +
+      `some parts of Africa, North and South America, and Australia.\n\n` +
       frontsBriefing(),
     regionId: refuge.regionId,
     pos: refuge.pos,
@@ -565,13 +567,13 @@ export const DISPATCHES: { title: string; body: string }[] = [
     title: "The Swiss Guard",
     body:
       `Two Swiss Guards were found at the foot of the Leonine Wall, exsanguinated. The Vatican has announced a training accident. The Guard does not accept that account.\n\n` +
-      `Their commandant came to me privately last night and asked whether the Order is recruiting. I told him to wait. When we return to Europe, his men will be useful.`,
+      `Their commandant came to me privately last night and we talked for a while. He was trying, obliquely, to find out whether the Order still exists. I told him to be patient.`,
   },
   {
     title: "Beneath a castle",
     body:
-      `A geologist has sent me unpublished survey data: rock-cut chambers beneath a castle in her homelands, older than the castle itself. The geologist has since relocated abruptly to Canada and declines to discuss it, and the survey does not name the castle.\n\n` +
-      `Her line began at Montségur, but she has not slept there in centuries. I assess she sleeps beneath one of the old fortresses of Europe, under a family that has kept it for her. Continue against her allies; when they are broken, we will find which.`,
+      `An old source of mine recently sent me a snippet from a geological survey: rock-cut chambers under an old castle. The survey does not name the location.\n\n` +
+      `We think the structure below the surface is massive.`,
   },
   {
     title: "A warning",
@@ -614,7 +616,7 @@ function theReturn(s: GameState) {
     title: "The return",
     body:
       `Valsecchi, on an open line. The laboratory's news has reached the Curia: we hold a weapon made against her alone. Cardinals who would not take my calls are requesting meetings, and the Holy See has restored most of the stipend.` +
-      `\n\nEurope has not forgiven us, and she will expect us. Get our people back in through those who can open the doors, find her lair, and end it.`,
+      `\n\nEurope is still under her control, and she will expect us. Get our people in as we would anywhere denied to us: through our support agents. Find her lair, and end it.`,
   });
   addLog(s, "Act III: the return to Europe.", "good");
 }
@@ -645,8 +647,8 @@ export function exposeOrder(s: GameState) {
     speaker: AGNES,
     title: "Agnes exposes the Order",
     body:
-      `Secrecy has failed, and Agnes acted immediately. Within the hour every major newsroom in Europe had the Order's files: the raids, the disappearances, the Vatican's funding. The Holy See disowned us before nightfall.` +
-      `\n\nThe stipend and all protection are withdrawn. The bloodlines are no longer concealing themselves. This is open war, without state or Church support.`,
+      `Secrecy has failed, and Agnes acted immediately. Within the hour every major newsroom in Europe had the Order's files: the raids, the disappearances, the Vatican's funding. The Holy See is denying everything.` +
+      `\n\nThe stipend and all protection are withdrawn. This is open war now, without state or Church behind us.`,
   });
 }
 
@@ -734,7 +736,7 @@ function cardinalsContact(s: GameState) {
     lead,
     `I still have friends in parishes all over the world. They may not fully know what it is we do, but they are friends of the Order, and from time to time they will forward us tips and leads. Some will be good, some bad: pay attention to the analysts' confidence.\n\nThe first has come in already. A parishioner here in Europe may have found a Perfecti nest.` +
       (s.story.guidance
-        ? `\n\nOpen a file on them from the lead, then send one operative in civilian clothes to the first meeting. A first meeting is mostly listening: who they are, what they saw, whether they can be trusted.`
+        ? `\n\nOpen a file on them from the lead, then send one operative in civilian clothes to the first meeting. Developing a source takes time, patience, and money. A first meeting is mostly listening: who they are, what they saw, whether they can be trusted.`
         : ""),
   );
 }
@@ -749,8 +751,8 @@ const BEATS: Beat[] = [
         speaker: "cardinal",
         title: "OPV's Standing Orders",
         body:
-          `From Cardinal Ettore Valsecchi, OPV. The Order is the Vatican's clandestine service, and has been at war with the Serpenta Sigil for eight hundred years. The Sigil is a vampire bloodline, led by Agnes of Toulouse. We have never had the means to fight any house but hers: our resources are finite, and secrecy is the condition of our existence.\n\n` +
-          `That has changed. The work of the last few years, in our laboratory and in our files, has given us a chance at her that the Order has not had in centuries. She is in Europe; where, we do not know. That is what we will find out.\n\n` +
+          `From Cardinal Ettore Valsecchi, OPV. The Order is the Vatican's clandestine service, and has been at war with the Serpenta Sigil for eight hundred years. The Sigil is a vampire bloodline, led by Agnes of Toulouse. She is a cunning enemy. Our resources are finite, and secrecy is the condition of our existence.\n\n` +
+          `The work of the last few years, in our laboratory and in our files, has given us a chance at her that the Order has not had in centuries. She is somewhere in Europe; we don't know where precisely. That is what we will find out.\n\n` +
           `You have command of Base Padova: its laboratory, its workshops, its SIGINT centre and a small team of operators. The Church has contacts worldwide who are willing to assist.\n\n` +
           (s.story.guidance
             ? `Begin with the laboratory. Speak to Dr. Lehmann, our head of research, and have her start on the Vatican Digital Archives.\n\n`
@@ -779,7 +781,7 @@ const BEATS: Beat[] = [
         title: "Out of reach",
         body:
           `Every line of inquiry in Europe converges on Agnes and the Serpenta Sigil: the money, the couriers, the cardinals who stopped returning our calls.\n\n` +
-          `There the trail ends. Her location is unknown, as is the size of her following. She has operated for eight hundred years and is assumed to know our people by name. For now she is beyond our reach. We should not assume the reverse.`,
+          `There the trail ends. Her location is unknown, as is the size of her following. We've fought her for generations, but to her this is all a single lifetime. We must assume that she knows more about us than we know about her.`,
       });
     },
   },

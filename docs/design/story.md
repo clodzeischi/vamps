@@ -202,7 +202,7 @@ held in Europe are lost without a word.
 from the Douala cell and whatever the player built abroad. It opens on
 the cardinal's **standing orders** (user, draft): "We have been dealt a
 major setback. We lost Europe. For now. There are still five lesser
-houses who are using people as food, and multiplying in numbers. We are
+houses that are using people as food, and multiplying. We are
 still duty-bound to protect the people from this ancient adversary. It is
 imperative that you continue the OPV operations. We still have access to
 some parts of Africa, North and South America, and Australia." No house is
