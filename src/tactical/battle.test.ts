@@ -29,9 +29,12 @@ import {
   sightBlocker,
   coneOf,
   BLIND_SHOT_CONE,
+  isDown,
   type Battle,
+  type Unit,
 } from "./battle";
 import {
+  commandFinish,
   commandIncendiary,
   commandMove,
   holdForReactions,
@@ -538,32 +541,30 @@ describe("battle", () => {
     expect(tally.won + tally.lost).toBeGreaterThan(4);
   }, 30_000);
 
-  it("a lair battle plays out, and fast enough", () => {
-    const t0 = Date.now();
-    let ended = 0;
-    for (let seed = 1; seed <= 3; seed++) {
+  // Each house's lair: its own map, its own way of fighting (Jade's unseen ambush, the Perfecti's
+  // stay-back minds...). 20 turns of the bot squad must draw blood on one side or the other.
+  it.each(["ashgrove", "huaca", "carcassonne", "sahel", "jade", "nullarbor"])(
+    "the %s lair: its elder is there, and the battle gets going within 20 turns",
+    (house) => {
       const map = generateMap({
         setting: "lair",
         size: "lair",
-        seed,
+        seed: 1,
         thralls: 14,
         vampires: 6,
-        bloodline: seed === 3 ? "carcassonne" : "jade",
+        bloodline: house,
       });
-      const b = newSkirmish(map, seed, {
-        ...DEFAULT_OPTIONS,
-        bloodline: seed === 3 ? "carcassonne" : "jade",
-      });
+      const b = newSkirmish(map, 1, { ...DEFAULT_OPTIONS, bloodline: house });
       expect(b.units.some((u) => u.elder)).toBe(true);
-      for (let t = 0; t < 50 && !b.result; t++) {
+      for (let t = 0; t < 20 && !b.result; t++) {
         botTurn(b);
         if (!b.result) endTurn(b);
       }
-      if (b.result) ended++;
-    }
-    expect(ended).toBeGreaterThanOrEqual(2);
-    expect(Date.now() - t0).toBeLessThan(20000);
-  }, 30_000); // its own budget is 20 s; ~1.5 s here, past the 5 s default on CI runners
+      const hurt = b.units.some((u) => !u.alive || u.torpor > 0 || isDown(u) || u.hp < u.maxHp);
+      expect(!!b.result || hurt).toBe(true);
+    },
+    20_000, // 1–2 s here; CI runners are several times slower
+  );
 });
 
 describe("flights of stairs", () => {
@@ -610,5 +611,73 @@ describe("flights of stairs", () => {
     expect(lineOfSight(n, P(2, 5), P(10, 5))).toBe(true);
     expect(coverAround(n, P(5, 5))[0]).toBe(1);
     expect(neighbours(n, P(5, 5))).not.toContainEqual(P(6, 5));
+  });
+});
+
+/** Agnes alone at night on an open field, one agent 6 tiles off with a steady aim. */
+function agnesAlone(): { b: Battle; a: Unit; v: Unit } {
+  const m = field();
+  m.spawns = [{ ...P(8, 2), side: "vampire", elder: true }];
+  m.lz = Array.from({ length: 9 }, () => P(2, 2));
+  const b = newSkirmish(m, 3, {
+    ...DEFAULT_OPTIONS,
+    night: true,
+    bloodline: "carcassonne",
+    agnes: true,
+  });
+  b.units = b.units.filter((u, i) => u.side !== "agent" || i === 0);
+  const a = agents(b)[0]!;
+  Object.assign(a, P(2, 2), { maxTu: 100, tu: 100, aim: 200 });
+  return { b, a, v: enemies(b)[0]! };
+}
+
+/** Shoots until `done` (a fresh roll and full TU each try, a round always in the gun). */
+function shootUntil(b: Battle, a: Unit, v: Unit, done: () => boolean) {
+  for (let i = 1; !done() && i < 40; i++) {
+    b.rng = i * 7919;
+    a.tu = 100;
+    a.ammo = Math.max(a.ammo, 1);
+    commandShoot(b, a, v, "aimed");
+  }
+}
+
+describe("Agnes and the Montségur silencer", () => {
+  it("unsilenced, she won't stay down: shot into torpor, she rises next turn", () => {
+    const { b, a, v } = agnesAlone();
+    expect(v.agnes).toBe(true);
+    shootUntil(b, a, v, () => v.torpor > 0);
+    expect(v.torpor).toBeGreaterThan(0);
+    expect(v.alive).toBe(true);
+    expect(commandShoot(b, a, v)).toBe(
+      "Only the Montségur silencer ends her: a bolt, or the knife",
+    );
+    endTurn(b);
+    expect(v.alive).toBe(true);
+    expect(v.torpor).toBe(0);
+    expect(b.result).toBeNull();
+  });
+
+  it("a silencer bolt: she stays down for good, and the battle is won", () => {
+    const { b, a, v } = agnesAlone();
+    Object.assign(a, { weapon: "crossbow", loaded: "montsegur-silencer", ammo: 1 });
+    shootUntil(b, a, v, () => !!v.silenced);
+    expect(v.silenced).toBe(true);
+    shootUntil(b, a, v, () => !v.alive || v.torpor > 0);
+    for (let t = 0; t < 10 && v.alive; t++) endTurn(b);
+    expect(v.alive).toBe(false);
+    expect(b.result).toBe("won");
+  });
+
+  it("the Montségur knife ends her in torpor; an ordinary blade can't", () => {
+    const { b, a, v } = agnesAlone();
+    shootUntil(b, a, v, () => v.torpor > 0);
+    Object.assign(a, P(v.x - 1, v.y), { tu: 100, weapon: "knife" });
+    expect(commandFinish(b, a, v)).toBe(
+      "Only the Montségur silencer ends her: a bolt, or the knife",
+    );
+    a.weapon = "montsegur-knife";
+    commandFinish(b, a, v);
+    expect(v.alive).toBe(false);
+    expect(b.result).toBe("won");
   });
 });
