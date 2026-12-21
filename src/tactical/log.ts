@@ -13,9 +13,7 @@ import {
 /** What a throw is called in the log. */
 const THROWN = {
   incendiary: "an incendiary",
-  "uv-flare": "a UV flare",
   flashbang: "a flashbang",
-  strobe: "a strobe",
   sparkle: "a Sparkle",
   frag: "a grenade",
 } as const;

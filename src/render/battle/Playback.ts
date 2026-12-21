@@ -688,7 +688,7 @@ export class Playback {
     at: Pt3,
     tiles: Pt3[],
     lean?: Pt3,
-    item?: "uv-flare" | "flashbang" | "strobe" | "sparkle" | "frag",
+    item?: "flashbang" | "sparkle" | "frag",
     hits: { unit: string; damage: number }[] = [],
     path?: { x: number; y: number; z: number }[],
   ) {
@@ -737,24 +737,16 @@ export class Playback {
         return t >= 1;
       });
     this.view.scene.remove(ball);
-    if (item === "uv-flare") {
-      // A UV flare: no bang, a violet glow where it lands.
-      this.view.fx.flash(to, 0x9a5aff, 3);
-      this.view.figures.setUv([...this.view.figures.uvLit(), ...tiles]);
-      await Promise.all([this.wait(300), back()]);
-      return;
-    }
-    if (item === "flashbang" || item === "strobe" || item === "sparkle") {
-      // A flashbang's bang, a strobe's silent flicker: words where it went off, nothing left behind.
+    if (item === "flashbang" || item === "sparkle") {
+      // A flashbang's bang, a Sparkle's silent flash: words where it went off, nothing left behind.
       if (item === "flashbang") {
         this.soundAt("explosion-grenade", to, { gain: 1.1, rate: 1.25 });
         this.view.fx.flash(to, 0xffffff, 7);
         this.view.fx.shake(0.15);
-      } else if (item === "strobe") this.view.fx.flash(to, 0xf0f4ff, 3.5, 6);
-      else this.view.fx.flash(to, 0xb07aff, 2.5, 3);
+      } else this.view.fx.flash(to, 0xb07aff, 2.5, 3);
       this.popup(
         to.clone().add(new THREE.Vector3(0, 1, 0)),
-        item === "flashbang" ? "BANG" : item === "sparkle" ? "UV" : "FLASH",
+        item === "flashbang" ? "BANG" : "UV",
         "#f4f0d8",
       );
       await Promise.all([this.wait(400), back()]);

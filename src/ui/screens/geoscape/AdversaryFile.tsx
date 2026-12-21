@@ -18,7 +18,7 @@ const CLASSES: { id: DamageClass; name: string; tip: string }[] = [
   { id: "ballistic", name: "Ballistic", tip: "Bullets and blades" },
   { id: "fire", name: "Fire", tip: "Incendiaries, dragon's breath, a burning room" },
   { id: "blast", name: "Blast", tip: "Grenades and rockets" },
-  { id: "uv", name: "UV", tip: "Ultraviolet: lances, flares, UV rounds" },
+  { id: "uv", name: "UV", tip: "Ultraviolet: lances, the Sparkle, UV rounds" },
   { id: "haemolytic", name: "Haemolytic", tip: "Haemolytic rounds, coated blades and bolts" },
   { id: "silver", name: "Silver", tip: "Silver frangible rounds" },
 ];

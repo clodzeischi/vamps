@@ -34,7 +34,6 @@ import {
   onMap,
   RUMMAGE_TU,
   INCENDIARY,
-  UV_FLARE,
   SPARKLE,
   battleRng,
   TRACKER,
@@ -43,7 +42,6 @@ import {
   unstoppable,
   FLASHBANG,
   FRAG,
-  STROBE,
   weak,
   notice,
   enemies,
@@ -341,12 +339,10 @@ export function commandInject(
 }
 
 /** What can be thrown from the pockets and the backpack. */
-export type Throwable = "incendiary" | "uv-flare" | "flashbang" | "strobe" | "sparkle" | "frag";
+export type Throwable = "incendiary" | "flashbang" | "sparkle" | "frag";
 const THROW_WORDS: Record<Throwable, string> = {
   incendiary: "No incendiaries left",
-  "uv-flare": "No UV flares left",
   flashbang: "No flashbangs left",
-  strobe: "No strobes left",
   sparkle: "No Sparkles left",
   frag: "No grenades left",
 };
@@ -382,8 +378,8 @@ export function throwBlocker(
   return null;
 }
 
-/** The tiles a UV flare lights: within its radius, open, and in sight of where it lands. */
-export function flareTiles(b: Battle, p: Pt3, r = UV_FLARE.radius): Pt3[] {
+/** The tiles a flash lights (the Sparkle): within its radius, open, and in sight of where it goes off. */
+export function flareTiles(b: Battle, p: Pt3, r: number): Pt3[] {
   const out: Pt3[] = [];
   for (let dy = -r; dy <= r; dy++)
     for (let dx = -r; dx <= r; dx++) {
@@ -398,12 +394,8 @@ export function flareTiles(b: Battle, p: Pt3, r = UV_FLARE.radius): Pt3[] {
 /** What a grenade landing at `p` reaches (the tiles, and how far that is, in tiles), for the view. */
 export function throwReach(b: Battle, item: Throwable, p: Pt3): { tiles: Pt3[]; radius: number } {
   switch (item) {
-    case "uv-flare":
-      return { tiles: flareTiles(b, p), radius: UV_FLARE.radius };
     case "flashbang":
-      return { tiles: flareTiles(b, p, FLASHBANG.radius), radius: FLASHBANG.radius };
-    case "strobe":
-      return { tiles: flareTiles(b, p, STROBE.range), radius: STROBE.range };
+      return { tiles: blastArea(b, p, FLASHBANG.radius).map((x) => x.q), radius: FLASHBANG.radius };
     case "sparkle":
       return { tiles: flareTiles(b, p, SPARKLE.radius), radius: SPARKLE.radius };
     case "frag":
@@ -421,7 +413,7 @@ export const throwPreview = (b: Battle, u: Unit, p: Pt3) =>
   throwFlight(b.map, leanFor(b, u, p) ?? u, p);
 
 /** Throws a grenade: it flies (throwing.ts) and goes off where it comes to rest. An incendiary lights a
- *  flame there; a UV flare lights the ground round it for good. */
+ *  flame there. */
 export function commandThrow(
   b: Battle,
   u: Unit,
@@ -451,31 +443,7 @@ const thinPath = (path: M3[]) => path.filter((_, i) => i % 3 === 0 || i === path
 
 /** Where the grenade has come to rest, it goes off. */
 function goesOff(b: Battle, u: Unit, p: Pt3, item: ItemId, t: Thrown): BattleEvent[] {
-  if (item === "uv-flare") {
-    const tiles = flareTiles(b, p);
-    for (const q of tiles) (b.uv ??= {})[tileIndex(b, q)] = 1;
-    const events: BattleEvent[] = [
-      { kind: "throw", unit: u.id, at: p, tiles, ...t, item: "uv-flare" },
-      // Quiet: only who sees the thrower, or stands in the glare, learns of it.
-      ...expose(
-        b,
-        u,
-        p,
-        0,
-        tiles.map((q) => unitAt(b, q)),
-      ),
-    ];
-    // Its glare blinds the humans in it (friend or foe) through their side's next turn end.
-    for (const q of tiles) {
-      const v = unitAt(b, q);
-      if (!v || !active(v) || v.kind === "vampire") continue;
-      v.blind = v.side === b.side ? 2 : 1;
-      events.push({ kind: "status", unit: v.id, text: "Blinded", seen: seenByAgents(b, v, v) });
-    }
-    return events;
-  }
   if (item === "flashbang") return flashbang(b, u, p, t);
-  if (item === "strobe") return strobe(b, u, p, t);
   if (item === "sparkle") return sparkle(b, u, p, t);
   if (item === "frag") return frag(b, u, p, t);
   // An incendiary: one big flame where it lies, burning whoever is near by how near, for a few turns.
@@ -512,21 +480,34 @@ function goesOff(b: Battle, u: Unit, p: Pt3, item: ItemId, t: Thrown): BattleEve
   return events;
 }
 
-/** A flashbang: thralls round it lose a turn, an acoustic house's vampires two. Loud. */
+/** A flashbang: everyone it reaches (theirs, ours, bystanders) starts their next turn short of TU, most
+ *  where it goes off and less further out; a photic or acoustic house's vampires twice as short. Loud. */
 function flashbang(b: Battle, u: Unit, p: Pt3, t: Thrown): BattleEvent[] {
-  const tiles = flareTiles(b, p, FLASHBANG.radius);
+  const area = blastArea(b, p, FLASHBANG.radius);
+  const tiles = area.map((x) => x.q);
   const events: BattleEvent[] = [
     { kind: "throw", unit: u.id, at: p, tiles, ...t, item: "flashbang" },
   ];
-  for (const q of tiles) {
+  for (const { q, d } of area) {
     const v = unitAt(b, q);
-    if (!v || v.side !== "enemy" || v.torpor > 0) continue;
-    if (v.kind === "thrall") v.stunned = Math.max(v.stunned ?? 0, FLASHBANG.stun);
-    else if (v.kind === "vampire" && weak(b, "acoustic")) {
-      v.stunned = Math.max(v.stunned ?? 0, FLASHBANG.acoustic);
-      events.push(...notice(b, "acoustic", v, "Reels from the bang"));
-    } else continue;
-    events.push({ kind: "status", unit: v.id, text: "Stunned", seen: seenByAgents(b, v) });
+    if (!v || !active(v) || v.kind === "drone") continue;
+    const house = v.kind === "vampire" ? FLASHBANG_WEAK.find((w) => weak(b, w)) : undefined;
+    const lost = Math.round(
+      FLASHBANG.tu *
+        FLASHBANG.falloff[Math.min(FLASHBANG.falloff.length - 1, d)]! *
+        (house ? FLASHBANG.weak : 1),
+    );
+    v.dazed = (v.dazed ?? 0) + lost;
+    if (house)
+      events.push(
+        ...notice(b, house, v, house === "photic" ? "Seizes in the flash" : "Reels from the bang"),
+      );
+    events.push({
+      kind: "status",
+      unit: v.id,
+      text: `Dazed: −${lost} TU`,
+      seen: v.side === "agent" || seenByAgents(b, v),
+    });
   }
   events.push(
     ...expose(
@@ -538,39 +519,12 @@ function flashbang(b: Battle, u: Unit, p: Pt3, t: Thrown): BattleEvent[] {
     ),
     ...noise(b, p),
   );
+  for (const v of tiles.map((q) => unitAt(b, q)))
+    if (v?.side === "enemy") events.push(...alertPod(b, v.pod));
   return events;
 }
-
-/** A strobe: vampires within range that see it lose half their next turn; a photic house's seize. Silent. */
-function strobe(b: Battle, u: Unit, p: Pt3, t: Thrown): BattleEvent[] {
-  const events: BattleEvent[] = [
-    { kind: "throw", unit: u.id, at: p, tiles: [], ...t, item: "strobe" },
-  ];
-  for (const v of enemies(b)) {
-    if (v.kind !== "vampire" || v.torpor > 0 || !onMap(v)) continue;
-    if (distance(v, p) > STROBE.range || !lineOfSight(b.map, p, v)) continue;
-    if (weak(b, "photic")) {
-      v.stunned = Math.max(v.stunned ?? 0, STROBE.photic);
-      events.push(...notice(b, "photic", v, "Seizes in the strobe"));
-    } else v.slowed = Math.max(v.slowed ?? 0, STROBE.slow);
-    events.push({
-      kind: "status",
-      unit: v.id,
-      text: weak(b, "photic") ? "Stunned" : "Dazzled",
-      seen: seenByAgents(b, v),
-    });
-  }
-  events.push(
-    ...expose(
-      b,
-      u,
-      p,
-      0,
-      enemies(b).filter((v) => distance(v, p) <= STROBE.range),
-    ),
-  );
-  return events;
-}
+/** The houses a flashbang hits twice as hard: its flash (photic), its bang (acoustic). */
+const FLASHBANG_WEAK = ["photic", "acoustic"] as const;
 
 /** The Sparkle: a pulsed-xenon flash. Vampires round it burn (for good), bodies in torpor turn to ash;
  *  people don't feel it. Silent. */

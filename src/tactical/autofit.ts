@@ -37,7 +37,5 @@ export const AUTOFIT = {
     "recon-drone:out": [0.56, 0.061],
     "trauma-kit-adv:won": [0.157, -0.061],
     "trauma-kit-adv:out": [0.158, -0.037],
-    "uv-flare:won": [0.101, 0.012],
-    "uv-flare:out": [0.167, 0.036],
   },
 } as const;

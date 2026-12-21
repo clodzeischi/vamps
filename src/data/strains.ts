@@ -33,7 +33,7 @@ export interface WeaknessDef {
 export const WEAKNESSES: Record<WeaknessId, WeaknessDef> = {
   photic: {
     name: "Photic seizure",
-    effect: "A strobe stuns them for a turn.",
+    effect: "A flashbang's flash costs them twice the TU.",
     rumour: "“Cannot abide the dancing lamp.”",
     built: false,
   },
@@ -51,7 +51,7 @@ export const WEAKNESSES: Record<WeaknessId, WeaknessDef> = {
   },
   acoustic: {
     name: "Acoustic",
-    effect: "A flashbang stuns them for two turns.",
+    effect: "A flashbang's bang costs them twice the TU.",
     rumour: "“Church bells drive them off.”",
     built: false,
   },

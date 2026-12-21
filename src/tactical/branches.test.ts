@@ -1,5 +1,5 @@
 // Step 5a's weapons on the battlescape (docs/design/research.md, "Weapons and ammunition",
-// "Their senses and sleep"): haemolytic and coated rounds, the crossbow, the flashbang and strobe.
+// "Their senses and sleep"): haemolytic and coated rounds, the crossbow, the flashbang.
 import { UV_RESIST } from "../data/ammo";
 import { describe, expect, it } from "vitest";
 import { emptyMap, setTile, T, type BattleMap, type Pt3 } from "./map/map";
@@ -9,7 +9,7 @@ import {
   DEFAULT_OPTIONS,
   finishCost,
   HAEMOLYTIC,
-  STROBE,
+  FLASHBANG,
   UV_ON_BAND,
   inReach,
   tileIndex,
@@ -130,22 +130,45 @@ describe("haemolytic and coated rounds", () => {
   });
 });
 
-describe("flashbang and strobe", () => {
-  it("a flashbang stuns thralls a turn, an acoustic house's vampires two", () => {
-    const b = setup(["acoustic"]);
+describe("the flashbang", () => {
+  it("cuts the next turn of everyone in reach, ours too, most where it goes off", () => {
+    const b = setup();
     const a = agents(b)[0]!;
-    vamp(b).x = 8;
-    vamp(b).y = 4;
+    Object.assign(a, P(6, 5));
     a.gear.stowed = [{ item: "flashbang", in: "pocket0", x: 0, y: 0 }];
-    expect(commandThrow(b, a, P(8, 4), "flashbang")).not.toBeTypeOf("string");
-    expect(thrall(b).stunned).toBe(1);
-    expect(vamp(b).stunned).toBe(2);
-    expect(b.noticed).toEqual(["acoustic"]);
-    const t = thrall(b);
-    t.tu = 50;
+    // On the thrall (8, 5); the vampire (8, 3) and the thrower (6, 5) two tiles off.
+    expect(commandThrow(b, a, P(8, 5), "flashbang")).not.toBeTypeOf("string");
+    const [t, v] = [thrall(b), vamp(b)];
+    expect(t.dazed).toBe(FLASHBANG.tu);
+    expect(v.dazed).toBeGreaterThan(0);
+    expect(v.dazed).toBeLessThan(t.dazed!);
+    expect(a.dazed).toBe(v.dazed);
+    t.tu = t.maxTu;
     daze(b, t);
-    expect(t.tu).toBe(0);
-    expect(t.stunned).toBe(0);
+    expect(t.tu).toBe(t.maxTu - FLASHBANG.tu);
+    expect(t.dazed).toBeUndefined();
+    // The team's own turn starts short too.
+    const [c, d] = [setup(), setup()];
+    agents(c)[0]!.dazed = 20;
+    endTurn(c);
+    endTurn(d);
+    expect(agents(c)[0]!.tu).toBe(agents(d)[0]!.tu - 20);
+  });
+
+  it("costs a photic or an acoustic house's vampires twice as much", () => {
+    const plain = setup();
+    for (const weakness of ["photic", "acoustic"] as const) {
+      const b = setup([weakness]);
+      for (const x of [plain, b]) {
+        const a = agents(x)[0]!;
+        a.gear.stowed = [{ item: "flashbang", in: "pocket0", x: 0, y: 0 }];
+        if (!vamp(x).dazed) commandThrow(x, a, P(8, 4), "flashbang");
+      }
+      // Twice, give or take the rounding.
+      expect(Math.abs(vamp(b).dazed! - 2 * vamp(plain).dazed!)).toBeLessThanOrEqual(1);
+      expect(thrall(b).dazed).toBe(thrall(plain).dazed);
+      expect(b.noticed).toEqual([weakness]);
+    }
   });
 
   it("an M67 hurts everyone in reach, hardest at its centre, and sets nothing alight", () => {
@@ -166,34 +189,6 @@ describe("flashbang and strobe", () => {
     expect(edge).toBeLessThan(centre);
     expect(Object.values(b.fire).some((n) => n > 0)).toBe(false);
     expect(a.gear.stowed).toEqual([]);
-  });
-
-  it("a flashbang leaves an ordinary house's vampires be", () => {
-    const b = setup();
-    const a = agents(b)[0]!;
-    vamp(b).y = 4;
-    a.gear.stowed = [{ item: "flashbang", in: "pocket0", x: 0, y: 0 }];
-    commandThrow(b, a, P(8, 4), "flashbang");
-    expect(vamp(b).stunned).toBeUndefined();
-  });
-
-  it("a strobe costs vampires in sight half a turn; a photic house's seize", () => {
-    const b = setup();
-    const a = agents(b)[0]!;
-    a.gear.stowed = [{ item: "strobe", in: "pocket0", x: 0, y: 0 }];
-    expect(commandThrow(b, a, P(7, 3), "strobe")).not.toBeTypeOf("string");
-    expect(vamp(b).slowed).toBe(STROBE.slow);
-    expect(thrall(b).slowed).toBeUndefined();
-    const v = vamp(b);
-    v.tu = 60;
-    daze(b, v);
-    expect(v.tu).toBe(30);
-    const c = setup(["photic"]);
-    const ac = agents(c)[0]!;
-    ac.gear.stowed = [{ item: "strobe", in: "pocket0", x: 0, y: 0 }];
-    commandThrow(c, ac, P(7, 3), "strobe");
-    expect(vamp(c).stunned).toBe(1);
-    expect(c.noticed).toEqual(["photic"]);
   });
 });
 

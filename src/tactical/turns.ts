@@ -178,6 +178,7 @@ export function endTurn(b: Battle): BattleEvent[] {
   for (const a of agents(b)) {
     a.tu = a.maxTu;
     a.overwatch = false;
+    events.push(...daze(b, a));
   }
   events.push(...startOfTurn(b, "agent"));
   // A dominated agent stands slack-jawed through this turn (half of it, with Discernment of spirits).

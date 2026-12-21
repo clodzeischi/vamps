@@ -57,11 +57,11 @@ export const PRESETS: Record<PresetId, Preset> = {
   street: { weapons: ["pistol", "smg", "smg"] },
   soldier: {
     weapons: ["rifle", "rifle", "shotgun", "shotgun-semi"],
-    vest: "uhmwpe-vest",
+    vest: "soft-vest",
     ifak: 0.8,
   },
   heavy: { name: "Heavy thrall", weapons: ["m249", "m240b"], vest: "stf-vest", hp: 15 },
-  rocketeer: { name: "Rocketeer", weapons: ["rpg"], vest: "uhmwpe-vest" },
+  rocketeer: { name: "Rocketeer", weapons: ["rpg"], vest: "soft-vest" },
   vampire: { weapons: ["rifle", "rifle", "shotgun-semi"] },
   marksman: { name: "Vampire marksman", weapons: ["m110"] },
   armoured: { name: "Armoured vampire", weapons: ["m249"], vest: "heavy-plate" },

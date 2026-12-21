@@ -10,8 +10,8 @@
 //   beside it under half health; finish a vampire in torpor; reload; put up an ISR drone at the
 //   start, sweep a motion tracker when nobody is in sight; launch a recon drone to find them, an
 //   FPV at a group; throw a frag at two or more (or one in cover it can't hit), an incendiary at
-//   a vampire, a UV flare over one by night, a flashbang at two or more of their people, never
-//   where it would catch one of ours (light harms nobody, so it may land nearer); shoot the
+//   a vampire, a flashbang at two or more of them, never where it would catch one of ours (a
+//   bang harms nobody, so it may land nearer); shoot the
 //   best target (aimed when there's time); else move once, keeping a shot's time, to the spot
 //   that best mixes a shot with cover, or toward the goal, keeping near the team.
 // * A drone of ours: a recon drone flies at the nearest enemy, to see it; an FPV flies into one
@@ -34,6 +34,7 @@ import {
   visibleFoes,
   INCENDIARY,
   FRAG,
+  FLASHBANG,
   TU_COST,
   type Battle,
   type BattleEvent,
@@ -161,13 +162,13 @@ function middle(b: Battle): Pt3 | null {
 /** Where a grenade of `item` thrown at `p` would do good: enemies caught, ours not. */
 function throwWorth(b: Battle, a: Unit, item: Throwable, p: Pt3): number {
   const radius =
-    item === "uv-flare" || item === "flashbang"
-      ? 2
+    item === "flashbang"
+      ? FLASHBANG.radius
       : item === "incendiary"
         ? INCENDIARY.radius
         : FRAG.radius;
-  // Light harms nobody: only harm keeps a tile's margin off our own.
-  const margin = item === "uv-flare" || item === "flashbang" ? 0 : 1;
+  // A bang harms nobody: only harm keeps a tile's margin off our own.
+  const margin = item === "flashbang" ? 0 : 1;
   const area = blastArea(b, p, radius + margin).map((x) => x.q);
   const at = (q: Pt3) => unitAt(b, q);
   const caught = area.map(at).filter((u): u is Unit => !!u);
@@ -189,15 +190,10 @@ function throwWorth(b: Battle, a: Unit, item: Throwable, p: Pt3): number {
           ? 30
           : 0;
     case "flashbang": {
-      // Two or more of their people stunned a turn (vampires shrug it off).
-      const people = foes.filter((u) => u.kind !== "vampire" && u.torpor === 0);
-      return people.length >= 2 ? people.length * 15 : 0;
+      // Two or more of them a good part of a turn short.
+      const up = foes.filter((u) => u.torpor === 0);
+      return up.length >= 2 ? up.length * 15 : 0;
     }
-    case "uv-flare":
-      // A vampire by night, not already in the light.
-      return b.night && vamps.some((v) => v.torpor === 0 && !b.uv?.[idx(b.map, v.x, v.y, v.z)])
-        ? 35
-        : 0;
     default:
       return 0;
   }
@@ -206,7 +202,7 @@ function throwWorth(b: Battle, a: Unit, item: Throwable, p: Pt3): number {
 /** The best throw it has (item and tile) at the enemies the team sees, if any is worth it. */
 function bestThrow(b: Battle, a: Unit): { item: Throwable; at: Pt3 } | null {
   let best: { item: Throwable; at: Pt3; v: number } | null = null;
-  const items: Throwable[] = ["frag", "incendiary", "uv-flare", "flashbang"];
+  const items: Throwable[] = ["frag", "incendiary", "flashbang"];
   for (const item of items) {
     if (!stowedOf(a.gear, (x) => x === item).length) continue;
     for (const f of seenFoes(b).concat(

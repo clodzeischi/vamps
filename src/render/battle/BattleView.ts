@@ -198,8 +198,6 @@ export class BattleView {
   /** Every burning tile, on any level (lights the map even where it isn't drawn). */
   /** What's burning: tiles, and incendiaries' flames (`size`: FLAME_SIZE). */
   fires: (Pt3 & { size?: number })[] = [];
-  /** Every tile a UV flare lights, on any level. */
-  uvTiles: Pt3[] = [];
   readonly moon: THREE.DirectionalLight;
   readonly aboveGroup = new THREE.Group();
 
@@ -216,14 +214,6 @@ export class BattleView {
 
   readonly lampMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
 
-  /** UV-lit ground: a faint violet wash. */
-  readonly uvMat = new THREE.MeshBasicMaterial({
-    color: 0x8a4dff,
-    transparent: true,
-    opacity: 0.28,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
   night = true;
   readonly units = new Map<string, UnitView>();
 
@@ -343,7 +333,6 @@ export class BattleView {
     this.scene.add(
       this.geometry.world,
       this.figures.unitGroup,
-      this.figures.uvGroup,
       this.atmosphere.lampGroup,
       this.figures.lootGroup,
       this.figures.floorGroup,
@@ -458,7 +447,6 @@ export class BattleView {
     this.atmosphere.placeLamps(m);
     this.fx.reset();
     this.figures.setFire([]);
-    this.figures.setUv([]);
     this.figures.setLoot([]);
     this.figures.setFloor([]);
     this.figures.setUnits([]);
@@ -647,11 +635,6 @@ export class BattleView {
   /** Burning tiles (index → turns left). */
   setFire(tiles: (Pt3 & { size?: number })[]) {
     return this.figures.setFire(tiles);
-  }
-
-  /** Tiles a UV flare lights. */
-  setUv(tiles: Pt3[]) {
-    return this.figures.setUv(tiles);
   }
 
   /** Items lying on the ground: a small box each, long ones for weapons, a little stack where several lie. */

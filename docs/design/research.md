@@ -63,7 +63,7 @@ what to chase.
 | Vampire Physiology I | Archives I, a vampire sample (or a captive) | **Silver rounds**; tissue sells higher |
 | Analysis: *house* (×6) | Physiology I, a sample of that house | Its band, weaknesses, silver and the three rumours; its **silencer bolt** |
 | Vampire Physiology II | Physiology I | Why light and fire burn them; what the sleep is |
-| Vampire Physiology III | Physiology II | Their senses: **strobe, flashbang** |
+| Vampire Physiology III | Physiology II | Their senses: **flashbang** |
 | Biocontainment | Physiology II, Archives III | The **BSL-4 suite** |
 | The Provirus | Biocontainment, Physiology III, **every elder's sample but the Perfecti's** [BSL-4] | The viral genome; where each house split from the root |
 | The Perfecti strain | Provirus, Analysis: Perfecti, a Perfecti sample [BSL-4] | One infection in 1244, Agnes its root; the **Montségur silencer** and **knife** |
@@ -141,16 +141,16 @@ is designed as a mechanic.
 Each house's strain is rolled from the campaign seed (`data/strains.ts`):
 
 * **Band**: UVB 308, UVA 365 or violet 405 nm. UV gear on band ×1.6;
-  broadband (sun, flares, the Sparkle) ×1.
+  broadband (sun, the Sparkle) ×1.
 * **Two weaknesses** from the pool; no two houses share both.
 * **Silver**: ×0.8–1.5 (Huaca from the top half).
 
 | Weakness | In battle | Rumour |
 |---|---|---|
-| Photic seizure | a strobe stuns them a turn | "Cannot abide the dancing lamp" |
+| Photic seizure | a flashbang costs them twice the TU | "Cannot abide the dancing lamp" |
 | Cold torpor | torpor 2 turns longer | "Sleeps through the winter" |
 | Circadian lock | by day they sleep through gunfire for 2 turns | "The dead sleep at noon" |
-| Acoustic | a flashbang stuns them 2 turns | church bells |
+| Acoustic | a flashbang costs them twice the TU | church bells |
 | One compound | with Pheromone resistance, their domination fails | incense |
 | Thin skin | fire ×1.5 | "The fire takes them like straw" |
 | Slow clotting | a haemolytic hit costs 30% TU, not 20% | "They bleed like the living" |
@@ -197,14 +197,14 @@ sample each).
 
 **Weapons**: Haemolytic chemistry (haemolytic rounds, crossbow and
 bolts) · Metalloporphyrins (after the Provirus: coated knife and bolts) ·
-Porphyrin photochemistry (a Nullarbor sample: UV flare) → Pulsed xenon
+Porphyrin photochemistry (a Nullarbor sample; no gear of its own) → Pulsed xenon
 (Sparkle) → Excimer lasers (excimer lance) · Pyrotechnics (incendiaries) ·
 Advanced ballistics (a Sahel sample: the CADEX and .338 on the market).
 
 **Armour**: Composite armour → Shear-thickening fluid (STF vest) → Boron
 carbide (heavy plate).
 
-**Senses and sleep**: Vampire Physiology III (strobe, flashbang) → Torpor
+**Senses and sleep**: Vampire Physiology III (flashbang) → Torpor
 metabolism (finishing costs 5 TU less) · Vampire sedation (needs vampire
 material: the vampire sedative, an injector and a bolt).
 
@@ -261,9 +261,8 @@ from the start, and ours once we've sold the research and it's got out
 | Silencer bolt | its house's vampire loses its armour and never rises |
 | Montségur silencer, Montségur knife | Agnes silenced; on her in torpor, she dies at once |
 | Chelation bolt | the vampire hit goes feral for 3 turns |
-| UV flare | vampires can't enter the lit tiles |
 | Sparkle | UV to vampires within 2 tiles; bodies in torpor there turn to ash |
-| Strobe / flashbang | dazzle or stun (see the weaknesses) |
+| Flashbang | everyone within 2 tiles, ours too, starts the next turn 50 TU short at the centre, less further out (as the M67); photic and acoustic houses' vampires twice that |
 | Excimer lance | UV: no armour, ×1.6 on band, what they drop is ash; 20 tiles |
 | STF vest, heavy plate | armour 0.35 concealable, 0.65 (with its helmet) |
 | Multispectral goggles | the head: sight in the dark; vampires seen day or night, the Jade Court's hidden too |

@@ -27,7 +27,7 @@ import {
   type ShotMode,
 } from "./ballistics";
 import { FIGURE, LEVEL_H, TILE } from "./map/geometry";
-import { ITEMS, type ItemId } from "../data/equipment";
+import { type ItemId } from "../data/equipment";
 import type { Load } from "../sim/people/inventory";
 import { RESEARCH_EFFECTS } from "../data/research";
 import {
@@ -291,8 +291,6 @@ export function wound(
     return { hit: { unit: t.id, damage: 0, crit: false }, events: dazzled };
   }
   if (vampire && s.side === "agent") damage *= b.mods.vampireDamage;
-  const vest = t.gear?.armour ? ITEMS[t.gear.armour].claws : undefined;
-  if (vest !== undefined && s.kind === "vampire" && WEAPONS[s.weapon].melee) damage *= vest;
   const a = f.ammo;
   // What the team learns of it: as it was before a silencer strips its armour.
   record(b, t, f.class, 1 - resistanceOf(b, t, f.class), f.armour > 0 ? t.armour : undefined);

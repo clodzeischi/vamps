@@ -129,13 +129,15 @@ export interface Unit extends Pt3 {
   lastLoaded?: AmmoId;
   /** Vampires in torpor: fire harm taken (ash at TORPOR_BURN). */
   charred?: number;
-  /** Turns it loses whole (a flashbang, a strobe on a photic house). */
+  /** Turns it loses whole (none sets it now; an older save's flashbang). */
   stunned?: number;
-  /** Blinded (a UV flare, humans): ends of its side's turn left; it sees only next to it. */
+  /** TU its next turn starts short (a flashbang). */
+  dazed?: number;
+  /** Blinded (UV gear's glare, humans): ends of its side's turn left; it sees only next to it. */
   blind?: number;
   /** Enemies: where it last heard one of the team, and when; `loud`: gunfire or a blast (movement.ts sound). */
   heard?: Pt3 & { turn: number; loud?: boolean };
-  /** Share of its next turn's TU lost (a haemolytic hit, a strobe, a vampire sedative it fought off). */
+  /** Share of its next turn's TU lost (a haemolytic hit, a vampire sedative it fought off). */
   slowed?: number;
   /** A thrall put to sleep by a sedative: out of the fight for good, to be taken alive. */
   sedated?: boolean;
@@ -239,7 +241,7 @@ export type BattleEvent =
       lean?: Pt3;
       /** Its flight from the hand to where it came to rest (throwing.ts), in metres. */
       path?: M3[];
-      item?: "uv-flare" | "flashbang" | "strobe" | "sparkle" | "frag";
+      item?: "flashbang" | "sparkle" | "frag";
       /** A frag grenade's harm, unit by unit. */
       hits?: ShotHit[];
     }
@@ -289,8 +291,6 @@ export interface Battle {
   fire: Record<number, number>;
   /** Incendiaries' flames (Paradise Cracked): one big fire each, burning whoever is near it by how near. */
   flames?: Flame[];
-  /** Tiles a UV flare lights for the rest of the fight (index → 1): vampires won't enter them. */
-  uv?: Record<number, 1>;
   /** Research: damage to vampires (UV rounds), how much worse they hit (pheromone blockers), and the mind. */
   mods: {
     vampireDamage: number;
@@ -492,12 +492,9 @@ export const INCENDIARY = {
   radius: 2,
   falloff: [1, 0.6, 0.3] as const,
 };
-/** A UV flare: thrown as far as an incendiary; it lights the tiles within `radius` it can see. */
-export const UV_FLARE = { range: 10, radius: 2 };
-/** A flashbang: thralls within `radius` that see it lose a turn (an acoustic house's vampires two). */
-export const FLASHBANG = { radius: 2, stun: 1, acoustic: 2 };
-/** A strobe: vampires within `range` that see it lose half their next turn (a photic house's, a whole one). */
-export const STROBE = { range: 5, slow: 0.5, photic: 1 };
+/** A flashbang: everyone out to `radius` it reaches loses `tu` off their next turn where it goes off,
+ *  `falloff` of that a ring out, and so on (as the M67); a photic or acoustic house's vampires `weak` times as much. */
+export const FLASHBANG = { radius: 2, tu: 50, falloff: [1, 0.65, 0.35] as const, weak: 2 };
 /** A haemolytic hit: the share of a vampire's next turn lost (a slow-clotting house's, more). */
 export const HAEMOLYTIC = { damage: 0.9, slow: 0.2, slowClotting: 0.3 };
 /**
@@ -540,7 +537,7 @@ export const unstoppable = (u: Unit) => !!u.agnes && !u.silenced;
 /** TU to finish a body in torpor (less with Torpor metabolism). */
 export const finishCost = (b: Battle) => TU_COST.finish - (b.mods.finishLess ?? 0);
 
-/** The start of a unit's turn: a stun takes the turn, a slowing part of it. */
+/** The start of a unit's turn: a stun takes the turn, a flashbang some TU, a slowing a share. */
 export function daze(b: Battle, u: Unit): BattleEvent[] {
   if (u.stunned) {
     u.stunned--;
@@ -553,6 +550,10 @@ export function daze(b: Battle, u: Unit): BattleEvent[] {
         seen: u.side === "agent" || seenByAgents(b, u),
       },
     ];
+  }
+  if (u.dazed) {
+    u.tu = Math.max(0, u.tu - u.dazed);
+    delete u.dazed;
   }
   if (u.slowed) {
     u.tu = Math.round(u.tu * (1 - u.slowed));

@@ -185,7 +185,7 @@ fire; not one round). Vampires regenerate each turn (a vampire 4, a feral
   operative or one next to them, hurt or not; used like a kit ("Stim").
 * **Research gates the market too**: a commercial item behind research (the
   CADEX and its .338, after Advanced ballistics) is bought once it is done.
-  Withdrawn items (lumen lamps, UHMWPE vest, thermal sight, ISR drone) are
+  Withdrawn items (lumen lamps, thermal sight, ISR drone) are
   no longer made; any held stay usable.
 
 ## In battle

@@ -649,7 +649,7 @@ describe("engineering", () => {
     expect(teamOn(s, b, job).rate).toBeGreaterThan(shop);
   });
 
-  it("makes the researched armour, trauma kits and UV flares into the armoury", () => {
+  it("makes the researched armour and trauma kits into the armoury", () => {
     const s = quiet();
     const b = padova(s);
     s.funds = 1e9;
@@ -658,7 +658,6 @@ describe("engineering", () => {
       expect.arrayContaining(["stf"]),
     );
     s.research.done.push("stf", "boron-carbide", "combat-surgery");
-    s.research.done.push("vampire-physiology-2", "uv-weaponry");
     // The better kit is made from the plainer: a soft vest, a tactical vest, an IFAK.
     addStock(b, "soft-vest", 1);
     addStock(b, "tactical-vest", 1);
@@ -667,7 +666,6 @@ describe("engineering", () => {
       ["make-stf-vest", "stf-vest"],
       ["make-heavy-plate", "heavy-plate"],
       ["make-trauma-kit", "trauma-kit-adv"],
-      ["make-uv-flare", "uv-flare"],
     ] as const) {
       expect(queueJob(s, job, b.id)).toBeNull();
       days(s, 30);

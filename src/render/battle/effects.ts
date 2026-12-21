@@ -745,7 +745,7 @@ export class Effects {
     this.shake(rocket ? 0.45 : 0.22);
   }
 
-  /** A flashbang's white burst, a strobe's flicker, a UV flare's violet bloom. */
+  /** A flashbang's white burst, a Sparkle's violet flash. */
   flash(at: V, colour: number, size: number, times = 1) {
     for (let i = 0; i < times; i++) {
       const k = i;

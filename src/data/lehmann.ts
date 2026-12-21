@@ -14,7 +14,7 @@ const LINES: Record<string, string> = {
   "vampire-physiology-2":
     "Fire and light, and a sleep they can't help. I keep a little list of things that hurt them on my wall now. It's getting longer, which I find very cheering.",
   "sensory-physiology":
-    "They see and hear far better than we do, which also means a bright flicker hurts them far more. There's a certain justice in that.",
+    "They see and hear far better than we do, which also means a flashbang hits them at least as hard as it hits us. Some houses, a good deal harder. There's a certain justice in that.",
   biocontainment:
     "The suite protocols are written and my people are trained. Nobody in this lab gets bitten by a test tube on my watch. Build the suite and we can finally open the virus up.",
   provirus:
@@ -48,7 +48,7 @@ const LINES: Record<string, string> = {
   excimer:
     "A laser that crosses a street without a sound. It's heavy and it eats capacitors, but I've never built anything I'm prouder of.",
   "uv-weaponry":
-    "The Kin taught us exactly which light hurts the rest of them. A flare they won't walk into. It's a very small wall, but it's a wall.",
+    "The Kin taught us exactly which light hurts the rest of them. Nothing to carry yet, but now I know what to build, and it won't be a lamp.",
   "image-intensification":
     "Goggles that look like ski gear and see like an owl. And the Jade Court can't hide from them. Hide and seek is over.",
   doppler:

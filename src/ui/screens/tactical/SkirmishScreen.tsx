@@ -296,7 +296,6 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       ...Object.keys(b.fire).map((i) => fromIdx(map, +i)),
       ...(b.flames ?? []).map((f) => ({ x: f.x, y: f.y, z: f.z, size: FLAME_SIZE })),
     ]);
-    v.setUv(Object.keys(b.uv ?? {}).map((i) => fromIdx(map, +i)));
     // Where someone unseen was heard (not once they're in view).
     v.setHeard(
       Object.entries(b.heard ?? {})
@@ -342,12 +341,12 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       return;
     }
     if (throwing && me && aimed && !throwBlocker(b, me, aimed, activeItem as Throwable)) {
-      // Its flight (bounces and all) and, where it comes to rest, what it reaches: a UV flare's or
-      // a flashbang's ring, an incendiary's flame, a strobe's sight, as tiles and as a bubble.
+      // Its flight (bounces and all) and, where it comes to rest, what it reaches: a flashbang's or
+      // a Sparkle's ring, an incendiary's flame, as tiles and as a bubble.
       const flight = throwPreview(b, me, aimed);
       const reach = throwReach(b, activeItem as Throwable, flight.land);
       const colour =
-        activeItem === "uv-flare" || activeItem === "sparkle"
+        activeItem === "sparkle"
           ? 0x8a4dff
           : activeItem === "incendiary" || activeItem === "frag"
             ? 0xff6a30

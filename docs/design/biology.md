@@ -87,7 +87,7 @@ to the vampire**: no sense of where it is, no shared mind. What a victim
   colder than a living person and warmer than a corpse. On a thermal imager
   they look like cold figures (Thermoregulation).
 * **Senses**: rod-dominated retinas with a reflective layer (eyeshine,
-  strobe-sensitive); hearing into high frequencies (Sensory physiology).
+  overloaded by a flash); hearing into high frequencies (Sensory physiology).
 * **Clock**: a circadian period of 24 h 40 min, held to night by darkness
   (Chronobiology).
 * **Skin**: a high load of free porphyrins. Light at 300–410 nm drives

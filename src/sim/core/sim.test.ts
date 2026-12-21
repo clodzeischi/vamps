@@ -637,6 +637,62 @@ describe("older saves", () => {
     expect(st.projects).toEqual([{ projectId: "provirus" }]);
     expect(Object.keys((st.market as { sold: object }).sold)).toEqual(["signal-analysis"]);
   });
+
+  it("turns a UHMWPE vest into a soft vest wherever it is, and a stored one joins the soft vests", () => {
+    const st = {
+      installations: [{ armoury: { "uhmwpe-vest": 2, "soft-vest": 1, rifle: 3 } }],
+      agents: [{ gear: { armour: "uhmwpe-vest", stowed: [{ item: "uhmwpe-vest", x: 0 }] } }],
+      aircraft: [{ cargo: { items: { "uhmwpe-vest": 1 } } }],
+      market: { demand: { "item:uhmwpe-vest": 0.5 } },
+      missions: [
+        { battle: { live: { battle: { units: [{ gear: { armour: "uhmwpe-vest" } }] } } } },
+      ],
+    } as Record<string, unknown>;
+    MIGRATIONS[22]!(st);
+    expect(JSON.stringify(st)).not.toMatch(/uhmwpe/);
+    expect(st).toMatchObject({
+      installations: [{ armoury: { "soft-vest": 3, rifle: 3 } }],
+      agents: [{ gear: { armour: "soft-vest", stowed: [{ item: "soft-vest", x: 0 }] } }],
+      aircraft: [{ cargo: { items: { "soft-vest": 1 } } }],
+      market: { demand: { "item:soft-vest": 0.5 } },
+    });
+  });
+
+  it("takes the UV flares and strobes, and their workshop jobs, out of a save wherever they are", () => {
+    const st = {
+      installations: [{ armoury: { "uv-flare": 2, strobe: 1, rifle: 3 } }],
+      agents: [
+        {
+          gear: {
+            stowed: [
+              { item: "strobe", x: 0 },
+              { item: "medkit", x: 1 },
+            ],
+          },
+        },
+      ],
+      aircraft: [{ cargo: { items: { "uv-flare": 1 }, laid: [{ item: "uv-flare" }] } }],
+      market: { demand: { "item:strobe": 0.5, "item:frag": 0.2 } },
+      engineering: { done: ["make-uv-flare", "make-flashbang"] },
+      projects: [{ projectId: "make-strobe" }, { projectId: "make-flashbang" }],
+      missions: [
+        {
+          battle: {
+            live: { battle: { uv: { 4: 1 }, floor: [{ item: "strobe" }], units: [] } },
+          },
+        },
+      ],
+    } as Record<string, unknown>;
+    MIGRATIONS[23]!(st);
+    expect(JSON.stringify(st)).not.toMatch(/uv|strobe/);
+    expect(st).toMatchObject({
+      installations: [{ armoury: { rifle: 3 } }],
+      agents: [{ gear: { stowed: [{ item: "medkit", x: 1 }] } }],
+      market: { demand: { "item:frag": 0.2 } },
+      engineering: { done: ["make-flashbang"] },
+      projects: [{ projectId: "make-flashbang" }],
+    });
+  });
 });
 
 describe("experience", () => {

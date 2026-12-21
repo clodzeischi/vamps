@@ -317,7 +317,7 @@ data: every gameplay (clear a site; clear a prisoner's garrison, then cut
 them loose and escort them out; get to the road out; hold the streets),
 and the whole kit (stabilize, patch under half health, reload, ISR drone,
 motion tracker, recon and FPV drones, frags at groups, incendiaries at
-vampires, UV flares by night, flashbangs at people). It never fires
+vampires, flashbangs at two or more of them). It never fires
 through one of ours or the prisoner, nor a blast near them, nor pellets or
 a burst at a foe beside one (beside one, only a sure single shot, aimed);
 an FPV stops short of foes near our people. It steps round to a clean shot
@@ -507,8 +507,8 @@ and what it hears follows fixed ranges.
   enemy's turn through ours. An enemy remembers where it last heard an
   operative (for how it acts: pass 2). A loud sound wakes every pod that
   hears it, not the map.
-* **UV flare**: its glare blinds the humans in it (operatives too) through
-  their side's next turn end: they see only the tiles next to them.
+* **Blinded** (UV gear's glare on people): through their side's next turn
+  end they see only the tiles next to them.
 * **Shown**: what each enemy in view sees is filled on the floor, amber if
   it hasn't noticed the team, red if alerted; a planned path rings the steps
   one of them would see the operative on.
@@ -598,7 +598,7 @@ its face), and the view answers by the surface:
   fence is gone.
 * **Blasts**: a flash, a fireball rolling up into smoke, debris and sparks,
   a ring along the ground, soot, and the camera shaken (less when unseen).
-  A flashbang flashes white, a strobe flickers, UV glows violet.
+  A flashbang flashes white, the Sparkle violet.
 * **Fire** (`fire.ts`): soft glowing particles rising, drawn in to the
   middle, cooling white-yellow to orange to red, all moved on the GPU from
   the clock (every fire on the map is one draw; 20 burning tiles cost
@@ -678,7 +678,7 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   vampires, an incendiary M240B and Carl Gustav, the silencer bolt made
   against the house fought, incendiaries,
   xenon grenades, heavy plate, multispectral goggles, a motion tracker,
-  strobes; every team comes by road). The team grows with the job (user,
+  flashbangs; every team comes by road). The team grows with the job (user,
   2026-12-17; `SKIRMISH_TEAM`, ui/settings.ts): three for a nest or a dud,
   four for an escape, five for a den or a rescue, six for a feeding or a
   defence, the full eight for a lair), environment, time, weather, moon, enemy

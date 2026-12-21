@@ -98,8 +98,6 @@ export function itemTipLines(item: ItemId, c: ItemTipContext = {}): string[] {
     out.push(...ammoEffects(item).map(tipBullet));
   }
   if (d.armour) out.push(tipRow("Stops", `${Math.round(d.armour * 100)}% of harm`, "good"));
-  if (d.claws !== undefined)
-    out.push(tipRow("Claws", `${Math.round(d.claws * 100)}% gets through`, "good"));
   if (d.heals) out.push(tipRow("Heals", d.heals, "good"));
   if (d.regen)
     out.push(tipRow("Heals", `${d.regen.per} a turn for ${d.regen.turns} turns`, "good"));

@@ -217,6 +217,60 @@ export const MIGRATIONS: Record<number, (state: Record<string, unknown>) => void
       battle(m.battle?.live?.battle);
     battle((state.defence as { live?: { battle?: B } } | undefined)?.live?.battle);
   },
+  /** 22 → 23: the UHMWPE vest is gone (docs/DECISIONS.md, 2026-12-21). Wherever it is (worn,
+   *  carried, stored, aboard, shipped, on a battle's units or floor), it becomes a soft vest. */
+  22(state) {
+    const GONE = "uhmwpe-vest",
+      NOW = "soft-vest";
+    const walk = (x: unknown): unknown => {
+      if (x === GONE) return NOW;
+      if (Array.isArray(x)) return x.map(walk);
+      if (!x || typeof x !== "object") return x;
+      const o = x as Record<string, unknown>;
+      const out: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(o)) {
+        const key = k === GONE ? NOW : k === `item:${GONE}` ? `item:${NOW}` : k;
+        const val = walk(v);
+        // A count of vests (an armoury, a hold): added to the soft vests already there.
+        out[key] =
+          typeof val === "number" && typeof out[key] === "number"
+            ? (out[key] as number) + val
+            : val;
+      }
+      for (const k of Object.keys(o)) delete o[k];
+      return Object.assign(o, out);
+    };
+    walk(state);
+  },
+  /** 23 → 24: the UV flare and the strobe are gone, and their workshop jobs (docs/DECISIONS.md,
+   *  2026-12-21). Wherever one is (stored, carried, aboard, shipped, in demand, on a battle's units or
+   *  floor), it goes; a battle under way loses its lit tiles. */
+  23(state) {
+    const GONE = new Set(["uv-flare", "strobe", "make-uv-flare", "make-strobe"]);
+    const gone = (x: unknown) =>
+      (typeof x === "string" && GONE.has(x)) ||
+      (!!x &&
+        typeof x === "object" &&
+        ["item", "projectId"].some((k) => GONE.has((x as Record<string, unknown>)[k] as string)));
+    const walk = (x: unknown): void => {
+      if (Array.isArray(x)) {
+        const kept = x.filter((v) => !gone(v));
+        x.splice(0, x.length, ...kept);
+        kept.forEach(walk);
+      } else if (x && typeof x === "object") {
+        const o = x as Record<string, unknown>;
+        for (const k of Object.keys(o)) {
+          if (GONE.has(k) || GONE.has(k.replace(/^item:/, ""))) delete o[k];
+          else walk(o[k]);
+        }
+      }
+    };
+    walk(state);
+    type B = { uv?: unknown } | undefined;
+    for (const m of (state.missions ?? []) as { battle?: { live?: { battle?: B } } }[])
+      delete m.battle?.live?.battle?.uv;
+    delete (state.defence as { live?: { battle?: B } } | undefined)?.live?.battle?.uv;
+  },
 };
 
 export function migrate(state: Record<string, unknown>, from: number): unknown {

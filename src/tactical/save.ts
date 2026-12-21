@@ -113,7 +113,6 @@ export function unpackBattle(raw: unknown): Battle {
     throw new Error("battle: bad result");
   if (!isNum(p.moon)) throw new Error("battle: no moon");
   if (!p.fire || typeof p.fire !== "object") p.fire = {};
-  if (!p.uv || typeof p.uv !== "object") p.uv = {};
   if (
     p.flames !== undefined &&
     !(

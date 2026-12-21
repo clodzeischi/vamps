@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rng } from "../sim/core/rng";
 import { dress, HARDENING, HEAVY, MAX_THREAT, PRESETS, presetFor, threatFor } from "./threat";
-import { newSkirmish } from "./setup";
+import { newSkirmish, vestArmour } from "./setup";
 import { agents, DEFAULT_OPTIONS, enemies, inSun, TIERS, type Battle, type Unit } from "./battle";
 import { emptyMap, setTile, T, type BattleMap, type Pt3 } from "./map/map";
 import { endTurn } from "./turns";
@@ -113,7 +113,7 @@ describe("threat", () => {
     const foes = enemies(b);
     expect(foes.every((u) => u.weapon !== "pistol" && u.weapon !== "smg")).toBe(true);
     const vested = foes.find((u) => u.gear?.armour === PRESETS.soldier.vest)!;
-    expect(vested.armour).toBe(TIERS.thrall.armour + 3);
+    expect(vested.armour).toBe(TIERS.thrall.armour + vestArmour(PRESETS.soldier.vest));
     expect(vested.aim).toBe(TIERS.thrall.aim + HARDENING.people.aim * 4);
     expect(b.threat).toEqual({ level: 5, fallen: 4 });
   });

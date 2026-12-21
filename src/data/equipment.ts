@@ -30,18 +30,15 @@ export type ItemId =
   | "incendiary"
   | "medkit"
   | "biopsy-kit"
-  | "uhmwpe-vest"
   | "stf-vest"
   | "heavy-plate"
   | "trauma-kit-adv"
-  | "uv-flare"
   | "crossbow"
   | "coated-knife"
   | "montsegur-knife"
   | "combat-stim"
   | "flashbang"
   | "frag"
-  | "strobe"
   | "haem-serum"
   | "sedative"
   | "vampire-sedative"
@@ -61,7 +58,7 @@ export type ItemId =
   | typeof PERFECTI_SAMPLE;
 
 /** What the research tree no longer gives (user, 2026-12-19): kept for the combat pass, out of reach
- *  until then (the UV lamps, the UHMWPE vest, the thermal sight, the ISR drone). */
+ *  until then (the UV lamps, the thermal sight, the ISR drone). */
 export const WITHDRAWN = "withdrawn";
 
 /** The houses a tissue sample can come from, and how a sample names them. */
@@ -134,8 +131,6 @@ interface ItemDef {
   uses?: number;
   /** A trauma kit: health it gives back (else MEDKIT_HEAL). */
   heals?: number;
-  /** Armour: the share of a claw strike's damage that gets through (the UHMWPE vest). */
-  claws?: number;
   /** Haem serum: health back each turn after the first, for so many turns. */
   regen?: { per: number; turns: number };
   /** A combat stim: time units it gives at once, over the operative's maximum if need be. */
@@ -444,21 +439,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     description:
       "Individual first aid kit, tourniquets and dressings. Treats the carrier or an adjacent operative.",
   },
-  "uhmwpe-vest": {
-    id: "uhmwpe-vest",
-    model: "soft-vest-coyote",
-    icon: "soft-vest-coyote",
-    name: "UHMWPE vest",
-    slot: "armour",
-    size: [2, 3],
-    kit: "plainclothes",
-    cost: 3_000,
-    armour: 0.2,
-    claws: 0.7,
-    requires: WITHDRAWN,
-    description:
-      "Concealable vest of ultra-high-molecular-weight polyethylene. Teeth and claws tend to slide off it.",
-  },
   "stf-vest": {
     id: "stf-vest",
     name: "STF vest",
@@ -500,20 +480,6 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     requires: "combat-surgery",
     description:
       "Junctional tourniquets, haemostatic gauze, whole blood. Treats the carrier or an adjacent operative. Restocked at base.",
-  },
-  "uv-flare": {
-    id: "uv-flare",
-    name: "UV flare",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 600,
-    use: "throw",
-    consumable: true,
-    courier: true,
-    requires: "uv-weaponry",
-    description:
-      "Thrown ultraviolet flare. Lights the area where it lands for the rest of the engagement; vampires will not enter the light. Blinds people caught in it for one turn.",
   },
   crossbow: {
     id: "crossbow",
@@ -568,21 +534,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     courier: true,
     requires: "sensory-physiology",
     description:
-      "Stun grenade. Thralls within 2 tiles who see the detonation lose their next turn. Loud.",
-  },
-  strobe: {
-    id: "strobe",
-    name: "Strobe",
-    slot: "carried",
-    size: [1, 1],
-    kit: "plainclothes",
-    cost: 500,
-    use: "throw",
-    consumable: true,
-    courier: true,
-    requires: "sensory-physiology",
-    description:
-      "Thrown strobe tuned to the vampire retina. Vampires within 5 tiles who see it lose half their next turn. Silent.",
+      "Stun grenade. Everyone within 2 tiles, our own included, starts their next turn up to 50 TU short, less further out. Some houses' vampires lose twice as much. Loud.",
   },
   "biopsy-kit": {
     id: "biopsy-kit",

@@ -137,7 +137,7 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
         weapon: "cadex",
         armour: "heavy-plate",
         head: "night-optics",
-        carry: ["trauma-kit-adv", "uv-flare", "strobe"],
+        carry: ["trauma-kit-adv", "flashbang", "flashbang"],
         round: "338-haemolytic",
       },
       {
@@ -163,7 +163,7 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
         weapon: "crossbow",
         armour: "heavy-plate",
         head: "night-optics",
-        carry: ["trauma-kit-adv", "strobe", "haem-serum"],
+        carry: ["trauma-kit-adv", "flashbang", "haem-serum"],
         round: "silencer",
       },
     ],

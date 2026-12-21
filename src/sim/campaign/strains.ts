@@ -47,8 +47,8 @@ const SEEN_WORDS: Record<Suspicion, string> = {
   "cold-torpor": "their torpor runs long",
   circadian: "by day they sleep through gunfire",
   "thin-skin": "fire takes them like straw",
-  photic: "a strobe stuns them",
-  acoustic: "a flashbang stuns them",
+  photic: "a flashbang's flash floors them",
+  acoustic: "a flashbang's bang floors them",
   "one-compound": "the blockers break their domination",
   "slow-clotting": "they bleed like the living",
 };

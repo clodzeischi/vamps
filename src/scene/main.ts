@@ -229,10 +229,9 @@ async function main() {
     const f = throwFlight(m, { x: fx0!, y: fy0!, z: fz0 ?? m.ground }, to);
     const end = f.path[f.path.length - 1]!;
     const item = q.get("item") ?? "incendiary";
-    const radius =
-      { incendiary: 2, frag: 2, flashbang: 2, "uv-flare": 2, sparkle: 2, strobe: 5 }[item] ?? 2;
+    const radius = { incendiary: 2, frag: 2, flashbang: 2, sparkle: 2 }[item] ?? 2;
     const colour =
-      item === "uv-flare" || item === "sparkle"
+      item === "sparkle"
         ? 0x8a4dff
         : item === "frag" || item === "incendiary"
           ? 0xff6a30

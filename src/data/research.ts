@@ -371,11 +371,10 @@ const WRITTEN: ProjectDef[] = [
     proposal:
       "Their senses are their advantage at night: they see and hear what we cannot, and our teams are found before they find. Senses that acute are prone to overload. We need a way to turn that sensitivity against them. This study will look for the point where the advantage becomes a weakness.",
     findings:
-      "Their retinas are almost entirely rod cells, backed by a reflective layer (tapetum lucidum). A flicker at the right frequency saturates them and causes several seconds of disorientation. Their hearing extends well into the high frequencies. A flashbang disorients people; a strobe tuned to their retina disorients vampires. Susceptibility varies by house.",
+      "Their retinas are almost entirely rod cells, backed by a reflective layer (tapetum lucidum), and their hearing extends well into the high frequencies. A bright flash and a loud report together overload both, and leave them as disoriented as people for several seconds. Susceptibility varies by house: some are far more sensitive to the flash, some to the noise.",
     assessment:
-      "Their senses can be overloaded by the right flicker or the right noise, and some houses are far more susceptible than others. Recommend strobes against vampires and flashbangs against thralls, and that each house's susceptibility be noted in mission planning.",
-    outcome:
-      "The workshops can make strobes, which dazzle vampires, and flashbangs, which stun thralls.",
+      "Their senses can be overloaded by a flash and a loud noise, and some houses are far more susceptible than others. Recommend flashbangs for every team, and that each house's susceptibility be noted in mission planning.",
+    outcome: "The workshops can make flashbangs, which slow everyone near them, vampires included.",
   },
   {
     id: "haemolytic-chemistry",
@@ -512,7 +511,7 @@ const WRITTEN: ProjectDef[] = [
     requires: ["uv-weaponry"],
     classification: "cdf",
     proposal:
-      "A UV flare holds them back but does not harm them. A camera flash is a xenon lamp discharging a capacitor in a millisecond; a larger lamp without the ultraviolet-blocking glass would emit a flash at the wavelengths that burn them. We need a weapon that burns them at close range, through a doorway. This study will build and test one.",
+      "A steady lamp at their band burns them too slowly to matter in a fight. A camera flash is a xenon lamp discharging a capacitor in a millisecond; a larger lamp without the ultraviolet-blocking glass would emit a flash at the wavelengths that burn them. We need a weapon that burns them at close range, through a doorway. This study will build and test one.",
     findings:
       "A grenade-sized xenon lamp, fired once at full charge, emits more ultraviolet in a millisecond than an hour of noon sun. It burns all of their tissue it reaches, and the damage does not repair. The effect on our personnel is glare only.",
     assessment:
@@ -957,13 +956,13 @@ const WRITTEN: ProjectDef[] = [
       "Prepared for release as photochemistry: the absorption bands of free porphyrins between 300 and 410 nanometres, the finding that damage scales with intensity rather than total dose, and the engineering of both a millisecond flash and a steady source at those bands. Written as sterilisation and phototherapy work. No biological target is named, and nothing in it says what the light was built to burn.",
     classification: "cdf",
     proposal:
-      "Ultraviolet burns every house but one: the Nullarbor Kin stand sunlight, and our scientists cannot yet explain it. Whatever filters the light for them may show how to deliver it to the others. We need a way to hold ground against the houses that cannot stand it. This study will work out from Kin tissue how their skin filters the light.",
+      "Ultraviolet burns every house but one: the Nullarbor Kin stand sunlight, and our scientists cannot yet explain it. Whatever filters the light for them may show how to deliver it to the others. We need to know which light burns the others, and how much of it. This study will work out from Kin tissue how their skin filters the light.",
     findings:
-      "Their porphyrins absorb most strongly between 300 and 410 nanometres. Damage scales with intensity, not total dose. A flash of a few milliseconds at the right band does more than an hour of noon sun. A steady source at that band does less damage, but they will not enter its light while it lasts. A thrown canister of UV diodes and a battery denies ground to them. The same source in a cabinet sterilises an operating theatre in under a minute.",
+      "Their porphyrins absorb most strongly between 300 and 410 nanometres. Damage scales with intensity, not total dose. A flash of a few milliseconds at the right band does more than an hour of noon sun; a steady source at that band does little. The steady source in a cabinet sterilises an operating theatre in under a minute.",
     assessment:
-      "A steady source at the right band denies ground to them and gives a team control of a doorway or corridor. Recommend UV flares for every team, and licensing of the lamp to the hospital trade.",
+      "Intensity is the weapon: a short, bright flash at the right band, not a steady lamp. Recommend that a pulsed source be developed, and that the steady lamp be licensed to the hospital trade.",
     outcome:
-      "The workshops can make UV flares, which vampires won't enter. The lamp can be released: a licensee sells it as a steriliser and pays us for it.",
+      "Nothing for the armoury yet: it opens the way to pulsed xenon. The lamp can be released: a licensee sells it as a steriliser and pays us for it.",
   },
   {
     id: "pheromones",
@@ -1294,35 +1293,6 @@ const WRITTEN: ProjectDef[] = [
     outcome: "Advanced trauma kits, into the armoury, four uses each.",
     proposal: "Junctional clamps, haemostatic gauze and a cold pack of whole blood, in a pouch.",
     findings: "The advanced trauma kits are in the armoury.",
-  },
-  {
-    id: "make-uv-flare",
-    kind: "engineering",
-    name: "UV flare",
-    skills: { chemistry: 0.5, electronics: 0.5 },
-    points: 3,
-    cost: 600,
-    requires: ["uv-weaponry"],
-    repeatable: true,
-    item: "uv-flare",
-    outcome: "UV flares, into the armoury.",
-    proposal: "UV diodes, a battery and a cage, in a canister thrown like a grenade.",
-    findings: "The UV flares are in the armoury.",
-  },
-  {
-    id: "make-strobe",
-    kind: "engineering",
-    name: "Strobes",
-    skills: { electronics: 1 },
-    points: 3,
-    cost: 500,
-    requires: ["sensory-physiology"],
-    repeatable: true,
-    item: "strobe",
-    outcome: "Strobes, into the armoury.",
-    proposal:
-      "LEDs, a capacitor and a timer in a canister, flashing at the rate their retinas can't bear.",
-    findings: "Strobes in the armoury.",
   },
   {
     id: "make-flashbang",

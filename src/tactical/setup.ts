@@ -336,7 +336,6 @@ export function newSkirmish(
     bloodline: opts.bloodline,
     threat,
     fire: {},
-    uv: {},
     heard: {},
     ...(opts.difficulty ? { difficulty: opts.difficulty } : {}),
     ...(opts.strain ? { strain: opts.strain } : {}),
