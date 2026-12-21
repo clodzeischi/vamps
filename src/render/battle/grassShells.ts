@@ -9,8 +9,8 @@ import { RAIN } from "../shaders/rain";
 import { SNOW } from "../shaders/snow";
 
 /** Layers, and how tall the grass stands (metres). */
-const LAYERS = 8;
-const HEIGHT = 0.07;
+const LAYERS = 6;
+const HEIGHT = 0.13;
 
 interface Top {
   x: number;

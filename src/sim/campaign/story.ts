@@ -47,7 +47,7 @@ import { scaled } from "../missions/common";
 import { placeName } from "../missions/flight";
 import { combatMods } from "../base/research";
 import { announceLead, composeLead } from "../intel/operations";
-import { DAY, formatDate } from "../core/time";
+import { DAY, HOUR, formatDate } from "../core/time";
 import { hourlyGuidance, startGuidance } from "./guidance";
 import { EUROPE_HELD_SUPPORT, frontsBriefing } from "./fronts";
 import { ELDER_HOUSES } from "../base/science";
@@ -58,8 +58,8 @@ export type Act = 1 | 2 | 3;
 
 export interface StoryState {
   act: Act;
-  /** Act 1: from when the Serpenta Sigil strikes Padova (it waits for the team to be home).
-   *  A random day FALL_DAYS in, or as soon as the laboratory's Analysis: Perfecti is done. */
+  /** Act 1: when the Serpenta Sigil strikes Padova, whoever is home. A random day FALL_DAYS in,
+   *  or DEN_TO_FALL_HOURS after one of her dens is burned. */
   fallAt: number;
   /** When the Perfecti's tissue first came home (her clock started), or null. */
   tissueAt: number | null;
@@ -87,12 +87,14 @@ export const ACT_NAMES: Record<Act, string> = {
   3: "Act III · The return",
 };
 
-/** The fall is set by the laboratory (docs/design/story.md): the day Analysis: Perfecti is done,
- *  she brings the Serpenta Sigil down on Padova; if it never is, she comes on a random day in
- *  FALL_DAYS. Either way she strikes only while Padova has a jet on its runway and an operator at
- *  home. */
-export const FALL_DAYS: [number, number] = [20, 30];
-/** The topic that brings her: her house analysed from its tissue (user, 2026-12-19). */
+/** The fall is set by her dens (docs/design/story.md, user 2026-12-21): the night one of them is
+ *  burned, she brings the Serpenta Sigil down on Padova DEN_TO_FALL_HOURS later; if none is, she
+ *  comes on a random day in FALL_DAYS (28 January to 1 February). Either way she strikes whoever is
+ *  home: an empty Padova falls all the same. */
+export const FALL_DAYS: [number, number] = [27, 31];
+/** Hours from one of her dens burned to the Sigil at Padova. */
+export const DEN_TO_FALL_HOURS = 10;
+/** Her house analysed from its tissue: after the fall, it names the other elders. */
 export const FALL_TOPIC = "analysis-carcassonne";
 /** Seats out of Padova: its jets at home, as their cabins are laid out (a new jet's if none is home);
  *  operators first, then the staff. */
@@ -198,8 +200,8 @@ export function newStory(startTime: number, seed = 0, guidance = false): StorySt
 }
 
 /**
- * A team is home with tissue. The Perfecti's, the first time: the cardinal's warning. She comes
- * once the laboratory has analysed it (FALL_TOPIC), or on her own day.
+ * A team is home with tissue. The Perfecti's, the first time: the cardinal's warning, and no
+ * more: her dens bring her, or her own day.
  */
 export function tissueHome(s: GameState, bloodline: string) {
   const st = s.story;
@@ -270,15 +272,12 @@ function doualaCell(s: GameState): Installation {
 const padovaOf = (s: GameState) =>
   s.installations.find((i) => i.id === "ob-padova") ??
   s.installations.find((i) => i.kind === "base" && isEurope(i.regionId));
-/** She strikes only while Padova has a jet on its runway and an operator at home. */
-export const padovaReady = (s: GameState) => {
-  const p = padovaOf(s);
-  return (
-    !!p &&
-    s.aircraft.some((a) => a.baseId === p.id && a.kind === "jet" && !isCraftDeployed(s, a)) &&
-    s.agents.some((a) => a.baseId === p.id && !isDeployed(s, a))
-  );
-};
+/** One of her dens is burned (a raid won): she comes for Padova that night, whoever is home. */
+export function denBurned(s: GameState, bloodline: string) {
+  const st = s.story;
+  if (st.act !== 1 || bloodline !== AGNES) return;
+  st.fallAt = Math.min(st.fallAt, s.time + DEN_TO_FALL_HOURS * HOUR);
+}
 
 /** Act 1 ends: the Serpenta Sigil destroys Base Padova and everything the Order has in Europe.
  *  Only those in the field live, and those in Europe must get out. */
@@ -441,7 +440,7 @@ export function theFall(
     speaker: AGNES,
     title: `${padova?.name ?? "Base Padova"} has fallen`,
     body:
-      `The Serpenta Sigil attacked ${padova?.name ?? "the base"} at dusk, in greater strength than any of our estimates. The base burned until morning.` +
+      `The Serpenta Sigil attacked ${padova?.name ?? "the base"} in greater strength than any of our estimates. The base burned until morning.` +
       ` ${fallStand(defenders.length, held, saved.length, staff.length)}` +
       (roof.length
         ? ` ${listed(roof)} got out by the roof to the runway${flown ? `, aboard ${flown}, which ${waits} at an airfield near ${near} for orders` : ""}.`
@@ -811,10 +810,8 @@ export function hourlyStory(s: GameState) {
   const st = s.story;
   if (st.act === 1) {
     if (s.time % DAY === 0 || !st.beats.length) playBeats(s);
-    // Her house analysed, she comes at once. They wait for a jet and an operator at Padova, and
-    // strike while they are there.
-    if (s.research.done.includes(FALL_TOPIC)) st.fallAt = Math.min(st.fallAt, s.time);
-    if (s.time >= st.fallAt && padovaReady(s)) theFall(s);
+    // Her day, or the night after a den of hers burned: she strikes whoever is home.
+    if (s.time >= st.fallAt) theFall(s);
   } else if (st.act === 2 && s.research.done.includes("perfecti-strain")) theReturn(s);
   else if (st.act === 2 && !st.exposed && st.nextDispatchAt !== null && s.time >= st.nextDispatchAt)
     playDispatch(s);

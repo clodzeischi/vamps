@@ -176,7 +176,7 @@ const SAMPLE_ITEMS = Object.fromEntries(
  * one ammunition can for every round but the 84 mm, which keeps its own. */
 function ammoArt(id: AmmoId): { model: string; icon: string } {
   if (id.startsWith("silencer-")) return { model: "ammo-can", icon: "bolt-silencer" };
-  return { model: AMMO[id].calibre === "84mm" ? "rocket" : "ammo-can", icon: id };
+  return { model: AMMO[id].calibre === "84mm" ? id : "ammo-can", icon: id };
 }
 
 /** Rounds (data/ammo.ts), one item for each type: stacked in the inventory; the armoury counts rounds. */
@@ -324,7 +324,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   },
   rpg: {
     id: "rpg",
-    name: "Carl Gustav M4",
+    name: "Carl-Gustaf M4",
     slot: "weapon",
     size: [2, 5],
     kit: "tactical",
@@ -776,7 +776,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
   },
   "recon-drone": {
     id: "recon-drone",
-    name: "DJI Matrice-T",
+    name: "DJI Matrice 4T",
     slot: "carried",
     size: [2, 2],
     kit: "plainclothes",
@@ -797,7 +797,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     use: "launch",
     consumable: true,
     description:
-      "First-person-view racing drone with an 84 mm high-explosive warhead strapped under it. Flown like the Matrice, for two turns: it goes off like a Carl Gustav round on touching an enemy, or at the end of its second turn wherever it is.",
+      "First-person-view racing drone with an 84 mm high-explosive warhead strapped under it. Flown like the Matrice, for two turns: it goes off like a Carl-Gustaf round on touching an enemy, or at the end of its second turn wherever it is.",
   },
   ...SAMPLE_ITEMS,
   [PERFECTI_SAMPLE]: {
@@ -1132,7 +1132,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     calibre: "84mm",
     dmgMul: 1.0,
     spreadMul: 1.0,
-    name: "Carl Gustav M4",
+    name: "Carl-Gustaf M4",
     damage: [30, 50],
     spread: 1.4,
     crit: 0,

@@ -23,7 +23,8 @@ import {
   stipendShare,
   hourlyStory,
   theFall,
-  padovaReady,
+  denBurned,
+  DEN_TO_FALL_HOURS,
   tissueHome,
   FALL_TOPIC,
   fallSeats,
@@ -132,7 +133,14 @@ describe("the story", () => {
     expect(s.events.at(-1)!.title).toBe("No small matter");
     expect(s.events.at(-1)!.body).not.toMatch(/days|jet|seats|Padova/); // a worry, not a forecast
     s.events = [];
-    s.research.done.push(FALL_TOPIC); // her house analysed: struck now, with the team still in Helsinki
+    const day = s.story.fallAt;
+    s.research.done.push(FALL_TOPIC); // her house analysed: nothing
+    denBurned(s, "sahel"); // another house's den: nothing
+    hourlyStory(s);
+    expect(s.story.fallAt).toBe(day);
+    denBurned(s, "carcassonne"); // one of hers: struck that night, with the team still in Helsinki
+    expect(s.story.fallAt).toBe(s.time + DEN_TO_FALL_HOURS * 3_600_000);
+    s.story.fallAt = s.time; // struck at once here, so the team is still in Helsinki
     const fall = playTo(s, 20, "story")!;
     expect(fall.body).toMatch(/Perfecti Sample got out/);
     expect(fall.title).toMatch(/fallen/);
@@ -244,29 +252,18 @@ describe("the story", () => {
     expect(heldAny).toBeGreaterThan(10);
   });
 
-  it("waits for a jet on the roof and an operator at Padova, and strikes the hour both are", () => {
-    // Every operator away: however long, no attack.
+  it("strikes on her day whoever is home: with every operator and jet away, Padova falls all the same", () => {
     const s = quiet();
     s.installations = s.installations.filter((i) => i.kind !== "sigint");
     for (const a of s.agents) a.arriveAt = 9e15;
-    playTo(s, FALL_DAYS[1] + 30);
-    expect(s.story.act).toBe(1);
-    delete s.agents[0]!.arriveAt; // one home
-    playTo(s, (s.time + 3_600_000 - s.startTime) / DAY); // an hour, events dismissed
+    for (const a of s.aircraft) a.baseId = "elsewhere";
+    const staff = s.staff.length;
+    expect(staff).toBeGreaterThan(0);
+    playTo(s, FALL_DAYS[1] + 1);
     expect(s.story.act).toBe(2);
-    // No jet at Padova: no attack, until one lands.
-    const t = quiet(2);
-    t.installations = t.installations.filter((i) => i.kind !== "sigint");
-    const jets = t.aircraft.filter((a) => a.kind === "jet");
-    const homeId = jets[0]!.baseId;
-    for (const a of jets) a.baseId = "elsewhere";
-    expect(padovaReady(t)).toBe(false);
-    playTo(t, FALL_DAYS[1] + 5);
-    expect(t.story.act).toBe(1);
-    jets[0]!.baseId = homeId;
-    expect(padovaReady(t)).toBe(true);
-    playTo(t, (t.time + 3_600_000 - t.startTime) / DAY);
-    expect(t.story.act).toBe(2);
+    expect(s.story.fellAt! - s.story.fallAt).toBeLessThanOrEqual(3_600_000);
+    // Nobody held the stairs and no jet waited on the roof: the staff were lost.
+    expect(s.staff.filter((p) => s.installations.some((i) => i.id === p.baseId))).toHaveLength(0);
   });
 
   it("keeps a base outside Europe and the team in the field; the jets wait by Padova, the base abroad their home", () => {

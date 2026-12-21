@@ -33,6 +33,7 @@ import {
   remember,
 } from "../core/state";
 import { DAY } from "../core/time";
+import { denBurned } from "../campaign/story";
 import { type Result, type Play, type Ctx, tactical, BattleNeeded, pendingBattle } from "./plays";
 import { battleBrief } from "./battles";
 import { missionAgents, regionName } from "./common";
@@ -159,6 +160,8 @@ export function run(s: GameState, m: Mission, play: Play, mode: Ctx["mode"]) {
   }
   const aboard = loadHaul(s, c);
   aboard.push(...takeDevices(s, c, result));
+  // One of her dens burned: she comes for Padova (the fall, sim/campaign/story.ts).
+  if (result === "success" && c.site?.kind === "den") denBurned(s, c.site.bloodline);
 
   if (c.support) changeSupport(s, m.regionId, c.support);
   if (c.supportAround)

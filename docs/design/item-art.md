@@ -153,9 +153,10 @@ respectively. The black STF vest has its own design.
 
 ## Ammunition
 
-* Loose rounds are icon-only (`ammo()` in build-items.py: skipped by the
-  low build). On the ground every round is one olive ammunition can
-  (`ammo-can`); only the 84 mm round keeps its own model, lying down.
+* Loose rounds use `ammo()` for inventory icons and share `ammo-can` on the
+  ground. Each 84 mm round has its own icon and ground mesh. The HE round
+  has a rounded cap, the anti-personnel round a flat cap, and the game's
+  incendiary round a tapered orange shoulder.
 * Every type has its own icon, painted by one code (inventory.md,
   "Telling them apart"): small arms a staggered handful standing on their
   heads (three 9 mm, five rifle), 12 gauge three shells by hull colour,

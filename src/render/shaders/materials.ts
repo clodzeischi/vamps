@@ -58,7 +58,7 @@ export const MATERIALS = {
     feature: GRASS,
     roughness: 0.95,
     metalness: 0,
-    colour: 0x3d5a34,
+    colour: 0x52633f,
   },
   dirt: {
     about: "Dirt: tracks, fields, barn floors",
@@ -187,7 +187,7 @@ export const MATERIALS = {
     feature: HEDGE_LEAVES,
     roughness: 0.85,
     metalness: 0,
-    colour: 0x335f30,
+    colour: 0x465f37,
   },
   bark: { about: "Tree trunks", feature: BARK, roughness: 0.95, metalness: 0, colour: 0x4a3626 },
   carPaint: {

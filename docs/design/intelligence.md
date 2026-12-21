@@ -150,9 +150,9 @@ assault the base the operator came from, its lair found or not, at the
 found-lair rate (`exposures`, `sim/campaign/fronts.ts`). A flight traced by the
 logistics front does the same.
 
-**Agnes**: in Act I the laboratory's work on a Perfecti sample brings the
-assault on Padova (the fall, [story.md](story.md)); if it never gets far
-enough, she attacks anyway around day 60–75. Her network goes quiet in Act II and reopens in Act III,
+**Agnes**: in Act I one of her dens burned brings the assault on Padova ten
+hours later (the fall, [story.md](story.md)); if none is, she attacks anyway
+between 28 January and 1 February. Her network goes quiet in Act II and reopens in Act III,
 the den clues and lair intel kept.
 
 A house takes about 4 raids (2 nests, a den, the lair; fewer with snatches,

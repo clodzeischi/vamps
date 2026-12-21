@@ -60,7 +60,23 @@ export function leaves(name: string, size: number): Feature {
 }
 
 export const TREE_LEAVES = leaves("leaves", 4.0);
-export const HEDGE_LEAVES = leaves("hedge", 7.0);
+// Hedge silhouettes come from the mesh. Warm new growth catches the light
+// above darker stems, with one continuous pattern across adjoining bushes.
+export const HEDGE_LEAVES: Feature = {
+  name: "hedge",
+  bump: 0.7,
+  color: /* glsl */ `
+{
+  vec2 p = sP.xz + sP.y * vec2(0.73, -0.91);
+  float tips = smoothstep(-0.3, 0.95, sN.y);
+  float hedgePatch = sNoise(p * 3.5);
+  float leaf = (sNoise(p * 16.0) - 0.5) * sFadeAt(16.0, sPx);
+  diffuseColor.rgb *= mix(vec3(0.54,0.62,0.60), vec3(1.26,1.21,0.92), tips);
+  diffuseColor.rgb *= 0.58 + 0.79 * hedgePatch + 0.95 * leaf;
+  sH = leaf * 0.016;
+}
+`,
+};
 
 /** Bark: deep vertical furrows, ridges catching the light, moss on one side. */
 export const BARK: Feature = {

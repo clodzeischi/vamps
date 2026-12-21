@@ -1,89 +1,36 @@
 // Open ground: grass and dirt. World space, top faces mostly.
 import type { Feature } from "./patch";
 
-/** Blades: one to a cell of a grid (p in cells), from a random root, leaning a random way, tapering
- *  to the tip. x: coverage 0..1, y: how far up the blade (0 root, 1 tip), z: the blade's hash. Of
- *  blades that overlap, the one higher up there is on top. `len` and `wid` in cells (len ≤ 1). */
-const GR_DECL = /* glsl */ `
-vec3 grBlades(vec2 p, float len, float wid) {
-  vec2 n = floor(p), f = fract(p);
-  vec3 best = vec3(0.0);
-  for (int j = -1; j <= 1; j++)
-    for (int i = -1; i <= 1; i++) {
-      vec2 g = vec2(float(i), float(j));
-      vec2 h = sHash2(n + g);
-      vec2 r = f - (g + h);
-      float a = h.x * 6.2832 + h.y * 3.0;
-      vec2 dir = vec2(cos(a), sin(a));
-      float l = len * (0.7 + 0.3 * h.y);
-      float t = dot(r, dir) / l;
-      if (t <= 0.0 || t >= 1.0) continue;
-      float w = wid * (1.0 - t * t) + 0.01;
-      float c = 1.0 - smoothstep(w * 0.55, w, abs(dot(r, vec2(-dir.y, dir.x))));
-      if (c > 0.02 && (best.x < 0.02 || t > best.y)) best = vec3(c, t, sHash(n + g + 7.31));
-    }
-  return best;
-}
+// The floor and standing blades share the same dry patches, clumps and worn earth.
+// Keep this inexpensive: each visible patch is also evaluated on the shells.
+const MEADOW = /* glsl */ `
+  float moisture = sNoise(sUV * 0.24 + 13.0);
+  float tuft = sNoise(sUV * 2.7 + 4.0);
+  float bare = smoothstep(0.73, 0.84, sNoise(sUV * 0.43 + 31.0) * 0.8 + tuft * 0.2);
+  vec3 grass = diffuseColor.rgb * mix(vec3(1.26, 1.06, 0.78), vec3(0.71, 0.92, 0.86), moisture);
+  grass *= 0.75 + 0.46 * tuft;
 `;
 
-/** The blades' look near, faded to their average far off: long blades (about 14 cm) over short
- *  ones, lighter up toward their tips, the earth dark between them. Strong, as the scenery tone
- *  keeps under half of it. Needs ground (vec3) in scope; sets grA, grCol, grRelief, grFadeA. */
-const grBladesGlsl = (long: number, gap: number) => /* glsl */ `
-  float grFadeA = sFadeAt(7.0, sPx);
-  vec3 grA = grBlades(sUV * 7.0, 0.95, 0.13);
-  grA.x *= step(1.0 - ${long.toFixed(2)}, fract(grA.z * 3.7));
-  float grFadeB = sFadeAt(15.0, sPx);
-  vec3 grB = grBlades(sUV * 15.0 + 5.0, 0.9, 0.2);
-  vec3 grShort = ground * mix(vec3(0.92, 1.03, 0.85), vec3(1.1, 1.06, 0.78), grB.z) * (0.75 + 0.6 * grB.y);
-  vec3 grUnder = mix(ground * ${gap.toFixed(2)}, grShort, grB.x * grFadeB + (1.0 - grFadeB) * 0.55);
-  vec3 grLong = ground * mix(vec3(0.85, 1.05, 0.9), vec3(1.2, 1.12, 0.7), grA.z) * (0.85 + 0.75 * grA.y);
-  vec3 grCol = mix(ground * 0.82, mix(grUnder, grLong, grA.x), grFadeA);
-  float grRelief = (grA.x * (0.4 + grA.y) * 0.012 * grFadeA + grB.x * grB.y * 0.005 * grFadeB);
-`;
-
-/** Bare earth and daisies over a grass colour (col, in scope); sets bare. */
-const GR_EARTH = /* glsl */ `
-  float bareN = sFbm(sUV * 0.3 + 31.0, 4);
-  float bare = smoothstep(0.74, 0.8, bareN);
-  col = mix(col, vec3(0.16, 0.12, 0.075) * (0.85 + 0.3 * sNoise(sUV * 5.0)), bare * 0.75);
-  col *= 1.0 - 0.1 * smoothstep(0.66, 0.74, bareN) * (1.0 - bare);
-  vec3 fl = sCells(sUV * 3.0 + 9.0);
-  float daisy = step(0.965, fl.z) * (1.0 - smoothstep(0.03, 0.05, fl.x)) * sFade(sUV.x * 3.0 * 6.0) * (1.0 - bare);
-  col = mix(col, fl.x < 0.015 ? vec3(0.8, 0.6, 0.05) : vec3(0.8), daisy);
-`;
-
-/** Grass as a meadow: blades, a wider range of greens across the metres, straw where it's dry,
- *  dark clumps of clover where it's lush. */
-const GR_MEADOW = /* glsl */ `
-  vec3 base = diffuseColor.rgb * vec3(1.02, 1.0, 0.9);
-  float lush = sFbm(sUV * 0.11, 4);
-  float dry = smoothstep(0.5, 0.3, lush);
-  vec3 ground = mix(base * vec3(1.45, 1.25, 0.6), base * vec3(0.74, 1.02, 0.98), smoothstep(0.3, 0.68, lush));
-  ground *= 0.82 + 0.36 * sFbm(sUV * 0.6 + 4.0, 3);
-  ${grBladesGlsl(1.0, 0.4)}
-  // Straw: blades gone pale where it's dry.
-  float straw = step(1.0 - 0.8 * dry, grA.z) * grA.x * grFadeA;
-  grCol = mix(grCol, vec3(0.62, 0.55, 0.32) * (0.75 + 0.45 * grA.y), straw);
-  // Clover: small round dark leaves in clumps where it's lush.
-  float clump = smoothstep(0.56, 0.64, sFbm(sUV * 0.9 + 17.0, 3)) * (1.0 - dry);
-  vec3 cl = sCells(sUV * 16.0 + 3.0);
-  float leaf = (1.0 - smoothstep(0.3, 0.4, cl.x)) * sFadeAt(16.0, sPx);
-  grCol = mix(grCol, base * vec3(0.55, 0.85, 0.78) * (0.7 + 0.5 * cl.z) * mix(0.55, 1.0, leaf), clump * 0.9);
-  vec3 col = grCol;
-  ${GR_EARTH}
-`;
-
-/** The battle's grass (with render/battle/grassShells.ts standing blades over it). */
 export const GRASS: Feature = {
   name: "grass",
-  bump: 1.6,
-  decl: GR_DECL,
+  bump: 1.2,
   color: /* glsl */ `
 {
-  ${GR_MEADOW}
-  diffuseColor.rgb = col;
-  sH = (grRelief + clump * leaf * 0.004) * (1.0 - bare);
+  ${MEADOW}
+  // Fine thatch stays on the floor. Fade it out before it becomes pixel noise.
+  float grain = (sNoise(sUV * vec2(15.0, 7.0) + tuft * 3.0) - 0.5) * sFadeAt(18.0, sPx);
+  float clover = smoothstep(0.48, 0.76, moisture * tuft);
+  grass *= (0.84 + 0.90 * grain) * (1.0 - 0.21 * clover);
+  vec3 earth = vec3(0.135, 0.096, 0.055) * (0.87 + 0.26 * tuft);
+  vec3 col = mix(grass, earth, bare);
+  // Keep flowers within their cell so finding the nearest neighbour is unnecessary.
+  vec2 cell = sUV * 3.0 + 9.0;
+  vec2 seed = sHash2(floor(cell));
+  float radius = length(fract(cell) - (0.1 + 0.8 * seed));
+  float flower = step(0.965, fract(seed.x * 7.3)) * (1.0 - smoothstep(0.03, 0.06, radius));
+  vec3 petal = radius < 0.018 ? vec3(0.8, 0.55, 0.05) : vec3(0.75);
+  diffuseColor.rgb = mix(col, petal, flower * sFadeAt(18.0, sPx) * (1.0 - bare));
+  sH = (0.016 * grain + 0.014 * tuft) * (1.0 - bare);
 }
 `,
 };
@@ -95,25 +42,28 @@ export const GRASS_SHELL_BURIED: Feature = {
   color: "if ( snCover > 0.5 || rnPud > 0.3 ) discard;",
 };
 
-/** Shells of grass over the ground (render/battle/grassShells.ts): each layer keeps the blades that
- *  reach its height, thinner and lighter toward their tips, darker toward the roots. */
+/** Sample one tapered blade per cell. Moving the sampling grid with height makes
+ * neighbouring blades lean together without searching surrounding cells. */
 export const GRASS_SHELL: Feature = {
   name: "grass-shell",
-  decl: GR_DECL + "uniform float uShellBase;\nuniform float uShellHeight;\n",
-  uniforms: { uShellBase: { value: 0 }, uShellHeight: { value: 0.07 } },
+  decl: "uniform float uShellBase;\nuniform float uShellHeight;\n",
+  uniforms: { uShellBase: { value: 0 }, uShellHeight: { value: 0.13 } },
   color: /* glsl */ `
 {
-  float shH = clamp((sGroundY - uShellBase) / uShellHeight, 0.0, 1.0);
-  ${GR_MEADOW}
-  // A blade from above runs from its root (t 0) to its tip (t 1): it rises along it, so a layer
-  // keeps the stretch of each blade at its own height, each blade its own height.
-  vec3 sb = grBlades(sUV * 9.0 + 2.0, 0.95, 0.16);
-  float tall = 0.45 + 0.55 * fract(sb.z * 13.7);
-  float keep = sb.x * step(abs(sb.y * tall - shH), 0.11) * (1.0 - bare);
-  if (keep < 0.5 || sFadeAt(9.0, sPx) < 0.05) discard;
-  vec3 bl = base * mix(vec3(0.85, 1.05, 0.9), vec3(1.2, 1.12, 0.7), sb.z);
-  col = mix(bl, col, 0.35) * mix(0.55, 1.35, shH / tall);
-  diffuseColor.rgb = col;
+  float h = clamp((sGroundY - uShellBase) / uShellHeight, 0.0, 1.0);
+  float fade = sFadeAt(12.0, sPx);
+  ${MEADOW}
+  vec2 lean = vec2(tuft - 0.35, sNoise(sUV * 2.2) - 0.5);
+  vec2 cell = sUV * 12.0 - lean * h * (1.25 + h) + 1.3 * lean.yx;
+  vec2 seed = sHash2(floor(cell));
+  float tall = 0.23 + 0.52 * tuft + 0.39 * seed.x;
+  vec2 offset = fract(cell) - 0.5 - (seed - 0.5) * 0.60;
+  offset.x += (seed.y - 0.5) * offset.y;
+  float t = h / tall;
+  float width = (0.32 - 0.12 * t) * fade * (1.0 - bare);
+  if (t > 1.0 || length(offset * vec2(1.1, 0.64)) >= width) discard;
+  vec3 tip = mix(vec3(1.37, 1.26, 0.91), vec3(1.11, 1.21, 1.02), moisture);
+  diffuseColor.rgb = grass * mix(vec3(0.60), tip, t) * (0.73 + 0.52 * seed.y);
 }
 `,
 };

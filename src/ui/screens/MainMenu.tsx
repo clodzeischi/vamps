@@ -335,12 +335,12 @@ function SkirmishTab() {
             {
               id: "heavy",
               label: "Heavy tactical",
-              tip: "Rifles, M249s, shotguns, an M110 and a Carl Gustav; plate carriers, M67s and incendiaries, two drones",
+              tip: "Rifles, M249s, shotguns, an M110 and a Carl-Gustaf; plate carriers, M67s and incendiaries, two drones",
             },
             {
               id: "endgame",
               label: "End-game",
-              tip: "The nastiest of what research brings: heavy plate; a match-grade rifle and slugs for the thralls; haemolytic rounds through an M249, an M240B and the CADEX for the vampires; an incendiary M240B and Carl Gustav; silencer bolts made against the house; xenon grenades, incendiaries, thermal sights, a motion tracker, an ISR drone",
+              tip: "The nastiest of what research brings: heavy plate; a match-grade rifle and slugs for the thralls; haemolytic rounds through an M249, an M240B and the CADEX for the vampires; an incendiary M240B and Carl-Gustaf; silencer bolts made against the house; xenon grenades, incendiaries, thermal sights, a motion tracker, an ISR drone",
             },
           ]}
         />

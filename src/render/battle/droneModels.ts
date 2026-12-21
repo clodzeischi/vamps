@@ -1,5 +1,5 @@
 // The drones in flight, modelled in Blender (scripts/build-drone.py, low poly):
-// the recon drone after a folding camera quad, the FPV after the strike drones
+// the recon drone after the DJI Matrice 4T, the FPV after the strike drones
 // flown at the front (a carbon X, a blue Li-ion pack strapped on top, XT60s on
 // its leads, a PG-7 warhead slung under). Each model is a body and four props,
 // prop_<corner>_<cw|ccw>, spun on their axes (UnitLayer.update). The nose is
@@ -51,6 +51,7 @@ const MODELS: Record<
     materials: () => ({
       carbon: glowing(makeMaterial("carbon", 0x2a2b2e), SIDE_COLOURS.drone, 0.05),
       alu: makeMaterial("gunMetal", 0xa4a7ab),
+      pcb: makeMaterial("gunMetal", 0x2e5a3a),
       anodised: makeMaterial("gunMetal", 0xb8352a),
       dark: makeMaterial("polymer", 0x1e1f22),
       glass: makeMaterial("gunMetal", 0x0c0e10),

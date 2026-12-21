@@ -21,5 +21,5 @@ export function stealthWarning(s: GameState, bloodline: string): string | null {
   const sight = researched(s, "image-intensification")
     ? "multispectral goggles"
     : "multispectral goggles (research Multispectral imaging, from a Jade Court sample)";
-  return `They can't be made out beyond ${HIDDEN_RANGE} tiles until they strike. ${sight[0]!.toUpperCase()}${sight.slice(1)} or a DJI Matrice-T's thermal camera finds them at ${OPTICS_SIGHT}.`;
+  return `They can't be made out beyond ${HIDDEN_RANGE} tiles until they strike. ${sight[0]!.toUpperCase()}${sight.slice(1)} or a DJI Matrice 4T's thermal camera finds them at ${OPTICS_SIGHT}.`;
 }

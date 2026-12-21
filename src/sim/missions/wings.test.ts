@@ -45,7 +45,7 @@ function setup(seed = 1, lifeDays = 12) {
   for (const a of s.agents.slice(3)) a.baseId = belgrade.id;
   s.sites.push({
     id: "site-t",
-    bloodline: "carcassonne",
+    bloodline: "sahel", // not hers: one of her dens would bring the fall
     kind: "den",
     regionId: "italy",
     city: "Milan",

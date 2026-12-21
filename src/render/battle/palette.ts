@@ -5,7 +5,7 @@ import { type UnitSpec } from "./BattleView";
 
 export const PALETTE: Record<Skin, number> = {
   none: 0x777777,
-  grass: 0x3d5a34,
+  grass: 0x52633f,
   road: 0x34363b,
   pavement: 0x6b6a66,
   indoor: 0x7a6650,
@@ -18,7 +18,7 @@ export const PALETTE: Record<Skin, number> = {
   car: 0x5a6f8a,
   crate: 0x9a7a4a,
   tree: 0x2f5a2a,
-  hedge: 0x335f30,
+  hedge: 0x465f37,
   hay: 0xc9a55a,
   fence: 0x8a7550,
   bin: 0x3f4a40,

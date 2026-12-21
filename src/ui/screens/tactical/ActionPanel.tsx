@@ -100,7 +100,7 @@ function usableTip(x: Usable): string {
               : x.item === "recon-drone"
                 ? `Click a free tile beside the operative to launch it (${DRONE.launch} TU). It flies under its own orders with ${DRONE.tu} TU a turn and ${DRONE.hp} health, sees in the dark, climbs or drops a level for ${DRONE.climb} TU, can't open doors or windows, and never attacks. Recovered at the end.`
                 : x.item === "fpv-drone"
-                  ? `Click a free tile beside the operative to launch it (${DRONE.launch} TU). Flown like the Matrice for ${DRONE.fpvTurns} turns, this one and the next: it goes off like a Carl Gustav HE round on touching an enemy, or at the end of its last turn wherever it is, ours too in reach. Not recovered.`
+                  ? `Click a free tile beside the operative to launch it (${DRONE.launch} TU). Flown like the Matrice for ${DRONE.fpvTurns} turns, this one and the next: it goes off like a Carl-Gustaf HE round on touching an enemy, or at the end of its last turn wherever it is, ours too in reach. Not recovered.`
                   : x.item === "isr-drone"
                     ? `Click to launch (${ISR.tu} TU): it shows anyone in the open within ${ISR.range} tiles of here for ${ISR.turns} turns. Recovered with a win.`
                     : x.item === "frag"

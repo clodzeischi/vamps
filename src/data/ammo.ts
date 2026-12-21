@@ -382,7 +382,7 @@ const LIST: AmmoDef[] = [
     cost: 800,
     tactical: true,
     description:
-      "84 mm high-explosive round for the Carl Gustav. Blast and fire at the point of impact.",
+      "84 mm high-explosive round for the Carl-Gustaf. Blast and fire at the point of impact.",
   },
   {
     id: "84mm-shrapnel",
@@ -410,7 +410,7 @@ const LIST: AmmoDef[] = [
     cost: 1_000,
     tactical: true,
     requires: "pyrotechnics",
-    description: "Incendiary fill for the Carl Gustav.",
+    description: "Incendiary fill for the Carl-Gustaf.",
   },
   {
     id: "lamp-battery",

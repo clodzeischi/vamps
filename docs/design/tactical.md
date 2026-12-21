@@ -426,7 +426,7 @@ Strains, weaknesses and researched gear: [research.md](research.md).
 ## Drones
 
 `tactical/drones.ts` (user, 2026-12-09). Two consumables an operative
-carries, launched like a grenade is thrown: the **recon drone** (the DJI Matrice-T) and the
+carries, launched like a grenade is thrown: the **recon drone** (the DJI Matrice 4T) and the
 **FPV drone**. On sale from the start; in a skirmish's tactical kit the
 marksman carries a recon drone and the breacher an FPV, each with UAS
 goggles.

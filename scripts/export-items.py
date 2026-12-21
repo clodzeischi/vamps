@@ -129,6 +129,9 @@ def rig():
 
 def frame(cam, lights, ob, view, w, h):
     d, up = VIEWS[view]
+    if ob.name in ("recon-drone", "fpv-drone"):
+        # Front elevation tilted 45 degrees around X, without yaw.
+        d = Vector((0, 1, -1)).normalized()
     up = (up - d * up.dot(d)).normalized()
     right = up.cross(-d)
     rot = Matrix((right, up, -d)).transposed()

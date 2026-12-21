@@ -62,7 +62,8 @@ Lore only: no rule in battle or on the geoscape depends on it.
 
 No target length: each act ends on events, not a date (user). Act I walks the
 player through the introductory mechanics (research, workshops, intelligence,
-a raid, a sample) and ends when her tissue comes home and Padova falls.
+a raid, a sample) and ends when Padova falls: after one of her dens is
+burned, or on her own day at the latest.
 Code: `sim/campaign/story.ts`, `GameState.story`.
 
 **Act I: the prelude and the fall.** Padova hunts Agnes. The only objective
@@ -123,14 +124,25 @@ default); the story beats above play either way. Code:
 | The first month's accounts | the cardinal | The first month-end: stipend, support, three months in debt | |
 | Keeping it quiet | the cardinal | The first cover-up offered: secrecy, and what zero means | |
 
-**The fall** is set by the laboratory (user, 2026-12-19): her tissue coming
-home only puts her on notice (`tissueHome` posts the warning); she brings
-the Sigil down on Padova as soon as **Analysis: Perfecti** is done
-(`FALL_TOPIC`), so the player chooses when. If it never is, she attacks
-anyway on a random day between **20 and 30** (`FALL_DAYS`). She
-strikes only while Padova has a jet on its runway and an operator at home
-(`padovaReady`), and waits for as long as it takes. Until Padova falls no
-tissue can be sold: it is hers (`TISSUE_HELD`).
+**The fall** is set by her dens (user, 2026-12-21): a raid won on one of
+her dens brings the Sigil down on Padova **10 hours** later
+(`DEN_TO_FALL_HOURS`, `denBurned`), whether or not anything came home from
+it, so the player chooses the night. If none is, she attacks anyway on a
+random day between **27 and 31** (`FALL_DAYS`: 28 January to 1 February), a
+hard deadline. Either way she strikes **whoever is home**: an empty Padova
+falls all the same, its staff lost with no one to hold the stairs and no jet
+on the roof. Her tissue coming home only puts her on notice (`tissueHome`
+posts the warning), and Analysis: Perfecti no longer brings her. Until
+Padova falls no tissue can be sold: it is hers (`TISSUE_HELD`).
+
+*Guard rails* (Act I can't be stretched): the clock starts at the den's
+fall, not when its phones are unloaded, so keeping them aboard gains
+nothing; a raid failed or aborted starts nothing; her day comes whatever
+the state of Padova. *Openings left on purpose*: choosing the night inside
+the window, building a base abroad and moving staff out before the raid
+(so the refuge is ours, not Douala), and choosing who is home: defenders
+buy the staff seats, an empty Padova keeps its operators and loses its
+staff.
 
 **The escape** is the battle (user). Her tissue at Padova becomes **the
 Perfecti Sample** (one item, `PERFECTI_SAMPLE`), lying in the laboratory:
@@ -188,7 +200,7 @@ the operators at home fight three growing waves in the auto-combat, a share
 of the staff (in the jets' seats left by the operators) gets out for each wave held, the dead
 are mourned and the living leave by the roof to the runway. Tuned to be a slaughter: one
 wave held at most, now and then none. The random day comes from the seed
-(`fallDay`); Analysis: Perfecti done sets `fallAt` to now.
+(`fallDay`); one of her dens burned sets `fallAt` to 10 hours on.
 
 Every installation in Europe is lost; operatives in the field and aircraft in
 the air survive. With no base abroad, the Church's mission house in Douala

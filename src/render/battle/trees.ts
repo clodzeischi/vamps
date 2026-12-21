@@ -1,15 +1,13 @@
 // Trees and bushes, semi-procedural. A handful of shapes are grown once from
-// fixed seeds: lumpy canopy layers (clumps of displaced spheres), forked
-// winter branch clusters, trunks. Each tree or bush on the map then stacks
-// a few of them in its own order, each turned, tilted, scaled and nudged by
-// a hash of its tile, and tinted a little, so a wood of thirty trees built
-// from three layers doesn't repeat. Drawn as one instanced mesh per shape.
+// fixed seeds: crown clumps, leafy shrubs, forked branches and trunks.
+// Each tile selects, positions and tints shared shapes deterministically.
+// Each shape is drawn in one instanced mesh.
 //
 // Summer: a trunk forking into limbs, and a crown of a few dozen leaf clumps
 // filling an ellipsoid (flatter underneath), darker inside and below, lighter
 // on top, with gaps the limbs show through. Winter: a taller trunk and four or
 // five bare boughs round its top (the snow shader lays snow on what faces up).
-// Bushes (hedges) are canopy clumps; in winter a browner, thinner mass (a
+// Bushes have woody stems and sprays of leaves; in winter a browner, thinner mass (a
 // beech hedge keeps its dead leaves) with twigs poking out.
 //
 // A tree is never scaled to fit: by a building its crown leans away from it
@@ -72,24 +70,87 @@ function lump(r: Rand, radius: number, detail = 2): THREE.BufferGeometry {
   return bare(g);
 }
 
-/** A layer of canopy: a few lumps round a centre, `w` across and about `h` high (metres). */
-function layer(seed: number, w: number, h: number, lumps = 4): THREE.BufferGeometry {
+/** A hedge section in unit coordinates. Broad shoulders meet the next section;
+ * shoots at different heights break up the skyline. */
+function shrub(seed: number): THREE.BufferGeometry {
   const r = rand(seed);
-  const parts: THREE.BufferGeometry[] = [];
-  const m = new THREE.Matrix4();
-  for (let i = 0; i < lumps; i++) {
-    const a = (i / lumps) * Math.PI * 2 + span(r, -0.4, 0.4);
-    const out = i === 0 ? 0 : span(r, 0.18, 0.3) * w;
-    const rad = span(r, 0.26, 0.36) * w;
-    const g = lump(r, 1, 1);
-    m.compose(
-      new THREE.Vector3(Math.cos(a) * out, span(r, -0.12, 0.12) * h, Math.sin(a) * out),
-      new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 6, r() * 6, r() * 6)),
-      new THREE.Vector3(rad, rad * (h / w) * 1.5, rad),
-    );
-    parts.push(g.applyMatrix4(m));
+  const n = 16;
+  const outline = Array.from({ length: n }, (_, i) => {
+    const a = ((i + span(r, -0.24, 0.24)) * Math.PI * 2) / n;
+    const x = Math.cos(a),
+      z = Math.sin(a);
+    const d = Math.pow(x ** 4 + z ** 4, -0.25);
+    return { x: x * d, z: z * d, rise: span(r, -0.09, 0.09) };
+  });
+  const positions: number[] = [];
+  const faces: number[] = [];
+  const rings = [
+    [0.09, 0.26],
+    [0.23, 0.43],
+    [0.48, 0.49],
+    [0.68, 0.48],
+    [0.8, 0.415],
+    [0.86, 0.27],
+  ] as const;
+  for (const [j, [height, width]] of rings.entries()) {
+    for (const [i, { x, z, rise }] of outline.entries()) {
+      const radius = width + span(r, -0.06, 0.06);
+      positions.push(x * radius, height + rise * height + span(r, -0.045, 0.045), z * radius);
+      if (!j) continue;
+      const a = j * n + i,
+        b = j * n + ((i + 1) % n);
+      faces.push(a - n, a, b, a - n, b, b - n);
+    }
   }
-  return mergeGeometries(parts)!;
+  const last = (rings.length - 1) * n;
+  positions.push(0, 0.88, 0);
+  const sides = faces.length / 3;
+  for (let i = 0; i < n; i++) faces.push(last + i, last + n, last + ((i + 1) % n));
+  for (let i = 1; i < n - 1; i++) faces.push(0, i, i + 1);
+
+  // Sprays start on the skin. Three pointed leaves fan out around each stem.
+  const vertex = (i: number) => new THREE.Vector3().fromArray(positions, 3 * i);
+  const firstLeaf = positions.length / 3;
+  for (let j = 0; j < 92; j++) {
+    const k = 3 * (j < n ? sides + j : Math.floor(r() * sides));
+    const root = vertex(faces[k]!)
+      .lerp(vertex(faces[k + 1]!), r())
+      .lerp(vertex(faces[k + 2]!), r() * 0.6);
+    const outward = new THREE.Vector3(root.x, 0, root.z).normalize();
+    const side = new THREE.Vector3(-outward.z, 0, outward.x);
+    const length = span(r, 0.1, 0.196);
+    for (const f of [-1, 0, 1]) {
+      const tip = root
+        .clone()
+        .addScaledVector(outward, length * span(r, 0.45, 1.0))
+        .addScaledVector(side, f * length * 0.75);
+      tip.y += length * (f === 0 ? 0.69 : span(r, -0.17, 0.39));
+      const mid = root.clone().lerp(tip, 0.44).addScaledVector(outward, 0.025);
+      const w = span(r, 0.039, 0.068);
+      const a = positions.length / 3;
+      for (const p of [
+        root,
+        mid.clone().addScaledVector(side, -w),
+        tip,
+        mid.addScaledVector(side, w),
+      ])
+        positions.push(p.x, p.y, p.z);
+      faces.push(a, a + 2, a + 1, a, a + 3, a + 2);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  g.setIndex(faces);
+  g.computeVertexNormals();
+  // Light each spray like the surrounding foliage, including its thin raised edges.
+  const normals = g.getAttribute("normal");
+  for (let i = firstLeaf; i < positions.length / 3; i += 4) {
+    const direction = vertex(i);
+    direction.y = span(r, 0.18, 0.72);
+    direction.normalize();
+    for (let j = 0; j < 4; j++) normals.setXYZ(i + j, direction.x, direction.y, direction.z);
+  }
+  return g;
 }
 
 /** A tapered limb from `a` to `b` (radii ra, rb): a prism, open-ended unless `capped`. */
@@ -218,6 +279,7 @@ let shapes: {
   /** Leaf clumps: lumps of radius 1. */
   clump: THREE.BufferGeometry[];
   bush: THREE.BufferGeometry[];
+  stems: THREE.BufferGeometry;
   bough: THREE.BufferGeometry[];
   /** Some of each bough's points (every few vertices), to measure its spread as placed. */
   boughPts: THREE.Vector3[][];
@@ -230,7 +292,18 @@ function grown() {
   const bough = [71, 83, 97, 101].map((s) => branches(s, 1.0, 0.1));
   return (shapes = {
     clump: [11, 23, 37, 43].map((s) => lump(rand(s), 1, 2)),
-    bush: [41, 53, 67].map((s) => layer(s, 1.0, 0.8, 5)),
+    bush: [41, 53, 67].map(shrub),
+    stems: mergeGeometries(
+      [-1, 0, 1].map((i) =>
+        limb(
+          new THREE.Vector3(i * 0.08, 0, 0),
+          new THREE.Vector3(i * 0.3, 0.36, i === 0 ? -0.21 : 0.14),
+          0.032,
+          0.012,
+          4,
+        ),
+      ),
+    )!,
     bough,
     boughPts: bough.map((g) => {
       const p = g.getAttribute("position");
@@ -449,34 +522,28 @@ export class FoliageBatch {
     leaf: number,
     dry: number,
     bark: number,
+    row: "x" | "z" | null,
   ) {
     const r = rand(seed);
     const S = grown();
-    const W = TILE * 1.08;
-    const H = HIGH.h;
-    const c = winter ? tint(r, dry, 0.16, 0.012) : tint(r, leaf, 0.12, 0.02);
-    const order = [0, 1, 2].sort(() => r() - 0.5);
-    // Two layers, the upper a little narrower; the winter mass thinner.
-    const slots = [
-      { y: H * 0.3, w: W, h: H * 0.62 },
-      { y: H * 0.7, w: W * 0.9, h: H * 0.5 },
-    ];
-    const thin = winter ? 0.85 : 1;
-    slots.forEach((sl, i) => {
-      const sw = sl.w * thin * span(r, 0.9, 1.08);
-      this.put(
-        S.bush[order[i]!]!,
-        "hedge",
-        FoliageBatch.mtx(
-          new THREE.Vector3(x + span(r, -0.1, 0.1), top + sl.y, z + span(r, -0.1, 0.1)),
-          r() * Math.PI * 2,
-          span(r, -0.12, 0.12),
-          span(r, -0.12, 0.12),
-          new THREE.Vector3(sw, sl.h * thin * span(r, 0.9, 1.1), sw),
-        ),
-        tint(r, c, 0.05, 0.01),
-      );
-    });
+    const H = HIGH.h * span(r, 0.86, 0.98);
+    const width = TILE * (winter ? 0.9 : 1.04);
+    const yaw = row
+      ? (row === "x" ? 0 : Math.PI / 2) + (r() < 0.5 ? Math.PI : 0)
+      : r() * Math.PI * 2;
+    const centre = new THREE.Vector3(x, top, z);
+    this.put(
+      S.bush[Math.floor(r() * S.bush.length)]!,
+      "hedge",
+      FoliageBatch.mtx(centre, yaw, 0, 0, new THREE.Vector3(row ? TILE * 1.15 : width, H, width)),
+      winter ? tint(r, dry, 0.16, 0.012) : tint(r, leaf, 0.14, 0.025),
+    );
+    this.put(
+      S.stems,
+      "bark",
+      FoliageBatch.mtx(centre, yaw, 0, 0, new THREE.Vector3(width, H, width)),
+      bark,
+    );
     if (!winter) return;
     // Twigs up through the top.
     for (let i = 0; i < 2; i++) {

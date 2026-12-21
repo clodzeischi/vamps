@@ -467,9 +467,23 @@ export class LevelLayer {
         PALETTE.tree,
         BARK_COLOUR,
       );
-    else if (skin === "hedge")
-      foliage.bush(cx, top, cy, hash(x, y, z + 7), winter, PALETTE.hedge, DRY_LEAVES, BARK_COLOUR);
-    else if (HIGH_PROP[skin]) highProp(skin, cx, cy, top, boxes.prop, boxes.to);
+    else if (skin === "hedge") {
+      const hedge = (a: number, b: number) =>
+        a >= 0 && b >= 0 && a < m.w && b < m.h && skinAt(m, a, b, z) === "hedge";
+      const alongX = hedge(x - 1, y) || hedge(x + 1, y);
+      const alongZ = hedge(x, y - 1) || hedge(x, y + 1);
+      foliage.bush(
+        cx,
+        top,
+        cy,
+        hash(x, y, z + 7),
+        winter,
+        PALETTE.hedge,
+        DRY_LEAVES,
+        BARK_COLOUR,
+        alongX === alongZ ? null : alongX ? "x" : "z",
+      );
+    } else if (HIGH_PROP[skin]) highProp(skin, cx, cy, top, boxes.prop, boxes.to);
     else
       boxes.prop(skin).push({
         x: cx,

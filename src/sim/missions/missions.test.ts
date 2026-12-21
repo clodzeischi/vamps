@@ -529,7 +529,7 @@ describe("sites and strikes", () => {
         );
         s.sites.push({
           id: "site-t",
-          bloodline: "carcassonne",
+          bloodline: "sahel", // not hers: one of her dens would bring the fall
           kind: "den",
           regionId: "italy",
           city: "Milan",
@@ -602,6 +602,41 @@ describe("a den's phones and laptops", () => {
       brought++;
     }
     expect(brought).toBeGreaterThan(3);
+  });
+
+  it("one of her dens burned brings the Sigil to Padova ten hours on; another house's doesn't", () => {
+    let burned = 0;
+    for (let seed = 1; seed <= 16; seed++) {
+      for (const house of ["carcassonne", "ashgrove"]) {
+        const s = withLead("capture", seed);
+        s.agents.push(...s.agents.map((a) => ({ ...a, id: a.id + "x" })));
+        const site = revealSite(
+          s,
+          s.networks[house]!.sites.find((x) => x.kind === "den")!,
+          house,
+        );
+        Object.assign(site, {
+          thralls: 2,
+          vampires: 1,
+          regionId: "italy",
+          city: "Milan",
+          pos: MILAN,
+        });
+        const day = s.story.fallAt;
+        s.events = [];
+        expect(
+          sendTeam(s, { ...plan(s, 8, "tactical"), target: { kind: "site", id: site.id } }),
+        ).toBeNull();
+        until(s, "arrival");
+        decide(s, s.missions[0]!.id, "strike");
+        const debrief = until(s, "debrief", 2)!;
+        if (house === "carcassonne" && /^Success/.test(debrief.title)) {
+          expect(s.story.fallAt).toBe(s.time + 10 * HOUR);
+          burned++;
+        } else expect(s.story.fallAt).toBe(day);
+      }
+    }
+    expect(burned).toBeGreaterThan(3);
   });
 });
 

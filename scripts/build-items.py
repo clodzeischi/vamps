@@ -33,6 +33,7 @@ import bpy, bmesh
 from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import matrice  # noqa: E402
 from blender_kit import Kit, make_images, make_material  # noqa: E402
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -394,42 +395,74 @@ def bolt_on_rail(k, u0, z):
 
 
 def glock(k, sd):
-    """Glock 19: 187 mm long, 128 high, 30 wide; the slide on a polymer frame."""
-    bz = 112  # the bore
-    k.side("iron", 25.5, [(2, 99), (176, 99), (176, 121), (170, 127.5), (5, 127.5), (2, 124)])
-    with k.detail():
-        for i in range(6):  # rear slide serrations
-            k.bar("black_paint", 10 + i * 5, 12 + i * 5, 103, 123, 26.3)
-    k.tube("iron", 174, 177, bz, 6, segs=10)
+    """G19 Gen5, with the same compact frame for both slide variants."""
+    slide, frame, dark = "iron", "asphalt", "rubber"
+    # Chamfered slide, with a rolled nose and a narrow seam over the frame.
+    k.octo(slide, 1, 173, 25.5, 102, 125, .12)
+    k.octo(slide, 172, 175, 24, 102.5, 124.5, .16)
+    k.octo(slide, 174, 176, 22, 103, 124, .22)
+    k.octo(dark, 0, 2, 21, 103, 123, .18)
+    k.bar(dark, 2, 174, 101, 102.3, 25)
+    for start in (11, 131):
+        for i in range(6):
+            u = start+i*5.6
+            k.bar(dark, u, u+2.4, 103, 122, 26)
+            for sign in (-1, 1):
+                k.extrude_z(slide, [(sign*x*MM, -d*MM) for x, d in
+                                   ((12.6, u+1.9), (13.4, u+2.7), (12.6, u+3.2))], .103, .122)
+    k.bar("black_paint", 62, 100, 124.6, 125.3, 18)
+    k.bar("black_paint", 64, 100, 111, 122, 1, x=-12.6)
+    k.tube("black_paint", 174, 177, 112, 6.4, segs=18)
+    k.tube(dark, 173, 176.5, 104, 3.2, segs=12)
     if sd:
-        k.tube("iron", 177, 190, bz, 6.5, segs=10)
-        k.tube("black_paint", 190, 204, bz, 17, segs=16)
-        k.tube("black_paint", 204, 372, bz, 19, segs=16)
-        k.tube("black_paint", 372, 381, bz, 19, 17.5, segs=16)
-        k.bore(381, bz, 5)
-        sight = 137
-    else:
-        k.bore(177, bz, 4.5)
-        sight = 132
-    k.side("black_paint", 18, [(7, 127), (20, 127), (19, sight), (9, sight)])
-    k.side("black_paint", 4, [(163, 127), (171, 127), (170, sight), (166, sight)])
-    with k.detail():
-        k.bar("paint_white", 166.5, 169.5, sight - 3.5, sight - 1, 4.3)
-    # Frame: dust cover with its rail, tang, grip, magazine baseplate.
-    k.side("plastic_black", 27, [(100, 88), (171, 91), (171, 99), (100, 99)])
-    with k.detail():
-        for i in range(3):
-            k.bar("plastic_black", 140 + i * 9, 145 + i * 9, 86, 91, 22)
-    k.side("plastic_black", 27, [(0, 93), (34, 92), (100, 92), (100, 99), (2, 99), (0, 96)])
-    cu, cz = k.grip("plastic_black", 22, 83, 93, 9, w=30, rake=22, rake_rear=18)
-    k.side("plastic_black", 31, [(-6, 0), (49, 0), (50, 9), (-5, 9)])
-    k.guard("plastic_black", 76, 117, 63, 92, w=14, t=6.5, trig=96)
-    # Left-side controls: slide stop, takedown lever, magazine catch.
-    with k.detail():
-        k.bar("black_paint", 84, 102, 97, 100, 2, x=14.5)
-        k.bar("black_paint", 106, 111, 94, 98, 2, x=14.3)
-        k.bar("plastic_black", 76, 82, 80, 88, 2.5, x=14.5)
-    return dict(grip=(0, cu, cz), muzzle=(0, 381 if sd else 177, bz))
+        k.tube(slide, 176, 191, 112, 6.8, segs=14)
+        k.tube("black_paint", 189, 205, 112, 15, 18, segs=20)
+        k.tube("asphalt", 204, 373, 112, 19, segs=24)
+        k.tube("black_paint", 372, 381, 112, 19, 17, segs=24)
+        for u in (205, 208, 211, 214, 229, 337, 362, 365, 368):
+            k.tube(dark, u, u+1.7, 112, 19.3, segs=24)
+    k.bore(381 if sd else 177, 112, 4.5)
+    sight = 136 if sd else 129
+    k.side("black_paint", 19, [(7, 124), (20, 124), (18, sight), (10, sight)])
+    k.side("black_paint", 4, [(163, 124), (171, 124), (170, sight), (166, sight)])
+    k.bar("paint_white", 166, 169, sight-2.7, sight-.6, 4.4)
+
+    # A scooped tang, rounded backstrap and flared heel. Preserve the recess
+    # between the front strap and guard when extruding the outline.
+    gun_profile(k, frame, 29, [(-2, 101), (101, 101), (101, 87), (82, 86), (74, 81),
+                               (68, 66), (65, 61), (60, 59), (55, 50), (47, 29),
+                               (44, 16), (44, 9), (39, 7), (-6, 10), (-10, 16),
+                               (-6, 29), (8, 56), (14, 72), (15, 81), (12, 88),
+                               (6, 92), (-2, 93)])
+    k.bar(frame, 99, 173, 88, 101, 27)
+    k.bar(dark, 134, 171, 92, 94, 27.4)
+    k.bar(frame, 107, 162, 86, 89, 22)
+    k.bar(frame, 166, 173, 86, 89, 22)
+    k.side("plastic_black", 31, [(-4, 10), (43, 8), (39, 0), (0, 3)])
+    k.side(dark, 32, [(-4, 10), (42, 7), (42, 9), (-4, 12)])
+    gun_profile(k, frame, 15, [(61, 59), (71, 64), (79, 63), (103, 64), (109, 67),
+                               (111, 73), (111, 81), (107, 86), (99, 88), (128, 90),
+                               (120, 86), (117, 80), (117, 67), (119, 58), (82, 57),
+                               (75, 58), (68, 61)])
+    gun_profile(k, dark, 8, [(75, 89), (86, 89), (85, 79), (91, 70), (88, 68),
+                            (78, 75), (75, 81)])
+    k.side("iron", 3, [(84, 80), (91, 71), (93, 72), (87, 81)])
+    # Stippled panels and the small raised controls interrupt the black polymer.
+    for s in (-1, 1):
+        k.side("black_paint", 1, [(0, 18), (35, 16), (53, 66), (22, 69)], x=14.5*s)
+        for row in range(13):
+            for col in range(9):
+                u = 3+col*3.6+row*1.65+(row%2)*1.2
+                k.bar("asphalt", u, u+1.4, 20+row*3.6, 21.4+row*3.6, .6, x=15*s)
+        k.side(dark, 2, [(50, 68), (61, 65), (63, 73), (53, 76)], x=s*15)
+        k.bar("black_paint", 50, 61, 94, 102, 3, x=s*15)
+        for z in (95, 97, 99):
+            k.bar(slide, 51, 60, z, z+.8, 1, x=s*16.5)
+        k.side("iron", 2, [(92, 100), (97, 100), (100, 90), (95, 90)], x=s*14.5)
+        k.rod(dark, (s*14, 83, 91), (s*15, 83, 91), 2.3, segs=10)
+    # Both variants share the original firing-hand pivot.
+    cu = 52.5 - 21*(math.tan(math.radians(18))+math.tan(math.radians(22)))
+    return dict(grip=(0, cu, 51), muzzle=(0, 381 if sd else 177, 112))
 
 
 @item()
@@ -453,45 +486,84 @@ def smg_sd(k):
 
 
 def mpx(k, sd):
-    """Sig Sauer MPX, 8-inch barrel, stock collapsed: 540 mm, 20-round magazine; with the can (a
-    SilencerCo Omega 9K-style, 35 mm across) 700 mm."""
-    bz = 137
-    # Telescoping stock: butt plate on two rods.
-    k.side("rubber", 40, [(0, 55), (14, 50), (20, 52), (20, 152), (14, 154), (0, 150)])
-    k.side("plastic_black", 38, [(20, 60), (40, 66), (40, 150), (20, 152)])
-    for z in (90, 135):
-        k.tube("black_paint", 40, 132, z, 6, segs=8)
-    k.side("black_paint", 30, [(120, 85), (150, 85), (150, 150), (120, 150)])
-    # Upper and lower receivers, handguard, rail.
-    k.side("black_paint", 30, [(130, 112), (330, 112), (330, 160), (134, 160), (130, 156)])
-    k.side("black_paint", 28, [(150, 85), (300, 85), (300, 112), (150, 112)])
-    k.octo("black_paint", 330, 470, 40, 108, 161, ch=.28)
-    with k.detail():
-        for i in range(4):
-            k.bar("plastic_black", 345 + i * 31, 367 + i * 31, 124, 140, 2, x=20.5)
-    k.rail(130, 470, 160, sw="iron")
-    k.bar("black_paint", 126, 140, 150, 160, 44)  # ambidextrous charging handle
-    k.side("black_paint", 16, [(140, 169), (160, 169), (158, 178), (145, 178)])  # folded sights
-    k.side("black_paint", 16, [(448, 169), (466, 169), (463, 178), (452, 178)])
-    k.tube("iron", 470, 500, bz, 9, segs=10)
+    """Eight-inch MPX with the game's compact stock and short magazine."""
+    muzzle = 700 if sd else 540
+    markers = dict(grip=(0, 190-43*math.tan(math.radians(24)), 43),
+                   muzzle=(0, muzzle, 137), support=(0, 410, 110))
+    if k.low:
+        return markers
+    black, metal, dark = "black_paint", "iron", "rubber"
+
+    # Retracting cheek rails and scalloped butt.
+    gun_profile(k, dark, 39, [(0,51),(13,49),(18,61),(18,146),(12,154),(0,152)])
+    gun_profile(k, "plastic_black", 35, [(12,52),(34,60),(43,105),(62,119),(62,151),(12,154)])
+    for z in range(58,151,8):
+        k.bar("asphalt", 0, 11, z, z+3, 41)
+    k.octo(black, 105, 132, 46, 100, 155, ch=.13)
+    for sign in (-1, 1):
+        k.bar(metal, 38, 193, 119, 132, 6, x=sign*21)
+        k.bar(black, 55, 190, 121, 125, 1, x=sign*24)
+        for u in (33,117):
+            mg_pin(k, u, 137, sign*(18 if u==33 else 23), 6, dark)
+    # Upper, rail, charging handle and folded sights.
+    k.octo(black, 129, 315, 37, 111, 161, ch=.21)
+    k.octo(metal, 136, 311, 39, 143, 158, ch=.28)
+    k.bar(black, 125, 142, 149, 158, 53)
+    k.rail(132, 479, 160, sw=metal)
+    for u in (141,447):
+        k.side(black, 27, [(u,168),(u+30,168),(u+24,176),(u+4,176)])
+        mg_pin(k, u+9, 173, 14, 4)
+    k.bar(dark, 242, 301, 122, 144, 39)
+    k.bar(metal, 247, 294, 126, 141, 40)
+    k.bar(black, 281, 293, 126, 139, 41)
+    k.tube(metal, 239, 302, 120, 2.5, x=20)
+    k.side(black, 46, [(225,121),(239,120),(239,144),(231,144)])
+    # Two rows of inset vents and the keyhole-shaped side slots.
+    k.octo(metal, 307, 480, 48, 106, 161, ch=.24)
+    for sign in (-1, 1):
+        for i in range(9):
+            u = 316+i*18
+            mg_pin(k, u+3, 134, sign*24, 5, dark)
+            k.bar(dark, u+3, u+13, 131, 137, 2, x=sign*24)
+            for z in (112,151):
+                k.side(dark, 4, [(u,z),(u+10,z),(u+15,z+6),(u+5,z+6)], x=sign*20)
+    k.bar(black, 310, 476, 104, 108, 20)
+    k.side("plastic_black", 20, [(434,105),(456,105),(455,85),(449,87)])
+    k.tube(metal, 478, 504, 137, 9)
     if sd:
-        k.tube("black_paint", 500, 512, bz, 15.5, segs=16)
-        k.tube("black_paint", 512, 692, bz, 17.5, segs=16)
-        k.tube("black_paint", 692, 700, bz, 17.5, 15, segs=16)
-        k.bore(700, bz, 4.5)
-        muzzle = 700
+        k.tube(black, 500, 516, 137, 14, 18, segs=24)
+        k.tube("asphalt", 516, 695, 137, 18, segs=24)
+        for u in (518,524,530,536,673,679,685,691):
+            k.tube(black, u, u+3, 137, 18.4, segs=24)
+        k.tube(black, 695, 700, 137, 18, 15, segs=24)
     else:
-        k.tube("black_paint", 500, 540, bz, 11, segs=10)
-        k.bore(540, bz, 4.5)
-        muzzle = 540
-    # Grip, guard, magazine well and magazine.
-    cu, cz = k.grip("plastic_black", 168, 212, 86, 0, w=30, rake=24)
-    k.guard("black_paint", 205, 252, 58, 86, w=11, t=6, trig=226)
-    k.side("black_paint", 30, [(254, 112), (300, 112), (300, 52), (250, 48)])
-    mag(k, "mpx", (276, 100))
-    with k.detail():
-        k.bar("black_paint", 168, 180, 98, 104, 2, x=15)  # selector
-    return dict(grip=(0, cu, cz), muzzle=(0, muzzle, bz), support=(0, 410, 110))
+        k.tube(black, 497, 540, 137, 11)
+        k.tube(metal, 500, 506, 137, 12)
+        k.bar(dark, 514, 540, 134, 140, 23)
+    k.bore(muzzle, 137, 5)
+
+    gun_profile(k, black, 32, [(130,114),(313,114),(302,96),(309,57),(254,51),
+                               (250,85),(172,85),(158,95),(133,101)])
+    k.side(metal, 36, [(250,58),(307,64),(310,55),(252,49)])
+    k.side("asphalt", 35, [(256,65),(301,70),(295,99),(255,100)])
+    for u,z,r in ((151,106,4),(183,99,6),(219,105,3),(245,98,5),(297,106,4)):
+        mg_pin(k, u, z, 17, r)
+    k.bar(metal, 166, 185, 96, 102, 4, x=20)
+    k.bar(metal, 236, 259, 98, 104, 4, x=19)
+    gun_profile(k, dark, 30, [(164,92),(212,87),(202,62),(176,10),
+                                         (177,2),(132,0),(135,20),(166,73)])
+    k.side(dark, 32, [(144,12),(169,14),(193,65),(170,68)])
+    for i in range(9):
+        k.bar("asphalt", 145+i*2.7, 170+i*2.7, 14+i*6, 16+i*6, 33)
+    k.guard(black, 196, 254, 55, 86, trig=221)
+    # Curved magazine with recessed ribs and a sloped floorplate.
+    gun_profile(k, metal, 26, [(261,58),(295,62),(307,19),(327,-27),
+                               (294,-41),(274,8)])
+    for u in (265,273,281):
+        gun_profile(k, black, 27, [(u,55),(u+5,56),(u+17,14),(u+37,-29+(u-266)*.38),
+                                   (u+32,-31+(u-266)*.38),(u+12,12)])
+    k.side(dark, 30, [(289,-36),(328,-20),(332,-30),(293,-46)])
+    return markers
 
 
 def hk416(k, sd):
@@ -634,74 +706,106 @@ def rifle_sd(k):
     return hk416(k, True)
 
 
-def tube_gun(k, bz, u_rx, u_end, mag_end, forend, sw_fore):
-    """Shotgun barrel, magazine tube, clamp, pump forend; returns the support point."""
-    k.tube("iron", u_rx, u_end, bz, 11, segs=12)
-    k.bore(u_end, bz, 9)
-    tz = bz - 37
-    k.tube("iron", u_rx, mag_end, tz, 13, segs=12)
-    k.tube("iron", mag_end, mag_end + 22, tz, 13.5, 11, segs=12)
-    k.side("iron", 24, [(mag_end - 40, tz - 10), (mag_end - 22, tz - 10), (mag_end - 22, bz + 9), (mag_end - 40, bz + 9)])
-    f0, f1 = forend
-    k.octo(sw_fore, f0, f1, 50, tz - 25, bz - 10, ch=.3)
-    return (f0 + f1) / 2, tz - 15
-
-
-def m4_stock(k, sw, u0, u_end, tz):
-    """A six-position carbine stock from u0 on a buffer tube at height tz, the tube running to u_end."""
-    k.side("rubber", 42, [(u0, tz - 96), (u0 + 14, tz - 100), (u0 + 18, tz - 98), (u0 + 18, tz + 22), (u0 + 14, tz + 25), (u0, tz + 22)])
-    k.side(sw, 40, [(u0 + 18, tz - 98), (u0 + 60, tz - 86), (u0 + 60, tz + 24), (u0 + 18, tz + 24)])
-    k.side(sw, 36, [(u0 + 58, tz - 86), (u0 + 178, tz - 22), (u0 + 178, tz + 22), (u0 + 58, tz + 24)])
-    k.side("black_paint", 12, [(u0 + 120, tz - 52), (u0 + 150, tz - 36), (u0 + 150, tz - 28), (u0 + 120, tz - 42)])
-    k.tube("black_paint", u0 + 170, u_end, tz, 15, segs=12)
+def shotgun_action(k, semi):
+    """Common small parts of the two 12-gauge actions, in the firing-hand frame."""
+    black, steel, dark = "black_paint", "iron", "rubber"
+    z, tip, cap = (158, 1010, 997) if semi else (160, 1003, 953)
+    k.tube(steel, 509, tip, z, 11.5, 10.5, segs=18)
+    k.bore(tip, z, 9)
+    k.tube(black, 513, cap-18, z-32, 13, segs=16)
+    k.tube(steel, cap-20, cap, z-32, 15, 13, segs=16)
+    for u in range(cap-16, cap-2, 3):
+        k.tube(black, u, u+1, z-32, 15, segs=16)
+    for u in ((742, 966) if semi else (916,)):
+        k.octo(black, u, u+14, 29, z-48, z+10, .34)
+        mg_pin(k, u+7, z-15, 14, 4)
+    # Recessed bolt face and the pins visible on the right side.
+    x = 18 if semi else 17
+    port = 417 if semi else 421
+    gun_profile(k, dark, 2, [(port, z-9), (port+4, z-14), (499, z-14),
+                             (503, z-10), (503, z+8), (port+5, z+8), (port, z+4)], x=x)
+    k.bar(steel, port+4, 500, z-10, z+5, 2, x=x+1)
+    k.bar(black, port+10, 498, z-9, z-6, 2, x=x+2)
+    for u in (353, 447, 490):
+        mg_pin(k, u, 124, x, 3, dark)
+    k.guard(black, 340 if semi else 352, 417 if semi else 427, 81, 116, w=13, t=6,
+            trig=371 if semi else 386)
+    k.bar(black, 307, 423, 106, 117, 24)
+    for i in range(8):
+        u = (296 if semi else 308) + i*3
+        k.bar(dark, u-18, u+15, 30+i*8, 33+i*8, 33)
+    return dict(muzzle=(0, tip, z), support=(0, 640 if semi else 665, z-52))
 
 
 @item()
 def shotgun(k):
-    """Mossberg 590, 18.5-inch barrel, in a tactical chassis: carbine stock on a buffer tube, a pistol
-    grip, a ribbed polymer forend, OD green: 933 mm with the stock in its third position."""
-    bz = 160
-    m4_stock(k, "olive", 70, 322, 162)
-    k.side("black_paint", 40, [(308, 116), (322, 116), (322, 184), (308, 184)])  # the stock adapter
-    # Receiver, tang safety, rail, trigger housing, guard and pistol grip.
-    k.side("iron", 32, [(318, 116), (520, 116), (520, 172), (505, 180), (330, 180), (318, 172)])
-    k.bar("black_paint", 326, 344, 179, 186, 12)
-    k.rail(398, 506, 180)
-    k.side("iron", 24, [(322, 106), (440, 106), (440, 117), (322, 117)])
-    k.guard("black_paint", 362, 440, 82, 108, w=12, t=7, trig=392)
-    cu, cz = k.grip("olive", 314, 362, 108, 10, w=32, rake=21)
-    su, sz = tube_gun(k, bz, 520, 1003, 950, (560, 770), "olive")
-    with k.detail():
-        for u in (575, 605, 635, 665, 695, 725):  # finger ribs round the forend
-            k.octo("black_paint", u, u + 8, 51.5, bz - 63, bz - 9, ch=.3)
-    k.tube("brass", 984, 991, bz + 14, 3, segs=8)
-    k.bar("iron", 978, 996, bz + 9, bz + 12, 6)
-    return dict(grip=(0, cu, cz), muzzle=(0, 1003, bz), support=(0, su, sz))
+    """Mossberg 590 with olive six-position furniture and a ribbed pump."""
+    olive, black = "olive", "black_paint"
+    anchors = shotgun_action(k, False)
+    k.side("rubber", 43, [(70, 22), (80, 18), (94, 26), (87, 155), (70, 152)])
+    gun_profile(k, olive, 38, [(86, 23), (117, 39), (110, 56), (103, 104),
+                               (232, 119), (250, 135), (248, 168), (84, 155)])
+    gun_profile(k, olive, 22, [(100, 49), (150, 53), (188, 93), (226, 98),
+                               (236, 124), (223, 123), (216, 109), (181, 104),
+                               (143, 65), (99, 62)])
+    k.tube(black, 242, 303, 150, 15, segs=14)
+    for u in range(117, 239, 19):
+        k.side("ranger", 40, [(u, 110+(u-117)*.1), (u+8, 111+(u-117)*.1),
+                              (u+4, 155+(u-117)*.075), (u-3, 154+(u-117)*.075)])
+    mg_pin(k, 105, 105, 20, 9, black)
+    mg_pin(k, 105, 105, 22, 4)
+    k.side(black, 40, [(285, 130), (316, 112), (355, 119), (346, 175), (285, 166)])
+    k.side("iron", 34, [(310, 114), (520, 114), (520, 177), (373, 177), (342, 173), (310, 157)])
+    k.bar(black, 332, 353, 172, 179, 12)
+    cu, cz = k.grip(olive, 314, 362, 108, 10, w=32, rake=21)
+    k.side(olive, 35, [(274, 9), (276, 22), (329, 21), (332, 8)])
+    k.bar(black, 512, 596, 129, 135, 34)
+    k.octo(olive, 560, 770, 48, 102, 148, .28)
+    for u in range(591, 739, 10):
+        k.octo("ranger", u, u+4, 51, 100, 149, .28)
+    for u in (558, 761):
+        k.octo(olive, u, u+11, 52, 99, 149, .3)
+    k.bar(black, 979, 998, 169, 173, 7)
+    k.tube("brass", 986, 992, 175, 3, segs=8)
+    return dict(grip=(0, cu, cz), **anchors)
 
 
 @item()
 def shotgun_semi(k):
-    """Benelli M4, 18.5-inch barrel: 1010 mm, pistol-grip telescoping stock, ghost-ring sights."""
-    bz = 158
-    k.side("rubber", 44, [(0, 30), (16, 26), (22, 28), (22, 160), (16, 164), (0, 160)])
-    k.side("plastic_black", 42, [(22, 32), (70, 46), (70, 162), (22, 162)])
-    k.side("plastic_black", 34, [(70, 46), (200, 104), (200, 160), (70, 162)])
-    k.side("plastic_black", 40, [(110, 160), (200, 160), (196, 170), (120, 172)])  # cheek rest
-    k.tube("black_paint", 195, 302, 142, 14, segs=12)
-    # Receiver, rail, ghost-ring rear sight with its wings.
-    k.side("black_paint", 32, [(300, 112), (520, 112), (520, 175), (306, 175), (300, 168)])
-    k.rail(306, 520, 175)
-    k.side("black_paint", 16, [(462, 184), (500, 184), (496, 198), (466, 198)])
-    for x in (-7, 7):
-        k.side("black_paint", 3, [(470, 198), (494, 198), (486, 222), (478, 222)], x=x)
-    cu, cz = k.grip("plastic_black", 300, 350, 112, 18, w=32, rake=20)
-    k.guard("black_paint", 344, 420, 84, 112, w=12, t=7, trig=378)
-    k.tube("iron", 418, 422, 135, 6, segs=8, x=16)
-    su, sz = tube_gun(k, bz, 520, 1010, 950, (520, 760), "plastic_black")
-    for x in (-7, 7):  # front sight wings round the post
-        k.side("black_paint", 3, [(935, 168), (962, 168), (956, 200), (941, 200)], x=x)
-    k.side("black_paint", 4, [(944, 168), (954, 168), (952, 196), (946, 196)])
-    return dict(grip=(0, cu, cz), muzzle=(0, 1010, bz), support=(0, su, sz))
+    """Benelli M4 with the telescoping skeleton stock and raised comb."""
+    black, polymer = "black_paint", "plastic_black"
+    anchors = shotgun_action(k, True)
+    k.side("rubber", 43, [(0, 117), (22, 120), (31, 5), (7, -3)])
+    gun_profile(k, polymer, 32, [(18, 119), (55, 123), (55, 115), (31, 111),
+                                 (35, 63), (64, 63), (48, 42), (36, 7), (24, 4)])
+    k.rod(black, (0, 30, 49), (0, 302, 120), 11, segs=16)
+    k.rod("iron", (0, 32, 49), (0, 194, 92), 15, segs=14)
+    k.side(polymer, 41, [(53, 119), (58, 89), (77, 71), (128, 79), (219, 130), (222, 142)])
+    mg_pin(k, 145, 102, 21, 12, black)
+    mg_pin(k, 145, 102, 23, 8)
+    k.side(black, 36, [(282, 111), (293, 139), (350, 171), (361, 175), (520, 175), (520, 111)])
+    k.rail(395, 517, 175)
+    k.bar(black, 344, 389, 174, 182, 24)
+    for x in (-9, 9):
+        k.side(black, 4, [(343, 180), (390, 180), (366, 198), (355, 198)], x=x)
+        k.side(black, 4, [(950, 168), (995, 168), (975, 190), (961, 190)], x=x)
+    mg_pin(k, 361, 188, 12, 5)
+    k.bar(black, 964, 970, 168, 193, 5)
+    k.bar("rubber", 369, 482, 146, 151, 3, x=19)
+    k.rod(black, (18, 476, 149), (45, 476, 149), 5, segs=10)
+    mg_pin(k, 469, 128, 19, 6)
+    cu, cz = k.grip(polymer, 300, 350, 112, 18, w=32, rake=20)
+    k.side("rubber", 36, [(261, 18), (266, 30), (318, 26), (321, 13)])
+    k.side(polymer, 49, [(518, 161), (646, 156), (739, 147), (742, 107),
+                          (706, 101), (575, 100), (518, 106)])
+    for x in (-25, 25):
+        gun_profile(k, "asphalt", 2, [(541, 110), (578, 137), (718, 136),
+                                       (733, 122), (724, 111)], x=x)
+        for u in range(584, 719, 7):
+            k.bar(black, u, u+2, 113, 134, 2, x=x+1 if x > 0 else x-1)
+    k.tube("iron", 751, 769, 126, 16, segs=14)
+    k.bar(black, 763, 769, 101, 125, 8)
+    return dict(grip=(0, cu, cz), **anchors)
 
 
 def folded_bipod(k, u0, u1, z, spread=16, r=5):
@@ -1180,36 +1284,86 @@ def cadex(k):
     return markers
 
 
+def turned_profile(k, sections, sides, axis_z=None, *, offset_x=0, offset_u=0):
+    """Revolve a coloured silhouette upright or along a weapon's bore.
+    Each (distance, radius, swatch) paints the span ending at that ring."""
+    rings = []
+    for d, r, _ in sections:
+        ring = []
+        for i in range(sides):
+            a = math.tau*i/sides
+            x, y = r*math.cos(a), r*math.sin(a)
+            p = k.P(x+offset_x, y+offset_u, d) if axis_z is None else k.P(x+offset_x, d+offset_u, axis_z+y)
+            ring.append(k.bm.verts.new(p))
+        rings.append(ring)
+    for i, (a, b) in enumerate(zip(rings, rings[1:])):
+        faces = [k.bm.faces.new([a[j-1], b[j-1], b[j], a[j]]) for j in range(sides)]
+        k._paint(faces, sections[i+1][2], smooth=not k.low and sections[i][1] == sections[i+1][1])
+    for end in (0, -1):
+        k._paint([k.bm.faces.new(rings[end])], sections[end][2])
+
+
 @item()
 def rpg(k):
-    """Carl Gustav M4 recoilless rifle: 1000 mm, 84 mm bore, carbon tube, venturi at the back."""
-    az = 200  # the tube's axis
-    # Venturi and its lock, the tube, the muzzle ring.
-    k.tube("iron", 0, 55, az, 68, 58, segs=18)
-    k.tube("glass_dark", -.6, 0, az, 52, segs=18)
-    k.tube("iron", 55, 120, az, 60, segs=18)
-    k.side("black_paint", 20, [(60, az + 56), (108, az + 56), (100, az + 84), (68, az + 84)], x=30)
-    k.tube("black_paint", 120, 940, az, 52, segs=18)
-    k.tube("iron", 940, 1000, az, 56, segs=18)
-    k.tube("glass_dark", 1000, 1000.6, az, 44, segs=18)
-    for u in (300, 700):  # bands
-        k.tube("iron", u, u + 14, az, 54, segs=18)
-    # Shoulder rest, firing grip and housing, front grip.
-    k.hexa("rubber", [(-34, 370, 150), (34, 370, 150), (34, 520, 150), (-34, 520, 150),
-                      (-26, 385, 112), (26, 385, 112), (26, 505, 112), (-26, 505, 112)])
-    k.side("plastic_black", 40, [(548, az - 54), (690, az - 54), (690, az - 40), (548, az - 40)])
-    cu, cz = k.grip("plastic_black", 560, 612, az - 54, 44, w=32, rake=14)
-    k.guard("plastic_black", 600, 680, 80, az - 54, w=12, t=7, trig=626)
-    cu2 = 790
-    k.side("plastic_black", 34, [(770, az - 52), (812, az - 52), (818, 52), (778, 48)])
-    # Carry handle on top; a red-dot sight on its arm out to the left.
-    carry_handle(k, 560, 760, az + 50, az + 96)
-    k.side("black_paint", 16, [(600, az + 10), (700, az + 10), (700, az + 30), (600, az + 30)], x=58)
-    k.bar("black_paint", 610, 690, az + 20, az + 42, 30, x=74)
-    k.tube("black_paint", 588, 702, az + 60, 21, segs=14, x=86)
-    k.tube("glass_dark", 702, 703, az + 60, 17, segs=14, x=86)
-    k.tube("glass_dark", 587, 588, az + 60, 17, segs=14, x=86)
-    return dict(grip=(0, cu, cz), muzzle=(0, 1000, az), support=(0, cu2, 100))
+    """Carl-Gustaf M4 with an olive shroud, padded shoulder and offset sight."""
+    green, dark, steel = "olive", "black_paint", "iron"
+    turned_profile(k, [(0, 68, "rubber"), (13, 68, steel), (24, 65, dark),
+                       (143, 43, green), (163, 43, steel), (171, 51, dark),
+                       (214, 53, green), (220, 56, steel), (515, 56, green),
+                       (527, 51, dark), (959, 51, green), (971, 57, green),
+                       (993, 57, dark), (1000, 51, steel)], 32, 200)
+    for u, radius in ((0, 61), (1000, 43)):
+        k.tube("rubber", u-1, u+1, 200, radius, segs=32)
+        k.ring(steel, k.P(0, u, 200), (0, 1, 0), (radius+2)*MM, radius*MM, .004, segs=32)
+    for u in (181, 225, 339, 496, 741, 932):
+        r = 59 if 220 <= u <= 510 else 54
+        k.tube(dark, u, u+11, 200, r, segs=24)
+        k.tube(steel, u+2, u+5, 200, r+1, segs=24)
+    # Breech latch, folding lever, and padded shroud with a longitudinal seam.
+    k.side(steel, 27, [(153, 238), (181, 231), (199, 272), (176, 277)])
+    k.rod(dark, (47, 151, 192), (57, 222, 198), 9, segs=12)
+    for u in (162, 206):
+        mg_pin(k, u, 199, 59, 11, steel)
+    k.bar("asphalt", 235, 495, 153, 214, 21, x=46)
+    k.bar("rubber", 235, 495, 209, 217, 24, x=46)
+    for u in range(244, 490, 14):
+        k.bar(dark, u, u+3, 157, 209, 3, x=57)
+    for u in (260, 456):
+        k.tube(dark, u, u+10, 200, 58, segs=24)
+        k.bar(dark, u, u+10, 150, 218, 9, x=57)
+    gun_profile(k, "rubber", 48, [(411, 148), (488, 148), (481, 73), (463, 56),
+                                   (443, 56), (448, 96), (438, 119), (411, 126)])
+    k.rod(steel, (0, 475, 65), (0, 522, 143), 7)
+    for z in range(78, 126, 15):
+        k.bar(steel, 472, 476+(z-65)*.6, z, z+5, 11)
+    # Offset optic and stepped mounting bracket.
+    k.bar(dark, 513, 719, 185, 214, 37, x=58)
+    k.bar(steel, 568, 661, 201, 238, 40, x=73)
+    k.rail(522, 713, 249)
+    k.tube(dark, 513, 705, 251, 23, segs=18, x=84)
+    for u, end, r in ((493, 535, 31), (561, 581, 26), (646, 721, 29)):
+        k.tube(steel, u, end, 251, r, segs=18, x=84)
+    for u in (492, 721):
+        k.tube("glass_dark", u, u+1, 251, 24, segs=18, x=84)
+    k.octo(dark, 585, 650, 38, 267, 308, .2, x=84)
+    k.bar("glass_dark", 649, 652, 278, 301, 29, x=84)
+    mg_pin(k, 608, 249, 108, 14)
+    for u in (537, 675, 713):
+        mg_pin(k, u, 199, 78, 7)
+    k.bar(steel, 535, 701, 135, 159, 42)
+    cu, cz = k.grip("plastic_black", 560, 612, 146, 44, w=32, rake=14)
+    k.guard(dark, 595, 672, 91, 140, w=14, t=7, trig=625)
+    k.rail(733, 928, 151, down=True)
+    k.bar(dark, 761, 822, 129, 148, 39)
+    k.vcyl("plastic_black", 41, 136, 19, u=790)
+    for z in range(49, 128, 11):
+        k.vcyl("rubber", z, z+4, 21, u=790)
+    k.vcyl(steel, 36, 44, 22, u=790)
+    k.rod("rubber", (0, 794, 151), (0, 863, 131), 8)
+    k.bar(steel, 858, 951, 188, 209, 25, x=50)
+    k.side(green, 22, [(947, 151), (993, 139), (993, 280), (975, 278), (952, 246)])
+    k.bar(dark, 904, 921, 247, 274, 17)
+    return dict(grip=(0, cu, cz), muzzle=(0, 1000, 200), support=(0, 790, 100))
 
 
 # ----- Worn items: built round a torso and a head, metres.
@@ -1596,21 +1750,33 @@ def knife_game(k):
 
 @game("pistol", "pistol-sd", sd=lambda n: n.endswith("-sd"))
 def glock_game(k, sd):
-    k.side("iron", 26, [(0, 88), (176, 88), (176, 121), (170, 128), (2, 128)])
-    k.grip("plastic_black", 22, 83, 93, 0, w=30, rake=22, rake_rear=18)
+    k.side("iron", 26, [(0, 93), (177, 87), (177, 125), (1, 125)])
+    k.side("asphalt", 30, [(21, 95), (80, 95), (43, 0), (-8, 6)])
+    # Triangular sections keep the guard open at tactical scale.
+    rings = [[k.bm.verts.new(k.P(x, u, z)) for x, u, z in section] for section in (
+        [(-7, 61, 58), (7, 61, 58), (0, 61, 65)],
+        [(-7, 119, 58), (7, 119, 58), (0, 111, 65)],
+        [(-7, 119, 92), (7, 119, 92), (0, 111, 92)])]
+    faces = [k.bm.faces.new(rings[0]), k.bm.faces.new(rings[-1][::-1])]
+    for a, b in zip(rings, rings[1:]):
+        for i in range(3):
+            faces.append(k.bm.faces.new([a[i-1], b[i-1], b[i], a[i]]))
+    k._paint(faces, "plastic_black")
     if sd:
-        k.tube("black_paint", 177, 381, 112, 19, segs=6)
+        k.tube("black_paint", 176, 381, 112, 19, segs=6)
 
 
 @game("smg", "smg-sd", sd=lambda n: n.endswith("-sd"))
 def mpx_game(k, sd):
-    k.side("rubber", 40, [(0, 52), (20, 52), (20, 154), (0, 152)])
-    k.tube("black_paint", 20, 132, 112, 10, segs=5)
-    k.bar("black_paint", 130, 330, 85, 168, 30)
-    k.bar("black_paint", 330, 470, 108, 168, 40)
-    k.tube("black_paint", 470, 700 if sd else 540, 137, 17.5 if sd else 10, segs=6 if sd else 5)
-    k.grip("plastic_black", 168, 212, 86, 0, w=30, rake=24)
-    low_mag(k, (276, 112), 46, 28, 150, 7, 2)
+    gun_profile(k, "rubber", 38, [(0,51),(26,56),(46,119),(46,152),(0,152)])
+    k.bar("iron", 39, 135, 117, 135, 42)
+    gun_profile(k, "black_paint", 38, [(127,167),(480,167),(480,106),(318,106),(301,96),
+                                      (310,55),(252,49),(249,85),(168,85),(127,104)])
+    k.side("rubber", 30, [(166,90),(212,86),(175,4),(131,0)])
+    k.bar("black_paint", 197, 255, 55, 62, 12)
+    gun_profile(k, "iron", 26, [(261,58),(295,62),(307,19),(332,-30),(293,-46),(274,8)])
+    k.tube("black_paint", 480, 700 if sd else 540, 137, 18 if sd else 11,
+           segs=5 if sd else 4, smooth=False)
 
 
 @game("rifle", "rifle-sd", sd=lambda n: n.endswith("-sd"))
@@ -1636,26 +1802,29 @@ def hk416_game(k, sd):
 
 @game("shotgun")
 def mossberg_game(k):
-    bz = 160
-    k.side("olive", 40, [(70, 64), (70, 186), (248, 184), (248, 140)])
-    k.tube("black_paint", 240, 322, 162, 15, segs=5)
-    k.bar("iron", 308, 520, 106, 186, 32)
-    k.grip("olive", 314, 362, 108, 10, w=32, rake=21)
-    k.tube("iron", 520, 1003, bz, 11, segs=5)
-    k.tube("iron", 520, 972, bz - 37, 13, segs=5)
-    k.bar("olive", 560, 770, bz - 62, bz - 10, 50)
+    gun_profile(k, "olive", 39, [(70, 152), (248, 168), (246, 119), (104, 105),
+                                 (115, 36), (78, 19)])
+    k.side("olive", 20, [(99, 42), (110, 42), (218, 120), (196, 120)])
+    k.tube("black_paint", 240, 327, 149, 16, segs=3)
+    k.side("iron", 35, [(304, 110), (520, 110), (520, 177), (360, 177), (304, 155)])
+    k.side("olive", 32, [(314, 111), (362, 111), (326, 9), (275, 12)])
+    k.tube("iron", 519, 1003, 160, 12, segs=4, smooth=False)
+    k.tube("black_paint", 519, 953, 128, 14, segs=4, smooth=False)
+    k.bar("olive", 560, 770, 100, 148, 49)
+    k.side("black_paint", 23, [(912, 118), (934, 118), (926, 163)])
 
 
 @game("shotgun-semi")
 def benelli_game(k):
-    bz = 158
-    k.side("plastic_black", 42, [(0, 26), (0, 164), (200, 170), (200, 104)])
-    k.tube("black_paint", 195, 302, 142, 14, segs=5)
-    k.bar("black_paint", 300, 520, 112, 184, 32)
-    k.grip("plastic_black", 300, 350, 112, 18, w=32, rake=20)
-    k.tube("iron", 520, 1010, bz, 11, segs=5)
-    k.tube("iron", 520, 972, bz - 37, 13, segs=5)
-    k.bar("plastic_black", 520, 760, bz - 62, bz - 10, 50)
+    k.side("rubber", 43, [(0, 118), (34, 121), (41, 7), (7, -3)])
+    k.side("plastic_black", 40, [(30, 119), (222, 142), (219, 129), (87, 64), (36, 65)])
+    k.rod("iron", (0, 28, 48), (0, 312, 122), 14, segs=4)
+    k.side("black_paint", 36, [(280, 110), (520, 110), (520, 182), (354, 182), (290, 138)])
+    k.side("plastic_black", 34, [(300, 112), (350, 112), (316, 15), (262, 21)])
+    k.tube("iron", 518, 1010, 158, 12, segs=4, smooth=False)
+    k.tube("black_paint", 519, 997, 126, 14, segs=4, smooth=False)
+    k.side("plastic_black", 49, [(518, 161), (742, 145), (742, 100), (518, 104)])
+    k.side("black_paint", 18, [(950, 165), (993, 165), (962, 194)])
 
 
 def mg_belt(k, heavy):
@@ -1756,15 +1925,15 @@ def cadex_game(k):
 
 @game("rpg")
 def carl_gustav_game(k):
-    az = 200
-    k.tube("iron", 0, 120, az, 68, 58, segs=8)
-    k.tube("black_paint", 120, 1000, az, 54, segs=8)
-    k.hexa("rubber", [(-34, 370, 150), (34, 370, 150), (34, 520, 150), (-34, 520, 150),
-                      (-26, 385, 112), (26, 385, 112), (26, 505, 112), (-26, 505, 112)])
-    k.grip("plastic_black", 560, 612, az - 50, 44, w=32, rake=14)
-    k.side("plastic_black", 34, [(770, az - 50), (812, az - 50), (818, 52), (778, 48)])
-    k.bar("black_paint", 588, 702, az + 10, az + 82, 40, x=78)  # the sight on its arm
-    k.side("plastic_black", 18, [(560, az + 50), (760, az + 50), (760, az + 108), (560, az + 108)])
+    # Joined rings leave room for the offset optic without internal end caps.
+    turned_profile(k, [(0, 68, "rubber"), (158, 43, "olive"),
+                       (184, 56, "iron"), (510, 56, "asphalt"), (955, 51, "olive"),
+                       (1000, 59, "iron")], 6, 200)
+    k.side("rubber", 45, [(415, 160), (490, 160), (478, 59), (449, 59)])
+    k.side("plastic_black", 34, [(560, 163), (612, 163), (587, 44), (535, 44)])
+    k.bar("plastic_black", 769, 811, 39, 164, 38)
+    gun_profile(k, "iron", 64, [(495, 220), (717, 220), (717, 278),
+                                (651, 278), (645, 302), (585, 302), (581, 278), (495, 278)], x=65)
 
 
 GRENADES = {  # the game's grenades: body, height, radius, a glowing band (from, to) or none
@@ -1825,19 +1994,43 @@ def ammo_can_game(k):
 
 
 # ----- Carried items, standing as on a table: millimetres in the guns' space (front toward +u).
-# The 84 mm round: not an item of its own, the shape under the 84 mm rounds' icons below.
-def rocket(k):
-    """An 84 mm high-explosive round for the Carl Gustav, standing on its cartridge case: about 540 mm."""
-    k.vcyl("aluminium", 0, 8, 45, segs=20)
-    k.vcyl("aluminium", 8, 190, 42, segs=20)
-    k.vcyl("iron", 186, 194, 43, segs=20)
-    k.vcyl("olive", 190, 380, 42, segs=20)
-    k.vcyl("copper", 200, 214, 43.6, segs=20)
-    k.vcyl("safety_yellow", 330, 345, 42.4, segs=20)
-    k.vcyl("olive", 380, 450, 42, 30, segs=20)
-    k.vcyl("olive", 450, 510, 30, 14, segs=20)
-    k.vcyl("galvanised", 510, 535, 14, 6, segs=12)
-    k.vcyl("galvanised", 535, 541, 6, 2, segs=8)
+def gustaf_round(k, kind):
+    """Black case and colour-coded projectile. Readable by shape even in silhouette."""
+    case, rim, body = "black_paint", "iron", "olive"
+    profile = [(0, 46, rim), (9, 46, rim), (13, 42, case), (228, 42, case),
+               (234, 43, rim), (240, 42, "copper")]
+    if kind == "shrapnel":
+        profile += [(253, 40, "coyote"), (262, 40, "paint_white"), (269, 39, "coyote"),
+                    (275, 39, "paint_white"), (341, 39, "coyote"), (350, 42, "coyote"),
+                    (363, 42, "coyote_web"), (366, 39, "iron")]
+    elif kind == "he":
+        profile += [(317, 42, body), (337, 42, "safety_yellow"), (345, 42, body),
+                    (351, 42, "safety_yellow"), (380, 42, body), (396, 38, body),
+                    (413, 25, body), (421, 12, "iron"), (423, 8, "iron")]
+    else:
+        # The game's incendiary variant has an extended orange shoulder.
+        profile += [(320, 42, body), (332, 42, "hazard_orange"), (346, 42, body),
+                    (385, 42, "hazard_orange"), (425, 28, body), (453, 16, "iron"),
+                    (461, 15, "iron"), (466, 10, "hazard_orange")]
+    turned_profile(k, profile, 8 if k.low else 32)
+    if not k.low:
+        for z in (16, 220, 224):
+            k.vcyl(rim, z, z+2, 42.5, segs=32)
+        # Stencilled 84, following the case around the visible (+X) side.
+        for u in (-13, -3, 3, 13):
+            k.bar("concrete", u-1, u+1, 186 if u == -3 else 177, 197, 2, x=42-u*u/84)
+        for z in (177, 186, 195):
+            k.bar("concrete", 3, 13, z, z+2, 2, x=41)
+        k.bar("concrete", -13, -3, 186, 188, 2, x=41)
+        for z, w in ((156, 21), (163, 29)):
+            k.bar("fabric_grey", -w/2, w/2, z, z+3, 2, x=41.5)
+        if kind == "shrapnel":
+            for i in range(24):
+                angle = math.tau*i/24
+                k.vcyl("paint_white", 282, 296, 1.6, x=39*math.cos(angle), u=39*math.sin(angle))
+        else:
+            for z in (248, 254):
+                k.vcyl("ranger", z, z+3, 42.8, segs=32)
     return {}
 
 
@@ -2002,18 +2195,10 @@ for _name, _head, _tip in (("bolt-standard", "steel", "steel"), ("bolt-explosive
     ammo(_name, "upright", (1, 2))(lambda k, h=_head, t=_tip: bolt(k, head=h, tip=t))
 
 
-# 84 mm rounds: the band's colour (high explosive yellow, anti-personnel white, incendiary orange).
-def rocket_icon(band):
-    def fn(k):
-        rocket(k)
-        k.vcyl(band, 330, 345, 42.6, segs=20)
-        k.vcyl(band, 300, 315, 42.6, segs=20)
-        return {}
-    return fn
+# Unlike loose small-arms rounds, each 84 mm item also has its own floor mesh.
+for _kind in ("he", "shrapnel", "incendiary"):
+    variant(f"84mm-{_kind}", gustaf_round, "upright", (1, 3), kind=_kind)
 
-
-for _t, _band in (("he", "safety_yellow"), ("shrapnel", "paint_white"), ("incendiary", "hazard_orange")):
-    ammo(f"84mm-{_t}", "upright", (1, 3))(rocket_icon(_band))
 
 
 def mount_band(k, sw="black_paint"):
@@ -2185,38 +2370,57 @@ def uas_goggles(k):
     def sweep(col, stations):
         rings = []
         for x, rear, front, top, bottom in [(-x, *v) for x, *v in stations[:0:-1]] + stations:
+            flare = (abs(x)/92)**3
             rings.append([k.bm.verts.new(k.P(x, u, z)) for u, z in
-                          ((rear, top), (front, top-5), (front, bottom+6), (rear, bottom))])
+                          ((rear, top), (front, top-5),
+                           (front-6*flare, bottom+6), (rear+15*flare, bottom))])
         join_rings(col, rings)
 
-    sweep(shell, [(0, 133, 177, 17, -87), (15, 132, 175, 18, -87),
-                  (28, 129, 171, 25, -83), (49, 119, 160, 24, -76),
-                  (72, 98, 141, 20, -82), (86, 76, 122, 12, -77),
-                  (95, 56, 101, 2, -65), (98, 52, 86, -12, -50)])
-    sweep(pad, [(0, 112, 139, 12, -66), (42, 103, 131, 15, -70),
-                (68, 83, 111, 10, -65), (84, 54, 89, 3, -57), (93, 39, 65, -10, -46)])
+    # The centre of the brow is almost straight. Most of the turn is
+    # behind the front covers, where the shell returns to the strap lugs.
+    casing = [(0, 131, 181, 19, -86), (15, 130, 180, 19, -84),
+              (26, 129, 178, 24, -81), (45, 122, 173, 23, -76),
+              (62, 112, 166, 21, -82), (76, 98, 155, 14, -78),
+              (86, 86, 145, 3, -67), (92, 83, 139, -4, -43)]
+    foam = [(0, 109, 135, 15, -72), (38, 105, 132, 16, -72),
+            (56, 96, 123, 14, -70), (73, 74, 111, 9, -65), (87, 63, 95, -12, -43)]
+    sweep(shell, [casing[i] for i in (0, 2, 4, 5, 7)] if k.low else casing)
+    sweep(pad, [foam[i] for i in (0, 2, 4)] if k.low else foam)
     if k.low:
-        k.bar(shell, 173, 191, -25, 6, 24)
+        k.bar(shell, 178, 191, -32, -6, 19)
     else:
-        k.octo("plastic_black", 173, 186, 29, -27, 7, .24)
-        k.octo("iron", 182, 191, 21, -23, 3, .2)
-    # Broad faceted shields with a steep inside edge above the nose.
-    shield = [(5, -21), (8, -5), (26, 13), (71, 11), (86, -1), (90, -37),
-              (78, -61), (62, -64), (39, -51)]
+        k.octo(shell, 177, 191, 20, -32, -6, .2)
+        k.octo(shell, 179, 185, 32, -8, 16, .2)
+        k.octo("iron", 184, 186, 24, 4, 8, .2)
+    # Smaller inset covers framed by the four forward-facing antenna sockets.
+    shield = [(6, -25), (8, -9), (19, 9), (55, 7), (73, -8), (68, -39),
+              (49, -57), (32, -52), (23, -43)]
+    sections = [(155, 1.02), (180, 1), (187, .83)]
+    if k.low:
+        shield = [shield[i] for i in (0, 2, 3, 4, 5, 6, 7)]
+        sections = [(155, 1.02), (186, .91)]
     for s in (-1, 1):
-        loft(mask, shield, [(136, 1.02), (164, 1), (174, .79)], (48, -19), s, rake=.49)
+        loft(mask, shield, sections, (39, -23), s, rake=.24)
         with k.detail():
-            loft("asphalt", shield, [(173, .79), (176, .74)], (48, -19), s, rake=.49)
-            k.tube(pad, 106, 120, -22, 2.4, x=s*89)
-            k.tube("iron", 120, 121, -22, 1.4, x=s*89)
-            for u in range(62, 88, 5):
-                k.bar(pad, u, u+2, -40, -15, 4, x=s*96)
-            k.octo("plastic_black", 45, 68, 12, -47, -11, x=s*92)
-        for z, rise in ((1, 29), (-51, -23)):
+            face = [(8, -24), (10, -12), (17, -7), (52, -2), (64, -13),
+                    (60, -36), (35, -43), (29, -42)]
+            loft(pad, face, [(185, 1), (188, 1)], (39, -23), s, rake=.24)
+            loft("asphalt", face, [(187, .93), (189, .90)], (39, -23), s, rake=.24)
+            k.tube(pad, 152, 161, -26, 2, x=s*76)
+            k.octo("plastic_black", 73, 91, 11, -44, -11, x=s*90)
+            k.bar("iron", 74, 78, -41, -14, 13, x=s*90)
+            k.rod(pad, (s*66, 149, -70), (s*77, 159, -58), 7, segs=12)
+            k.rod(mask, (s*10, 182, -32), (s*15, 182, -76), 1.4, segs=5)
+            for j in range(5):
+                k.bar(pad, 147+j*2, 150+j*2, 15, 23, 2, x=s*(32+5*j))
+        for z, rise, run in ((0, 23, 28), (-49, -18, 33)):
             def along(t):
-                return (s*(86+42*t), 110-22*t, z+rise*t)
+                return (s*(73+22*t), 152+run*t, z+rise*t)
+            if k.low:
+                k.rod("plastic_black", along(-.08), along(1), 7.3)
+                continue
             k.rod("iron", along(-.08), along(.3), 7, segs=16)
-            k.rod("plastic_black", along(.22), along(1), 8.5, segs=20)
+            k.rod("plastic_black", along(.22), along(1), 7.3, segs=20)
             with k.detail():
                 k.rod("plastic_grey", along(.03), along(.1), 10, segs=20)
                 k.rod(pad, along(.17), along(.23), 8, segs=20)
@@ -2225,23 +2429,27 @@ def uas_goggles(k):
 
     # A flat elastic band runs around the temples to the rear crown strap.
     n = 6 if k.low else 20
-    path = [(94, 67), *[(96*math.cos(math.pi*i/n), -107*math.sin(math.pi*i/n))
-                        for i in range(n+1)], (-94, 67)]
+    path = [(88, 104), *[(93*math.cos(math.pi*i/n), -107*math.sin(math.pi*i/n))
+                        for i in range(n+1)], (-88, 104)]
     rings = []
     for x, u in path:
         rings.append([k.bm.verts.new(k.P(x*r, u*r, z)) for r, z in
                       ((1, -44), (.96, -44), (.96, -14), (1, -14))])
     join_rings("asphalt", rings)
-    strap(k, "asphalt", 0, .025, .004, [(-.151, .010), (-.149, .082), (-.088, .096), (0, .102),
-                                         (.069, .071), (.105, -.026)])
-    with k.detail():
-        k.octo("iron", 138, 151, 33, 13, 23, .25)
-        k.octo(pad, 143, 152, 26, 16, 21, .25)
-        k.bar("plastic_black", 26, 49, 91, 103, 31)
-        k.rod("iron", (-87, 84, -3), (-99, 84, -3), 6, segs=12)
-        for u in (128, 140):
-            k.vcyl("plastic_black", 14, 23, 4, x=-52, u=u)
-        loft("iron", [(7, -70), (16, -81), (-16, -81), (-7, -70)], [(174, 1), (178, 1)])
+    if k.low:
+        return {}
+    # Lay the loose crown strap back over the band for the inventory view.
+    strap(k, "asphalt", 0, .025, .004, [(-.146, .019), (-.105, .028), (-.045, .024),
+                                        (.051, .007), (.105, -.026)])
+    k.octo("iron", 134, 155, 35, 15, 27, .25)
+    k.octo(pad, 143, 156, 28, 19, 25, .25)
+    k.bar("plastic_black", 26, 49, 19, 30, 31)
+    for u, z in ((105, 0), (117, 2), (129, 4)):
+        k.vcyl("plastic_black", z-5, z+7, 4, x=-87, u=u)
+    for u in (106, 114, 122, 130):
+        for z in (-12, -19, -26):
+            k.rod(pad, (91, u, z), (93, u, z), 2.4, segs=8)
+    loft("iron", [(6, -69), (13, -82), (-13, -82), (-6, -69)], [(179, 1), (182, 1)])
     return {}
 
 
@@ -2292,74 +2500,136 @@ def isr_drone(k):
     return {}
 
 
-def blades(k, sw, c, z, r, n=2, w=5, turn=0.0):
-    """A propeller seen still: n blades (thin rods) r long about a hub at (c, z)."""
-    for i in range(n):
-        a = turn + i * 2 * math.pi / n
-        k.rod(sw, (c[0], c[1], z), (c[0] + r * math.cos(a), c[1] + r * math.sin(a), z), w, segs=4, smooth=False)
-
-
 @item(view="three-quarter")
 def recon_drone(k):
-    """The DJI Matrice-T: a grey enterprise quadcopter, its body 230 mm long, arms out to rotors
-    430 mm apart and 2-blade props 330 mm across, the battery on top, the camera block (wide, zoom
-    and thermal lenses) hung under the nose, standing on two skids."""
-    k.pillow("enamel_grey", (0, 0, 84), (58, 115, 30), n=4, nu=20, nv=8)
-    k.pillow("plastic_grey", (0, -25, 118), (40, 55, 10), n=4, nu=16, nv=6)  # the battery
-    for sx in (-1, 1):
-        for su in (-1, 1):
-            c = (sx * 215, su * 200)
-            k.rod("enamel_grey", (sx * 45, su * 75, 94), (c[0], c[1], 100), 11, segs=8)
-            k.vcyl("plastic_black", 94, 122, 22, segs=12, x=c[0], u=c[1])
-            k.vcyl("plastic_grey", 122, 128, 8, segs=8, x=c[0], u=c[1])
-            blades(k, "plastic_black", c, 126, 165, turn=0.6 if sx * su > 0 else -0.6)
-        # The skids: two legs down from the body each side, a rail along the ground.
-        for su in (-1, 1):
-            k.rod("plastic_grey", (sx * 40, su * 55, 60), (sx * 85, su * 60, 2), 5, segs=6)
-        k.rod("plastic_black", (sx * 85, -95, 2), (sx * 85, 95, 2), 6, segs=6)
-    # The camera block under the nose: three lenses looking forward, a laser rangefinder.
-    k.rod("plastic_black", (0, 100, 54), (0, 100, 64), 8, segs=8)
-    k.hexa("black_paint", [(-34, 82, 12), (34, 82, 12), (34, 128, 12), (-34, 128, 12),
-                           (-34, 82, 54), (34, 82, 54), (34, 128, 54), (-34, 128, 54)])
-    for x, z, r in ((-18, 40, 10), (14, 40, 8), (-4, 22, 7)):
-        k.rod("glass_dark", (x, 128, z), (x, 133, z), r, segs=12)
-    with k.detail():
-        k.rod("signal_red", (18, 128, 22), (18, 131, 22), 3, segs=8)
-        for sx, sw in ((-1, "signal_red"), (1, "bin_green")):
-            k.vcyl(sw, 86, 92, 6, segs=8, x=sx * 215, u=200)
+    """Matrice 4T with stopped, swept propellers. Nose toward -Y."""
+    palette = dict(shell="plastic_grey", battery="enamel_grey", dark="plastic_black",
+                   glass="glass_dark", lamp_red="signal_red", lamp_green="bin_green")
+
+    def band(mat, rings):
+        loops = [[k.bm.verts.new(k.P(-x, u, z)) for u, x, z in ring] for ring in rings]
+        faces = [k.bm.faces.new(loops[0]), k.bm.faces.new(loops[-1][::-1])]
+        for a, b in zip(loops, loops[1:]):
+            for i in range(len(a)):
+                faces.append(k.bm.faces.new([a[i-1], b[i-1], b[i], a[i]]))
+        k._paint(faces, palette[mat])
+
+    matrice.airframe(band, detailed=not k.low, folded=k.low)
+    for (u, x, z), _, _ in matrice.motors(k.low).values():
+        r = matrice.RADIUS
+        h = z+matrice.HUB
+        if k.low:
+            # A pair of blades stacked lengthwise beside the battery.
+            end = u - math.copysign(r, u)
+            k.bar("plastic_black", min(u, end), max(u, end), h-3, h+4, 18, x=-x)
+            continue
+        a = math.copysign(math.radians(43 if u > 0 else 25), x)
+        for angle in (a, a+math.pi):
+            def blade(sw, points):
+                k.extrude_z(sw, [((-x+d*math.cos(angle)-w*math.sin(angle))*MM,
+                                  -(u+d*math.sin(angle)+w*math.cos(angle))*MM)
+                                 for d, w in points], h*MM, (h+3)*MM)
+            blade("plastic_black", [(3, -5), (46, -14), (103, -17), (r-10, -17),
+                                    (r-10, -7), (77, 8), (36, 10), (3, 5)])
+            blade("hazard_orange", [(r-10, -17), (r, -17), (r, -10), (r-10, -7)])
+    if not k.low:
+        k.vcyl("plastic_grey", 132, 137, 25, x=0, u=matrice.RTK, segs=24)
+        k.vcyl("glass_light", 112, 118, 5, u=-75, segs=12)
+        for u in range(-134, -91, 6):
+            k.bar("iron", u, u+3, 113, 114, 45)
+        for x in (-1, 1):
+            k.tube("rubber", 110, 117, 100, 12, x=x*35)
+            k.tube("glass_dark", 117, 120, 100, 8, x=x*35)
+            k.rod("iron", (x*39, 104, 46), (x*46, 104, 46), 16, segs=16)
+            k.bar("plastic_black", 96, 110, 46, 89, 7, x=x*41)
+            k.bar("rubber", -92, -15, 72, 87, 4, x=x*44)
+            for u in range(-90, -16, 7):
+                k.bar("enamel_grey", u, u+2, 73, 86, 5, x=x*45)
+        for x, z in ((-19, 61), (17, 39), (21, 17)):
+            k.tube("enamel_grey", 140, 141, z, 5, x=x)
+            k.tube("glass_dark", 141, 142, z, 4, x=x)
     return {}
 
 
 @item(view="three-quarter")
 def fpv_drone(k):
-    """A strike FPV drone as flown at the front: a 7-inch carbon X frame, tri-blade props, a blue
-    Li-ion pack strapped on top, the camera in the nose, and a PG-7 warhead zip-tied under it, its
-    nose out ahead (olive body, a fuze at the tip)."""
-    z = 50
-    k.bar("plastic_black", -55, 55, z - 4, z + 4, 56)  # the frame's centre plates
-    k.bar("plastic_black", -45, 45, z + 18, z + 22, 46)
+    """Static counterpart of build_fpv, with the lower deck 98 mm above ground."""
+    carbon = "plastic_black"
+    k.bar(carbon, -62, 66, 98, 103, 56)
+    k.bar(carbon, -62, 62, 128, 131, 56)
     for sx in (-1, 1):
         for su in (-1, 1):
-            c = (sx * 125, su * 125)
-            k.rod("plastic_black", (sx * 18, su * 30, z), (c[0], c[1], z), 8, segs=4, smooth=False)
-            k.vcyl("plastic_grey", z + 4, z + 22, 15, segs=10, x=c[0], u=c[1])
-            blades(k, "glass_light", c, z + 24, 88, n=3, w=6, turn=0.3 if sx * su > 0 else 0.9)
-        for su in (-1, 1):  # the stand-offs
-            k.vcyl("plastic_grey", z + 4, z + 18, 3, segs=6, x=sx * 30, u=su * 38)
-    # The battery on top, its strap; the camera in the nose.
-    k.pillow("municipal_blue", (0, -8, z + 38), (24, 42, 15), n=5, nu=16, nv=6)
-    k.bar("rubber", -6, 6, z + 22, z + 54, 52)
-    k.bar("plastic_black", 46, 62, z + 6, z + 24, 22)
-    k.rod("glass_dark", (0, 62, z + 15), (0, 66, z + 15), 7, segs=10)
-    # The warhead under the frame: an olive body, its cone forward to the fuze, zip ties round it.
-    wz = z - 26
-    k.rod("olive", (0, -120, wz), (0, 60, wz), 22, segs=14)
-    k.cyl("olive", ItemKit.P(0, 60, wz), ItemKit.P(0, 150, wz), 22 * MM, 8 * MM, segs=14)
-    k.rod("iron", (0, 150, wz), (0, 172, wz), 5, segs=8)
-    k.rod("plastic_black", (0, -150, wz), (0, -120, wz), 14, segs=10)
-    for u in (-60, 20):
-        k.rod("plastic_black", (0, u - 3, wz), (0, u + 3, wz), 23.5, segs=14)
-        k.rod("plastic_black", (0, u, wz + 20), (0, u, z - 4), 3, segs=4)
+            x, u = sx*148, su*148
+            k.hexa(carbon, [(sx*(d+w), su*(d-w), z) for z in (98, 103)
+                            for d, w in ((12,-11), (155,-6), (155,6), (12,11))])
+            k.vcyl("aluminium", 103, 128, 3.5, segs=8, x=sx*20, u=su*44)
+            if k.low:
+                turned_profile(k, [(102,18,"iron"), (110,20,"iron"), (117,20,"signal_red"),
+                                   (132,16,"iron")], 4, offset_x=x, offset_u=u)
+            else:
+                for a, b, r, sw in [(98,104,19,carbon), (104,109,15,"iron"), (109,116,18,"signal_red"),
+                                    (116,124,18,"iron"), (124,127,15,carbon), (127,135,10,"rubber"),
+                                    (135,140,6,"aluminium")]:
+                    k.vcyl(sw, a, b, r, segs=6 if r == 6 else 16, x=x, u=u)
+                for j in range(8):
+                    t = j*math.pi/4
+                    k.vcyl("rubber", 126, 128, 2, segs=6, x=x+12*math.cos(t), u=u+12*math.sin(t))
+                k.rod("rubber", (sx*28,su*28,105), (x,u,105), 3)
+                k.vcyl("aluminium", 103, 106, 4, x=sx*86, u=su*86)
+            for i in range(3):
+                a = sx*(.42 if su > 0 else -.76) + (math.pi if sx < 0 else 0) + i*math.tau/3
+                c, s = math.cos(a), math.sin(a)
+                def blade(sw, points):
+                    k.extrude_z(sw, [((x+d*c-w*s*sx*su)*MM, -(u+d*s+w*c*sx*su)*MM)
+                                     for d,w in points], 129*MM, 132*MM)
+                if k.low:
+                    blade(carbon, [(0,-7),(125,-23),(125,-15),(25,12)])
+                else:
+                    blade(carbon, [(4,-6),(35,-16),(70,-20),(116,-23),(116,-13),
+                                   (105,-6),(70,5),(35,12),(4,6)])
+                    blade("hazard_orange", [(116,-23),(127,-23),(127,-18),(116,-13)])
+
+    k.octo("municipal_blue", -66, 64, 60, 131, 174, ch=.16)
+    for u in (-28, 26):
+        if k.low:
+            k.bar("rubber", u-9, u+9, 127, 176, 64)
+        else:
+            k.octo("rubber", u-9, u+9, 64, 127, 176, ch=.145)
+            k.bar("iron", u-11, u+11, 174, 179, 10, x=15)
+            k.bar(carbon, u-8, u+8, 178, 180, 7, x=15)
+    k.bar("enamel_grey", -15, 13, 173, 175, 38)
+    k.bar("bin_green", -23, 23, 108, 113, 49)
+    k.bar(carbon, 43, 70, 103, 128, 32)
+    k.tube("glass_dark", 70, 81, 117, 10)
+    k.rod(carbon, (0,-62,133), (0,-96,190), 3, segs=6)
+    if not k.low:
+        k.bar("hazard_orange", 6, 13, 175, 176, 38)
+        for u in (-11,-6,-1):
+            k.bar("iron", u, u+2, 175, 176, 23, x=-4)
+        k.bar("bin_green", -23, 23, 120, 123, 49)
+        k.bar("iron", -19, 19, 103, 120, 36)
+        for sx in (-1, 1):
+            for u in range(-17, 18, 8):
+                k.bar("aluminium", u, u+4, 113, 117, 5, x=sx*22)
+            k.bar("iron", 42, 72, 103, 128, 4, x=sx*17)
+            k.rod(carbon, (sx*18,-50,129), (sx*65,-118,116), 1.6)
+            lead = [(sx*5,-64,143),(sx*5,-85,146),(sx*5,-100,129),(sx*5,-100,106),(sx*5,-55,103)]
+            for p, q in zip(lead, lead[1:]):
+                k.rod("signal_red" if sx == 1 else "rubber", p, q, 3)
+        k.bar("safety_yellow", -106, -94, 103, 126, 19)
+        k.rod("iron", (0,-93,185), (0,-99,195), 10, segs=16)
+        k.tube("iron", 69, 78, 117, 13)
+        k.tube("screen", 81, 82, 119, 3, x=-3)
+        k.bar("led_green", 69, 71, 106, 110, 4, x=12)
+
+    # Match the silhouette and colour breaks of the airborne model.
+    turned_profile(k, [(-165,18,carbon), (-118,18,carbon), (-72,45,"olive"),
+                       (-15,46.5,"olive"), (30,40,"olive"), (100,13,"olive"),
+                       (110,8,"olive"), (126,7,"aluminium")], 6 if k.low else 24, axis_z=50)
+    k.bar(carbon, -40, 40, 90, 98, 36)
+    if not k.low:
+        for u, r in ((-25,48),(25,43)):
+            k.tube("rubber", u-3, u+3, 50, r, segs=24)
     return {}
 
 
@@ -2440,38 +2710,121 @@ def lamp_battery(k):
     return {}
 
 
-@item(view="upright")
 def lance_capacitor(k):
-    """The lance's capacitor bank: a grey box 70 x 50 x 140 mm, a red band, a heavy connector on top."""
-    k.hexa("enamel_grey", [(-35, -25, 0), (35, -25, 0), (35, 25, 0), (-35, 25, 0),
-                           (-35, -25, 140), (35, -25, 140), (35, 25, 140), (-35, 25, 140)])
-    k.bar("signal_red", -26, -24, 96, 116, 71)
-    k.vcyl("black_paint", 140, 156, 14, segs=12)
-    k.vcyl("brass", 156, 160, 9, segs=10)
+    """Four-charge cartridge, shared with the mounted bank."""
+    k.octo("iron", -25, 25, 70, 0, 140, ch=.12)
+    for z in (0, 115):
+        k.bar("rubber", -27, 27, z, z+15, 74)
+    k.bar("signal_red", -26, 26, 100, 115, 73)
+    k.vcyl("black_paint", 139, 150, 20)
+    if not k.low:
+        k.vcyl("iron", 150, 154, 16)
+        for u in (-8,8):
+            for x in (-7,7):
+                k.vcyl("brass", 154, 160, 3, x=x, u=u)
+        for sign in (-1,1):
+            x = 35*sign
+            k.bar("enamel_grey", -22, 22, 17, 98, 2, x=x)
+            k.bar("plastic_black", -17, 17, 26, 72, 3, x=x)
+            for z in range(30,70,10):
+                k.bar("safety_yellow", -12, 12, z, z+6, 4, x=x)
+            k.bar("rubber", -14, 14, 79, 91, 4, x=x)
+            k.bar("signal_red", -9, 9, 82, 88, 5, x=x)
+            for u in (-17,17):
+                mg_pin(k, u, 8, sign*37, 3)
     return {}
+
+
+# Ammunition has no equipment grid entry.
+ITEMS.append(("lance-capacitor", lance_capacitor, "upright", (1, 2)))
 
 
 @item()
 def excimer_lance(k):
-    """The excimer lance: a boxy laser housing 1,080 mm long with cooling fins, a carry handle, a stock, a
-    pistol grip and the capacitor under the front; the output optic at the muzzle."""
-    bz = 190
-    k.side("rubber", 46, [(0, 80), (14, 78), (14, 210), (0, 208)])
-    k.side("plastic_black", 44, [(14, 80), (160, 140), (160, 210), (14, 212)])
-    k.side("enamel_grey", 70, [(160, 130), (900, 130), (900, 250), (160, 250)])  # the housing
-    with k.detail():
-        for u in range(560, 880, 24):  # cooling fins
-            k.bar("iron", u, u + 8, 250, 272, 66)
-        k.bar("signal_red", 170, 230, 220, 240, 71)  # the warning panel
-    k.side("black_paint", 20, [(300, 250), (320, 250), (330, 300), (520, 300), (530, 250), (550, 250), (540, 318), (310, 318)])
-    k.tube("black_paint", 900, 1040, bz, 30, segs=16)
-    k.tube("black_paint", 1040, 1080, bz, 30, 36, segs=16)
-    k.tube("screen", 1078, 1081, bz, 26, segs=16)
-    cu, cz = k.grip("plastic_black", 240, 290, 130, 30, w=32, rake=20)
-    k.guard("black_paint", 284, 346, 104, 130, w=11, t=6, trig=306)
-    k.side("enamel_grey", 50, [(620, 130), (760, 130), (760, 60), (620, 60)])  # the capacitor
-    k.side("plastic_black", 34, [(800, 130), (860, 130), (850, 50), (812, 50)])  # the fore-grip
-    return dict(grip=(0, cu, cz), muzzle=(0, 1081, bz), support=(0, 830, 90))
+    """Workshop UV projector. Retain the existing grip, support and beam origin."""
+    dark, frame, shell = "black_paint", "iron", "paint_white"
+    markers = dict(grip=(0, 265-50*math.tan(math.radians(20)), 80),
+                   muzzle=(0, 1081, 190), support=(0, 830, 90))
+    # Open stock, overhanging cheek rest and rubber pad.
+    k.side("rubber", 50, [(0,72),(26,78),(26,215),(0,210)])
+    k.side(frame, 33, [(18,76),(18,100),(209,159),(209,137)])
+    k.side(dark, 48, [(19,179),(195,179),(209,222),(19,214)])
+    k.octo("enamel_grey", 32, 171, 56, 205, 230, ch=.22)
+    # Structural spine, ceramic covers and exposed cooling block.
+    k.octo(frame, 174, 915, 78, 130, 244, ch=.21)
+    k.octo(shell, 201, 462, 86, 135, 253, ch=.20)
+    k.octo(shell, 470, 629, 86, 150, 253, ch=.22)
+    k.octo(shell, 838, 918, 88, 138, 246, ch=.20)
+    gun_profile(k, "rubber", 34, [(297,250),(338,311),(534,311),(591,250),
+                              (551,250),(521,286),(354,286),(332,250)])
+    k.side(frame, 48, [(352,308),(368,338),(461,338),(483,308)])
+    k.grip("rubber", 240, 290, 130, 30, w=32, rake=20)
+    k.bar(dark, 271, 347, 89, 98, 15)
+    k.bar(dark, 337, 351, 93, 132, 15)
+    k.side("rubber", 42, [(797,133),(862,133),(846,45),(808,49)])
+    if k.low:
+        k.bar(dark, 596, 766, 113, 131, 78)
+        k.bar(frame, 603, 743, 63, 114, 70)
+        k.bar(frame, 742, 777, 59, 114, 77)
+        k.bar("signal_red", 703, 719, 62, 115, 74)
+        turned_profile(k, [(916,48,dark),(941,48,dark),(953,48,"safety_yellow"),(965,32,frame),(1022,32,frame),
+                           (1030,43,dark),(1081,43,dark)], 6, axis_z=190)
+        return markers
+
+    k.bar(dark, 592, 777, 113, 133, 80)
+    k.bar(frame, 742, 777, 59, 114, 77)
+    previous = set(k.bm.verts)
+    lance_capacitor(k)
+    for v in k.bm.verts:
+        if v not in previous:
+            x,y,z = v.co
+            v.co = (x, -.603-z, .088+y)
+
+    for u in range(642,833,14):
+        k.octo(dark, u, u+7, 92, 146, 258, ch=.16)
+    k.bar(frame, 634, 837, 244, 251, 41)
+    k.bar("rubber", 208, 610, 129, 139, 81)
+    k.bar("enamel_grey", 465, 604, 138, 153, 79)
+    k.side(dark, 10, [(298,132),(310,132),(307,105),(300,103)])
+    k.tube(dark, 343, 488, 323, 17, segs=20)
+    k.tube("glass_dark", 488, 490, 323, 14)
+    k.tube("glass_light", 341, 343, 323, 13)
+    for u in (356,457):
+        k.tube("rubber", u, u+12, 323, 21)
+    for sign in (-1,1):
+        def panel(sw, a, b, lo, hi, x, w=2):
+            k.bar(sw, a, b, lo, hi, w, x=sign*x)
+        panel(frame, 226, 361, 166, 218, 43)
+        panel(dark, 234, 353, 172, 212, 44)
+        for u in range(243,345,12):
+            panel("enamel_grey", u, u+5, 177, 207, 45)
+        panel(frame, 384, 440, 182, 211, 43)
+        panel("signal_red", 391, 433, 189, 204, 44)
+        panel("enamel_grey", 490, 606, 174, 223, 43)
+        panel(dark, 495, 601, 179, 218, 44)
+        for u in range(504,590,22):
+            panel("glass_light", u, u+14, 188, 209, 45)
+        panel("safety_yellow", 851, 904, 170, 212, 44)
+        k.side(dark, 2, [(862,176),(893,176),(877,206)], x=sign*45)
+        mg_pin(k, 877, 186, sign*46, 4, "safety_yellow")
+        for u in (217,445,487,611,851,905):
+            for z in (168,228):
+                mg_pin(k, u, z, sign*44, 3.5)
+        panel(frame, 723, 759, 80, 101, 39)
+        panel("signal_red", 728, 754, 84, 98, 40)
+        for u,z in ((50,194),(154,193),(317,262),(559,263)):
+            mg_pin(k, u, z, sign*(24 if z<200 else 17), 6)
+    for z in range(56,116,10):
+        k.bar(dark, 811, 844, z, z+4, 44)
+    # Stepped objective with a recessed glass face and concentric retaining rings.
+    turned_profile(k, [(914,49,dark),(941,49,dark),(944,50,"safety_yellow"),
+                       (953,50,"safety_yellow"),(957,49,dark),(973,34,frame),
+                       (1015,34,frame),(1027,43,dark),(1069,43,dark),
+                       (1072,45,frame),(1081,45,frame),(1081,34,dark),
+                       (1068,32,dark),(1067,30,"glass_dark")], 32, axis_z=190)
+    for u in range(979,1013,8):
+        k.tube(dark, u, u+4, 190, 36, segs=24)
+    return markers
 
 
 @item(view="three-quarter")
