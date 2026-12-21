@@ -1,4 +1,5 @@
 // Open ground: grass and dirt. World space, top faces mostly.
+import { VERGE } from "./verge";
 import type { Feature } from "./patch";
 
 // The floor and standing blades share the same dry patches, clumps and worn earth.
@@ -13,8 +14,11 @@ const MEADOW = /* glsl */ `
 
 export const GRASS: Feature = {
   name: "grass",
+  uniforms: VERGE.uniforms,
+  decl: VERGE.decl,
   bump: 1.2,
   color: /* glsl */ `
+vec4 vergeMask = vergeSample(sP, sN);
 {
   ${MEADOW}
   // Fine thatch stays on the floor. Fade it out before it becomes pixel noise.
@@ -32,6 +36,7 @@ export const GRASS: Feature = {
   diffuseColor.rgb = mix(col, petal, flower * sFadeAt(18.0, sPx) * (1.0 - bare));
   sH = (0.016 * grain + 0.014 * tuft) * (1.0 - bare);
 }
+${VERGE.edge}
 `,
 };
 
@@ -46,13 +51,15 @@ export const GRASS_SHELL_BURIED: Feature = {
  * neighbouring blades lean together without searching surrounding cells. */
 export const GRASS_SHELL: Feature = {
   name: "grass-shell",
-  decl: "uniform float uShellBase;\nuniform float uShellHeight;\n",
-  uniforms: { uShellBase: { value: 0 }, uShellHeight: { value: 0.13 } },
+  decl: VERGE.decl + "uniform float uShellBase;\nuniform float uShellHeight;\n",
+  uniforms: { ...VERGE.uniforms, uShellBase: { value: 0 }, uShellHeight: { value: 0.13 } },
   color: /* glsl */ `
 {
   float h = clamp((sGroundY - uShellBase) / uShellHeight, 0.0, 1.0);
   float fade = sFadeAt(12.0, sPx);
   ${MEADOW}
+  vec2 verge = vergeCover(vergeSample(sP, sN), sP.xz);
+  bare = max(bare, verge.x * (1.0 - verge.y));
   vec2 lean = vec2(tuft - 0.35, sNoise(sUV * 2.2) - 0.5);
   vec2 cell = sUV * 12.0 - lean * h * (1.25 + h) + 1.3 * lean.yx;
   vec2 seed = sHash2(floor(cell));
@@ -74,8 +81,11 @@ export const GRASS_SHELL: Feature = {
  */
 export const DIRT: Feature = {
   name: "dirt",
+  uniforms: VERGE.uniforms,
+  decl: VERGE.decl,
   bump: 1.8,
   color: /* glsl */ `
+vec4 vergeMask = vergeSample(sP, sN);
 {
   vec3 base = diffuseColor.rgb;
   vec3 col = base * (0.8 + 0.4 * sFbm(sUV * 0.4, 4));
@@ -89,8 +99,20 @@ export const DIRT: Feature = {
   float stone = step(0.78, pb.z) * (1.0 - smoothstep(r * 0.6, r, pb.x)) * sFade(sUV.x * 9.0);
   vec3 pc = base * mix(vec3(0.75, 0.78, 0.82), vec3(1.15, 1.0, 0.85), fract(pb.z * 7.0));
   col = mix(col, pc * (0.8 + 0.3 * sNoise(sUV * 60.0)), stone);
+  if (vergeMask.a > 0.0) {
+    float lateral = (vergeMask.b / vergeMask.a - 0.5) * 3.0 * S_TILE;
+    float wobble = (sNoise(sUV * 0.39) - 0.5) * 0.32 + crumbs * 0.13;
+    float d = abs(lateral + wobble);
+    float rut = (1.0 - smoothstep(0.065, 0.29, abs(d - 0.82))) * vergeMask.a;
+    sTrack = rut;
+    col *= 1.0 - rut * (0.18 + 0.21 * damp);
+    col = mix(col, vec3(0.097,0.105,0.042), (1.0 - smoothstep(0.08,0.57,d)) * vergeMask.a * smoothstep(0.28,0.8,sNoise(sUV*1.6)));
+    sH -= rut * 0.012;
+  }
   diffuseColor.rgb = col;
-  sH = crumbs * 0.006 + stone * (r - pb.x) * 0.06 - damp * 0.003;
+  sH += crumbs * 0.006 + stone * (r - pb.x) * 0.06 - damp * 0.003;
 }
+
+${VERGE.edge}
 `,
 };

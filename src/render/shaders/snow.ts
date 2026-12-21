@@ -4,34 +4,34 @@
 // Where the sky is open comes from snowMap(): one texel per ground tile. Red
 // is the level of the topmost thing over the tile (its roof, or the ground
 // itself). Green is how much snow its ground holds: lawns full, pavements
-// cleared a little, roads slushy. A face gets snow when it faces up and lies
+// cleared a little, roads slushy. Blue stores surface wear, alpha the bank
+// and tree flags. A face gets snow when it faces up and lies
 // at or above that top level, so floors indoors, basements and the walls
 // under a roof stay clear; roofs, parapets, car roofs and tree crowns are
 // covered.
 //
-// Snow fills in the surface's relief (sH eases to a soft drift), and it is
-// matte.
+// Powder softens the surface relief. Wet tracks are smoother and darker.
 import * as THREE from "three";
-import { T, tileAt, skinAt, type BattleMap, type Skin } from "../../tactical/map/map";
+import { E, edgeAt, T, tileAt, skinAt, type BattleMap, type Skin } from "../../tactical/map/map";
 import type { Feature } from "./patch";
 
 /** How much of a tile's ground keeps its snow (0–1), by what it's paved with. */
 const COVER: Partial<Record<Skin, number>> = {
-  grass: 1,
-  dirt: 0.95,
-  hedge: 1,
-  tree: 1,
+  grass: 0.83,
+  dirt: 0.575,
+  hedge: 0.84,
+  tree: 0.82,
   fence: 1,
   hay: 1,
   grave: 1,
   rock: 0.9,
   rubble: 0.9,
-  pavement: 0.5,
+  pavement: 0.63,
   stone: 0.6,
   roof: 0.95,
   parapet: 0.95,
   tarmac: 0.45,
-  road: 0.28,
+  road: 0.445,
   car: 0.85,
   truck: 0.85,
   bench: 0.9,
@@ -41,7 +41,40 @@ const COVER: Partial<Record<Skin, number>> = {
   planks: 0.8,
 };
 
-/** The snow map for a map (null: no snow). `under(x, y)` is the ground's surface under a vehicle. */
+// Packed in alpha, in the same order as the four edge distances in the shader.
+const sides = [
+  [-1, 0],
+  [0, -1],
+  [1, 0],
+  [0, 1],
+] as const;
+function banks(m: BattleMap, x: number, y: number, skin: Skin) {
+  let flags = skin === "tree" ? 16 : 0;
+  for (const [i, [dx, dy]] of sides.entries()) {
+    const edge = edgeAt(m, x, y, m.ground, dx, dy);
+    const adjacent = skinAt(m, x + dx, y + dy, m.ground);
+    if (
+      edge === E.WALL ||
+      edge === E.WINDOW ||
+      edge === E.FENCE ||
+      edge === E.BOARDS ||
+      (adjacent === "hedge" && skin !== "hedge") ||
+      ((skin === "road" || skin === "tarmac") && adjacent === "pavement")
+    )
+      flags |= 1 << i;
+  }
+  return flags;
+}
+
+const WEAR: Partial<Record<Skin, number>> = {
+  road: 1,
+  tarmac: 0.82,
+  dirt: 0.51,
+  pavement: 0.24,
+  stone: 0.15,
+};
+
+/** One winter mask per battle. Under vehicles use the original ground surface. */
 export function snowMap(
   m: BattleMap,
   under: (x: number, y: number) => Skin | null,
@@ -59,12 +92,11 @@ export function snowMap(
       const i = (y * m.w + x) * 4;
       data[i] = top;
       data[i + 1] = Math.round((COVER[skin] ?? 0.8) * 255);
-      // Blue: a road's slush is grey with dirt.
-      data[i + 2] = skin === "road" || skin === "tarmac" ? 255 : 0;
-      data[i + 3] = 255;
+      data[i + 2] = Math.round((WEAR[skin] ?? 0) * 255);
+      data[i + 3] = top === m.ground ? banks(m, x, y, skin) : 0;
     }
   const tex = new THREE.DataTexture(data, m.w, m.h, THREE.RGBAFormat, THREE.UnsignedByteType);
-  tex.minFilter = tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = tex.magFilter = THREE.LinearFilter;
   tex.needsUpdate = true;
   return tex;
 }
@@ -88,31 +120,65 @@ uniform float snOn;
 `,
   color: /* glsl */ `
 float snCover = 0.0;
-if ( snOn > 0.5 ) {
-  vec2 snP = vWPos.xz;
-  ivec2 snTc = clamp( ivec2( floor( snP / S_TILE ) ), ivec2( 0 ), textureSize( snMap, 0 ) - 1 );
-  vec4 snInfo = texelFetch( snMap, snTc, 0 );
-  float snTop = floor( snInfo.r * 255.0 + 0.5 ) * S_LEVEL;
-  // Open sky: at or above the topmost floor over the tile (a sunken road a little under it).
-  float snOpen = step( snTop - 0.3, vWPos.y );
-  float snUp = smoothstep( 0.55, 0.9, vWN.y );
-  // A floor holds the tile's share; anything standing on it (a crown, a roof, a lid) holds nearly all.
-  float snAmount = sGroundY > 0.25 && sGroundY < 2.2 ? 0.88 : snInfo.g;
-  // Broad drifts with a little grain at their edges; on a road, broad smears of slush, never pure white.
-  bool snRoad = snInfo.b > 0.5;
-  float snN = sFbm( snP * ( snRoad ? 0.22 : 0.35 ), 4 ) * 0.88 + sNoise( snP * 2.6 ) * 0.12;
-  float snEdge = snRoad ? 0.2 : 0.08;
-  snCover = snOpen * snUp * smoothstep( 1.0 - snAmount - snEdge, 1.0 - snAmount + snEdge, snN );
-  if ( snRoad && sGroundY < 0.25 ) snCover *= 0.75;
-  vec3 snCol = snRoad && sGroundY < 0.25 ? vec3( 0.46, 0.48, 0.5 ) : vec3( 0.86, 0.88, 0.93 );
-  snCol *= 0.95 + 0.07 * sNoise( snP * 7.0 );
-  diffuseColor.rgb = mix( diffuseColor.rgb, snCol, snCover );
-  // Snow fills the relief: a soft drift instead.
-  sH = mix( sH, sFbm( snP * 2.2, 2 ) * 0.006, snCover );
+float snWet = 0.0;
+if (snOn > 0.5 && vWN.y > 0.32) {
+  vec2 p = vWPos.xz;
+  vec2 tile = p / S_TILE;
+  ivec2 size = textureSize(snMap, 0);
+  ivec2 tc = clamp(ivec2(floor(tile)), ivec2(0), size - 1);
+  vec4 info = texelFetch(snMap, tc, 0);
+  float top = floor(info.r * 255.0 + 0.5) * S_LEVEL;
+  // Test the exact roof level first. Only the ground retention and wear
+  // channels interpolate, so snow cannot bleed under a roof.
+  float height = vWPos.y - top;
+  if (height >= -0.3) {
+    bool floorFace = height < 0.34;
+    vec2 surface = floorFace ? texture(snMap, tile / vec2(size)).gb : vec2(0.9, 0.0);
+    vec2 wind = vec2(dot(p, vec2(0.8,0.6)), dot(p, vec2(-0.6,0.8)));
+    float drift = sNoise(wind * vec2(0.29,0.67) + 5.1);
+    float ripple = sNoise(wind * vec2(1.2,3.2) + 2.0 * drift);
+    float grain = sNoise(p * 13.0) - 0.5;
+    float bank = 0.0;
+    float hollow = 0.0;
+    if (floorFace) {
+      int flags = int(info.a * 255.0 + 0.5);
+      vec2 f = fract(tile);
+      vec4 dist = vec4(f, 1.0 - f) * S_TILE;
+      if ((flags & 1) == 0) dist.x = S_TILE;
+      if ((flags & 2) == 0) dist.y = S_TILE;
+      if ((flags & 4) == 0) dist.z = S_TILE;
+      if ((flags & 8) == 0) dist.w = S_TILE;
+      float edge = min(min(dist.x,dist.y),min(dist.z,dist.w));
+      bank = 1.0 - smoothstep(0.0, 0.32 + 0.48 * drift, edge);
+      if ((flags & 16) != 0)
+        hollow = 1.0 - smoothstep(0.24, 0.70, length(f - 0.5) * S_TILE + 0.07 * grain);
+    }
+    float wear = surface.y;
+    // Fresh powder partly fills older ruts. Break up the edges without
+    // shifting the path relative to the underlying road.
+    float wheel = floorFace ? smoothstep(0.0, 1.0, sTrack * (1.0 + grain*0.26)) : 0.0;
+    wheel *= 1.0 - 0.58*smoothstep(0.48,0.84,drift + 0.19*(ripple-0.5));
+    float depth = surface.x + 0.36*(drift-0.5) + 0.19*(ripple-0.5) + 0.13*grain
+                  + 0.26*bank - 0.38*hollow - 0.21*wheel;
+    // Occasional exposed tufts in wind-scoured dips, away from the banks.
+    float scoured = (1.0 - smoothstep(0.0, 0.26, wear)) * (1.0 - smoothstep(0.84, 0.9, surface.x));
+    depth -= 0.15 * scoured * (1.0 - smoothstep(0.08, 0.31, drift)) * (1.0-bank);
+    float up = smoothstep(0.32, 0.87, vWN.y + 0.18*(ripple-0.5) + 0.12*grain);
+    snCover = up * smoothstep(0.28, 0.73, depth);
+    snWet = clamp(wear * (1.06 - 0.61*bank) + wheel * 0.55 + hollow * 0.62, 0.0, 1.0);
+    // Cool hollows, brighter windward crests and dirty, compacted slush.
+    vec3 powder = mix(vec3(0.44,0.53,0.66), vec3(0.83,0.82,0.79), drift*0.74 + ripple*0.26);
+    vec3 slush = mix(vec3(0.40,0.35,0.31), vec3(0.29,0.32,0.35), smoothstep(0.55,0.94,wear));
+    vec3 snow = mix(powder, slush, snWet) * (1.0 + grain * 0.09 + 0.10*bank);
+    vec3 wetBase = mix(diffuseColor.rgb, slush, 0.19*wheel*(1.0 - smoothstep(0.55,0.96,wear))) * (1.0 - snWet*0.14);
+    diffuseColor.rgb = mix(wetBase, snow, snCover);
+    float relief = drift*0.086 + ripple*0.014 + grain*0.0015 + bank*0.10 - hollow*0.055;
+    sH = mix(sH, relief*(1.0-0.63*snWet), snCover);
+  }
 }
 `,
   normal: /* glsl */ `
-roughnessFactor = mix( roughnessFactor, 0.8, snCover );
+roughnessFactor = mix( roughnessFactor, 0.87 - 0.32 * snWet, snCover );
 metalnessFactor = mix( metalnessFactor, 0.0, snCover );
 `,
 };

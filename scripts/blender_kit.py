@@ -122,7 +122,12 @@ class Kit:
 
     def __init__(self):
         self.bm = bmesh.new()
+        self.panels = []
         self.uv = self.bm.loops.layers.uv.new("UVMap")
+
+    def panel(self, sw, points, outward):
+        """Single-sided trim. Add after normal recalculation, which can flip loose faces."""
+        self.panels.append((sw, points, Vector(outward)))
 
     def _paint(self, faces, sw, smooth=False):
         u = SW[sw]
@@ -250,6 +255,12 @@ class Kit:
 
     def finish(self, name, mat, coll):
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        for sw, points, outward in self.panels:
+            face = self.bm.faces.new([self.bm.verts.new(p) for p in points])
+            face.normal_update()
+            if face.normal.dot(outward) < 0:
+                face.normal_flip()
+            self._paint([face], sw)
         me = bpy.data.meshes.new(name)
         self.bm.to_mesh(me)
         self.bm.free()

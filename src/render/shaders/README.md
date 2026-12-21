@@ -13,7 +13,7 @@ night, with a close-ups grid).
 | [materials.ts](materials.ts) | **The catalogue**: every material by name, its settings, and which one each map skin uses as a floor, a wall or a prop |
 | [lamps.ts](lamps.ts) | Reads the baked lamp light (`../lightVolume.ts`); on every material |
 | [road.ts](road.ts) | Asphalt: tone, wheel tracks, oil, repairs, grit, cracks, worn markings, car-park bay dividers; `roadMap()` tells it where roads run and where the bay lines go |
-| [snow.ts](snow.ts) | Winter: snow on faces open to the sky (`snowMap()`: the topmost level over each tile, how much snow its ground holds), slush on roads; fills the relief, matte. On every scenery material, after the tone |
+| [snow.ts](snow.ts) | Winter powder, drifts, banks and slush. `snowMap()` stores the top level, retention, wear and edge flags. Roads pass wheel coverage through `sTrack`. Applied after tone on scenery materials. |
 | [rain.ts](rain.ts) | Rain: wet, darker, glossier faces open to the sky; puddles (flat, dark, ringed by drops) that reflect the street through a mirror render (`setRainReflection`); on every scenery material and the prop kit, after snow |
 | [brick.ts](brick.ts) | Brick: real-size running bond, per-brick colour, grime, recessed shadowed joints, analytic normal map (bevels at least 1.5 px wide, so they read from the tactical camera) |
 | [ground.ts](ground.ts) | Grass (tufts, blades, bare earth, daisies), dirt (crumbs, damp, pebbles) |

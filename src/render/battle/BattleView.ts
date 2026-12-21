@@ -28,11 +28,12 @@ import type { ThrowPreviewSpec } from "./throwArc";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { pixelRatioFor, settledResize, watchContext } from "../gpu";
-import { type BattleMap, type Pt3, type Vehicle } from "../../tactical/map/map";
+import { indoors, type BattleMap, type Pt3, type Vehicle } from "../../tactical/map/map";
 import type { BattleEvent, Tier } from "../../tactical/battle";
 import type { StaffRole } from "../../tactical/defence";
 import { type Volume } from "./lightVolume";
 import { rainMap, setRainMap } from "../shaders/rain";
+import { setVergeMap, vergeMap } from "../shaders/verge";
 import { setSnowMap, snowMap } from "../shaders/snow";
 import { roadMap, setRoadMap } from "../shaders/road";
 import { KERB, LEVEL_H, SLAB, TILE, wc } from "./scale";
@@ -172,6 +173,7 @@ export class BattleView {
   private readonly unwatch: () => void;
   readonly lz: THREE.Mesh;
   readonly boxGeo = new THREE.BoxGeometry(1, 1, 1);
+  private vergeTex: THREE.DataTexture | null = null;
   roadTex: THREE.DataTexture | null = null;
   snowTex: THREE.DataTexture | null = null;
   rainTex: THREE.DataTexture | null = null;
@@ -436,6 +438,14 @@ export class BattleView {
       return k === "road" ? "road" : k === "tarmac" ? (bays.get(y * m.w + x) ?? "plain") : null;
     });
     setRoadMap(this.roadTex);
+    this.vergeTex?.dispose();
+    this.vergeTex =
+      m.setting === "rural"
+        ? vergeMap(m.w, m.h, (x, y) =>
+            indoors(m, { x, y, z: m.ground }) ? null : this.geometry.floorSkin(m, x, y, m.ground),
+          )
+        : null;
+    setVergeMap(this.vergeTex, m.ground);
     this.snowTex?.dispose();
     this.snowTex = m.winter ? snowMap(m, under) : null;
     setSnowMap(this.snowTex);
@@ -568,8 +578,12 @@ export class BattleView {
     this.overlays.dispose();
     this.fx.dispose();
     this.boxGeo.dispose();
+    this.vergeTex?.dispose();
+    setVergeMap(null);
     this.roadTex?.dispose();
     setRoadMap(null);
+    this.snowTex?.dispose();
+    setSnowMap(null);
     this.renderer.dispose();
     // Give the context back now: the browser keeps only 16, and drops the oldest (the globe's).
     this.renderer.forceContextLoss();

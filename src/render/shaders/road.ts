@@ -152,6 +152,8 @@ float rdPaint = 0.0; // paint cover, for roughness
   if (marked && across > inner && across < width - inner) {
     float lane = fract((across - inner) / ((width - 2.0 * inner) * 0.5)) - 0.5;
     float track = smoothstep(0.1, 0.18, abs(lane)) * (1.0 - smoothstep(0.3, 0.4, abs(lane)));
+    // The polished asphalt band is wider than a single pass through fresh snow.
+    sTrack = track * (1.0 - smoothstep(0.022, 0.103, abs(abs(lane) - 0.245)));
     float oil = (1.0 - smoothstep(0.02, 0.12, abs(lane))) * smoothstep(0.45, 0.75, sNoise(vec2(along * 0.7, across * 3.0) + 50.0));
     col *= (1.0 + 0.07 * track) * (1.0 - 0.3 * oil);
   }

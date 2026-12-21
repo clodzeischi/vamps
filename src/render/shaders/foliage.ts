@@ -1,65 +1,24 @@
 // Plants: leaves (tree crowns, hedges), bark, hay. World space.
 import type { Feature } from "./patch";
 
-const f = (x: number) => x.toFixed(4);
-
-/** 3D cells, for foliage (patterns on a lumpy crown with no seams where a 2D projection would
- *  switch planes): x the distance to the nearest point, y its hash. */
-const LF_DECL = /* glsl */ `
-vec3 lfHash3(vec3 p) {
-  p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-  p += dot(p, p.yxz + 33.33);
-  return fract((p.xxy + p.yxx) * p.zyx);
-}
-vec2 lfCells(vec3 p) {
-  vec3 n = floor(p), f = fract(p);
-  float md = 8.0, id = 0.0;
-  for (int k = -1; k <= 1; k++)
-    for (int j = -1; j <= 1; j++)
-      for (int i = -1; i <= 1; i++) {
-        vec3 g = vec3(float(i), float(j), float(k));
-        vec3 o = lfHash3(n + g);
-        vec3 r = g + o - f;
-        float d = dot(r, r);
-        if (d < md) { md = d; id = o.x; }
-      }
-  return vec2(sqrt(md), id);
-}
-`;
-
-/**
- * Leaves: clusters of leaves (3D cells), each its own shade, deep shade
- * between them; single leaves within, catching the light; the underside in
- * shadow; sun-yellowed patches. `size`: clusters a metre.
- */
-export function leaves(name: string, size: number): Feature {
-  return {
-    name,
-    bump: 1.4,
-    decl: LF_DECL,
-    color: /* glsl */ `
+// A skewed world projection keeps the pattern continuous around the sprays.
+// Geometry provides the silhouette, so no nearest-cell searches are needed.
+export const TREE_LEAVES: Feature = {
+  name: "leaves",
+  bump: 0.85,
+  color: /* glsl */ `
 {
-  vec3 base = diffuseColor.rgb;
-  vec3 lp = sP * ${f(size)};
-  vec2 c1 = lfCells(lp);
-  vec2 c2 = lfCells(lp * 3.1 + 17.0);
-  float d1 = sFadeAt(${f(size)}, sPx), d2 = sFadeAt(${f(size * 3.1)}, sPx);
-  float dome1 = 1.0 - smoothstep(0.0, 0.85, c1.x);
-  float dome2 = 1.0 - smoothstep(0.0, 0.7, c2.x);
-  vec3 col = base * mix(1.0, 0.74 + 0.52 * c1.y, d1);
-  col *= mix(0.86, 0.55 + 0.6 * dome1, d1);
-  col *= mix(1.0, 0.72 + 0.42 * dome2, d2);
-  col = mix(col, col * vec3(1.12, 1.18, 0.82), dome2 * c2.y * 0.6 * d2);
-  col *= mix(0.45, 1.08, smoothstep(-0.7, 0.75, sN.y));
-  col *= mix(vec3(1.0), vec3(1.16, 1.05, 0.68), smoothstep(0.55, 0.8, sFbm(sP.xz * 0.5, 3)) * 0.45);
-  diffuseColor.rgb = col;
-  sH = dome1 * 0.04 * d1 + dome2 * 0.015 * d2;
+  vec2 p = sP.xz + vec2(0.63, -0.84) * sP.y;
+  float light = smoothstep(-0.56, 0.93, sN.y);
+  float cluster = sNoise(p * 3.8);
+  float fleck = (sNoise(p * 13.0) - 0.5) * sFadeAt(13.0, sPx);
+  diffuseColor.rgb *= mix(vec3(0.48,0.56,0.57), vec3(1.31,1.22,0.91), light);
+  diffuseColor.rgb *= 0.64 + 0.68 * cluster + 0.95 * fleck;
+  sH = fleck * 0.018;
 }
 `,
-  };
-}
+};
 
-export const TREE_LEAVES = leaves("leaves", 4.0);
 // Hedge silhouettes come from the mesh. Warm new growth catches the light
 // above darker stems, with one continuous pattern across adjoining bushes.
 export const HEDGE_LEAVES: Feature = {

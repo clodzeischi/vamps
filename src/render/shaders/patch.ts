@@ -69,6 +69,7 @@ sFrame( sN, sP, sT, sB, sUV );
 float sPx = length( fwidth( sUV ) ) * 0.7 + 1e-5;
 float sGroundY = ${object ? "1.0" : "mod( vWPos.y, S_LEVEL ) - 0.1"};
 float sH = 0.0;
+float sTrack = 0.0; // Tyre wear shared by the road surface and snow.
 vec3 sBase = diffuseColor.rgb;
 `;
 

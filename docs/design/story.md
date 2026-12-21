@@ -142,7 +142,9 @@ the state of Padova. *Openings left on purpose*: choosing the night inside
 the window, building a base abroad and moving staff out before the raid
 (so the refuge is ours, not Douala), and choosing who is home: defenders
 buy the staff seats, an empty Padova keeps its operators and loses its
-staff.
+staff. **No floor** (user, 2026-12-21): a den found and burned in the
+first week brings her then (about one seed in ten, by the campaign bot);
+a player that fast can handle it.
 
 **The escape** is the battle (user). Her tissue at Padova becomes **the
 Perfecti Sample** (one item, `PERFECTI_SAMPLE`), lying in the laboratory:

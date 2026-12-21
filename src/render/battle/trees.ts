@@ -3,15 +3,12 @@
 // Each tile selects, positions and tints shared shapes deterministically.
 // Each shape is drawn in one instanced mesh.
 //
-// Summer: a trunk forking into limbs, and a crown of a few dozen leaf clumps
-// filling an ellipsoid (flatter underneath), darker inside and below, lighter
-// on top, with gaps the limbs show through. Winter: a taller trunk and four or
-// five bare boughs round its top (the snow shader lays snow on what faces up).
+// Tile seeds select the species and branch pattern. Deciduous trees lose
+// their leaves in winter. Pines retain their tiered sprays under snow.
 // Bushes have woody stems and sprays of leaves; in winter a browner, thinner mass (a
 // beech hedge keeps its dead leaves) with twigs poking out.
 //
-// A tree is never scaled to fit: by a building its crown leans away from it
-// and stops flat at the wall, as a real one is pruned; a bough that would go
+// A tree is never scaled to fit: by a building a bough that would go
 // into it turns away, or isn't there.
 //
 // Looks only: the rules still see one tile of high cover.
@@ -41,33 +38,124 @@ function bare(g: THREE.BufferGeometry): THREE.BufferGeometry {
   return g.index ? g.toNonIndexed() : g;
 }
 
-/**
- * A lump: a sphere pushed in and out by a few random waves, so it bulges in
- * lobes; flattened underneath, like a crown's shaded underside.
- */
-function lump(r: Rand, radius: number, detail = 2): THREE.BufferGeometry {
-  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, detail);
-  g.deleteAttribute("normal");
-  g.deleteAttribute("uv");
-  g = mergeVertices(g);
-  const waves = Array.from({ length: 5 }, () => ({
-    d: new THREE.Vector3(span(r, -1, 1), span(r, -1, 1), span(r, -1, 1)).normalize(),
-    k: span(r, 2, 4.5),
-    p: span(r, 0, Math.PI * 2),
-    a: span(r, 0.05, 0.11),
-  }));
-  const pos = g.getAttribute("position") as THREE.BufferAttribute;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i).normalize();
-    let s = 1;
-    for (const w of waves) s += w.a * Math.sin(w.k * v.dot(w.d) + w.p);
-    v.multiplyScalar(s * radius);
-    if (v.y < 0) v.y *= 0.65;
-    pos.setXYZ(i, v.x, v.y, v.z);
+// Dimensions in metres. The same tile keeps its species and branch structure across seasons.
+const SPECIES = [
+  {
+    name: "oak",
+    height: 5.35,
+    spread: 2.12,
+    girth: 1.03,
+    depth: 0.67,
+    branches: 10,
+    colour: 0x52682c,
+  },
+  {
+    name: "birch",
+    height: 5.93,
+    spread: 1.33,
+    girth: 0.56,
+    depth: 0.86,
+    branches: 10,
+    colour: 0x6c823f,
+  },
+  {
+    name: "poplar",
+    height: 6.55,
+    spread: 0.76,
+    girth: 0.62,
+    depth: 1.5,
+    branches: 11,
+    colour: 0x576e35,
+  },
+  {
+    name: "maple",
+    height: 5.18,
+    spread: 1.83,
+    girth: 0.82,
+    depth: 0.82,
+    branches: 11,
+    colour: 0x47662d,
+  },
+  {
+    name: "pine",
+    height: 6.12,
+    spread: 1.73,
+    girth: 0.73,
+    depth: 0.36,
+    branches: 20,
+    colour: 0x365742,
+  },
+] as const;
+
+/** A scalloped leaf cluster with sprays along its exposed edges. Unit radius. */
+function crownSpray(seed: number, interior = false) {
+  const r = rand(seed);
+  const shell = new THREE.IcosahedronGeometry(1, 1);
+  shell.deleteAttribute("normal");
+  shell.deleteAttribute("uv");
+  const g = mergeVertices(shell);
+  const points: number[] = [];
+  const idx = Array.from(g.index!.array);
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(p, i);
+    v.multiplyScalar(span(r, 0.61, 1.04));
+    points.push(v.x, v.y, v.z);
+    p.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
-  return bare(g);
+  if (interior) return g;
+  const normals = Array.from(g.getAttribute("normal").array);
+  for (let i = 0; i < p.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(p, i);
+    if (Math.abs(v.y) > 0.8 || r() < 0.22) continue;
+    const side = new THREE.Vector3(-v.z, 0, v.x).normalize();
+    const root = v.clone().multiplyScalar(0.86);
+    const n = v.clone().normalize();
+    n.y += 0.44;
+    n.normalize();
+    for (const f of [-1, 1]) {
+      const tip = v
+        .clone()
+        .multiplyScalar(span(r, 1.08, 1.26))
+        .addScaledVector(side, f * 0.21);
+      tip.y += span(r, -0.22, 0.24);
+      const mid = root.clone().lerp(tip, 0.48);
+      const a = points.length / 3;
+      for (const q of [
+        root,
+        mid.clone().addScaledVector(side, -0.19),
+        tip,
+        mid.addScaledVector(side, 0.19),
+      ]) {
+        points.push(q.x, q.y, q.z);
+        normals.push(n.x, n.y, n.z);
+      }
+      idx.push(a, a + 2, a + 1, a, a + 3, a + 2);
+    }
+  }
+  g.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+/** A fork growing along local +Z. The leaf pads sit on the terminal forks. */
+function fork(seed: number) {
+  const r = rand(seed);
+  const root = new THREE.Vector3();
+  const bend = new THREE.Vector3(span(r, -0.11, 0.11), span(r, -0.08, 0.04), 0.44);
+  const parts = [limb(root, bend, 0.092, 0.055)];
+  for (const i of [-1, 0, 1]) {
+    const end = new THREE.Vector3(i * 0.3, span(r, -0.12, 0.19), i === 0 ? 1 : 0.8);
+    parts.push(limb(bend, end, 0.043, 0.011, 4));
+    for (const j of [-1, 1]) {
+      const mid = bend.clone().lerp(end, span(r, 0.4, 0.76));
+      const tip = mid.clone().add(new THREE.Vector3(j * 0.14, span(r, 0.06, 0.24), 0.19));
+      parts.push(limb(mid, tip, 0.018, 0.004, 3));
+    }
+  }
+  return mergeGeometries(parts)!;
 }
 
 /** A hedge section in unit coordinates. Broad shoulders meet the next section;
@@ -276,22 +364,25 @@ function trunk(seed: number, h: number, r0: number, r1: number): THREE.BufferGeo
 
 /** The shapes, grown on first use and shared by every map. */
 let shapes: {
-  /** Leaf clumps: lumps of radius 1. */
+  leader: THREE.BufferGeometry;
+  inner: THREE.BufferGeometry;
+  tip: THREE.BufferGeometry;
   clump: THREE.BufferGeometry[];
   bush: THREE.BufferGeometry[];
   stems: THREE.BufferGeometry;
   bough: THREE.BufferGeometry[];
-  /** Some of each bough's points (every few vertices), to measure its spread as placed. */
-  boughPts: THREE.Vector3[][];
   twigs: THREE.BufferGeometry[];
   trunk: THREE.BufferGeometry[];
 } | null = null;
 
 function grown() {
   if (shapes) return shapes;
-  const bough = [71, 83, 97, 101].map((s) => branches(s, 1.0, 0.1));
+
   return (shapes = {
-    clump: [11, 23, 37, 43].map((s) => lump(rand(s), 1, 2)),
+    inner: crownSpray(61, true),
+    tip: branches(103, 1.0, 0.04, 1),
+    leader: limb(new THREE.Vector3(), new THREE.Vector3(0, 1, 0), 0.17, 0.019, 7, true),
+    clump: [11, 23, 37, 43].map((seed) => crownSpray(seed)),
     bush: [41, 53, 67].map(shrub),
     stems: mergeGeometries(
       [-1, 0, 1].map((i) =>
@@ -304,13 +395,7 @@ function grown() {
         ),
       ),
     )!,
-    bough,
-    boughPts: bough.map((g) => {
-      const p = g.getAttribute("position");
-      const out: THREE.Vector3[] = [];
-      for (let i = 0; i < p.count; i += 5) out.push(new THREE.Vector3().fromBufferAttribute(p, i));
-      return out;
-    }),
+    bough: [71, 83, 97, 101].map(fork),
     twigs: [113, 127].map((s) => branches(s, 1.0, 0.05, 2)),
     trunk: [131, 137].map((s) => trunk(s, 1.0, 0.3, 0.17)),
   });
@@ -322,18 +407,6 @@ function tint(r: Rand, hex: number, l: number, h: number) {
   const hsl = { h: 0, s: 0, l: 0 };
   c.getHSL(hsl);
   return c.setHSL(hsl.h + span(r, -h, h), hsl.s, hsl.l * (1 + span(r, -l, l))).getHex();
-}
-
-/** A tree's own green: the leaf colour shifted toward a yellower (lime, birch) or bluer, darker
- *  (oak, beech) green, and lighter or darker. */
-function species(r: Rand, hex: number) {
-  const c = new THREE.Color(hex);
-  const hsl = { h: 0, s: 0, l: 0 };
-  c.getHSL(hsl);
-  const k = span(r, -1, 1);
-  return c
-    .setHSL(hsl.h - 0.035 * k, hsl.s * (1 + 0.15 * k), hsl.l * (1 + span(r, -0.18, 0.18) + 0.1 * k))
-    .getHex();
 }
 
 /** A colour times k. */
@@ -379,136 +452,181 @@ export class FoliageBatch {
     const { winter, open } = o;
     const r = rand(o.seed);
     const S = grown();
-    const tall = span(r, 0.9, 1.12);
-    const yaw0 = r() * Math.PI * 2;
-    const barkC = tint(r, bark, 0.15, 0.01);
-    const trunkH = (winter ? 3.9 : 3.2) * tall;
-    const girth = span(r, 1.0, 1.2);
-    const lx = span(r, -0.05, 0.05),
-      lz = span(r, -0.05, 0.05);
+    const kind = SPECIES[(o.seed >>> 0) % SPECIES.length]!;
+    const pine = kind.name === "pine";
+    const birch = kind.name === "birch";
+    const tall = span(r, 0.91, 1.08);
+    const yaw = r() * Math.PI * 2;
+    const barkC = tint(r, birch ? 0xbcb4a0 : bark, 0.13, 0.01);
+    const green = tint(
+      r,
+      new THREE.Color(kind.colour).lerp(new THREE.Color(leaf), 0.12).getHex(),
+      0.13,
+      0.018,
+    );
+    const girth = kind.girth * span(r, 0.93, 1.1);
+    const height = kind.height * tall;
+    const trunkH = 2.9 * tall;
+    const lean = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(span(r, -0.05, 0.05), yaw, span(r, -0.05, 0.05), "YXZ"),
+    );
     const base = new THREE.Vector3(x, top, z);
+    const on = (h: number) => new THREE.Vector3(0, h, 0).applyQuaternion(lean).add(base);
     this.put(
       S.trunk[Math.floor(r() * S.trunk.length)]!,
       "bark",
-      FoliageBatch.mtx(
+      new THREE.Matrix4().compose(
         base,
-        yaw0,
-        lx,
-        lz,
+        lean,
         new THREE.Vector3(girth, o.crown ? trunkH : Math.min(trunkH, o.cut), girth),
       ),
       barkC,
     );
     if (!o.crown) return;
-    // Where a height up the (leaning) trunk is.
-    const lean = new THREE.Quaternion().setFromEuler(new THREE.Euler(lx, yaw0, lz, "YXZ"));
-    const on = (h: number) => new THREE.Vector3(0, h, 0).applyQuaternion(lean).add(base);
-    // The crown's radius, about two metres; leaning up to 0.8 m away from what's built round it.
-    const R = span(r, 1.9, 2.3);
-    let ax = 0,
-      az = 0;
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2;
-      if (!open(x + Math.cos(a) * R, z + Math.sin(a) * R))
-        ((ax -= Math.cos(a)), (az -= Math.sin(a)));
-    }
-    const al = Math.hypot(ax, az);
-    const shift = al ? Math.min(0.8, 0.25 * al) / al : 0;
-    const away = new THREE.Vector3(ax * shift, 0, az * shift);
-    if (!winter) {
-      // Limbs: three or four boughs forking up from the trunk into the crown.
-      const limbs = 3 + (r() < 0.5 ? 1 : 0);
-      for (let i = 0; i < limbs; i++)
-        this.bough(on(trunkH * span(r, 0.62, 0.85)), r, span(r, 1.0, 1.3) * tall, barkC, open, {
-          yaw: yaw0 + (i / limbs) * Math.PI * 2 + span(r, -0.4, 0.4),
-          pitch: span(r, 0.35, 0.7),
-          roll: span(r, -0.15, 0.15),
-        });
-      // The crown: clumps through an ellipsoid, most toward its skin, few underneath.
-      const H = span(r, 1.4, 1.7) * tall;
-      const centre = on(trunkH + H * 0.55).add(away);
-      const c = species(r, leaf);
-      const u = new THREE.Vector3();
-      const clear = (p: THREE.Vector3, m: number) =>
-        open(p.x, p.z) &&
-        open(p.x + m, p.z) &&
-        open(p.x - m, p.z) &&
-        open(p.x, p.z + m) &&
-        open(p.x, p.z - m);
-      for (let i = 0; i < 40; i++) {
-        u.set(span(r, -1, 1), span(r, -1, 1), span(r, -1, 1));
-        if (u.lengthSq() > 1 || u.lengthSq() < 0.01) continue;
-        u.normalize();
-        if (u.y < -0.35 && r() < 0.6) continue;
-        const f = Math.sqrt(span(r, 0.3, 1.0));
-        const p = new THREE.Vector3(u.x * R * f, u.y * H * f * (u.y < 0 ? 0.7 : 1), u.z * R * f)
-          .multiplyScalar(0.66)
-          .add(centre);
-        const cr = span(r, 0.62, 0.95) * (0.75 + 0.25 * f);
-        if (!clear(p, cr * 0.6)) continue;
-        // Lit on top and at the skin; in its own shade inside and below.
-        const lit = 0.7 + 0.32 * ((u.y * f + 1) / 2) + 0.12 * f;
+    this.put(
+      S.leader,
+      "bark",
+      new THREE.Matrix4().compose(
+        on(trunkH - 0.18),
+        lean,
+        new THREE.Vector3(girth, height - trunkH + 0.18, girth),
+      ),
+      barkC,
+    );
+
+    // Turn each branch independently into open space. Prune the whole fork if
+    // none of the eight directions fits, so a wall cannot leave detached leaves.
+    const spread = kind.spread * span(r, 0.89, 1.1);
+    const clear = (p: THREE.Vector3, w: number) =>
+      open(p.x, p.z) &&
+      open(p.x + w, p.z) &&
+      open(p.x - w, p.z) &&
+      open(p.x, p.z + w) &&
+      open(p.x, p.z - w);
+    for (let i = 0; i < kind.branches; i++) {
+      const tier = pine ? (Math.floor(i / 4) * 4) / kind.branches : i / kind.branches;
+      const angle = yaw + (pine ? (i * Math.PI) / 2 + tier * 3.6 : i * 2.4) + span(r, -0.18, 0.18);
+      const reach =
+        spread * (pine ? 1 - tier * 0.87 : 1 - tier * tier * 0.61) * span(r, 0.83, 1.04);
+      const rise = pine
+        ? -0.21 * reach
+        : (kind.name === "poplar" ? 1.18 : 0.69) * tall * span(r, 0.73, 1.19);
+      const start = on(
+        2.28 * tall + tier * (height - 2.28 * tall - Math.max(0, rise)) + span(r, -0.14, 0.14),
+      );
+      const width = (pine ? 0.29 + 0.38 * reach : 0.32 + 0.26 * reach) * span(r, 0.91, 1.17);
+      const length = Math.hypot(rise, reach);
+      const bough = S.bough[Math.floor(r() * S.bough.length)]!;
+      const pad = S.clump[Math.floor(r() * S.clump.length)]!;
+      const colour = tint(r, shade(green, 0.73 + 0.43 * tier), 0.08, 0.009);
+      for (let step = 0; step < 8; step++) {
+        const a = angle + (step * Math.PI) / 4;
+        const dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+        const tip = start.clone().addScaledVector(dir, reach);
+        tip.y += rise;
+        if (!clear(tip, width) || !clear(start.clone().lerp(tip, 0.5), width)) continue;
+        const thickness = Math.min(length, 1.34) * girth;
         this.put(
-          S.clump[Math.floor(r() * S.clump.length)]!,
+          bough,
+          "bark",
+          FoliageBatch.mtx(
+            start,
+            a,
+            -Math.atan2(rise, reach),
+            0,
+            new THREE.Vector3(Math.min(reach, 1.35), thickness, length),
+          ),
+          barkC,
+        );
+        if (winter && !pine && i % 2 === 0) {
+          this.put(
+            S.tip,
+            "bark",
+            FoliageBatch.mtx(
+              start.clone().lerp(tip, 0.78),
+              a,
+              0.71,
+              0,
+              new THREE.Vector3(width * 0.74, 0.6, width * 0.74),
+            ),
+            barkC,
+          );
+        }
+        if (!winter || pine) {
+          const centre = start.clone().lerp(tip, pine ? 0.57 : 0.83);
+          const depth = pine ? kind.depth : width * kind.depth;
+          this.put(
+            pad,
+            "leaves",
+            FoliageBatch.mtx(
+              centre,
+              a,
+              pine ? 0.31 : birch ? 0.77 : -0.16,
+              0,
+              new THREE.Vector3(width, depth, pine ? reach * 0.77 : width * 1.22),
+            ),
+            colour,
+          );
+          if (!pine) {
+            const offset = new THREE.Vector3(dir.z, 0, -dir.x).multiplyScalar(width * 0.57);
+            const inner = start.clone().lerp(tip, 0.58).add(offset);
+            inner.y += birch ? -0.24 : 0.21;
+            this.put(
+              S.inner,
+              "leaves",
+              FoliageBatch.mtx(
+                inner,
+                a + 1,
+                0.32,
+                0,
+                new THREE.Vector3(width * 0.84, depth, width * 0.83),
+              ),
+              shade(colour, 0.91),
+            );
+          }
+        }
+        break;
+      }
+    }
+    const peak = on(height);
+    if (winter && !pine && clear(peak, 0.7)) {
+      this.put(
+        S.twigs[0]!,
+        "bark",
+        FoliageBatch.mtx(on(height - 0.72), yaw, 0.16, 0, new THREE.Vector3(0.64, 0.6, 0.64)),
+        barkC,
+      );
+    }
+    if (pine && clear(peak, 0.68)) {
+      for (let i = 0; i < 5; i++) {
+        const a = yaw + i * 2.4;
+        this.put(
+          S.clump[i % S.clump.length]!,
           "leaves",
           FoliageBatch.mtx(
-            p,
-            r() * Math.PI * 2,
-            span(r, -0.4, 0.4),
-            span(r, -0.4, 0.4),
-            new THREE.Vector3(cr, cr * span(r, 0.75, 0.95), cr),
+            on(height - 0.45 + i * 0.18),
+            a,
+            0.52,
+            0,
+            new THREE.Vector3(0.49 - i * 0.06, 0.3, 0.69 - i * 0.1),
           ),
-          tint(r, shade(c, lit), 0.06, 0.012),
+          shade(green, 1 + i * 0.046),
         );
       }
-      return;
     }
-    // Winter: four or five boughs round the trunk's top half, and a leader.
-    const n = 4 + (r() < 0.5 ? 1 : 0);
-    for (let i = 0; i < n; i++) {
-      const yaw = yaw0 + (i / n) * Math.PI * 2 + span(r, -0.4, 0.4);
-      this.bough(on(trunkH * span(r, 0.6, 0.9)), r, span(r, 1.3, 1.7) * tall, barkC, open, {
-        yaw,
-        pitch: span(r, 0.45, 0.85),
-        roll: span(r, -0.15, 0.15),
-      });
-    }
-    this.bough(on(trunkH * 0.95), r, span(r, 0.8, 1.05) * tall, barkC, open, {
-      yaw: r() * 6.3,
-      pitch: span(r, -0.2, 0.2),
-      roll: span(r, -0.2, 0.2),
-    });
-  }
-
-  /** A bough at `at`, `size` long, turned as asked; turned round in steps of 45° while it would
-   *  reach into a building, and left out if it can't help it (never shrunk). */
-  private bough(
-    at: THREE.Vector3,
-    r: Rand,
-    size: number,
-    c: number,
-    open: Open,
-    turn: { yaw: number; pitch: number; roll: number },
-  ) {
-    const S = grown();
-    const k = Math.floor(r() * S.bough.length);
-    const v = new THREE.Vector3();
-    for (let step = 0; step < 8; step++) {
-      const q = new THREE.Quaternion().setFromEuler(
-        new THREE.Euler(turn.pitch, turn.yaw + (step * Math.PI) / 4, turn.roll, "YXZ"),
-      );
-      const fits = S.boughPts[k]!.every((p) => {
-        v.copy(p).applyQuaternion(q).multiplyScalar(size).add(at);
-        return open(v.x, v.z);
-      });
-      if (!fits) continue;
+    if ((!winter || pine) && clear(peak, 0.5)) {
       this.put(
-        S.bough[k]!,
-        "bark",
-        new THREE.Matrix4().compose(at, q, new THREE.Vector3(size, size, size)),
-        c,
+        S.clump[0]!,
+        "leaves",
+        FoliageBatch.mtx(
+          peak,
+          yaw,
+          0,
+          0,
+          pine ? new THREE.Vector3(0.21, 0.77, 0.21) : new THREE.Vector3(0.64, 0.61, 0.65),
+        ),
+        shade(green, 1.17),
       );
-      return;
     }
   }
 

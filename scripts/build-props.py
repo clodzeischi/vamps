@@ -2379,30 +2379,37 @@ def pallet_sacks(k):
 
 @prop("warehouse")
 def forklift(k):
-    """A counterbalance forklift, its forks toward -X, the counterweight toward +X: 2 x 1 tiles."""
-    k.hull("safety_yellow", [(-.6, -.48, .2), (.85, -.48, .2), (.85, .48, .2), (-.6, .48, .2),
-                             (-.55, -.45, .75), (.6, -.45, .75), (.6, .45, .75), (-.55, .45, .75)])
-    k.box("black_paint", .6, -.5, .2, 1.1, .5, 1.05)
-    k.box("plastic_black", .1, -.25, .75, .45, .25, .85)
-    k.box("plastic_black", .38, -.25, .85, .48, .25, 1.25)
-    k.cyl("plastic_black", (-.2, 0, .75), (-.1, 0, 1.05), .03, segs=4)
-    k.ring("plastic_black", (-.08, 0, 1.08), (.5, 0, 1), .16, .12, .03, segs=8)
-    for x in (-.55, .85):
-        for y in (-.4, .4):
-            k.box("black_paint", x - .04, y - .04, .75, x + .04, y + .04, 2.1)
-    k.box("black_paint", -.6, -.45, 2.08, .9, .45, 2.14)
-    for x in (-.1, .4):
-        k.box("iron", x - .02, -.45, 2.06, x + .02, .45, 2.08)
-    for y in (-.3, .3):
-        k.box("iron", -.82, y - .05, .1, -.74, y + .05, 2.2)
-    k.box("iron", -.86, -.38, .2, -.8, .38, .9)
-    for y in (-.22, .22):
-        k.box("iron", -1.45, y - .06, .08, -.86, y + .06, .13)
-        k.box("iron", -.9, y - .06, .13, -.86, y + .06, .7)
-    for x, r in ((-.4, .3), (.7, .26)):
-        for y in (-.42, .42):
-            k.cyl("rubber", (x, y - .1, r), (x, y + .1, r), r, segs=6, smooth=False)
-    k.box("led_red", 1.08, -.45, .95, 1.11, -.35, 1.0)
+    """Counterbalance lift, forks toward -X, open overhead guard and hydraulic mast."""
+    yellow, dark = "safety_yellow", "black_paint"
+    k.hull_pts(yellow,[(x,y,z) for y in (-.48,.48) for x,z in
+               [(-.63,.24),(.94,.24),(.93,.86),(.02,.86),(-.29,.58),(-.63,.55)]])
+    k.hull_pts("iron",[(x,y,z) for x,w in [(.61,.51),(.98,.50),(1.18,.34)]
+                        for y in (-w,w) for z in (.29,1.03)])
+    k.box(yellow,.4,-.48,.86,1.01,.48,1.065)
+    k.box("rubber",.04,-.23,.86,.45,.23,.945)
+    k.extrude_y("rubber",-.235,.235,[(.36,.94),(.47,.94),(.56,1.34),(.45,1.36)])
+    k.cyl("iron",(-.33,0,.64),(-.15,0,1.17),.034,segs=5)
+    k.ring(dark,(-.13,0,1.20),(.5,0,1),.17,.14,.036,segs=8)
+    for s in (-1,1):
+        y = s*.445
+        for x,r,extent in [(-.42,.33,.555),(.79,.27,.552)]:
+            road_wheel(k,s,extent,x,r,r,.21,segments=8,axis_y=True,rim="safety_yellow")
+        k.cyl(dark,(-.54,y,.53),(-.31,y,2.09),.062,segs=4,smooth=False)
+        k.box(dark,.69,y-.04,1.055,.77,y+.04,2.14)
+        k.box(dark,-.40,y-.04,2.06,.83,y+.04,2.14)
+        k.box("glass_light",-.427,y-.054,2.04,-.392,y+.054,2.14)
+        k.box("signal_red",1.055,s*.31,.86,1.12,s*.413,.965)
+        k.box("iron",-.865,s*.32,.11,-.765,s*.414,2.22)
+        k.cyl("steel",(-.79,s*.26,.32),(-.79,s*.26,2.1),.029,segs=5)
+        k.box("iron",-.94,s*.22,.115,-.88,s*.339,.78)
+        k.extrude_y("iron",s*.22,s*.339,[(-1.56,.07),(-.88,.07),(-.88,.145),(-1.38,.13)])
+    for x in (-.33,-.12,.1,.32,.54,.75):
+        k.box(dark,x-.035,-.44,2.07,x+.035,.44,2.13)
+    for z in (.24,.64,2.13):
+        k.box("iron",-.898,-.402,z,-.764,.402,z+.087)
+    k.cyl("hazard_orange",(.69,0,2.13),(.69,0,2.25),.063,segs=6)
+    for z in (.52,.59,.66,.73):
+        k.panel(dark,[(1.183,y,h) for y,h in [(-.26,z),(.26,z),(.26,z+.03),(-.26,z+.03)]],(1,0,0))
 
 
 @prop("warehouse")
@@ -3173,17 +3180,41 @@ def woodpile(k):
 
 @prop("backyard")
 def bicycle(k):
-    """A bicycle along X, its front wheel toward -X, on its kickstand: 1 tile, no cover."""
-    for x in (-.52, .52):
-        k.ring("rubber", (x, 0, .34), (0, 1, 0), .34, .3, .04, segs=10)
-    hub_f, hub_b = (-.52, 0, .34), (.52, 0, .34)
-    bb, seat, head = (.05, 0, .32), (.2, 0, .82), (-.38, 0, .82)
-    for p0, p1 in ((hub_f, head), (head, seat), (head, bb), (bb, seat), (bb, hub_b), (seat, hub_b)):
-        k.wire("municipal_blue", p0, p1, .016)
-    k.box("plastic_black", .12, -.05, .84, .32, .05, .88)
-    k.wire("black_paint", (-.4, 0, .82), (-.42, 0, .95), .015)
-    k.wire("black_paint", (-.42, -.25, .95), (-.42, .25, .95), .014)
-    k.wire("galvanised", (.08, .04, .3), (.18, .2, .02), .01)
+    """Upright European roadster with swept handlebars, mudguards and luggage rack."""
+    for x in (-.52,.52):
+        k.ring("rubber",(x,0,.34),(0,1,0),.34,.308,.04,segs=18)
+        k.cyl("iron",(x,-.06,.34),(x,.06,.34),.035,segs=6)
+        for j in range(6):
+            a = math.pi*j/6
+            dx,dz = math.cos(a)*.31,math.sin(a)*.31
+            k.wire("galvanised",(x-dx,0,.34-dz),(x+dx,0,.34+dz),.006)
+        for j in range(6):
+            def point(i,y):
+                a = math.pi*(i+1)/8
+                return (x+.365*math.cos(a),y,.34+.365*math.sin(a))
+            k.panel("enamel_grey",[point(j,-.03),point(j,.03),point(j+1,.03),point(j+1,-.03)],(0,0,1))
+    bb,seat,head = (.045,0,.32),(.155,0,.79),(-.38,0,.82)
+    for a,b in [(head,seat),(head,bb),(bb,seat)]:
+        k.wire("municipal_blue",a,b,.023)
+    for s in (-1,1):
+        front,rear = (-.52,s*.047,.34),(.52,s*.054,.34)
+        for a,b in [(front,head),(seat,rear),(bb,rear)]:
+            k.wire("municipal_blue",a,b,.016)
+        k.wire("iron",rear,(.69,s*.062,.75),.009)
+        k.wire("black_paint",(-.34,0,1.0),(-.27,s*.235,1.045),.017)
+        k.wire("rubber",(-.27,s*.235,1.045),(-.16,s*.26,1.045),.025)
+        pedal = (.045+s*.12,s*.065,.32+s*.073)
+        k.wire("iron",bb,pedal,.014)
+        k.box("rubber",pedal[0]-.035,pedal[1],pedal[2]-.016,pedal[0]+.035,s*.17,pedal[2]+.018)
+    k.box("iron",.26,-.073,.736,.77,.073,.756)
+    k.box("signal_red",.75,-.034,.70,.78,.034,.748)
+    k.cyl("steel",seat,(.18,0,.885),.018,segs=5)
+    k.hull_pts("leather",[(x,y,z) for x,w in [(.055,.025),(.265,.09)] for y in (-w,w) for z in (.88,.927)])
+    k.wire("iron",head,(-.34,0,1.0),.02)
+    k.cyl("iron",(.045,.058,.32),(.045,.072,.32),.101,segs=10)
+    for z in (.23,.41):
+        k.wire("black_paint",(.045,.066,z),(.52,.066,.34+(z-.32)*.4),.009)
+    k.wire("galvanised",(.08,.04,.3),(.18,.2,.02),.01)
 
 
 @prop("house")
@@ -3504,47 +3535,73 @@ def tool_rack(k):
 
 @prop("machinery")
 def tractor(k):
-    """A farm tractor along X, its bonnet toward -X, big rear wheels, a cab with glass: 2 x 1 tiles, full cover."""
-    k.box("signal_red", -1.3, -.3, .45, .2, .3, 1.15)
-    k.box("iron", -1.35, -.22, .5, -1.3, .22, 1.05)
-    k.box("enamel_grey", -.5, -.35, .4, .6, .35, .55)
-    k.wire("iron", (-.9, .2, 1.15), (-.9, .2, 1.7), .04)
-    for y in (-.62, .62):
-        k.cyl("rubber", (.55, y - .2, .72), (.55, y + .2, .72), .72, segs=12)
-        k.cyl("safety_yellow", (.55, y * 1.33, .72), (.55, y * 1.35, .72), .35, segs=8, smooth=False)
-        k.cyl("rubber", (-.95, y * .85 - .1, .42), (-.95, y * .85 + .1, .42), .42, segs=10)
-    for x in (.1, 1.05):
-        for y in (-.45, .45):
-            k.box("black_paint", x - .03, y - .03, 1.15, x + .03, y + .03, 2.45)
-    k.box("signal_red", .0, -.55, 2.45, 1.15, .55, 2.55)
-    k.box("glass_light", .12, -.44, 1.2, .14, .44, 2.4)
-    k.box("glass_light", .14, -.46, 1.2, 1.03, -.44, 2.4)
-    k.box("glass_light", .14, .44, 1.2, 1.03, .46, 2.4)
-    k.box("plastic_black", .5, -.2, 1.15, .8, .2, 1.4)
-    k.box("plastic_black", .75, -.2, 1.4, .82, .2, 1.75)
-    k.box("signal_red", .6, -.5, 1.0, 1.2, .5, 1.15)
+    """Compact red field tractor, bonnet toward -X, inspired by the Massey Ferguson 3660."""
+    red, black = "signal_red", "black_paint"
+    # Transmission, axles, radiator and sloping cowling.
+    k.box("iron", -1.27,-.29,.42,1.0,.29,.85)
+    k.box("iron", -.96,-.57,.34,-.8,.57,.49)
+    k.box(red, -.1,-.4,.77,1.09,.4,1.24)
+    k.extrude_y(red,-.34,.34,[(-1.32,.74),(-1.32,1.17),(-1.21,1.28),(-.04,1.38),(-.04,.74)])
+    k.box(black,-1.338,-.31,.76,-1.318,.31,1.16)
+    k.box("iron",-1.47,-.38,.39,-1.26,.38,.62)
+    for z in (.80,.86,.92,.98,1.04):
+        k.panel("enamel_grey",[(-1.34,y,h) for y,h in [(-.29,z),(.29,z),(.29,z+.014),(-.29,z+.014)]],(-1,0,0))
+    # Glazed cab, thin corner posts and the forward-raked rear mudguards.
+    k.hull_pts("glass_dark", [(x,y,z) for y in (-.45,.45) for x,z in
+               [(-.06,1.16),(1.07,1.16),(.98,2.37),(.14,2.37)]])
+    k.hull_pts("paint_white",[(x,y,2.36) for x in (-.03,1.17) for y in (-.56,.56)] +
+               [(x,y,2.46) for x in (.03,1.1) for y in (-.5,.5)])
+    for s in (-1,1):
+        for a,b in [(-.06,.14),(1.07,.98),(.45,.47)]:
+            k.wire(black,(a,s*.454,1.16),(b,s*.454,2.38),.036)
+        k.box(red,.02,s*.43,1.47,1.20,s*.83,1.54)
+        k.box("iron",-.26,s*.39,.49,.06,s*.56,.55)
+        k.box("iron",-.26,s*.39,.78,.06,s*.56,.84)
+        k.box(black, -1.29,s*.333,.88,-.14,s*.35,1.10)
+        k.box("glass_light",-1.35,s*.145,1.04,-1.33,s*.29,1.145)
+        k.box("glass_light",-.04,s*.30,2.36,.005,s*.46,2.43)
+        k.box("signal_red",1.197,s*.59,1.43,1.22,s*.78,1.51)
+        for x,r,w,extent,n in [(.55,.72,.38,.82,12),(-.91,.425,.22,.69,10)]:
+            road_wheel(k,s,extent,x,r,r,w,segments=n,axis_y=True)
+            # Raised chevrons across the exposed tread.
+            for j in range(n):
+                t = j*math.tau/n
+                def tread(d, y):
+                    return (x+(r+.006)*math.cos(t+d),s*(extent-y),r+(r+.006)*math.sin(t+d))
+                k.panel("asphalt",[tread(-.08,.01),tread(.035,.01),tread(.20,w-.01),tread(.09,w-.01)],
+                        (math.cos(t),0,math.sin(t)))
+    k.cyl("iron",(-.30,.26,1.21),(-.30,.26,2.05),.067,segs=6)
+    k.cyl(black,(-.30,.26,2.05),(-.34,.26,2.36),.041,segs=5)
+    k.cyl("hazard_orange",(.93,-.37,2.46),(.93,-.37,2.57),.069,segs=6)
 
 
 @prop("machinery")
 def hay_wagon(k):
-    """A flat hay wagon along X, its drawbar toward -X, ladders at the ends, square bales on the bed: 2 x 1 tiles."""
-    k.box("weathered", -1.3, -.6, .55, 1.4, .6, .62)
-    k.box("iron", -1.2, -.4, .4, 1.3, .4, .55)
-    for x in (-.85, .95):
-        for y in (-.55, .55):
-            k.cyl("rubber", (x, y - .1, .35), (x, y + .1, .35), .35, segs=8)
-    k.wire("iron", (-1.3, 0, .45), (-1.8, 0, .4), .03)
-    for x in (-1.3, 1.36):
-        for y in (-.55, .55):
-            k.box("weathered", x, y - .03, .62, x + .05, y + .03, 1.8)
-        for z in (1.0, 1.4, 1.75):
-            k.box("weathered", x, -.55, z, x + .05, .55, z + .05)
-    for i in range(4):
-        x = -1.0 + i * .6
-        k.box("pine", x - .28, -.45, .62, x + .28, .0, .97)
-        k.box("pine", x - .28, .02, .62, x + .28, .47, .97)
-    for i in range(2):
-        k.box("pine", -.4 + i * .6 - .28, -.2, .97, -.4 + i * .6 + .28, .25, 1.32)
+    """Four-wheel bale wagon with side rails, tied bales and a triangular tongue."""
+    k.box("weathered",-1.3,-.6,.69,1.4,.6,.76)
+    for side in (-1,1):
+        k.box("paint_green",-1.29,side*.45,.51,1.38,side*.51,.69)
+        k.wire("iron",(-1.07,side*.4,.49),(-1.80,0,.38),.044)
+        for x in (-.85,.95):
+            road_wheel(k,side,.66,x,.34,.34,.20,segments=8,axis_y=True,rim="enamel_grey")
+    for x in (-.85,.95):
+        k.box("iron",x-.054,-.57,.28,x+.054,.57,.43)
+        k.box("iron",x-.10,-.25,.4,x+.10,.25,.69)
+    for x in (-1.3,1.36):
+        for y in (-.55,.55):
+            k.box("weathered",x,y-.03,.76,x+.05,y+.03,1.84)
+            k.wire("paint_green",(x,y,1.25),(x*.65,y,.74),.032)
+        for z in (1.05,1.44,1.77):
+            k.box("oak",x,-.55,z,x+.05,.55,z+.07)
+    for i in range(10):
+        x = -1.14 + .61*(i%4) if i<8 else -.54 + .61*(i-8)
+        y = -.51 + .52*(i//4) if i<8 else -.25
+        z = .76 if i<8 else 1.16
+        k.box("pine" if i%3 else "cardboard",x,y,z,x+.59,y+.5,z+.4)
+        for u in (x+.14,x+.45):
+            k.panel("weathered",[(u,y,z+.403),(u+.018,y,z+.403),(u+.018,y+.5,z+.403),(u,y+.5,z+.403)],(0,0,1))
+            for v in (y-.002,y+.502):
+                k.panel("weathered",[(u,v,z),(u+.018,v,z),(u+.018,v,z+.4),(u,v,z+.4)],(0,v,0))
 
 
 @prop("machinery")
@@ -4461,89 +4518,159 @@ def curved_strip(k, sw, w, yc, h, n, xa, xb, za, zb, depth, back=False, steps=4)
     k.hull_pts(sw, pts)
 
 
-def car_body(k, s, wreck):
-    """The common shape, built from convex pieces: a lower body whose nose and tail bow out (superellipse caps)
-    with the bonnet and boot sloping down, the wheel arches cut out; a glass cabin whose windscreen foot follows
-    the curve; a roof with curved edges; bumpers wrapping round the curves; lights following them."""
-    L, W = s["L"] / 2, s["W"] / 2
-    drop = .14 if wreck else 0  # a wreck sits on its rims
-    z0, z1 = s["body"][0] - drop, s["body"][1] - drop
-    body = "iron" if wreck else PAINT_SW
-    r, (a0, a1) = s["wheel"], s["axles"]
-    za = 2 * r + .04 - drop  # the wheel arches' top
-    hf, hr = s.get("caps", (.6, .45))
-    nose, tail = s["nose"], s["tail"]
-    # The body over the arches: full outline at the arches' top, the shoulder drawing in and the bonnet and boot
-    # sloping down to the bumpers, the top a little narrower.
-    k.hull_pts(body, plan(W, -L, L, hf, hr, za)
-               + plan(W - .012, -L + nose * .45, L - tail * .45, hf * .9, hr * .9, z1 - .07)
-               + plan(W - .06, -L + nose, L - tail, hf * .75, hr * .75, z1), smooth=True)
-    # The lower body below it, cut away round the wheels; tucked in a little at the sill.
-    ys = [-L]
-    for a in s["axles"]:
-        ys += [a - r - .05, a + r + .05]
-    ys.append(L)
-    for i in range(0, len(ys), 2):
-        y0, y1 = ys[i], ys[i + 1]
-        if y1 > y0:
-            k.hull_pts(body, clip_y(plan(W - .03, -L + .03, L - .03, hf, hr, z0), y0, y1)
-                       + clip_y(plan(W, -L, L, hf, hr, z0 + .06), y0, y1)
-                       + clip_y(plan(W, -L, L, hf, hr, za), y0, y1), smooth=True)
-    if wreck:  # rust bleeding through the scorched panels
-        for sx in (-1, 1):
-            a, b = sorted((sx * W, sx * (W + .005)))
-            k.box("rust", a, a0 + r + .15, z0 + .06, b, (a0 + a1) / 2 + .2, z1 - .08)
-            k.box("rust", a, a1 - r, za + .02, b, min(L - hr, L - .25), z1 - .07)
-        k.hull_pts("black_paint", plan(W - .09, -L + nose + .03, L - tail - .03, hf * .7, hr * .7, z1)
-                   + plan(W - .1, -L + nose + .03, L - tail - .03, hf * .7, hr * .7, z1 + .01))
-    # The cabin: glass (a wreck: four black pillars round a burnt-out shell).
-    (cb0, cb1), (ct0, ct1), roof = s["cab_low"], s["cab_top"], s["roof"] - drop
-    inset = s.get("cab_inset", .1)
-    gw = W - inset  # the glass's half-width at its foot
+def side_panel(k, sw, x, y0, z0, y1, z1):
+    k.panel(sw, [(x, y0, z0), (x, y1, z0), (x, y1, z1), (x, y0, z1)], (x, 0, 0))
+
+
+def end_panel(k, sw, y, x0, z0, x1, z1):
+    k.panel(sw, [(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], (0, y, 0))
+
+
+def road_wheel(k, side, extent, y, z, r, width, wreck=False, segments=10, axis_y=False, rim="galvanised"):
+    """Axle along X (Y for farm machinery). Rings share edges; no nested hub cylinders."""
     if wreck:
-        for (yb, yt) in ((cb0, ct0), (cb1, ct1)):
-            for sx in (-1, 1):
-                xb, xt = sx * (gw - .05), sx * (gw - .17)
-                k.hull("black_paint", [(xb - .03, yb - .03, z1), (xb + .03, yb - .03, z1), (xb + .03, yb + .03, z1), (xb - .03, yb + .03, z1),
-                                       (xt - .03, yt - .03, roof - .1), (xt + .03, yt - .03, roof - .1), (xt + .03, yt + .03, roof - .1), (xt - .03, yt + .03, roof - .1)])
-        k.box("iron", -gw + .05, cb0 + .15, z1 - .15, gw - .05, cb1 - .15, z1 + .15)
-        # The roof sagged in the heat.
-        k.hull_pts("black_paint", plan(gw - .12, ct0, ct1, .22, .18, roof - .12) + plan(gw - .12, ct0, ct1, .22, .18, roof - .06))
-    else:
-        # The windscreen's foot and head both curve, like the nose ahead of it.
-        k.hull_pts("glass_dark", plan(gw, cb0, cb1, .4, .3, z1, n=2.2) + plan(gw - .12, ct0, ct1, .25, .2, roof - .06, n=2.2))
-        wr = gw - .1
-        k.hull_pts(PAINT_SW, plan(wr, ct0 - .02, ct1 + .02, .25, .2, roof - .07, n=2.2)
-                   + plan(wr - .05, ct0 + .04, ct1 - .04, .2, .15, roof, n=2.2), smooth=True)
-        for sx in (-1, 1):  # door mirrors, on the door at the windscreen's foot
-            a, b = sorted((sx * (W - .1), sx * (W + .05)))
-            k.box(PAINT_SW, a, cb0 + .12, z1 - .03, b, cb0 + .2, z1 + .07)
-    # Wheels (a wreck: bare rims, lower), bumpers, lights.
-    for y in s["axles"]:
-        for sx in (-1, 1):
-            x = sx * (W - .12)
-            if wreck:
-                k.cyl("iron", (x - .1, y, r - drop), (x + .1, y, r - drop), r * .7, segs=8)
-            else:
-                k.cyl("rubber", (x - .11, y, r), (x + .11, y, r), r, segs=8)
-                k.cyl("galvanised", (x + sx * .11, y, r), (x + sx * .115, y, r), r * .6, segs=6, smooth=False)
-    bz = s["body"][0] - drop
-    bump = "iron" if wreck else "plastic_black"
-    # Bumpers wrap round the bowed ends, a little proud of the body all round (never in its planes: they'd flicker).
-    bw = W + .015
-    for front in (True, False):
-        out = plan(bw, -L - .06, L + .06, hf + .06, hr + .06, 0)
-        y0, y1 = (-L - .1, -L + hf + .1) if front else (L - hr - .1, L + .1)
-        ring = clip_y(out, y0, y1)
-        k.hull_pts(bump, [(x, y, bz + .02) for x, y, _ in ring] + [(x, y, bz + .2) for x, y, _ in ring], smooth=True)
+        r = z
+        rim = "iron"
+    def ring(offset, radius):
+        vs = []
+        for i in range(segments):
+            a = math.tau * (i + .5) / segments
+            x = side * (extent + offset)
+            u, h = y + radius * math.sin(a), z + radius * math.cos(a)
+            vs.append(k.bm.verts.new((u, x, h) if axis_y else (x, u, h)))
+        return vs
+    back = ring(-width, r)
+    k._paint([k.bm.faces.new(back)], "iron" if wreck else "rubber")
+    for offset, radius, sw in [(0, r, "iron" if wreck else "rubber"),
+                               (.012, r * (.81 if wreck else .61), "rust" if wreck else "rubber"),
+                               (.004, r * .40, rim)]:
+        front = ring(offset, radius)
+        for j in range(segments):
+            face = k.bm.faces.new((back[j-1], back[j], front[j], front[j-1]))
+            paint = "iron" if sw == rim and j % 2 and not wreck else sw
+            k._paint([face], paint, smooth=offset == 0)
+        back = front
+    k._paint([k.bm.faces.new(back)], "black_paint" if wreck else rim)
+
+
+def vehicle_shell(k, sw, rings):
+    """Loft body sections in order around their perimeter."""
+    rows = [[k.bm.verts.new(p) for p in row] for row in rings]
+    k._paint([k.bm.faces.new(rows[0]), k.bm.faces.new(rows[-1])], sw)
+    for a, b in zip(rows, rows[1:]):
+        k._paint([k.bm.faces.new((a[j-1], a[j], b[j], b[j-1])) for j in range(len(a))], sw)
+
+
+def car_body(k, s, wreck):
+    """Three-box saloon, five-door hatch and crew-cab pickup. Front is -Y."""
+    L, W = s["L"] / 2, s["W"] / 2
+    truck = s is PICKUP
+    hatch = s is CARS["hatchback"]
+    drop = .14 if wreck else 0
+    sill, belt = (z - drop for z in s["body"])
+    roof = s["roof"] - drop
+    body = "iron" if wreck else PAINT_SW
+    trim = "black_paint" if wreck else "plastic_black"
+    r = s["wheel"]
+    front, rear = s["axles"]
+    (a, b), (c, d) = s["cab_low"], s["cab_top"]
+    # Cross-sections follow each wheel opening. Recess the underbody and
+    # pinch the bumper corners without rounding away the shoulder crease.
+    sections = [(-L, W-.19, sill+.055, belt-.18), (-L+.14, W-.04, sill, belt-.1)]
+    for axle in (front, rear):
+        for dy, height in [(-1.13, sill), (-1.05, r*1.48-drop), (-.64, r*2-drop),
+                           (.64, r*2-drop), (1.05, r*1.48-drop), (1.13, sill)]:
+            y = axle + dy*r
+            z = belt - max(0, a-y)*.056 - max(0, y-b)*(.005 if truck else .035)
+            sections.append((y, W, height, z))
+    sections += [(L-.12, W-.028, sill, belt-.06), (L, W-.145, sill+.03, belt-.09)]
+    rings = []
+    for y, w, bottom, z in sections:
+        low = min(bottom, z-.088)
+        rings.append([(-w,y,low), (w,y,low), (w,y,z-.074), (w-.075,y,z),
+                      (.56*w,y,z+.024), (-.56*w,y,z+.024), (.075-w,y,z), (-w,y,z-.074)])
+    vehicle_shell(k, body, rings)
+    k.box(trim, -W+.2, front-.17, sill+.008, W-.2, rear+.17, sill+.21)
+    # The glasshouse tapers in plan and elevation. Coloured pillars sit
+    # directly on the sloping side faces, leaving the windows between them.
+    gw = W - .075
+    tw = gw - (.092 if truck else .132)
+    z0, z1 = belt+.002, roof-.066
+    split = (c+d)*.5
     if not wreck:
-        hz = z1 - .15
-        for sx in (-1, 1):
-            xa, xb = sorted((sx * (W - .14), sx * (W - .42)))
-            curved_strip(k, "glass_light", W, -L + hf, hf, 2.6, xa, xb, hz - .05, hz + .07, .05)
-            curved_strip(k, "signal_red", W, -(L - hr), hr, 2.6, xa, xb, hz - .05, hz + .07, .05, back=True)
-        curved_strip(k, "plastic_black", W, -L + hf, hf, 2.6, -W + .46, W - .46, hz - .1, hz + .05, .05, steps=5)
-        k.box("paint_white", -.22, L + .005, bz + .22, .22, L + .02, bz + .33)
+        def pane(w, u, v, z):
+            return [(-w,u+.16,z),(.14-w,u,z),(w-.14,u,z),(w,u+.16,z),
+                    (w,v-.12,z),(w-.13,v,z),(.13-w,v,z),(-w,v-.12,z)]
+        vehicle_shell(k, "glass_dark", [pane(gw,a,b,z0),pane(tw,c,d,z1)])
+    else:
+        k.box("black_paint", -gw, a, belt, gw, b, belt+.055)
+        for sx in (-1,1):
+            k.box("iron", sx*.33-.2, split-.2, belt, sx*.33+.2, split+.04, belt+.21)
+    for sx in (-1,1):
+        for i,(yb,yt,w) in enumerate([(a+.115,c+.11,.088), (split,split+.025,.096),
+                                        (b-.13,d-.12,.25 if hatch else .16)]):
+            lower = sx*(gw-.018)
+            upper = sx*(tw-.018)
+            if i==2:
+                yb -= w*.32
+                yt -= w*.29
+            k.hull("black_paint" if wreck or i==1 else body,
+                   [(x,u,z) for x0,y0,z in [(lower,yb,z0),(upper,yt,z1-.001)]
+                    for x,u in [(x0-.033,y0-w/2),(x0+.033,y0-w/2),(x0+.033,y0+w/2),(x0-.033,y0+w/2)]])
+        side_panel(k, trim, sx*(W+.004), front+r*1.13, sill+.025, rear-r*1.13, sill+.097)
+        side_panel(k, trim, sx*(W+.004), split-.009, sill+.09, split+.009, belt-.08)
+        if not wreck:
+            for u in (split-.15, min(b-.29,rear-.22)):
+                side_panel(k, "iron", sx*(W+.007), u-.083, belt-.17, u+.083, belt-.124)
+            k.box(trim, sx*(gw-.01), a+.21, belt+.025, sx*(W+.155), a+.32, belt+.126)
+            end_panel(k, "glass_light", a+.325, sx*(W+.012), belt+.043, sx*(W+.137), belt+.112)
+        for y in s["axles"]:
+            road_wheel(k,sx,W-.01,y,r-drop,r,.22,wreck,8 if truck else 10)
+            # Dark edging on the wheel opening, following the arch profile.
+            arc = [(-1.15,1.28),(-1.07,1.58),(-.65,2.02),(.65,2.02),(1.07,1.58),(1.15,1.28)]
+            def at(o, scale):
+                return (sx*(W+.006),y+o[0]*r*scale,r-drop+(o[1]-1)*r*scale)
+            for p,q in zip(arc,arc[1:]):
+                k.panel(trim, [at(p,.96),at(q,.96),at(q,1.025),at(p,1.025)], (sx,0,0))
+    wr = tw+.025
+    k.hull_pts(trim if wreck else body, plan(wr,c-.024,d+.04,.20,.15,z1-.008,k=5)
+               + plan(wr-.075,c+.05,d-.045,.18,.14,roof-.012,k=5)
+               + [(-.38,split,roof),(.38,split,roof)])
+    if not wreck:
+        k.wire("black_paint", (0,d-.16,roof-.01), (0,d-.065,roof+.12), .012)
+        if hatch:
+            k.box(body,-tw,d-.09,roof-.045,tw,d+.115,roof-.005)
+            end_panel(k,"signal_red",d+.116,-.22,roof-.04,.22,roof-.01)
+    # Wrap-around fascia, swept headlamps and a separate lower intake.
+    for end in (-1,1):
+        k.hull_pts(trim if wreck else body,[(sx*w,end*y,z) for sx in (-1,1)
+                    for w,y in [(W-.03,L-.235),(W-.018,L-.12),(W-.185,L+.035)]
+                    for z in (sill+.008,sill+.185)])
+    gz = belt-.24
+    k.box(trim,-.42,-L-.016,sill+.13,.42,-L+.03,belt-.163)
+    end_panel(k,trim,-L-.038,-.51,sill+.046,.51,sill+.132)
+    if wreck:
+        for side in (-1,1):
+            side_panel(k,"rust",side*(W+.011),front+r*1.14,sill+.11,split-.02,belt-.095)
+        return
+    for i in range(3):
+        end_panel(k,"galvanised",-L-.019,-.398,gz-.1+.065*i,.398,gz-.086+.065*i)
+    for end in (-1,1):
+        end_panel(k,"paint_white",end*(L+.041),-.235,sill+.068,.235,sill+.175)
+        for sx in (-1,1):
+            lamp = "glass_light" if end<0 else "signal_red"
+            for x0,x1,y0,y1 in [(.41,W-.18,L+.039,L+.039),(W-.18,W-.014,L+.039,L-.109)]:
+                k.panel(lamp,[(sx*x0,end*y0,gz-.076),(sx*x1,end*y1,gz-.046),
+                                       (sx*x1,end*y1,gz+.117),(sx*x0,end*y0,gz+.082)],(sx*.5,end,0))
+            side_panel(k,lamp,sx*(W+.008),end*(L-.26),gz-.05,end*(L-.11),gz+.084)
+    if not truck:
+        for sx in (-1,1):
+            # Thin brightwork at the foot of the side glass and the rear light bar.
+            side_panel(k, "galvanised", sx*(gw+.006), a+.18, belt+.008, b-.13, belt+.024)
+        end_panel(k, "galvanised", L+.039, -.4, gz-.05, .4, gz-.025)
+    if truck:
+        for sx in (-1,1):
+            k.box("iron",sx*(W-.05),front+.53,sill-.067,sx*(W+.1),rear-.52,sill+.005)
 
 
 def scorch(k, L, W):
@@ -4551,8 +4678,8 @@ def scorch(k, L, W):
 
 
 CARS = {
-    "sedan": dict(L=4.6, W=1.8, body=(.28, .82), nose=.35, tail=.2, cab_low=(-.95, 1.35), cab_top=(-.3, .85), roof=1.45, axles=(-1.4, 1.35), wheel=.33, caps=(.6, .45)),
-    "hatchback": dict(L=4.0, W=1.75, body=(.28, .85), nose=.35, tail=.08, cab_low=(-.85, 1.9), cab_top=(-.2, 1.65), roof=1.5, axles=(-1.25, 1.25), wheel=.32, caps=(.55, .25)),
+    "sedan": dict(L=4.6, W=1.8, body=(.25, .90), nose=.35, tail=.2, cab_low=(-1.18, 1.56), cab_top=(-.43, .99), roof=1.45, axles=(-1.4, 1.35), wheel=.33, caps=(.6, .45)),
+    "hatchback": dict(L=4.0, W=1.75, body=(.245, .91), nose=.35, tail=.08, cab_low=(-1.13, 1.89), cab_top=(-.42, 1.53), roof=1.5, axles=(-1.25, 1.25), wheel=.32, caps=(.55, .25)),
 }
 
 
@@ -4573,7 +4700,7 @@ def passenger(name, wreck):
     return build
 
 
-PICKUP = dict(L=5.4, W=1.95, body=(.45, 1.05), nose=.4, tail=.05, cab_low=(-1.0, .55), cab_top=(-.5, .5), roof=1.85, axles=(-1.65, 1.6), wheel=.4, cab_inset=.06, caps=(.5, .1))
+PICKUP = dict(L=5.4, W=1.95, body=(.395, 1.145), nose=.4, tail=.05, cab_low=(-1.34, 1.00), cab_top=(-.69, .875), roof=1.85, axles=(-1.65, 1.6), wheel=.4, cab_inset=.06, caps=(.5, .1))
 
 
 def pickup_build(wreck):
@@ -4590,9 +4717,15 @@ def pickup_build(wreck):
         Wb, Lb = W - .06, L - s["tail"] - .02
         for sx in (-1, 1):
             a, b = sorted((sx * Wb, sx * (Wb - .07)))
-            k.box(side, a, .6, z, b, Lb, z + .35)
+            k.box(side, a, 1.01, z, b, Lb, z + .35)
         k.box(side, -Wb + .07, Lb - .07, z, Wb - .07, Lb, z + .3 if wreck else z + .35)
-        k.box("black_paint" if wreck else "plastic_black", -Wb + .07, .62, z, Wb - .07, Lb - .07, z + .02)
+        k.box("black_paint" if wreck else "plastic_black", -Wb + .07, 1.01, z, Wb - .07, Lb - .07, z + .032)
+        for i in range(-4,5):
+            x = i*.16
+            k.panel("iron", [(x-.018,1.04,z+.035),(x+.018,1.04,z+.035),(x+.018,Lb-.1,z+.035),(x-.018,Lb-.1,z+.035)], (0,0,1))
+        end_panel(k, "black_paint", Lb+.01, -.19, z+.16, .19, z+.23)
+        for sx in (-1,1):
+            end_panel(k, "rust" if wreck else "signal_red", Lb+.01, sx*(Wb-.12), z-.078, sx*Wb, z+.29)
     build.__name__ = f"pickup{'_wreck' if wreck else ''}"
     build.__doc__ = f"A pickup truck, its front toward -Y, an open bed behind the cab{', burnt out' if wreck else ''}: 2 x 4 tiles (the SUV kind's)."
     return build
@@ -4640,6 +4773,10 @@ def box_truck_build(wreck):
             # Grille and headlights following the nose's bow; mirrors on arms.
             curved_strip(k, "plastic_black", W, cab0 + hf, hf, n, -W + .42, W - .42, .78, 1.38, .04, steps=5)
             for sx in (-1, 1):
+                k.wire(PAINT_SW, (sx * (W - .04), cab0 + .1 + hf * .9, zb), (sx * (W - .1), roof0 + .22, 2.3), .055)
+            for z in (.87, 1.03, 1.19):
+                end_panel(k, "galvanised", cab0 - .045, -.72, z, .72, z + .035)
+            for sx in (-1, 1):
                 xa, xb = sorted((sx * (W - .1), sx * (W - .38)))
                 curved_strip(k, "glass_light", W, cab0 + hf, hf, n, xa, xb, .78, .92, .04)
                 a, b = sorted((sx * (W - .05), sx * (W + .2)))
@@ -4650,17 +4787,24 @@ def box_truck_build(wreck):
         ring = clip_y(plan(W + .02, cab0 - .06, cab1, hf + .06, .02, 0, n=n), cab0 - .1, cab0 + hf + .2)
         bump = "iron" if wreck else "plastic_black"
         k.hull_pts(bump, [(x, y, .42 - drop) for x, y, _ in ring] + [(x, y, .68 - drop) for x, y, _ in ring], smooth=True)
-        # The chassis; the fuel tank behind the cab; side guards between the wheels; the under-run bar.
-        k.box("iron", -.5, cab1, .7 - drop, .5, L - .1, 1.08 - drop)
-        k.cyl("iron" if wreck else "aluminium", (W - .28, cab1 + .15, .72 - drop), (W - .28, cab1 + .95, .72 - drop), .26, segs=8)
+        # The chassis reaches into the wheel hubs and carries the tank and rear apron.
+        k.box("iron", -.92, front - .2, .61 - drop, .92, L - .1, 1.08 - drop)
+        k.cyl("iron" if wreck else "aluminium", (W - .28, cab1 + .15, .83 - drop),
+              (W - .28, cab1 + .95, .83 - drop), .26, segs=6)
         for sx in (-1, 1):
-            a, b = sorted((sx * (W - .02), sx * (W - .05)))
+            start = cab1 + (1.05 if sx > 0 else .15)
+            end = L - 2.05 - r - .1
+            # Two hangers tie each pair of side guards to the cargo floor.
+            a, b = sorted((sx * (W - .16), sx * (W - .04)))
+            for y in (start + .15, end - .15):
+                k.box("iron", a, y - .055, .54 - drop, b, y + .055, 1.11 - drop)
+            a, b = sorted((sx * (W - .02), sx * (W - .06)))
             for z in (.55, .82):
-                k.box("iron" if wreck else "aluminium", a, cab1 + (1.05 if sx > 0 else .15), z - drop, b, L - 2.0 - r - .1, z + .07 - drop)
-        k.box("iron", -W + .1, L - .08, .42 - drop, W - .1, L, .55 - drop)
+                k.box("iron" if wreck else "aluminium", a, start, z - drop, b, end, z + .08 - drop)
+        k.box("iron", -W + .05, L - .19, .42 - drop, W - .05, L, 1.09 - drop)
         # The cargo box: its corners rounded; ribs, a top rail, the doors' seam and the rear lights.
         box0 = cab1 + .15
-        rbox = lambda w, z: plan(w, box0, L, .07, .07, z, n=4, k=5)
+        rbox = lambda w, z: plan(w, box0, L, .07, .07, z, n=4, k=2)
         if wreck:
             # Burnt through: its frame and a buckled floor, one side panel left, some cargo.
             for x in (-W, W - .06):
@@ -4674,27 +4818,28 @@ def box_truck_build(wreck):
                 k.box("weathered", -.6 + y * .1, y, 1.18 - drop, .1 + y * .1, y + .5, 1.58 - drop)
         else:
             k.hull_pts("paint_white", rbox(W + .02, 1.08) + rbox(W + .02, 3.2), smooth=True)
-            for i in range(1, 3):
-                y = box0 + i * (L - box0) / 3
+            for i in range(1, 5):
+                y = box0 + i * (L - box0) / 5
                 for sx in (-1, 1):
-                    a, b = sorted((sx * (W + .02), sx * (W + .035)))
-                    k.box("aluminium", a, y - .02, 1.12, b, y + .02, 3.15)
+                    side_panel(k, "enamel_grey", sx*(W+.025), y-.014, 1.12, y+.014, 3.15)
             for sx in (-1, 1):  # the top rails (a metal roof would mirror the sky: black from above)
                 a, b = sorted((sx * (W + .035), sx * (W - .04)))
                 k.box("aluminium", a, box0 + .02, 3.14, b, L - .02, 3.23)
-            k.box("aluminium", -.01, L, 1.12, .01, L + .015, 3.15)
+            end_panel(k, "iron", L+.008, -.018, 1.12, .018, 3.15)
+            for sx in (-1,1):
+                end_panel(k, "enamel_grey", L+.009, sx*.22, 1.18, sx*.25, 3.08)
+                end_panel(k, "iron", L+.01, sx*.20, 1.53, sx*.52, 1.59)
+                side_panel(k, "safety_yellow", sx*(W+.026), box0+.1, 1.13, L-.1, 1.18)
+                for z in (1.32,2.07,2.82):
+                    end_panel(k, "enamel_grey", L+.007, sx*1.05, z, sx*1.21, z+.085)
             for sx in (-1, 1):
-                k.box("signal_red", sx * (W - .2) - .07, L, .62, sx * (W - .2) + .07, L + .03, .74)
-                k.box("plastic_black", sx * (W - .2) - .22, L - 1.0 + r + .05, .2, sx * (W - .2) + .22, L - 1.0 + r + .08, .75)
+                end_panel(k, "signal_red", L+.01, sx*(W-.2)-.12, .62, sx*(W-.2)+.12, .74)
+                k.box("plastic_black", sx * (W - .2) - .22, L - 1.0 + r + .05, .2, sx * (W - .2) + .22, L - 1.0 + r + .08, 1.09)
         # Wheels: a single at the front, twins on the two rear axles (a wreck: bare rims).
         for y, dual in ((front, False), (L - 2.05, True), (L - 1.0, True)):
             for sx in (-1, 1):
                 x, t = sx * (W - .2), (.21 if dual else .15)
-                if wreck:
-                    k.cyl("iron", (x - .12, y, r * .7 - drop + .14), (x + .12, y, r * .7 - drop + .14), r * .7, segs=10)
-                else:
-                    k.cyl("rubber", (x - t, y, r), (x + t, y, r), r, segs=12)
-                    k.cyl("galvanised", (x + sx * t, y, r), (x + sx * (t + .01), y, r), r * .45, segs=8, smooth=False)
+                road_wheel(k, sx, abs(x)+t, y, r-drop, r, 2*t, wreck, 8)
     build.__name__ = f"box_truck{'_wreck' if wreck else ''}"
     build.__doc__ = f"A rigid box lorry, its cab toward -Y, the cargo box behind{', burnt out' if wreck else ''}: 2 x 6 tiles (the truck kind's)."
     return build
@@ -4748,6 +4893,10 @@ def ambulance_build(wreck):
             # Grille and headlights following the nose's bow; mirrors on arms.
             curved_strip(k, "plastic_black", W, cab0 + hf, hf, n, -W + .4, W - .4, .6, .88, .04, steps=5)
             for sx in (-1, 1):
+                k.wire(PAINT_SW, (sx * (W - .04), foot + .3, zb), (sx * (W - .1), roof0 + .2, zr), .055)
+            for z in (.65, .76):
+                end_panel(k, "galvanised", cab0 - .045, -.5, z, .5, z + .035)
+            for sx in (-1, 1):
                 xa, xb = sorted((sx * (W - .1), sx * (W - .36)))
                 curved_strip(k, "glass_light", W, cab0 + hf, hf, n, xa, xb, .78, .92, .04)
                 a, b = sorted((sx * (W - .05), sx * (W + .17)))
@@ -4777,37 +4926,50 @@ def ambulance_build(wreck):
                 k.box("iron", .05, y, zf + .08, .6, y + .06, zf + .5)
         else:
             k.hull_pts(PAINT_SW, rbox(Wb, box0, L, zf) + rbox(Wb, box0, L, zt), smooth=True)
+            # Six-arm medical marking on the roof and flanks.
+            for angle in (0, math.pi / 3, -math.pi / 3):
+                c, t = math.cos(angle), math.sin(angle)
+                arms = [(c*u - t*v, t*u + c*v) for u, v in ((-.09,-.42), (.09,-.42), (.09,.42), (-.09,.42))]
+                k.panel("municipal_blue", [(u, v - .1, zt + .008) for u, v in arms], (0, 0, 1))
+                for sx in (-1, 1):
+                    k.panel("municipal_blue", [(sx*(Wb + .01), 1.52 + .8*u, 1.96 + .8*v) for u, v in arms], (sx, 0, 0))
             # The red band round the sides and back, a little proud; a thinner one on the cab's doors.
-            band = rbox(Wb + .012, box0 + .1, L + .012, 0)
-            k.hull_pts("signal_red", clip_y([(x, y, 1.3) for x, y, _ in band] + [(x, y, 1.48) for x, y, _ in band], box0 + .1, L + .02))
-            for sx in (-1, 1):
-                a, b = sorted((sx * (W - .005), sx * (W + .008)))
-                k.box("signal_red", a, foot + .25, 1.0, b, cab1 - .02, 1.1)
-            # Windows: one each side at the front of the box, two in the rear doors above the band; the doors' seams.
-            for sx in (-1, 1):
-                a, b = sorted((sx * (Wb + .005), sx * (Wb + .014)))
-                k.box("glass_dark", a, box0 + .35, 1.65, b, box0 + 1.05, 2.15)
-                k.box("aluminium", a, box0 + 1.25, 1.0, b, box0 + 1.28, 2.45)  # the side door's rear edge
-                k.box("glass_dark", sx * .12, L + .005, 1.65, sx * (Wb - .2), L + .015, 2.2)
-            k.box("aluminium", -.01, L + .012, .9, .01, L + .02, 2.5)
+            for sx in (-1,1):
+                x = sx*(Wb+.006)
+                side_panel(k, "signal_red", x, box0+.08, 1.28, L-.06, 1.50)
+                side_panel(k, "signal_red", sx*(W+.006), foot+.25, 1., cab1-.02, 1.10)
+                side_panel(k, "glass_dark", x, box0+.35, 1.65, box0+1.05, 2.15)
+                side_panel(k, "iron", x*1.002, box0+1.25, .96, box0+1.27, 2.45)
+                side_panel(k, "iron", x, box0+1.07, 1.53, box0+1.2, 1.59)
+                side_panel(k, "signal_red", x, box0+.08, 2.30, L-.08, 2.41)
+                for j in range(6):
+                    start = box0+.18+j*.55
+                    side_panel(k,"safety_yellow",x,start,1.04,start+.3,1.25)
+                end_panel(k,"glass_dark",L+.006,sx*.12,1.65,sx*(Wb-.2),2.2)
+                end_panel(k,"signal_red",L+.006,sx*.05,1.28,sx*(Wb-.06),1.50)
+                end_panel(k,"black_paint",L+.008,sx*.04,1.10,sx*.17,1.17)
+            end_panel(k,"iron",L+.01,-.012,.9,.012,2.5)
+            # Roof hatch and a low vent, prominent in the tactical view.
+            k.box("enamel_grey",-.46,.58,zt-.012,.46,1.39,zt+.048)
+            k.box("paint_white",-.40,.64,zt+.045,.40,1.33,zt+.072)
+            k.box("plastic_grey",-.39,1.76,zt,.39,2.35,zt+.11)
+            for j in range(6):
+                y = 1.83 + j*.08
+                k.panel("iron",[(-.31,y,zt+.113),(.31,y,zt+.113),(.31,y+.027,zt+.113),(-.31,y+.027,zt+.113)],(0,0,1))
             # Beacons at the box's top corners, front and back.
             for y in (box0 + .06, L - .06):
                 for sx in (-1, 1):
                     x = sx * (Wb - .12)
-                    k.box("municipal_blue", x - .1, y - .05, zt - .14, x + .1, y + .05, zt - .02)
+                    k.box("municipal_blue", x - .11, y - .08, zt - .16, x + .11, y + .08, zt + .018)
             # Rear lights by the doors; a step under them.
             for sx in (-1, 1):
-                k.box("signal_red", sx * (Wb - .12) - .07, L + .005, .95, sx * (Wb - .12) + .07, L + .02, 1.22)
+                end_panel(k, "signal_red", L+.009, sx*(Wb-.12)-.07, .95, sx*(Wb-.12)+.07, 1.22)
             k.box("aluminium", -Wb + .25, L - .05, .42, Wb - .25, L + .22, .5)
         # Wheels: a single at the front, twins at the back (a wreck: bare rims).
         for y, t in ((front, .13), (rear, .2)):
             for sx in (-1, 1):
                 x = sx * (Wb - .18 if y == rear else W - .15)
-                if wreck:
-                    k.cyl("iron", (x - .11, y, r * .7), (x + .11, y, r * .7), r * .7, segs=10)
-                else:
-                    k.cyl("rubber", (x - t, y, r), (x + t, y, r), r, segs=12)
-                    k.cyl("galvanised", (x + sx * t, y, r), (x + sx * (t + .01), y, r), r * .5, segs=8, smooth=False)
+                road_wheel(k, sx, abs(x)+t, y, r-drop, r, 2*t, wreck, 8)
     build.__name__ = f"ambulance{'_wreck' if wreck else ''}"
     build.__doc__ = f"A box ambulance, its cab toward -Y, the patient box behind{', burnt out' if wreck else ''}: 2 x 4 tiles (the ambulance kind's)."
     return build
