@@ -22,6 +22,8 @@ blood, impacts, blasts and fire).
 **Next:** a polish and balance pass (open war and patrons are in;
 [geoscape.md](design/geoscape.md)).
 
+For future design discussions, see the [three proposed campaign priorities](design/campaign-priorities.md) and the two-month Novice playtest results.
+
 ## Design docs
 
 | Doc | Covers |

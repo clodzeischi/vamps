@@ -42,6 +42,15 @@ for r, row in enumerate(ROWS):
         SW[name] = ((c + .5) / N, (N - 1 - r + .5) / N)
 
 
+# Four 8 px cloth samples along the bottom of fabric_grey. They share its
+# roughness and leave the centre sampled by existing meshes untouched.
+CLOTH = [("coyote", "74583a"), ("coyote_web", "856947"),
+         ("ranger", "45483b"), ("ranger_web", "535646")]
+cloth_x, cloth_y = (round(u * N * PX) - PX // 2 for u in SW["fabric_grey"])
+for i, (name, _) in enumerate(CLOTH):
+    SW[name] = ((cloth_x + 8*i + 4) / (N*PX), (cloth_y + 4) / (N*PX))
+
+
 def make_images(tex_dir):
     os.makedirs(tex_dir, exist_ok=True)
     size = N * PX
@@ -66,6 +75,12 @@ def make_images(tex_dir):
                     for x in range(c * PX, c * PX + PX):
                         i = (y * size + x) * 4
                         px[i:i + 4] = [*col, 1.0]
+        if kind == "palette":
+            for index, (_, hx) in enumerate(CLOTH):
+                rgba = [int(hx[i:i+2], 16) / 255 for i in (0, 2, 4)] + [1.0]
+                for y in range(cloth_y, cloth_y + 8):
+                    start = (y * size + cloth_x + 8*index) * 4
+                    px[start:start+32] = rgba * 8
         img.pixels = px
         img.filepath_raw = os.path.join(tex_dir, kind + ".png")
         img.file_format = "PNG"

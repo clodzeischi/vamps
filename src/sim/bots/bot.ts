@@ -326,6 +326,7 @@ let reserveFloor = 1_500_000;
 const reserve = (s: GameState) => Math.max(reserveFloor, -monthlyIncome(s).net * 4);
 
 interface RespondOptions {
+  allowTrace?: boolean;
   /** Don't send teams from this base (the campaign bot holding Padova back until the fall). */
   hold?: (baseId: string) => boolean;
   /** Send everyone available from this base (springing the fall with all aboard). */
@@ -555,7 +556,11 @@ function dispatch(
   const plan = flightPlan(s, air.id, to);
   // The logistics front traces fuel bought on the way: only where it can get back to fuel of our own.
   // (A lair is worth the trace: the house ends with it.)
-  if (!plan || plan.lateBy > 0 || (frontActive(s, "logistics") && !plan.canReturn && !t.lair)) {
+  if (
+    !plan ||
+    plan.lateBy > 0 ||
+    (frontActive(s, "logistics") && !plan.canReturn && !t.lair && !o.allowTrace)
+  ) {
     air.aboard = [];
     return (void bump(st, plan && !plan.lateBy ? "_x_noreturn" : "_x_late"), false);
   }
@@ -1426,3 +1431,6 @@ export function playTurn(s: GameState, policy: PolicyId, st: BotStats) {
     trade(s, st);
   }
 }
+
+// Shared field orders for independent campaign policies.
+export { dispatch, homeward, unloadKit, exploitDens, interrogate, type Target };

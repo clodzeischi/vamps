@@ -495,55 +495,133 @@ def mpx(k, sd):
 
 
 def hk416(k, sd):
-    """H&K 416, 14.5-inch barrel: 872 mm with the stock out (more with the can). The quad rail is tall:
-    the gas piston runs over the barrel, so the bore sits a little below the handguard's middle."""
-    bz, top = 185, 228  # the bore; the top of the upper and of the handguard (the rails' base)
-    # Stock (tall at the butt, its underside sweeping up to the buffer tube), buffer tube.
-    k.side("rubber", 44, [(0, 66), (14, 62), (18, 64), (18, 206), (14, 209), (0, 206)])
-    k.side("plastic_black", 42, [(18, 66), (82, 80), (82, 206), (18, 207)])
-    k.side("plastic_black", 40, [(80, 80), (172, 146), (172, 204), (80, 206)])
-    k.side("plastic_black", 36, [(168, 146), (202, 152), (202, 202), (168, 204)])
-    with k.detail():
-        k.side("rubber", 43, [(26, 84), (60, 92), (60, 104), (26, 98)])  # sling slot
-    k.tube("black_paint", 200, 282, 188, 15, segs=12)
-    # Receivers, charging handle, quad-rail handguard, rails.
-    k.side("black_paint", 30, [(280, 130), (482, 130), (482, 165), (290, 165), (280, 155)])
-    k.side("black_paint", 31, [(270, 165), (490, 165), (490, top), (276, top), (270, top - 6)])
-    k.bar("black_paint", 262, 278, top - 22, top - 6, 48)
-    k.octo("black_paint", 490, 766, 58, 150, top, ch=.2)
-    k.hexa("black_paint", [(-25, 766, 156), (25, 766, 156), (25, 766, top - 4), (-25, 766, top - 4),
-                           (-20, 778, 166), (20, 778, 166), (20, 778, top - 8), (-20, 778, top - 8)])
-    with k.detail():
-        k.bar("iron", 495, 762, 183, 197, 4, x=29)  # left rail
-    k.rail(276, 766, top)
-    k.rail(500, 760, 150, down=True)
-    k.bar("black_paint", 284, 312, top + 9, top + 17, 16)  # folded sights
-    k.bar("black_paint", 736, 762, top + 9, top + 18, 14)
-    eotech(k, 372, top + 9.5)
-    # Barrel and muzzle.
-    k.tube("iron", 776, 826, bz, 10, segs=12)
+    """HK416 D14.5RS profile (HK operator’s manual, fig. 4), extended stock, game optic and folded sights."""
+    bz, top = 185, 212
+    # Keep the original rig datum even though the grip now has a flared heel.
+    cu = 361 - 50 * math.tan(math.radians(23))
+    muzzle = 1008 if sd else 872
+    markers = dict(grip=(0, cu, 80), muzzle=(0, muzzle, bz), support=(0, 650, 155))
+    if k.low:
+        return markers
+
+    def pin(u, z, x, r, sw="iron"):
+        k.rod(sw, (x - 2, u, z), (x + 2, u, z), r, segs=12)
+
+    # Telescoping stock: canted pad, slim web, cheekpiece, ribbing and release lever.
+    k.side("rubber", 43, [(0, 205), (12, 208), (25, 68), (11, 65)])
+    k.side("plastic_black", 23, [(12, 200), (162, 181), (144, 150),
+                                  (32, 80), (22, 78)])
+    k.side("rubber", 25, [(32, 142), (106, 142), (35, 100)])
+    k.side("iron", 29, [(35, 92), (41, 92), (134, 150), (119, 150)])
+    k.side("black_paint", 30, [(84, 98), (86, 138), (128, 138)])
+    k.side("plastic_black", 28, [(84, 98), (147, 141), (164, 157), (87, 138)])
+    k.bar("iron", 122, 134, 126, 153, 17)
+    k.tube("iron", 195, 280, bz, 15.5)
+    k.tube("black_paint", 251, 270, bz, 19)
+    k.octo("plastic_black", 12, 226, 50, 158, 204, ch=.26)
+    for sign in (-1, 1):
+        k.bar("rubber", 24, 213, 171, 185, 2, x=25*sign)
+        k.bar("iron", 24, 216, 187, 190, 3, x=25*sign)
+        for u in range(29, 218, 34):
+            k.bar("plastic_black", u, u+5, 165, 192, 4, x=26*sign)
+    k.bar("black_paint", 42, 64, 127, 135, 28)
+    k.bar("plastic_black", 12, 170, 151, 160, 31)
+
+    # Stepped upper and lower. Side controls sit proud of the receiver.
+    k.octo("black_paint", 274, 497, 36, 162, top, ch=.28)
+    k.octo("iron", 282, 490, 39, 174, 201, ch=.17)
+    k.bar("black_paint", 305, 389, 175, 183, 3, x=20)
+    k.bar("rubber", 283, 483, 166, 171, 3, x=18)
+    k.bar("black_paint", 269, 315, 197, 205, 43)
+    k.bar("rubber", 264, 282, 195, 208, 52)
+    k.side("black_paint", 34, [(262, 184), (267, 158), (322, 144), (332, 130),
+                               (478, 130), (486, 163), (279, 174)])
+    k.side("iron", 37, [(408, 164), (486, 164), (485, 102), (415, 100)])
+    k.bar("black_paint", 412, 490, 95, 104, 41)
+    k.bar("black_paint", 404, 488, 159, 166, 41)
+    k.bar("rubber", 412, 484, 107, 155, 2, x=19)
+    # Small pale receiver markings and the red selector index.
+    for u, z, length in [(424, 146, 48), (424, 140, 35)]:
+        k.bar("enamel_grey", u, u+length, z, z+2.5, 1, x=20.5)
+    # Block lettering on the magazine well.
+    for u in (442, 448, 458):
+        k.bar("plastic_grey", u, u+3, 114, 129, 1, x=20.5)
+    k.bar("plastic_grey", 449, 460, 120, 123, 1, x=20.5)
+    for end in (114, 129):
+        k.side("plastic_grey", 1, [(444, 120), (444, 124), (436, end), (431, end)], x=20.5)
+    for u, z in [(302, 158), (397, 142), (479, 156), (497, 188)]:
+        pin(u, z, 19, 4)
+    pin(352, 148, 19, 7, "enamel_grey")
+    k.bar("plastic_black", 332, 354, 145, 151, 5, x=21)
+    k.bar("signal_red", 345, 353, 157, 160, 2, x=18)
+    k.bar("iron", 391, 409, 161, 183, 6, x=20)
+    k.bar("black_paint", 397, 403, 144, 162, 6, x=20)
+    k.bar("iron", 424, 460, 168, 175, 3, x=18)
+
+    # Full-height quad rail. The distinct dark slots remain legible in the small icon.
+    k.octo("black_paint", 490, 699, 49, 156, top, ch=.25)
+    k.rail(280, 699, top)
+    k.rail(498, 697, 156, down=True)
+    for sign in (-1, 1):
+        k.bar("rubber", 493, 697, 175, 194, 6, x=26*sign)
+        for u in range(500, 694, 10):
+            k.bar("iron", u, u+6, 175, 194, 5, x=30*sign)
+            k.bar("plastic_black", u, u+6, 176, 191, 2, x=32*sign)
+        for u in range(520, 678, 18):
+            for z in (167, 201):
+                k.bar("rubber", u, u+12, z-3, z+3, 2, x=23*sign)
+        for u in (511, 680):
+            pin(u, 167, 25*sign, 8)
+            pin(u, 167, 27*sign, 4, "rubber")
+    for u in (290, 654):
+        k.bar("black_paint", u, u+39, 221, 229, 24)
+        pin(u+30, 227, 12, 6)
+    eotech(k, 362, 221.5)
+    pin(441, 244, 26, 12)
+    pin(441, 244, 29, 9, "rubber")
+    for u in (376, 407):
+        pin(u, 258, 27, 4)
+    k.bar("rubber", 369, 422, 234, 248, 3, x=26)
+
+    k.tube("iron", 695, 717, bz, 16)
+    k.tube("iron", 715, 826, bz, 10)
+    for u in (716, 746, 811):
+        k.tube("black_paint", u, u+7, bz, 11.5)
     if sd:
         k.tube("black_paint", 820, 840, bz, 20, segs=16)
         k.tube("black_paint", 840, 1000, bz, 22, segs=16)
         k.tube("black_paint", 1000, 1008, bz, 22, 19, segs=16)
-        k.bore(1008, bz, 4)
-        muzzle = 1008
     else:
-        k.tube("black_paint", 826, 872, bz, 11, segs=10)
-        with k.detail():
-            for i in range(3):
-                k.bar("glass_dark", 832 + i * 13, 840 + i * 13, bz + 4, bz + 11.4, 4)
-        k.bore(872, bz, 4)
-        muzzle = 872
-    # Grip, guard, magazine well, curved 30-round magazine; left-side controls.
-    cu, cz = k.grip("plastic_black", 336, 386, 130, 30, w=30, rake=23)
-    k.guard("black_paint", 380, 442, 104, 130, w=11, t=6, trig=405)
-    k.side("black_paint", 30, [(444, 130), (524, 130), (522, 86), (446, 84)])
-    mag(k, "stanag", (484, 125))
-    with k.detail():
-        k.bar("black_paint", 360, 374, 158, 166, 2.5, x=15.5)
-        k.bar("black_paint", 450, 470, 140, 158, 2.5, x=15.5)
-    return dict(grip=(0, cu, cz), muzzle=(0, muzzle, bz), support=(0, 650, 155))
+        k.tube("black_paint", 824, 872, bz, 12)
+        for u in (826, 834, 865):
+            k.tube("iron", u, u+4, bz, 13)
+        for angle in range(0, 181, 45):
+            a = math.radians(angle)
+            k.tube("rubber", 842, 862, bz+11*math.sin(a), 2.2, x=11*math.cos(a))
+    k.bore(muzzle, bz, 4)
+
+    k.side("rubber", 31, [(317, 134), (371, 134), (363, 104), (335, 27),
+                                  (281, 43), (326, 110)])
+    k.side("rubber", 34, [(280, 43), (335, 26), (336, 34), (284, 51)])
+    for i in range(6):
+        u, z = 323-i*4, 99-i*9
+        k.side("iron", 33, [(u, z), (u+28, z-8), (u+29, z-5), (u+1, z+3)])
+    k.guard("black_paint", 358, 420, 98, 132, w=13, t=6, trig=386)
+    mag(k, "stanag", (445, 165), "iron")
+    # Stamped magazine ribs follow the same five curved sections as the loose magazine.
+    depth, _, length, bend, tilt, _ = MAGS["stanag"]
+    u, z = 445, 165
+    for i in range(5):
+        a = math.radians(tilt + bend*i/5)
+        b = a + math.radians(bend/5)
+        v = u + length/5*math.sin((a+b)/2)
+        h = z - length/5*math.cos((a+b)/2)
+        for offset in (-depth/3, 0, depth/3):
+            k.side("rubber", 26, [(p+d*math.cos(t), q+d*math.sin(t))
+                                       for p, q, t in [(u,z,a), (v,h,b)]
+                                       for d in (offset-3, offset+3)])
+        u, z = v, h
+    return markers
 
 
 @item()
@@ -650,208 +728,456 @@ def saw_box(k, x0, u0, z0):
     return x1, u1, z1
 
 
+def gun_profile(k, sw, width, outline, x=0):
+    """Extrude the ordered outline without filling the stock and receiver cutouts."""
+    k.extrude_x(sw, (x-width/2)*MM, (x+width/2)*MM, [(-u*MM, z*MM) for u, z in outline])
+
+
+def mg_pin(k, u, z, x, r, sw="iron"):
+    k.rod(sw, (x-3, u, z), (x+2, u, z), r, segs=10)
+
+
+def mg_handle(k, heavy):
+    """Single upright on the B, swept-back ribbed handle on the SAW."""
+    base, end, rear, bottom, z, rise = ((685, 682, 568, 221, 300, 2) if heavy else
+                                       (612, 631, 541, 216, 260, 30))
+    if k.low:
+        gun_profile(k, "rubber", 19, [(base-8, bottom), (base+8, bottom),
+                                             (end+6, z+12), (rear, z+rise+12),
+                                             (rear, z+rise-12), (end-9, z-12)])
+        return
+    k.tube("iron", base-22, base+20, bottom, 14)
+    k.rod("iron", (0, base, bottom), (0, end, z), 6)
+    k.rod("plastic_black", (0, end, z), (0, rear, z+rise), 13, segs=14)
+    for i in range(9):
+        t = i/9
+        a = (0, end+(rear-end)*t, z+rise*t)
+        b = (0, a[1]-4, a[2]+rise*4/(end-rear))
+        k.rod("rubber", a, b, 16 if i in (0, 8) else 14, segs=12)
+    mg_pin(k, base, bottom, 14, 8)
+
+
+def mg_front(k, heavy):
+    """Vented jacket, gas tube, stowed bipod, sight ears and stepped muzzle."""
+    B, I = "black_paint", "iron"
+    z, start, jacket, block, sight, tip = ((210, 713, 946, 993, 1156, 1245) if heavy else
+                                          (200, 529, 736, 789, 815, 1040))
+    k.tube(I, start-10, tip-42, z, 12 if heavy else 10, segs=16)
+    k.tube(I, start-8, block+51, z-36, 11)
+    k.tube(B, block+33, block+57, z-36, 14)
+    k.octo("iron", start, jacket, 56, z-12, z+29, ch=.19)
+    for i in range(1, 12):
+        u = start+(jacket-start)*i/12
+        mg_pin(k, u, z+9, 28, 7, "enamel_grey")
+        mg_pin(k, u, z+9, 30, 6, "rubber")
+        k.bar("rubber", u-5, u+5, z+28, z+30, 16)
+    k.octo("plastic_black", start+2, jacket-34, 61, z-61, z-12, ch=.19)
+    k.bar("enamel_grey", start+10, jacket-42, z-47, z-24, 66)
+    for u in range(start+12, jacket-47, 11):
+        k.bar(B, u, u+7, z-48, z-23, 72)
+    for u in (start+18, jacket-56):
+        mg_pin(k, u, z-35, 36, 5)
+    k.octo(I, block-11, block+12, 32, z-49, z+16)
+    k.tube(B, block-25, block+18, z-36, 15)
+    k.tube(I, sight-12, sight+13, z, 16)
+    k.side(I, 16, [(sight-15, z+8), (sight+10, z+8), (sight+8, z+45), (sight-6, z+45)])
+    for x in (-10, 10):
+        k.bar(B, sight-6, sight+9, z+33, z+58, 5, x=x)
+    k.vcyl(I, z+39, z+56, 2, u=sight)
+    mg_pin(k, sight, z+20, 9, 5, B)
+    folded_bipod(k, start+20, block-7, z-67, spread=23, r=7)
+    for x in (-23, 23):
+        k.tube(B, start+36, block-92, z-67, 9, x=x)
+        k.octo("rubber", start+6, start+28, 19, z-80, z-54, x=x)
+    mg_pin(k, block-5, z-56, 29, 12)
+    mg_pin(k, block-5, z-56, 32, 6, B)
+    k.tube(I, tip-64, tip-42, z, 12, 15)
+    k.tube(B, tip-42, tip, z, 14, 16 if heavy else 14)
+    for u in (tip-49, tip-39, tip-6):
+        k.tube(I, u, u+4, z, 16)
+    for a in range(0, 360, 60):
+        k.tube("rubber", tip-32, tip-9, z+14*math.sin(math.radians(a)), 2.5,
+               x=14*math.cos(math.radians(a)))
+    k.bore(tip, z, 5 if heavy else 4)
+
+
 @item()
 def m249(k):
-    """M249, fixed stock, 465 mm barrel: 1040 mm; a 200-round box under the left side."""
-    bz = 200
-    k.side("plastic_black", 50, [(0, 72), (20, 70), (20, 218), (0, 214)])
-    k.side("plastic_black", 46, [(20, 74), (240, 150), (240, 222), (20, 218)])
-    k.side("rubber", 40, [(70, 104), (200, 148), (200, 168), (70, 140)])  # the stock's hollow
-    # Receiver, feed cover, rear sight, magazine well on the left.
-    k.side("black_paint", 62, [(240, 148), (565, 148), (565, 236), (240, 236)])
-    k.hexa("iron", [(-34, 292, 236), (34, 292, 236), (34, 522, 236), (-34, 522, 236),
-                    (-30, 310, 260), (30, 310, 260), (30, 515, 256), (-30, 515, 256)])
-    k.side("black_paint", 16, [(312, 258), (334, 258), (330, 284), (316, 284)])
-    k.bar("black_paint", 440, 492, 168, 206, 44, x=52)
-    saw_box(k, -4, 376, 40)
-    # Grip and winter guard.
-    cu, cz = k.grip("plastic_black", 300, 350, 150, 52, w=32, rake=18)
-    k.guard("black_paint", 330, 440, 98, 150, w=14, t=7, trig=380)
-    # Barrel, heat shield, carry handle, gas tube, handguard, bipod, front sight, flash hider.
-    k.tube("iron", 565, 985, bz, 12, segs=12)
-    k.bar("black_paint", 565, 770, bz + 6, bz + 21, 32)
-    carry_handle(k, 608, 720, bz + 12, bz + 56)
-    k.tube("iron", 565, 870, 158, 12, segs=10)
-    k.tube("iron", 870, 892, 158, 15, segs=10)
-    k.side("iron", 30, [(870, 150), (890, 150), (890, bz + 6), (870, bz + 6)])
-    k.octo("plastic_black", 565, 705, 64, 136, 196, ch=.25)
-    with k.detail():
-        for i in range(4):
-            k.bar("rubber", 585 + i * 30, 600 + i * 30, 142, 188, 65.5)
-    folded_bipod(k, 712, 880, 142)
-    k.side("black_paint", 10, [(938, bz + 10), (958, bz + 10), (952, bz + 52), (944, bz + 52)])
-    k.tube("black_paint", 985, 1040, bz, 14, segs=12)
-    k.bore(1040, bz, 4)
-    return dict(grip=(0, cu, cz), muzzle=(0, 1040, bz), support=(0, 640, 150))
+    """Fixed-stock FN M249 SAW with a hard olive box and the bipod folded back."""
+    markers = dict(grip=(0, 325-49*math.tan(math.radians(18)), 101),
+                   muzzle=(0, 1040, 200), support=(0, 640, 150))
+    if k.low:
+        return markers
+    B, I, P = "black_paint", "iron", "plastic_black"
+    # Raised heel and hooked toe, with a deep relieved wrist in between.
+    k.side("rubber", 49, [(0, 208), (15, 211), (23, 82), (9, 80)])
+    gun_profile(k, P, 43, [(11, 82), (144, 88), (137, 114), (146, 128), (207, 141),
+                            (269, 142), (249, 222), (207, 197), (130, 179),
+                            (101, 201), (12, 209)])
+    k.side(I, 46, [(14, 204), (102, 194), (122, 180), (100, 202), (14, 210)])
+    k.side("rubber", 45, [(74, 162), (126, 175), (211, 192), (249, 214), (244, 198)])
+    mg_pin(k, 17, 212, 23, 10)
+    mg_pin(k, 17, 212, 26, 5, "rubber")
+    k.octo(B, 252, 540, 60, 135, 222)
+    k.side(I, 65, [(236, 218), (252, 136), (279, 135), (273, 224)])
+    k.side(I, 67, [(261, 217), (283, 241), (493, 241), (533, 220)])
+    k.rail(314, 500, 239)
+    k.side(B, 32, [(264, 233), (338, 233), (331, 252), (288, 264), (272, 259)])
+    mg_pin(k, 299, 248, 17, 12)
+    mg_pin(k, 299, 248, 20, 7, B)
+    k.bar(I, 272, 528, 170, 184, 63)
+    k.bar("rubber", 285, 471, 173, 178, 65)
+    k.bar(I, 414, 524, 195, 211, 92)
+    k.side(B, 39, [(419, 161), (496, 162), (512, 193), (434, 193)], x=38)
+    k.side("iron", 4, [(426, 164), (490, 164), (495, 186), (436, 186)], x=58)
+    for u, z in [(253, 198), (264, 151), (290, 192), (344, 151), (397, 150),
+                 (450, 208), (493, 210), (521, 149)]:
+        mg_pin(k, u, z, 33, 5, "enamel_grey")
+    k.grip("rubber", 307, 359, 139, 39, w=33, rake=21)
+    for i in range(8):
+        u, z = 310-4*i, 119-10*i
+        k.side("rubber", 35, [(u, z), (u+35, z-6), (u+36, z-3), (u+1, z+3)])
+    k.guard(B, 338, 419, 97, 140, w=14, t=6, trig=374)
+    # A ribbed lid, recessed moulding and a short visible run of links.
+    saw_box(k, -14, 402, 29)
+    k.bar("olive", 405, 552, 128, 140, 82, x=26)
+    k.bar("foliage", 412, 546, 46, 113, 3, x=68)
+    for u, w in [(429, 25), (495, 18), (519, 10)]:
+        k.bar("sandstone", u, u+w, 82, 86, 2, x=70)
+    for u in (417, 477, 537):
+        k.bar("olive", u, u+6, 39, 122, 6, x=71)
+    for z in (39, 112):
+        k.bar("olive", 409, 550, z, z+6, 5, x=70)
+    k.bar("rubber", 461, 493, 101, 132, 5, x=74)
+    k.bar(I, 468, 486, 116, 124, 3, x=77)
+    for i, x in enumerate((50, 62, 72, 77, 78, 75, 70)):
+        z = 212-i*12
+        k.cartridge("556", 438, z, x=x, link=True)
+        if i:
+            k.rod(B, (prev, 453, z+12), (x, 453, z), 4)
+        prev = x
+    mg_front(k, False)
+    mg_handle(k, False)
+    return markers
 
 
 @item()
 def m240b(k):
-    """M240B, 630 mm barrel: 1245 mm, fixed stock, a belt stub out of the feed tray."""
-    bz = 210
-    # The stock: a vertical butt plate with the shoulder rest folded along the top, a top line stepped
-    # down from the receiver, an underside dished as it sweeps up from the toe; the buffer housing.
-    k.side("rubber", 56, [(0, 62), (22, 60), (22, 238), (0, 236)])
-    k.side("iron", 30, [(2, 238), (88, 238), (84, 246), (2, 246)])
-    k.side("plastic_black", 48, [(22, 62), (120, 103), (120, 228), (22, 236)])
-    k.side("plastic_black", 48, [(118, 102), (222, 135), (222, 228), (118, 228)])
-    k.side("plastic_black", 50, [(220, 134), (286, 150), (286, 230), (220, 228)])
-    k.tube("black_paint", 246, 290, 198, 33, segs=14)
-    # Receiver with rivets, feed cover, rear sight leaf, feed tray out to the left.
-    k.side("black_paint", 64, [(285, 150), (705, 150), (705, 242), (285, 242)])
-    with k.detail():
-        for u in (320, 380, 620, 680):
-            for z in (165, 226):
-                k.rod("iron", (32, u, z), (34, u, z), 4, segs=6)
-    k.hexa("iron", [(-36, 352, 242), (36, 352, 242), (36, 602, 242), (-36, 602, 242),
-                    (-32, 362, 266), (32, 362, 266), (32, 590, 262), (-32, 590, 262)])
-    k.side("black_paint", 18, [(364, 266), (386, 266), (382, 302), (368, 302)])
-    k.bar("black_paint", 450, 562, 204, 242, 30, x=48)
-    # The belt: 7.62 rounds lying along the bore, falling away to the left.
-    for i in range(5):
-        k.cartridge("762", 465, 222 - i * 16, x=70 + i * 6, link=True)
-    cu, cz = k.grip("plastic_black", 334, 386, 150, 48, w=32, rake=18)
-    k.guard("black_paint", 360, 472, 94, 150, w=14, t=7, trig=408)
-    # Barrel, carry handle (left), gas tube, handguard, heat shield, bipod, front sight, flash hider.
-    k.tube("iron", 705, 1180, bz, 13, segs=12)
-    carry_handle(k, 752, 900, bz + 14, bz + 70, x=18)
-    k.tube("iron", 705, 1100, 166, 12, segs=10)
-    k.tube("iron", 1100, 1124, 166, 15, segs=10)
-    k.octo("plastic_black", 705, 822, 66, 140, 202, ch=.25)
-    k.bar("black_paint", 830, 1060, bz + 9, bz + 22, 26)
-    folded_bipod(k, 860, 1080, 150, spread=18, r=6)
-    k.side("black_paint", 12, [(1106, bz + 12), (1130, bz + 12), (1124, bz + 64), (1112, bz + 64)])
-    k.tube("black_paint", 1180, 1245, bz, 12, 17, segs=12)
-    k.bore(1245, bz, 4)
-    return dict(grip=(0, cu, cz), muzzle=(0, 1245, bz), support=(0, 762, 150))
+    """FN M240B, dished fixed stock, long riveted receiver and hanging 7.62 belt."""
+    markers = dict(grip=(0, 360-51*math.tan(math.radians(18)), 99),
+                   muzzle=(0, 1245, 210), support=(0, 762, 150))
+    if k.low:
+        return markers
+    B, I, P = "black_paint", "iron", "plastic_black"
+    k.side("rubber", 50, [(0, 225), (22, 228), (52, 102), (36, 99)])
+    gun_profile(k, P, 48, [(19, 217), (43, 99), (158, 115), (170, 139),
+                            (191, 148), (279, 151), (272, 235), (232, 211),
+                            (184, 201), (115, 202), (58, 213)])
+    k.side(I, 37, [(4, 229), (25, 211), (98, 208), (29, 222), (13, 239)])
+    mg_pin(k, 14, 228, 21, 10)
+    mg_pin(k, 14, 228, 23, 5, B)
+    for i in range(7):
+        u = 49+10*i
+        k.side("rubber", 51, [(u, 193-i*4), (u+6, 190-i*4), (u+18, 114+i), (u+12, 114+i)])
+    k.octo(I, 267, 722, 63, 149, 235, ch=.15)
+    k.side(B, 67, [(275, 231), (286, 250), (628, 250), (648, 232)])
+    k.rail(355, 556, 248)
+    k.bar(I, 289, 353, 249, 258, 32)
+    k.bar(B, 298, 316, 253, 269, 36)
+    k.bar(B, 301, 659, 162, 169, 66)
+    k.bar("black_paint", 350, 623, 183, 191, 67)
+    k.bar(P, 525, 633, 201, 231, 68)
+    k.bar(I, 544, 619, 206, 226, 71)
+    k.bar(B, 637, 652, 152, 236, 69)
+    for u in range(296, 705, 46):
+        for z in (157, 225):
+            mg_pin(k, u, z, 33, 4, "enamel_grey")
+    for u in (321, 353, 398, 439, 562, 601, 642, 698):
+        mg_pin(k, u, 187, 34, 6, "iron")
+        mg_pin(k, u, 187, 36, 3, "enamel_grey")
+    k.bar(B, 418, 530, 208, 237, 36, x=46)
+    k.bar(I, 411, 539, 231, 240, 40, x=46)
+    for i in range(8):
+        x, z = 54+33*math.sin(i*.35), 228-i*15
+        k.cartridge("762", 436, z, x=x, link=True)
+        if i:
+            k.rod(B, (x, 453, z), (prev, 453, z+15), 4)
+        prev = x
+    gun_profile(k, "rubber", 34, [(338, 156), (390, 149), (389, 101), (358, 97),
+                            (333, 51), (333, 40), (296, 40), (296, 68), (327, 119)])
+    k.bar(I, 327, 391, 135, 150, 40)
+    k.guard(B, 371, 436, 96, 150, w=13, t=7, trig=402)
+    for u, z in [(317, 64), (350, 116), (376, 141)]:
+        mg_pin(k, u, z, 19, 5)
+    mg_front(k, True)
+    mg_handle(k, True)
+    return markers
+
+
+def precision_scope(k, rear, front, z, rail, *, large=False):
+    """Two rings, tapered objective, rubber eyepiece and knurled dial caps."""
+    body = "black_paint" if large else "iron"
+    mount = "iron" if large else "upholstery_tan"
+    radius, bell = (17, 31) if large else (15, 24)
+    dial = (rear + front) / 2 - 10
+    if k.low:
+        # Four shared pentagonal cross sections (36 triangles), with the turret
+        # and central mount combined. Keep a clear gap under the objective.
+        sections = [(rear, 23), (rear+87, radius), (front-107, radius), (front, bell)]
+        angles = [math.tau*i/5 for i in range(5)]
+        rings = [[k.bm.verts.new(k.P(r*math.sin(a), u, z+r*math.cos(a))) for a in angles]
+                 for u, r in sections]
+        for a, b in zip(rings, rings[1:]):
+            for j in range(5):
+                k._paint([k.bm.faces.new([a[j-1], a[j], b[j], b[j-1]])], body, True)
+        for ring in (rings[0], rings[-1]):
+            k._paint([k.bm.faces.new(ring)], "glass_dark")
+        k.bar("black_paint", dial-19, dial+19, rail-2, z+40, 37)
+        return
+
+    k.tube(body, rear, rear+66, z, 22, segs=20)
+    k.tube(body, rear+66, rear+86, z, 22, radius, segs=20)
+    k.tube(body, rear+86, front-106, z, radius, segs=20)
+    k.tube(body, front-106, front-45, z, radius, bell, segs=20)
+    k.tube(body, front-45, front, z, bell, segs=20)
+    for u, r in [(rear, 23), (rear+56, 24), (front-9, bell+1)]:
+        k.tube("rubber", u, u+9, z, r, segs=20)
+    k.tube("glass_dark", rear-1, rear, z, 18)
+    k.tube("glass_dark", front, front+1, z, bell-3)
+    for u in (rear+40, rear+48, front-15):
+        k.tube("iron" if large else "black_paint", u, u+3, z, 23 if u < dial else bell+1)
+    for u in (dial-56, dial+56):
+        k.bar(mount, u-17, u+17, rail-1, rail+9, 39)
+        k.bar(mount, u-11, u+11, rail+7, z-9, 29)
+        k.tube(mount, u-11, u+11, z, radius+5, segs=16)
+        k.bar(mount, u-12, u+12, z-4, z+4, 48)
+        for du in (-6, 6):
+            k.rod("black_paint", (23, u+du, z), (26, u+du, z), 2.6)
+    k.octo(body, dial-24, dial+24, 40, z-19, z+19)
+    for h, end, r, sw in [(16, 28, 14, body), (28, 40, 18, "plastic_black"),
+                          (40, 44, 16, "iron")]:
+        k.vcyl(sw, z+h, z+end, r, u=dial)
+        k.rod(sw, (h, dial, z), (end, dial, z), r, segs=16)
+    for a in range(0, 360, 30):
+        angle = math.radians(a)
+        k.vcyl("enamel_grey", z+30, z+36, 1.1, u=dial+18*math.sin(angle),
+               x=18*math.cos(angle), segs=5)
 
 
 @item()
 def m110(k, sd=False):
-    """M110 semi-automatic sniper rifle, 20-inch barrel: 1029 mm; a 3.5-10x scope, coyote furniture,
-    a 20-round 7.62 magazine (deeper than a 5.56 one, and short). Suppressed (sd): the issue can slid
-    over the flash hider, 1181 mm overall."""
+    """KAC M110 SASS, fixed adjustable stock, folded bipod and optional over-barrel can."""
+    T, L, B = "upholstery_tan", "sandstone", "black_paint"
     bz = 190
-    k.side("rubber", 42, [(0, 70), (14, 68), (16, 70), (16, 202), (14, 204), (0, 202)])
-    k.side("upholstery_tan", 42, [(16, 72), (262, 155), (262, 204), (16, 204)])
-    k.side("upholstery_tan", 34, [(60, 202), (225, 202), (210, 228), (82, 228)])  # cheek riser
-    # Receivers, rail, free-float handguard.
-    k.side("black_paint", 30, [(260, 140), (506, 140), (506, 175), (270, 175), (260, 165)])
-    k.side("black_paint", 31, [(254, 175), (482, 175), (482, 215), (258, 215)])
-    k.bar("black_paint", 244, 260, 200, 212, 46)
-    k.octo("black_paint", 482, 820, 56, 156, 221, ch=.22)
-    with k.detail():
-        for i in range(6):
-            k.bar("plastic_black", 520 + i * 48, 552 + i * 48, 178, 198, 2, x=28)
-    k.rail(258, 820, 215)
-    # The scope on two rings.
-    sz = 263
-    for u in (365, 500):
-        k.bar("black_paint", u - 12, u + 12, 224, sz - 4, 34)
-        k.tube("black_paint", u - 12, u + 12, sz, 18.5, segs=14)
-    k.tube("black_paint", 272, 330, sz, 21, 21, segs=16)
-    k.tube("black_paint", 330, 345, sz, 21, 15, segs=16)
-    k.tube("black_paint", 345, 528, sz, 15, segs=16)
-    k.tube("black_paint", 528, 566, sz, 15, 24, segs=16)
-    k.tube("black_paint", 566, 612, sz, 24, segs=16)
-    k.tube("glass_dark", 612, 613, sz, 21.5, segs=16)
-    k.tube("glass_dark", 271, 272, sz, 18, segs=16)
-    k.rod("black_paint", (0, 432, sz + 10), (0, 432, sz + 42), 14, segs=14)
-    k.rod("black_paint", (10, 432, sz), (36, 432, sz), 13, segs=14)
-    k.side("black_paint", 40, [(410, sz - 16), (454, sz - 16), (454, sz + 16), (410, sz + 16)])
-    # Barrel, muzzle device or suppressor.
-    k.tube("iron", 820, 1000, bz, 11.5, segs=12)
+    muzzle = 1181 if sd else 1029
+    markers = dict(grip=(0, 331-49*math.tan(math.radians(23)), 91),
+                   muzzle=(0, muzzle, bz), support=(0, 680, 160))
+    if k.low:
+        return markers
+
+    def pin(u, z, x, radius, sw="iron"):
+        k.rod(sw, (x-2, u, z), (x+2, u, z), radius, segs=12)
+
+    # Fixed comb with an adjustable buttplate and recessed adjustment wheel.
+    k.side("rubber", 43, [(0, 205), (12, 210), (26, 80), (13, 78)])
+    k.side(T, 42, [(12, 210), (250, 210), (251, 158), (195, 147), (25, 80)])
+    k.octo(T, 16, 253, 44, 175, 211, ch=.31)
+    k.side(L, 45, [(12, 206), (19, 206), (33, 85), (26, 81)])
+    pin(49, 142, 22, 20, B)
+    pin(49, 142, 25, 14)
+    pin(49, 142, 28, 6, "rubber")
+    pin(229, 164, 22, 7)
+    k.vcyl(B, 73, 99, 5, u=47)
+    k.tube(L, 245, 264, bz, 22)
+    k.side(T, 35, [(250, 168), (287, 139), (471, 139), (481, 174), (253, 184)])
+    k.octo(T, 256, 501, 38, 171, 215, ch=.22)
+    k.bar(B, 249, 278, 199, 211, 47)
+    k.bar(L, 282, 481, 176, 182, 40)
+    k.bar(T, 312, 464, 183, 202, 42)
+    k.bar("weathered", 370, 441, 161, 166, 39)
+    k.bar(L, 374, 393, 152, 187, 44)
+    pin(308, 156, 18, 7)
+    k.bar(B, 302, 328, 153, 159, 4, x=21)
+    for u, z in [(290, 164), (352, 149), (453, 165), (489, 185)]:
+        pin(u, z, 19, 4)
+    k.side(T, 39, [(383, 154), (468, 154), (465, 121), (382, 109)])
+    k.side(L, 44, [(380, 115), (469, 127), (468, 119), (380, 106)])
+    for i, length in enumerate([42, 34, 24]):
+        k.bar("weathered", 399, 399+length, 143-i*6, 146-i*6, 2, x=20)
+    k.guard(T, 327, 389, 107, 141, w=13, t=6, trig=349)
+    k.side(T, 32, [(300, 146), (346, 143), (288, 39), (238, 52)])
+    k.side("weathered", 34, [(238, 52), (288, 39), (291, 45), (242, 57)])
+    for i in range(6):
+        u, z = 292-5*i, 113-9*i
+        k.side("sandstone", 34, [(u, z), (u+29, z-8), (u+31, z-5), (u+2, z+3)])
+    # Straight steel box, with the floorplate angled up toward the muzzle.
+    k.side("enamel_grey", 28, [(385, 130), (463, 130), (463, 46), (385, 32)])
+    for u in range(396, 460, 16):
+        k.bar("iron", u, u+5, 41+(u-396)*.18, 109+(u-396)*.14, 30)
+    k.side("iron", 32, [(383, 30), (465, 44), (465, 50), (383, 36)])
+
+    # URX rail, ribbed cover on the rear portion and exposed slots toward the front.
+    k.octo(T, 496, 799, 54, 161, 215, ch=.22)
+    k.rail(267, 793, 215, sw=T)
+    k.rail(501, 794, 161, down=True, sw=T)
+    k.bar(B, 265, 312, 224, 235, 31)
+    k.bar(T, 752, 797, 223, 230, 25)
+    for sign in (-1, 1):
+        k.bar(T, 510, 666, 165, 209, 9, x=27*sign)
+        for u in range(516, 664, 12):
+            k.bar(L, u, u+7, 167, 207, 5, x=32*sign)
+        for u in range(676, 787, 21):
+            for z in (174, 202):
+                k.bar("rubber", u, u+14, z-4, z+4, 3, x=26*sign)
+        for u in range(667, 791, 10):
+            k.bar(T, u, u+6, 179, 197, 7, x=29*sign)
+    pin(520, 185, 34, 5)
+    pin(739, 188, 33, 8)
+    precision_scope(k, 289, 637, 263, 224)
+    # Folded legs and rubber feet sit clear of the support hand.
+    k.bar(B, 705, 782, 139, 156, 38)
+    for x in (-18, 18):
+        k.rod("iron", (x, 730, 136), (x, 824, 143), 9)
+        k.rod(B, (x, 819, 143), (x, 907, 145), 7)
+        for u in (824, 885, 902):
+            k.tube("rubber", u, u+10, 144, 12, x=x)
+    pin(733, 137, 26, 15, B)
+    pin(733, 137, 29, 7)
+    k.tube(T, 797, 841 if sd else 967, bz, 10)
+    k.octo(T, 799, 827, 34, 172, 211)
+    k.tube("iron", 823, 840, bz, 14)
     if sd:
-        k.tube("black_paint", 986, 1010, bz, 23, segs=16)  # the quick-detach collar
-        k.tube("iron", 1010, 1014, bz, 21.5, segs=16)
-        k.tube("black_paint", 1014, 1172, bz, 21, segs=16)
-        k.tube("black_paint", 1172, 1181, bz, 21, 17, segs=16)
-        k.bore(1181, bz, 4.5)
-        muzzle = 1181
+        k.tube("iron", 840, 865, bz, 24)
+        k.tube(T, 865, 1174, bz, 22, segs=20)
+        for u in (868, 880, 1149):
+            k.tube("weathered", u, u+4, bz, 23)
+        k.tube("iron", 1174, muzzle, bz, 22, 18)
     else:
-        k.tube("black_paint", 1000, 1029, bz, 14, segs=12)
-        k.bore(1029, bz, 4)
-        muzzle = 1029
-    cu, cz = k.grip("plastic_black", 306, 356, 140, 42, w=30, rake=23)
-    k.guard("black_paint", 350, 404, 114, 140, w=11, t=6, trig=374)
-    k.side("black_paint", 31, [(404, 140), (506, 140), (504, 94), (406, 92)])
-    mag(k, "sr25", (455, 134))
-    return dict(grip=(0, cu, cz), muzzle=(0, muzzle, bz), support=(0, 680, 160))
+        k.tube("iron", 962, 984, bz, 12)
+        k.tube(B, 984, muzzle, bz, 13)
+        for z in (184, 194):
+            k.tube("iron", 990, 1023, z, 3, x=11)
+    k.bore(muzzle, bz, 4)
+    return markers
+
+
+def cadex_frame(k):
+    """Slim frame and dropped grip seat, traced from the CDX-TAC catalogue spread."""
+    T = "upholstery_tan"
+    k.side("rubber", 42, [(3, 195), (46, 190), (45, 48), (5, 49)])
+    k.side(T, 20, [(38, 62), (58, 55), (81, 160), (44, 160)])
+    k.bar(T, 71, 148, 126 if k.low else 147, 159, 21)
+    k.bar(T, 56, 134, 49, 64, 22)
+    if not k.low:
+        k.bar(T, 65, 150, 124, 135, 21)
+    k.side(T, 21, [(122, 54), (134, 54), (154, 154), (141, 154)])
+    # Open square between the rear frame and the narrow neck above the grip.
+    gun_profile(k, T, 20, [(139, 95), (177, 95), (214, 134), (204, 139),
+                              (171, 104), (140, 104)])
+    gun_profile(k, T, 20, [(141, 102), (151, 102), (151, 162),
+                              (222, 162), (222, 171), (141, 171)])
+    if k.low:
+        k.bar("iron", 102, 119, 157, 187, 12)
+    else:
+        for u in (93, 125):
+            k.bar("iron", u, u+6, 157, 186, 12)
+    k.side("rubber", 36, [(44, 220), (198, 220), (157, 185), (60, 185)])
+    k.side("rubber", 30, [(269, 125), (315, 109), (284, 19), (232, 23)])
 
 
 @item()
 def cadex(k):
-    """CADEX CDX-33 TAC in .338 Lapua Magnum: a 27-inch barrel, 1296 mm with its MX1 brake. A tan
-    aluminium chassis with the integral top rail, the skeleton fixed stock (a two-window frame
-    behind an open square, the cheek riser on a post), a squared handguard with M-LOK slots; black
-    grip, five-round magazine, butt and cheek pads, a 7-35x56 scope and the three-port brake.
-    Measured off the maker's side view. The bolt is on the right, which isn't modelled.
-    The first draft only: the game's CADEX is hand-edited in cadex.blend and cadex-low.blend
-    (docs/design/item-art.md, Hand-edited items)."""
-    T, B, bz = "upholstery_tan", "black_paint", 190
-    # The butt pad and the plate that holds it.
-    k.side("rubber", 44, [(0, 62), (4, 52), (30, 50), (35, 56), (35, 197), (30, 203), (5, 203), (0, 192)])
-    k.side(T, 30, [(35, 58), (52, 58), (52, 196), (35, 196)])
-    # The skeleton: the rear frame (two windows), the open square in front of it.
-    k.bar(T, 50, 160, 166, 180, 22)
-    k.side(T, 22, [(50, 70), (62, 56), (72, 56), (72, 180), (50, 180)])
-    k.bar(T, 62, 152, 56, 70, 22)
-    k.bar(T, 64, 150, 122, 134, 22)
-    k.side(T, 22, [(138, 56), (152, 56), (172, 104), (172, 180), (150, 180)])
-    k.bar(T, 160, 280, 172, 184, 24)
-    k.bar(T, 150, 236, 94, 106, 22)
-    k.side(T, 22, [(226, 94), (240, 94), (282, 118), (272, 132)])
-    k.bar(T, 233, 250, 100, 184, 24)
-    with k.detail():  # the length-of-pull and comb knobs
-        for z in (150, 70):
-            k.rod("plastic_black", (11, 86, z), (20, 86, z), 7, segs=8)
-    # The cheek pad on its post.
-    k.bar(T, 104, 120, 180, 190, 12)
-    k.side("rubber", 40, [(50, 186), (50, 221), (58, 228), (212, 228), (219, 222), (214, 210), (120, 190)])
-    # The chassis: the action's body, the grip's seat, the guard, the magazine well, the rise to the
-    # handguard, and the rail along the top.
-    k.side(T, 50, [(248, 137), (570, 137), (655, 168), (655, 224), (369, 224), (338, 214), (275, 186), (248, 184)])
-    k.bar(T, 250, 345, 118, 137, 34)
-    k.bar(T, 322, 345, 98, 137, 30)
-    k.guard(T, 340, 400, 92, 137, w=16, t=8, trig=356)
-    k.bar(T, 400, 525, 115, 137, 40)
-    k.side(T, 50, [(512, 112), (545, 112), (580, 137), (512, 137)])
-    k.octo(T, 640, 1011, 56, 172, 224, ch=.22)
-    with k.detail():  # M-LOK slots down the handguard's side
-        for i in range(6):
-            k.bar("plastic_black", 690 + i * 52, 730 + i * 52, 200, 207, 2, x=28)
-        for i in range(5):
-            k.bar("plastic_black", 712 + i * 52, 742 + i * 52, 187, 193, 2, x=28)
-        k.side(T, 6, [(410, 118), (418, 118), (421, 100), (413, 100)], x=21)  # the magazine release
-    k.rail(369, 1011, 224, sw=T)
-    # Barrel and brake.
-    k.tube("iron", 1005, 1030, bz, 14, 11, segs=12)
-    k.tube("iron", 1030, 1203, bz, 11, 10, segs=12)
-    k.octo(B, 1201, 1296, 34, bz - 16, bz + 16, ch=.3)
-    with k.detail():
-        for j in range(3):
-            k.bar("glass_dark", 1214 + j * 24, 1232 + j * 24, bz - 8, bz + 8, 1, x=17.2)
-    k.bore(1296, bz, 5)
-    # The scope, a big tactical one on two rings: ocular, tube, turrets, the 56 mm objective.
-    sz = 268
-    for u in (420, 600):
-        k.bar(B, u - 12, u + 12, 232, sz - 10, 30)
-        k.tube(B, u - 12, u + 12, sz, 19.5, segs=10)
-    k.tube(B, 330, 395, sz, 22, segs=12)
-    k.tube(B, 395, 410, sz, 22, 17, segs=12)
-    k.tube(B, 410, 625, sz, 17, segs=12)
-    k.tube(B, 625, 670, sz, 17, 30, segs=12)
-    k.tube(B, 670, 735, sz, 30, segs=12)
-    k.tube("glass_dark", 735, 736, sz, 27, segs=12)
-    k.tube("glass_dark", 329, 330, sz, 19, segs=12)
-    k.side(B, 44, [(480, sz - 18), (540, sz - 18), (540, sz + 18), (480, sz + 18)])
-    k.rod(B, (0, 510, sz + 14), (0, 510, sz + 46), 17, segs=12)
-    k.rod(B, (14, 510, sz), (42, 510, sz), 15, segs=10)
-    # The grip and the magazine.
-    k.side("plastic_black", 32, [(259, 121), (322, 121), (324, 96), (308, 78), (295, 12), (244, 12), (246, 30), (261, 86)])
-    k.bar(B, 428, 512, 46, 130, 26)
-    k.bar(B, 425, 515, 42, 48, 30)
-    return dict(grip=(0, 282, 66), muzzle=(0, 1296, bz), support=(0, 760, 172))
+    """CDX-33 TAC, tan chassis. Retain the two original Blender rigs' local marker coordinates."""
+    # These markers were placed by hand in grip-local coordinates. Preserve
+    # each export's values without rounding through the chassis origin.
+    markers = dict(grip=(0, 280, 66), local_markers=True,
+                   muzzle=(0, 1033.071637, 119.232051), support=(0, 474.185646, 88.835426))
+    if k.low:
+        return markers
+    markers.update(muzzle=(0, 1033.071637, 119.232222), support=(0, 474.185646, 88.835500))
+    T, B = "upholstery_tan", "black_paint"
+    cadex_frame(k)
+
+    def pin(u, z, x, r, sw="iron"):
+        k.rod(sw, (x-5, u, z), (x+2, u, z), r, segs=12)
+
+    # Stock adjustment wheels and the sliding cheekpiece supports.
+    for z in (62, 142):
+        k.bar("weathered", 76, 126, z-7, z+7, 23)
+        for u in (99, 109, 119):
+            pin(u, z, 12, 3, B)
+        pin(86, z, 14, 11, B)
+        pin(86, z, 17, 5)
+    k.side("iron", 10, [(86, 62), (91, 62), (110, 130), (104, 130)])
+    k.side("iron", 33, [(232, 23), (284, 19), (287, 25), (235, 30)])
+    for i in range(6):
+        u, z = 264-4*i, 86-9*i
+        k.side("plastic_black", 33, [(u, z), (u+29, z-5), (u+31, z-1), (u+2, z+4)])
+
+    # Narrow wrist, dropped action and two distinct steps climbing to the fore-end.
+    gun_profile(k, T, 31, [(204, 134), (226, 134), (245, 121), (307, 120),
+                              (312, 140), (351, 140), (344, 178), (302, 177),
+                              (275, 171), (242, 175), (204, 171)])
+    gun_profile(k, T, 40, [(289, 139), (308, 136), (365, 136), (369, 116),
+                              (399, 116), (409, 125), (437, 125), (449, 116),
+                              (477, 116), (477, 125), (505, 137), (519, 137),
+                              (534, 152), (591, 152), (602, 168), (602, 190),
+                              (348, 190), (312, 176)])
+    k.bar(T, 294, 310, 98, 126, 26)
+    gun_profile(k, T, 14, [(302, 113), (314, 99), (352, 99), (369, 116),
+                              (377, 116), (357, 93), (312, 93), (302, 99)])
+    k.side("iron", 6, [(323, 138), (330, 138), (325, 106), (320, 111)])
+    k.side("iron", 29, [(377, 128), (459, 128), (459, 63), (377, 57)])
+    k.side(B, 32, [(375, 56), (461, 62), (461, 67), (375, 61)])
+    k.bar(B, 424, 429, 93, 124, 31)
+    k.side(B, 13, [(364, 93), (370, 91), (375, 116), (370, 116)])
+    # Exposed bolt housing. The top rail bridges a real slot above the action.
+    k.tube("iron", 299, 520, 185, 14)
+    k.rod(B, (-11, 328, 187), (-43, 308, 146), 6)
+    k.rod("rubber", (-43, 308, 146), (-52, 302, 133), 11)
+    k.side("weathered", 42, [(338, 176), (363, 172), (498, 172), (524, 199), (338, 199)])
+    k.side(B, 3, [(358, 178), (374, 195), (497, 195), (480, 178)], x=22)
+    for u in (384, 414, 444):
+        k.side("enamel_grey", 2, [(u, 181), (u+7, 181), (u+21, 191), (u+14, 191)], x=24)
+    k.side(T, 28, [(332, 198), (388, 198), (404, 214), (341, 216)])
+    k.bar(T, 482, 521, 198, 216, 28)
+    k.bar(T, 341, 980, 213, 217, 21)
+    k.rail(341, 980, 216, sw=T)
+    for u, v in [(351, 418), (425, 474)]:
+        for x, sw, inset in [(21, "weathered", 0), (22, T, 3)]:
+            k.side(sw, 2, [(u+inset, 144+inset), (u+17, 164-inset),
+                           (v-inset, 164-inset), (v-12, 144+inset)], x=x)
+    gun_profile(k, "iron", 6, [(481, 157), (488, 151), (530, 176), (593, 176),
+                                   (593, 193), (526, 193)], x=22)
+    for u, z in [(493, 161), (552, 185), (585, 185)]:
+        pin(u, z, 25, 6, B)
+        pin(u, z, 28, 3, "enamel_grey")
+    for u, w in [(395, 32), (432, 14), (450, 10)]:
+        k.bar("plastic_beige", u, u+w, 130, 134, 2, x=21)
+    # Stepped lower edge, with the upper lip extending past the scalloped nose.
+    gun_profile(k, T, 43, [(516, 186), (593, 185), (602, 164), (969, 164),
+                              (959, 185), (982, 202), (982, 214), (516, 214)])
+    for sign in (-1, 1):
+        for row, z in enumerate((173, 193)):
+            for u in range(616+row*18, 922, 56):
+                k.side(B, 3, [(u, z), (u+4, z-4), (u+38, z-4), (u+42, z),
+                              (u+38, z+4), (u+4, z+4)], x=22*sign)
+        k.bar("iron", 805, 905, 174, 195, 7, x=24*sign)
+        for u in range(808, 903, 10):
+            k.bar(B, u, u+6, 175, 194, 6, x=29*sign)
+        for u in (814, 894):
+            pin(u, 184, 32*sign, 6)
+    k.bar(B, 882, 952, 157, 165, 22)
+    precision_scope(k, 239, 679, 268, 225, large=True)
+    # Three open swept ports in the brake.
+    bz = markers["grip"][2] + markers["muzzle"][2]
+    k.tube("iron", 955, 1214, bz, 14, 12, segs=16)
+    k.tube(B, 1199, 1220, bz, 16)
+    for z in (bz-14, bz+10):
+        k.bar(B, 1212, 1313, z, z+5, 35)
+    for u in (1212, 1240, 1269, 1297):
+        k.side(B, 35, [(u, bz-12), (u+9, bz-12), (u+16, bz+13), (u+7, bz+13)])
+    return markers
 
 
 @item()
@@ -929,9 +1255,12 @@ def strap(k, sw, x, w, t, path):
                     (x - w / 2, ya, za + t), (x + w / 2, ya, za + t), (x + w / 2, yb, zb + t), (x - w / 2, yb, zb + t)])
 
 
-# Colourways: grey for the first level of armour, coyote for the second.
-GREY = dict(main="fabric_grey", web="plastic_grey", slot="rubber", elastic="plastic_black")
-COYOTE = dict(main="upholstery_tan", web="cardboard", slot="bark", elastic="plastic_black")
+# LV-MBAV cloth, binding, loop field, closures and print swatches.
+GREY = ("fabric_grey", "iron", "concrete_dark", "plastic_grey", ("fabric_grey",)*5)
+MIDNIGHT = ("asphalt", "rubber", "plastic_black", "asphalt",
+            ("rubber", "black_paint", "asphalt", "iron", "concrete_dark"))
+RANGER = dict(main="ranger", web="ranger_web", slot="rubber")
+COYOTE = dict(main="coyote", web="coyote_web", slot="wood_dark")
 # Black for the STF vest.
 BLACK = dict(main="leather_black", web="plastic_black", slot="rubber", elastic="fabric_grey")
 
@@ -970,6 +1299,77 @@ def soft_vest(k, C):
     return {}
 
 
+def lv_mbav(k, C):
+    """Crye LV-MBAV. The same panel grid carries either solid grey or a night print."""
+    main, edge, loop, tab, print_colours = C
+    a, b = .165, .115
+    # A continuous shell with a shallow scoop and flared shoulders. Subdivide
+    # only the outside for the print, keeping the lining and edges simple.
+    for side in (-1, 1):
+        n, rows = (6, 3) if k.low else (64, 74)
+        def point(i, j, depth):
+            u, v = 2*i/n-1, j/rows
+            x = u*(.136 + .012*max(0, 4*v-3))
+            z = -.402 + v*(.302 + .047*min(1, (abs(u)/.75)**2) + (.022 if side == 1 else 0))
+            return (x, side*(b*math.sqrt(1-(x/a)**2)+depth), z)
+
+        def face(col, *verts):
+            k._paint([k.bm.faces.new(verts)], col)
+
+        outer = [[k.bm.verts.new(point(i, j, .014)) for i in range(n+1)] for j in range(rows+1)]
+        lining = [[k.bm.verts.new(point(i, j, 0)) for i in range(n+1)] for j in (0, rows)]
+        for i in range(n):
+            face(edge, lining[0][i], lining[0][i+1], lining[1][i+1], lining[1][i])
+            for j in (0, -1):
+                face(edge, lining[j][i], lining[j][i+1], outer[j][i+1], outer[j][i])
+        for i in (0, -1):
+            face(edge, lining[0][i], lining[1][i], *(row[i] for row in reversed(outer)))
+        for j in range(rows):
+            for i in range(n):
+                p, q = outer[j][i:i+2]
+                s, r = outer[j+1][i:i+2]
+                for tri in ((p, q, r), (r, s, p)):
+                    x, _, z = sum((v.co for v in tri), Vector()) / 3
+                    # Overlapping bands at three scales, stretched across the fabric.
+                    f = (math.sin(62*x+3*math.sin(89*z)) + math.cos(134*z+2*math.sin(53*x))
+                         + .55*math.sin(125*x+213*z) + .32*math.cos(343*z-181*x))
+                    face(print_colours[sum(f > h for h in (-1.35, -.22, .9, 2.05))], *tri)
+    for sx in (-1, 1):
+        x = sx*.105
+        strap(k, main, x, .061, .008, [(-.098, -.071), (-.081, -.025), (0, 0),
+                                         (.081, -.019), (.099, -.068)])
+        for h in (-.365, -.309, -.253):
+            start = 320 if sx == 1 else 140
+            wrap(k, tab, a, b, .002, .009, start, start+80, 4, lambda x: h, lambda x: h+.026)
+        if not k.low:
+            strap(k, tab, x, .062, .004, [(-.101, -.057), (-.089, -.031)])
+            for sign in (-1, 1):
+                strap(k, edge, x+sign*.029, .002, .002,
+                      [(-.105, -.068), (-.081, -.016), (0, .009), (.081, -.010)])
+            for h in (-.054, -.059):
+                for i in range(12):
+                    u = sx*(.047+i*.007)
+                    w = u+sx*.007
+                    def seam(x):
+                        return (x, -b*math.sqrt(1-(x/a)**2)-.014, h-.035-(abs(x)-.047)*1.1)
+                    k.cyl(edge, seam(u), seam(w), .0009, segs=4)
+    # Split loop field and the two broad hook tabs with clipped inner corners.
+    for sx in (-1, 1):
+        def band(col, lo, hi, depth, z0, z1, cut=0):
+            x0, x1 = sorted((sx*lo, sx*hi))
+            wrap(k, col, a, b, depth-.006, depth, theta_at(a, x0), theta_at(a, x1), 4,
+                 lambda x: z0+max(0, cut+lo-abs(x)), lambda x: z1-max(0, cut+lo-abs(x)))
+        band(loop, .001, .117, .022, -.389, -.226)
+        band(tab, .041, .132, .029, -.376, -.239, .017)
+        if not k.low:
+            for z in (-.395, -.222):
+                band(edge, 0, .122, .019, z, z+.003)
+            for z in (-.369, -.248):
+                band(loop, .059, .11, .030, z, z+.002)
+            band(edge, .109, .114, .031, -.376, -.239)
+    return {}
+
+
 def tactical_vest(k, C):
     """Plate carrier after the FirstSpear Strandhögg (C the colourway): SAPI-medium plates with shooter's cuts,
     laser-cut webbing, a padded yoke, cummerbund; the triple magazine pouch takes the lower half of the
@@ -978,35 +1378,80 @@ def tactical_vest(k, C):
     hw = .135  # the panels' half-width
     z_top, z_bot = -.06, -.40
     cut = lambda top: (lambda x: lerp_tab([(0, top), (.06, top), (hw, top - .07), (.2, top - .07)], abs(x)))
-    wrap(k, C["main"], a, b, 0, t, theta_at(a, -hw), theta_at(a, hw), 10, lambda x: z_bot, cut(z_top))
-    wrap(k, C["main"], a, b, 0, t, theta_at(a, hw, False), theta_at(a, -hw, False), 10, lambda x: z_bot - .02, cut(z_top + .01))
+    wrap(k, C["main"], a, b, 0, t, theta_at(a, -hw), theta_at(a, hw), 8, lambda x: z_bot, cut(z_top))
+    wrap(k, C["main"], a, b, 0, t, theta_at(a, hw, False), theta_at(a, -hw, False), 8, lambda x: z_bot - .02, cut(z_top + .01))
     for th0, th1 in ((140, 220), (320, 400)):  # the cummerbund
         wrap(k, C["main"], a, b, .002, .014, th0, th1, 6, lambda x: -.39, lambda x: -.225)
         molle(k, C["slot"], a, b, .014, th0 + 8, th1 - 8, (-.25, -.275, -.30, -.325, -.35))
     molle(k, C["slot"], a, b, t, theta_at(a, hw - .01, False), theta_at(a, -hw + .01, False), [-.12 - .025 * i for i in range(10)])
-    molle(k, C["slot"], a, b, t, theta_at(a, -hw + .01), theta_at(a, hw - .01), (-.15, -.175, -.20))
+    cloth, web, dark = C["main"], C["web"], C["slot"]
     for sx in (-1, 1):
-        strap(k, C["main"], sx * .092, .055, .018,
-              [(-.13, -.07), (-.112, -.03), (-.065, -.006), (0, .002), (.065, -.006), (.112, -.03), (.132, -.06)])
-    # A loop field for patches at the top of the front.
+        x = sx*.097
+        strap(k, cloth, x, .064, .021, [(-.131, -.104), (-.108, -.031),
+                                        (0, .001), (.108, -.031), (.131, -.085)])
+        # Horizontal shoulder Tubes and vertical side releases.
+        k.box(dark, x-.029, -.143, -.082, x+.029, -.121, -.058)
+        k.box(dark, sx*.136-.011, -.123, -.365, sx*.136+.011, -.076, -.218)
+        with k.detail():
+            for y, z in [(-.118, -.034), (-.085, -.007)]:
+                k.box(web, x-.034, y-.008, z-.014, x+.034, y+.012, z+.009)
+            k.rod(web, (x*1000-31, 144, -70), (x*1000+31, 144, -70), 6)
+            for dx in (-.018, .018):
+                k.box(cloth, x+dx-.006, -.151, -.084, x+dx+.006, -.14, -.057)
+            k.vcyl(web, -363, -221, 7, x=sx*136, u=123)
+            for z in (-.353, -.313, -.273, -.233):
+                k.box(cloth, sx*.136-.011, -.132, z, sx*.136+.011, -.122, z+.014)
+            k.rod(dark, (sx*136, 128, -275), (sx*152, 141, -307), 3)
     with k.detail():
-        wrap(k, C["web"], a, b, t - .001, t + .0025, theta_at(a, -.055), theta_at(a, .055), 4, lambda x: -.125, lambda x: -.075)
+        wrap(k, web, a, b, t-.001, t+.004, theta_at(a, -.061), theta_at(a, .061), 8,
+             lambda x: -.129, lambda x: -.076)
+        for count, radius, heights in [(3, t+.005, (-.091, -.113)), (7, t+.001, (-.155, -.179))]:
+            for i in range(count):
+                centre = 270 + (i-count//2)*11
+                for z in heights:
+                    wrap(k, dark, a, b, radius-.002, radius+.001, centre-4, centre+4, 1,
+                         lambda x: z-.002, lambda x: z+.002)
+        wrap(k, dark, a, b, t, t+.002, 237, 303, 12, lambda x: -.137, lambda x: -.133)
 
-    def front_y(x):
-        return -((b + t) * math.sqrt(max(0, 1 - (x / (a + t)) ** 2)))
-    # The triple pouch: three 5.56 magazines side by side (66 mm each, 26 deep), baseplates up.
-    pw, gap = .081, .003
-    p_bot, p_top = z_bot + .01, z_bot + .01 + .165
+    # Three open magazine shingles, bound rims and shock cord retainers.
     for i in (-1, 0, 1):
-        x0, x1 = i * (pw + gap) - pw / 2, i * (pw + gap) + pw / 2
-        y = front_y((x0 + x1) / 2) + .004
-        k.box(C["main"], x0, y - .04, p_bot, x1, y, p_top)
-        with k.detail():
-            k.box(C["slot"], x0 + .006, y - .041, p_top - .045, x1 - .006, y - .039, p_top - .041)
-        k.box("plastic_black", x0 + .008, y - .034, p_top, x1 - .008, y - .006, p_top + .03)  # baseplate
-        with k.detail():
-            k.box("rubber", (x0 + x1) / 2 - .004, y - .042, p_top - .02, (x0 + x1) / 2 + .004, y - .03, p_top + .036)  # bungee pull
+        x, u = i*81, 195-abs(i)*14
+        k.octo(cloth, u-57, u, 78, -391, -237, .1, x=x)
+        if k.low:
+            k.bar("plastic_black", u-39, u-10, -239, -201, 65, x=x)
+            continue
+        k.octo("plastic_black", u-39, u-10, 65, -239, -201, .09, x=x)
+        k.octo("asphalt", u-41, u-8, 69, -213, -201, .18, x=x)
+        k.octo(web, u-51, u+2, 80, -251, -236, .2, x=x)
+        for z in (-288, -331, -374):
+            k.octo(web, u-5, u+3, 76, z, z+24, .12, x=x)
+            for dx in (-29, 0, 29):
+                k.bar(cloth, u+3, u+4, z, z+24, 3, x=x+dx)
+        for s in (-1, 1):
+            k.rod(dark, (x+s*23, u+4, -271), (x+s*5, u+5, -215), 2.6)
+            k.rod(dark, (x+s*5, u+5, -215), (x+s*5, u-30, -201), 2.6)
+        k.octo(cloth, u+3, u+10, 19, -231, -205, .17, x=x)
+
+    # A zippered utility pouch and a narrower lidded radio pouch.
+    for x, w, top in [(-178, 68, -233), (172, 50, -189)]:
+        if k.low:
+            k.bar(cloth, 14, 115, -380, top, w, x=x)
+            continue
+        k.octo(cloth, 14, 115, w, -380, top, .14, x=x)
+        if x < 0:
+            k.octo(dark, 85, 89, w+3, -379, top+2, .14, x=x)
+            k.octo(web, 112, 124, w-9, -365, -269, .19, x=x)
+            k.rod(dark, (x-34, 89, -257), (x-38, 93, -298), 3)
+            for z in (-348, -316):
+                k.bar(cloth, 123, 126, z, z+17, w-10, x=x)
+        else:
+            k.octo(web, 28, 123, w+3, -254, top+3, .16, x=x)
+            k.bar(dark, 113, 125, -301, -230, 18, x=x)
+            k.octo("plastic_black", 122, 131, 24, -287, -262, .16, x=x)
+            k.vcyl("rubber", -191, -116, 5, x=x+11, u=52)
     k.box("plastic_black", -.04, b + t - .004, -.075, .04, b + t + .018, -.06)
+    if k.low:
+        return {}
     k.box("plastic_black", -.04, b + t + .012, -.075, -.028, b + t + .018, -.035)
     k.box("plastic_black", .028, b + t + .012, -.075, .04, b + t + .018, -.035)
     k.box("plastic_black", -.04, b + t + .012, -.045, .04, b + t + .018, -.035)
@@ -1014,10 +1459,10 @@ def tactical_vest(k, C):
 
 
 variant("m110-sd", m110, "side", "m110-sd", sd=True)
-variant("soft-vest", soft_vest, "front", "soft-vest", C=GREY)
-variant("soft-vest-coyote", soft_vest, "front", "soft-vest", C=COYOTE)
+variant("soft-vest", lv_mbav, "front", "soft-vest", C=GREY)
+variant("soft-vest-coyote", lv_mbav, "front", "soft-vest", C=MIDNIGHT)
 variant("tactical-vest", tactical_vest, "front", "tactical-vest", C=COYOTE)
-variant("tactical-vest-grey", tactical_vest, "front", "tactical-vest", C=GREY)
+variant("tactical-vest-grey", tactical_vest, "front", "tactical-vest", C=RANGER)
 variant("stf-vest", soft_vest, "front", "stf-vest", C=BLACK)
 # The coated knife: the same knife, its blade bonded with tin porphyrin, a dull red-brown.
 variant("coated-knife", knife, "side", "coated-knife", flat="rust", edge="copper")
@@ -1170,17 +1615,23 @@ def mpx_game(k, sd):
 
 @game("rifle", "rifle-sd", sd=lambda n: n.endswith("-sd"))
 def hk416_game(k, sd):
-    bz, top = 185, 236  # the bore; the top of the rail, on the receiver and the handguard alike
-    k.side("plastic_black", 42, [(0, 62), (0, 207), (202, 204), (202, 150)])
-    k.tube("black_paint", 200, 272, 188, 15, segs=5)
-    k.bar("black_paint", 270, 490, 130, top, 31)
-    k.bar("black_paint", 490, 778, 150, top, 58)
-    k.side("black_paint", 52, [(372, top), (468, top), (468, top + 30), (440, top + 64), (372, top + 64)])
-    k.tube("black_paint", 778, 1008 if sd else 872, bz, 22 if sd else 10.5, segs=6 if sd else 5)
-    if sd:
-        k.tube("iron", 778, 820, bz, 10, segs=5)
-    k.grip("plastic_black", 336, 386, 130, 30, w=30, rake=23)
-    low_mag(k, (484, 130), 72, 26, 205, 20, 6)
+    # One continuous side profile each for the stock and curved magazine.
+    # Keep the guard open and spend the remaining triangles on the muzzle step.
+    def profile(sw, w, pts):
+        k.extrude_x(sw, -w*MM/2, w*MM/2, [(-u*MM, z*MM) for u, z in pts])
+
+    profile("plastic_black", 42, [(0, 206), (224, 204), (224, 158), (149, 154),
+                                  (15, 66)])
+    k.bar("iron", 222, 276, 170, 200, 29)
+    k.side("black_paint", 35, [(265, 221), (490, 221), (490, 130), (320, 130), (265, 158)])
+    k.bar("black_paint", 490, 702, 148, 221, 56)
+    k.side("plastic_black", 52, [(362, 221), (458, 221), (458, 251), (420, 284), (362, 284)])
+    k.side("rubber", 31, [(321, 133), (371, 133), (335, 27), (281, 43)])
+    k.bar("black_paint", 355, 425, 97, 104, 12)
+    profile("iron", 30, [(409, 134), (484, 134), (491, 62), (522, -11),
+                         (457, -42), (425, 47)])
+    k.tube("iron", 701, 828, 185, 10, segs=4, smooth=False)
+    k.tube("black_paint", 824, 1008 if sd else 872, 185, 22 if sd else 13, segs=6 if sd else 4, smooth=False)
 
 
 @game("shotgun")
@@ -1207,63 +1658,100 @@ def benelli_game(k):
     k.bar("plastic_black", 520, 760, bz - 62, bz - 10, 50)
 
 
+def mg_belt(k, heavy):
+    """Individual brass silhouettes held by a single slanted strip of dark links."""
+    u, z, length, pitch = (436, 228, 71, 18) if heavy else (438, 210, 56, 16)
+    offsets = (37, 60, 73, 81, 86, 88) if heavy else (34, 55, 66, 73, 74)
+    for i, x in enumerate(offsets):
+        h = z-i*pitch
+        # A triangular section gives each round a highlight for eight triangles.
+        k.extrude_y("brass", -(u+length)*MM, -u*MM,
+                    [((x-7)*MM, (h-6)*MM), ((x+7)*MM, (h-4)*MM), (x*MM, (h+6)*MM)])
+    end = z-(len(offsets)-1)*pitch
+    left, right = (448, 466) if heavy else (449, 464)
+    k.extrude_y("black_paint", -right*MM, -left*MM,
+                [(x*MM, h*MM) for x, h in [(26, z+5), (65, z+5),
+                                             (offsets[-1]+21, end-6), (offsets[-1]-8, end-6)]])
+
+
+def mg_body(k, heavy):
+    """Separate the jacket, barrel and folded legs so the gaps read from above."""
+    B, I = "black_paint", "iron"
+    rear, hinge, z, jacket, block, sight, tip = ((268, 714, 210, 946, 993, 1156, 1245)
+                                                 if heavy else (248, 530, 200, 736, 789, 815, 1040))
+    gun_profile(k, B, 62, [(rear, z-63), (hinge, z-63), (hinge, z+25),
+                             (hinge-90, z+48), (rear+31, z+51), (rear, z+28)])
+    k.bar("plastic_black", hinge-1, jacket-27, z-60, z-9, 68)
+    k.bar(I, hinge-1, jacket, z-10, z+25, 51)
+    k.tube(I, jacket-8, tip-40, z, 12, segs=4, smooth=False)
+    k.tube(B, tip-42, tip, z, 16, segs=4, smooth=False)
+    k.side(B, 18, [(sight-15, z+6), (sight+10, z+6), (sight+7, z+56), (sight-6, z+56)])
+    k.extrude_y(I, -(block+40)*MM, -(jacket-30)*MM, [(-.014, (z-26)*MM), (.014, (z-26)*MM), (0, (z-50)*MM)])
+    k.bar(B, block-12, block+10, z-69, z+8, 34)
+    for x in (-21, 21):
+        k.extrude_y(I, -(block+6)*MM, -(hinge+8)*MM,
+                    [((x-9)*MM, (z-58)*MM), ((x+9)*MM, (z-58)*MM), (x*MM, (z-76)*MM)])
+    mg_handle(k, heavy)
+    mg_belt(k, heavy)
+
+
 @game("m249")
 def m249_game(k):
-    bz = 200
-    k.side("plastic_black", 46, [(0, 70), (0, 218), (240, 222), (240, 150)])
-    k.bar("black_paint", 240, 565, 148, 262, 62)
-    k.bar("olive", 360, 548, 40, 148, 86, x=38)
-    k.grip("plastic_black", 300, 350, 150, 52, w=32, rake=18)
-    k.tube("iron", 565, 1040, bz, 13, segs=5)
-    k.bar("plastic_black", 565, 892, 136, 196, 52)
-    k.side("plastic_black", 14, [(608, bz + 12), (720, bz + 12), (720, bz + 68), (608, bz + 68)])
+    gun_profile(k, "plastic_black", 45, [(0, 210), (11, 81), (144, 88), (144, 128),
+                                          (264, 144), (252, 223), (129, 179), (101, 201)])
+    mg_body(k, False)
+    k.bar("olive", 400, 557, 29, 139, 84, x=26)
+    k.side("rubber", 32, [(307, 139), (359, 139), (320, 39), (267, 43)])
+    k.extrude_y("black_paint", -.419, -.338, [(-.007, .106), (.007, .106), (0, .095)])
 
 
 @game("m240b")
 def m240b_game(k):
-    bz = 210
-    k.side("plastic_black", 50, [(0, 60), (0, 246), (286, 238), (286, 150), (120, 103)])
-    k.bar("black_paint", 285, 705, 150, 266, 64)
-    k.bar("brass", 462, 540, 150, 236, 34, x=78)  # the belt
-    k.grip("plastic_black", 334, 386, 150, 48, w=32, rake=18)
-    k.tube("iron", 705, 1245, bz, 14, segs=5)
-    k.bar("plastic_black", 705, 1124, 140, 202, 52)
-    k.side("plastic_black", 14, [(752, bz + 14), (900, bz + 14), (900, bz + 82), (752, bz + 82)], x=18)
+    gun_profile(k, "plastic_black", 48, [(0, 225), (38, 99), (157, 114), (179, 146),
+                                          (281, 151), (270, 235), (167, 204)])
+    mg_body(k, True)
+    k.side("rubber", 34, [(333, 150), (392, 150), (331, 40), (295, 40)])
+    gun_profile(k, "black_paint", 14, [(356, 96), (438, 96), (435, 151),
+                                       (426, 104), (356, 104)])
 
 
 @game("m110", "m110-sd", sd=lambda n: n.endswith("-sd"))
 def m110_game(k, sd):
-    bz, top = 190, 224
-    k.side("upholstery_tan", 42, [(0, 68), (0, 204), (82, 228), (210, 228), (262, 204), (262, 155)])
-    k.bar("black_paint", 244, 506, 140, top, 31)
-    k.bar("black_paint", 482, 820, 156, top, 56)
-    k.bar("black_paint", 353, 512, top, 250, 30)  # the scope's rings, as one mount
-    k.tube("black_paint", 272, 612, 263, 22, segs=6)
-    k.tube("iron", 820, 1029, bz, 12, segs=5)
+    T = "upholstery_tan"
+    k.side(T, 43, [(0, 208), (257, 208), (257, 154), (14, 78)])
+    # A shallow five-sided wheel, eight triangles including the back.
+    wheel = [k.P(21, 49+24*math.cos(a), 142-24*math.sin(a))
+             for a in (i*math.tau/5 for i in range(5))]
+    k.hull_pts("black_paint", wheel+[k.P(26, 49, 142)])
+    k.bar(T, 250, 497, 139, 224, 37)
+    k.bar(T, 496, 824, 152, 224, 56)
+    k.side(T, 32, [(300, 145), (346, 143), (288, 39), (238, 52)])
+    k.side("enamel_grey", 32, [(383, 144), (466, 144), (466, 44), (383, 30)])
+    k.extrude_y(T, -.393, -.318, [(-.007, .114), (.007, .114), (0, .106)])
+    k.side("black_paint", 40, [(710, 126), (910, 135), (910, 152), (710, 155)])
+    precision_scope(k, 289, 637, 263, 224)
+    k.tube("iron", 820, 846 if sd else 1029, 190, 11, segs=4, smooth=False)
     if sd:
-        k.tube("black_paint", 986, 1181, bz, 22, segs=6)
-    k.grip("plastic_black", 306, 356, 140, 42, w=30, rake=23)
-    low_mag(k, (455, 140), 98, 31, 160, 6, 3)
+        k.tube(T, 840, 1181, 190, 22, segs=6)
 
 
 @game("cadex")
 def cadex_game(k):
-    T, bz = "upholstery_tan", 190
-    k.side("rubber", 44, [(0, 52), (35, 52), (35, 203), (0, 203)])
-    k.bar(T, 35, 160, 166, 180, 22)
-    k.bar(T, 35, 152, 56, 70, 22)
-    k.side(T, 22, [(138, 56), (152, 56), (172, 104), (172, 180), (150, 180)])
-    k.bar(T, 160, 250, 172, 184, 24)
-    k.bar(T, 150, 250, 94, 106, 22)
-    k.side("rubber", 40, [(50, 186), (50, 226), (212, 228), (219, 222), (120, 190)])
-    k.side(T, 50, [(233, 98), (545, 98), (655, 168), (655, 224), (369, 224), (275, 186), (233, 184)])
-    k.bar(T, 640, 1011, 172, 232, 56)
-    k.tube("iron", 1011, 1201, bz, 11, segs=5)
-    k.bar("black_paint", 1201, 1296, bz - 16, bz + 16, 34)
-    k.tube("black_paint", 330, 735, 268, 24, segs=6)
-    k.bar("black_paint", 410, 610, 224, 250, 28)
-    k.grip("plastic_black", 259, 322, 121, 12, w=32, rake=12)
-    k.bar("black_paint", 428, 512, 44, 100, 26)
+    T = "upholstery_tan"
+    cadex_frame(k)
+    gun_profile(k, T, 36, [(204, 134), (306, 111), (306, 137), (369, 137),
+                              (369, 115), (478, 115), (533, 151), (595, 151),
+                              (606, 164), (972, 164), (982, 222), (340, 222),
+                              (340, 185), (300, 172), (204, 171)])
+    gun_profile(k, T, 16, [(298, 93), (383, 93), (383, 102), (309, 102),
+                              (309, 118), (298, 118)])
+    # Dark bolt recess breaks up the action at battle scale.
+    window = [(357, 177), (374, 196), (498, 196), (480, 177)]
+    k.hull_pts("iron", [k.P(17.8, u, z) for u, z in window]+[k.P(21, 427, 187)])
+    k.side("iron", 30, [(377, 128), (459, 128), (459, 63), (377, 57)])
+    precision_scope(k, 239, 679, 268, 222, large=True)
+    k.tube("iron", 969, 1210, 185, 14, 12, segs=4, smooth=False)
+    k.side("black_paint", 36, [(1204, 170), (1305, 170), (1313, 201), (1204, 201)])
 
 
 @game("rpg")
@@ -1673,43 +2161,87 @@ def thermal_sight(k):
 
 @item(view="front")
 def uas_goggles(k):
-    """UAS goggles after the DJI FPV Goggles V2: a rounded grey shell 196 mm across, two big smoked
-    lenses on its front parted by a ridge down the middle, a brow over them, four stubby rubber
-    antennas on hinges at the front corners splayed out like an X, foam against the face, a strap
-    round the back of the head (origin the centre of the head, the face toward -Y)."""
-    z0, z1 = -68, 8  # the shell's bottom and top
-    zc = (z0 + z1) / 2
-    # Foam against the face; the shell, soft-cornered, a little smaller toward the front.
-    k.hexa("rubber", [(-82, 86, z0 + 8), (82, 86, z0 + 8), (82, 106, z0 + 4), (-82, 106, z0 + 4),
-                      (-82, 86, z1 - 8), (82, 86, z1 - 8), (82, 106, z1 - 4), (-82, 106, z1 - 4)])
-    k.pillow("enamel_grey", (0, 132, zc), (98, 30, (z1 - z0) / 2), n=5, nu=28, nv=12)
-    # The lenses: two smoked visors, swelling forward, the ridge and the brow framing them.
-    for side in (-1, 1):
-        k.pillow("glass_dark", (side * 46, 158, zc - 4), (40, 8, 28), n=3.4, nu=24, nv=10)
-    k.hexa("plastic_grey", [(-16, 156, z1 - 4), (16, 156, z1 - 4), (16, 168, z1 - 8), (-16, 168, z1 - 8),
-                           (-8, 156, z0 + 4), (8, 156, z0 + 4), (8, 168, z0 + 10), (-8, 168, z0 + 10)])
-    k.hexa("plastic_grey", [(-88, 150, z1 - 12), (88, 150, z1 - 12), (80, 162, z1 - 14), (-80, 162, z1 - 14),
-                           (-88, 150, z1 - 2), (88, 150, z1 - 2), (80, 162, z1 - 6), (-80, 162, z1 - 6)])
-    with k.detail():  # the strap clip on top, the dials on the right, the side vents
-        k.bar("plastic_black", 118, 146, z1 - 3, z1 + 5, 30)
-        k.rod("plastic_black", (-99, 140, zc), (-104, 140, zc), 8, segs=10)
-        for side in (-1, 1):
-            for z in range(-50, -5, 9):
-                k.rod("plastic_black", (side * 99, 112, z), (side * 99, 146, z), 1.6, segs=4, smooth=False)
-    # The antennas: a hinge at each front corner, a fat rubber stub splayed out from it like an X.
-    for side in (-1, 1):
-        for zb, dz in ((z1 - 10, 1), (z0 + 10, -1)):
-            hinge = (side * 90, 150, zb)
-            root = (side * 100, 154, zb + dz * 10)
-            tip = (side * 127, 163, zb + dz * 37)
-            k.rod("plastic_black", hinge, root, 6, segs=8)
-            k.rod("rubber", root, tip, 9.5, segs=10)
-    # The strap, from the shell's sides round the back of the head at the eyes' height.
-    step = 2 if k.low else 1
-    for i in range(4, 12, step):
-        a0, a1 = math.radians(i * 22.5), math.radians((i + step) * 22.5)
-        k.rod("fabric_grey", (96 * math.sin(a0), 104 * math.cos(a0), -30),
-              (96 * math.sin(a1), 104 * math.cos(a1), -30), 9, segs=4)
+    """Original DJI FPV headset. Head pivot at the origin, front toward -Y."""
+    shell, mask, pad = "enamel_grey", "iron", "rubber"
+
+    def join_rings(col, rings):
+        faces = [k.bm.faces.new(rings[0]), k.bm.faces.new(rings[-1][::-1])]
+        for a, b in zip(rings, rings[1:]):
+            for i in range(len(a)):
+                faces.append(k.bm.faces.new([a[i-1], b[i-1], b[i], a[i]]))
+        k._paint(faces, col)
+
+    def loft(col, profile, sections, centre=(0, -30), side=1, rake=0):
+        """Join XZ outlines at successive depths, scaling about the local centre."""
+        rings = []
+        cx, cz = centre
+        for u, scale in sections:
+            rings.append([k.bm.verts.new(k.P(side*(cx+(x-cx)*scale), u-rake*(x-cx)*scale, cz+(z-cz)*scale))
+                          for x, z in profile])
+        join_rings(col, rings)
+
+    # Sweep closed cross sections around the brow. Each station gives the
+    # width from centre, back and front depths, brow height and lower edge.
+    def sweep(col, stations):
+        rings = []
+        for x, rear, front, top, bottom in [(-x, *v) for x, *v in stations[:0:-1]] + stations:
+            rings.append([k.bm.verts.new(k.P(x, u, z)) for u, z in
+                          ((rear, top), (front, top-5), (front, bottom+6), (rear, bottom))])
+        join_rings(col, rings)
+
+    sweep(shell, [(0, 133, 177, 17, -87), (15, 132, 175, 18, -87),
+                  (28, 129, 171, 25, -83), (49, 119, 160, 24, -76),
+                  (72, 98, 141, 20, -82), (86, 76, 122, 12, -77),
+                  (95, 56, 101, 2, -65), (98, 52, 86, -12, -50)])
+    sweep(pad, [(0, 112, 139, 12, -66), (42, 103, 131, 15, -70),
+                (68, 83, 111, 10, -65), (84, 54, 89, 3, -57), (93, 39, 65, -10, -46)])
+    if k.low:
+        k.bar(shell, 173, 191, -25, 6, 24)
+    else:
+        k.octo("plastic_black", 173, 186, 29, -27, 7, .24)
+        k.octo("iron", 182, 191, 21, -23, 3, .2)
+    # Broad faceted shields with a steep inside edge above the nose.
+    shield = [(5, -21), (8, -5), (26, 13), (71, 11), (86, -1), (90, -37),
+              (78, -61), (62, -64), (39, -51)]
+    for s in (-1, 1):
+        loft(mask, shield, [(136, 1.02), (164, 1), (174, .79)], (48, -19), s, rake=.49)
+        with k.detail():
+            loft("asphalt", shield, [(173, .79), (176, .74)], (48, -19), s, rake=.49)
+            k.tube(pad, 106, 120, -22, 2.4, x=s*89)
+            k.tube("iron", 120, 121, -22, 1.4, x=s*89)
+            for u in range(62, 88, 5):
+                k.bar(pad, u, u+2, -40, -15, 4, x=s*96)
+            k.octo("plastic_black", 45, 68, 12, -47, -11, x=s*92)
+        for z, rise in ((1, 29), (-51, -23)):
+            def along(t):
+                return (s*(86+42*t), 110-22*t, z+rise*t)
+            k.rod("iron", along(-.08), along(.3), 7, segs=16)
+            k.rod("plastic_black", along(.22), along(1), 8.5, segs=20)
+            with k.detail():
+                k.rod("plastic_grey", along(.03), along(.1), 10, segs=20)
+                k.rod(pad, along(.17), along(.23), 8, segs=20)
+                k.rod(pad, along(.94), along(1.02), 8, segs=20)
+                k.rod("asphalt", along(1.02), along(1.035), 6, segs=16)
+
+    # A flat elastic band runs around the temples to the rear crown strap.
+    n = 6 if k.low else 20
+    path = [(94, 67), *[(96*math.cos(math.pi*i/n), -107*math.sin(math.pi*i/n))
+                        for i in range(n+1)], (-94, 67)]
+    rings = []
+    for x, u in path:
+        rings.append([k.bm.verts.new(k.P(x*r, u*r, z)) for r, z in
+                      ((1, -44), (.96, -44), (.96, -14), (1, -14))])
+    join_rings("asphalt", rings)
+    strap(k, "asphalt", 0, .025, .004, [(-.151, .010), (-.149, .082), (-.088, .096), (0, .102),
+                                         (.069, .071), (.105, -.026)])
+    with k.detail():
+        k.octo("iron", 138, 151, 33, 13, 23, .25)
+        k.octo(pad, 143, 152, 26, 16, 21, .25)
+        k.bar("plastic_black", 26, 49, 91, 103, 31)
+        k.rod("iron", (-87, 84, -3), (-99, 84, -3), 6, segs=12)
+        for u in (128, 140):
+            k.vcyl("plastic_black", 14, 23, 4, x=-52, u=u)
+        loft("iron", [(7, -70), (16, -81), (-16, -81), (-7, -70)], [(174, 1), (178, 1)])
     return {}
 
 
@@ -2164,12 +2696,13 @@ def finish(k, name, mat, coll, pts, view):
     ob = k.finish(name, mat, coll)
     ob["item"] = name
     ob["icon_view"] = view
+    marker_offset = Vector() if pts.get("local_markers") else off
     for key in ("muzzle", "support"):
         if key in pts:
             e = bpy.data.objects.new(f"{name}_{key}", None)  # three.js strips dots from node names
             e.empty_display_type = "SPHERE"
             e.empty_display_size = .015
-            e.location = Vector(ItemKit.P(*pts[key])) - off
+            e.location = Vector(ItemKit.P(*pts[key])) - marker_offset
             e.parent = ob
             coll.objects.link(e)
     return ob

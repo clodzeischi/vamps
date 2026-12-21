@@ -53,6 +53,15 @@ reach. Latest (Novice, 24 months, 4 seeds): no game over; 2 houses destroyed
 and a third lair found by month 12, then a plateau (money thins with 3–4
 bases), so nobody reaches Act III in two years.
 
+The **novice bot** (`sim/bots/novice.ts`) plays Novice to win by any means
+the rules allow, milestone by milestone. Milestone 1: Huaca and Ashgrove
+destroyed, past the fall, secrecy above 50. It holds the fall back (no
+operator at Padova), hunts both houses on Act I money from a base in the
+Americas with a fuel station in every region, and only then sends an
+operator to Padova. `npx vite-node scripts/novice.ts 1-500` prints one line
+per seed and the tally; `npx vite-node scripts/novice.ts 7 -v` one seed's
+story and secrecy ledger.
+
 Also: `PROBE=1 npx vitest run src/sim/bots/probe.test.ts` (6 months
 answering everything); `CALIBRATE=1` for the tactical calibration.
 

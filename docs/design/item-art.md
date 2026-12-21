@@ -19,11 +19,12 @@ built. Each builder's docstring names the real item it's modelled on.
   (`--ship`: half size, lossless WebP), `--sheet` a contact sheet.
   `ITEMS=a,b` limits a run; `CELL_PX=320` renders big masters for checking.
   Rebuilding overwrites the .blend: hand edits, then export only.
-* **Hand-edited items** keep their own .blend beside items.blend and are
-  exported from it, not rebuilt: the CADEX (`cadex.blend`, `cadex-low.blend`,
-  the user's stock, grip and markers). Its builder in build-items.py is the
-  first draft only. One mesh per item, tagged `item`, its markers parented
-  to it: a piece split off as its own object isn't exported.
+* **CADEX** now builds in both passes of `build-items.py`. The separate
+  `cadex.blend` and `cadex-low.blend` files preserve the earlier hand edits.
+  The builder traces that stock and grip and keeps the hand-placed muzzle
+  and support markers in grip-local coordinates. Export the new meshes
+  from the generated item collections. Each item must be one mesh with
+  its markers parented to it.
 
 ```
 B=/Applications/Blender.app/Contents/MacOS/Blender
@@ -43,9 +44,11 @@ Game models go to `public/assets/items/models/`, icons to
 (boxes, pouches, grenades) or `"top"` (flat things). Views stay square to
 the item so icons sit rectilinear on the grid. Then its row in
 `equipment.ts`, whose `size` frames the icon. Models the game doesn't have
-yet use `@extra(id, view, (w, h))`. A colourway (armour levels: grey,
-coyote) is the same builder with a palette map, registered with
-`variant()`.
+yet use `@extra(id, view, (w, h))`. Register each colourway with `variant()` using the same builder and a
+different palette. The LV-MBAV comes in grey and midnight camouflage.
+The Strandhögg comes in coyote and Ranger Green. The upgraded finishes
+retain the legacy asset IDs `soft-vest-coyote` and `tactical-vest-grey`
+respectively. The black STF vest has its own design.
 
 ## Conventions
 
@@ -73,11 +76,11 @@ coyote) is the same builder with a palette map, registered with
 * **Weapons are modelled loaded**; a gun and its loose magazine share one
   shape (`MAGS`). Magazines are built along a curved spine, every section
   square to it.
-* **Detailed**: up to about 1,800 triangles, flat faces, round parts
+* **Detailed**: usually up to about 1,800 triangles (the 416, M110, CADEX, M249 and M240B use about 5,000–6,000 for icon detail), flat faces, round parts
   smooth-shaded, no normal or AO maps.
 * **Low detail** (`--low`): weapons, grenades, ammunition boxes and the
   IFAK have their own game builders (`@game`): a handful of boxes and
-  tubes keeping the silhouette (36–156 triangles); the detailed builder
+  tubes keeping the silhouette (36–302 triangles); the detailed builder
   still runs so the markers match. Everything else uses the detailed
   builder with `ItemKit(low=True)`: fewer sides and sections, and anything
   inside `with k.detail():` dropped. Things nobody tells apart on the
@@ -88,7 +91,7 @@ coyote) is the same builder with a palette map, registered with
 
 * **One palette**, each face on one swatch. A black arsenal separates by
   gloss and metal (polymer, paint, bare iron), not hue; a few weapons carry
-  a colour that names them (the Mossberg's walnut, the M110's coyote stock,
+  a colour that names them (the Mossberg's walnut, the M110's coyote finish,
   the M249's olive box, the M240B's brass belt); the CADEX is tan all over
   (chassis, stock, rail), its grip, magazine, pads, scope and brake black.
 * Detail that reads in silhouette: sights, rail teeth, left-side controls,
@@ -133,13 +136,20 @@ coyote) is the same builder with a palette map, registered with
   it reads as stuffed nylon.
 * **Tourniquet (CAT)**: windlass rod across as a T-handle, the clip's two
   horns, a white time strap, a red tip.
-* **M240B stock**: a vertical butt, the shoulder rest folded along the top.
+* **M249 and M240B** use ordered outlines for the scooped stocks.
+  The SAW has a raised heel, swept carry handle and olive box. The B
+  has a dished comb, upright handle and hanging belt. Both carry the
+  bipod folded back in the inventory view.
+* **M110 SASS**: flat comb, adjustment wheel on the stock, ribbed rail
+  cover, short steel magazine and a folded bipod. Both variants share
+  the scope and furniture.
 * **CADEX (CDX-33 TAC)**: measured off the maker's side view. The skeleton
   stock is a rear frame of two windows (the pad's plate behind, the
   length-of-pull knobs on it) and an open square in front; the cheek pad
-  rides on a post above. The chassis rises from the square's top to the
-  action, the rail runs unbroken to the handguard's end, and under it the
-  magazine well slopes up into a squared handguard.
+  rides on a post above. Keep the low neck behind the bolt and the two steps from the magazine
+  well to the fore-end. Use `gun_profile` for these concave outlines.
+  The convex hull in `side()` fills them in. The icon also has an open slot
+  under the [top rail](https://www.cadexdefence.com/wp-content/uploads/2025/03/CadexDefence-Catalog-2025.pdf#page=32).
 
 ## Ammunition
 
