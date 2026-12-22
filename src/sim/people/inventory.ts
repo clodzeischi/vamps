@@ -349,9 +349,9 @@ export function stowRounds(g: Gear, item: AmmoId, n: number): number {
   return left;
 }
 
-/** A loadout from a list of items: worn ones worn, the rest packed. Returns what didn't fit too. */
-export function packGear(items: ItemId[]): { gear: Gear; left: ItemId[] } {
-  const gear = emptyGear();
+/** A loadout from a list of items (into `gear`, else new): worn ones worn, the rest packed.
+ *  Returns what didn't fit too. */
+export function packGear(items: ItemId[], gear = emptyGear()): { gear: Gear; left: ItemId[] } {
   const left: ItemId[] = [];
   // Big things first, so they find room.
   const sorted = [...items].sort(

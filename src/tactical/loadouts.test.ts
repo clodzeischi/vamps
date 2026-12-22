@@ -6,6 +6,7 @@ import { newSkirmish } from "./setup";
 import { LOADOUTS, MAX_TEAM, roleGear, roleRound, type LoadoutId } from "./loadouts";
 import { ITEMS } from "../data/equipment";
 import { WEAPONS } from "./rules";
+import { countOf } from "../sim/people/inventory";
 
 const IDS = Object.keys(LOADOUTS) as LoadoutId[];
 
@@ -59,9 +60,23 @@ describe("skirmish loadouts", () => {
     );
   });
 
+  it("a backup gun rides in the backpack, loaded, with its spare rounds", () => {
+    for (const id of IDS)
+      for (const role of LOADOUTS[id].roles.filter((r) => r.backup)) {
+        const { gear } = roleGear(role);
+        const b = role.backup!;
+        const gun = gear.stowed.find((s) => ITEMS[s.item].weapon === b.weapon)!;
+        expect(gun.in).toBe("pack");
+        expect(gun.ammo).toBe(WEAPONS[b.weapon].clip);
+        expect(countOf(gear, gun.loaded!)).toBe(b.spare);
+      }
+  });
+
   it("the end-game crossbow loads the silencer built against the house fought", () => {
-    const role = LOADOUTS.endgame.roles.find((r) => r.weapon === "crossbow")!;
-    expect(roleGear(role, "jade").gear.loaded).toBe("silencer-jade");
-    expect(roleGear(role, "carcassonne").gear.loaded).toBe("silencer-carcassonne");
+    const role = LOADOUTS.endgame.roles.find((r) => r.backup?.weapon === "crossbow")!;
+    const bow = (house: string) =>
+      roleGear(role, house).gear.stowed.find((s) => s.item === "crossbow")!.loaded;
+    expect(bow("jade")).toBe("silencer-jade");
+    expect(bow("carcassonne")).toBe("silencer-carcassonne");
   });
 });

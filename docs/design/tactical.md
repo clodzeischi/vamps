@@ -678,14 +678,14 @@ debrief. With `tactical.on` off (tests, batch) everything auto-resolves.
   eight roles each, a smaller team taking the first few; low vis,
   suppressed pistols and SMGs under soft vests, comes by road; light
   tactical, rifles, shotguns and STF vests; heavy tactical, M249s, a Carl
-  Gustav, plate carriers, M67s and incendiaries; end-game, the nastiest of
-  what research brings (user, 2026-12-17), each round matched to its gun's
-  work: a match-grade rifle and slugs up front for the thralls most sites
-  are, haemolytic through an M249, an M240B and the CADEX for the
-  vampires, an incendiary M240B and Carl Gustav, the silencer bolt made
-  against the house fought, incendiaries,
-  xenon grenades, heavy plate, multispectral goggles, a motion tracker,
-  flashbangs; every team comes by road). The team grows with the job (user,
+  Gustav, plate carriers, M67s and incendiaries; end-game, absurd kit
+  (user, 2026-12-21): only an H&K 416, a Benelli, the M110 or the CADEX in
+  the hand, never the Carl Gustav or the crossbow; two Carl Gustavs, two
+  excimer lances and the crossbow (the silencer bolt made against the house
+  fought) ride loaded in backpacks, a Carl with two rockets spare; every
+  operator in heavy plate with one of each grenade, a trauma kit and FPV
+  goggles and drones; every sniper with a Matrice and two FPV drones; match,
+  haemolytic, AP and incendiary rounds by gun; every team comes by road). The team grows with the job (user,
   2026-12-17; `SKIRMISH_TEAM`, ui/settings.ts): three for a nest or a dud,
   four for an escape, five for a den or a rescue, six for a feeding or a
   defence, the full eight for a lair), environment, time, weather, moon, enemy
