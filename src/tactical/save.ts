@@ -123,6 +123,15 @@ export function unpackBattle(raw: unknown): Battle {
     )
   )
     delete p.flames;
+  if (
+    p.smoke !== undefined &&
+    !(
+      p.smoke &&
+      typeof p.smoke === "object" &&
+      Object.entries(p.smoke).every(([i, n]) => isInt(+i) && isInt(n) && n > 0)
+    )
+  )
+    delete p.smoke;
   if (!p.heard || typeof p.heard !== "object") p.heard = {};
   if (!Array.isArray(p.loot)) p.loot = [];
   if (!Array.isArray(p.floor)) p.floor = [];

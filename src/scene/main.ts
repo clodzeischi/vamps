@@ -15,7 +15,7 @@
 //   fx=blood,stone,…  t=0.25   effects set off at the tile looked at, frozen `t` seconds in:
 //                              blood, vampire (a vampire's), crit, metal, stone, wood, soft
 //                              (a round striking the floor; soft is grass), glass, door,
-//                              steel (a garage door), blast, incendiary, fire, flashbang,
+//                              steel (a garage door), blast, incendiary, fire, flashbang, smoke,
 //                              pool (a body lying in its blood), muzzle, inferno (20 tiles
 //                              burning); &live: left running, not frozen
 //   units=agent:rifle,vampire:,civilian:,thrall:pistol:crouch
@@ -229,7 +229,7 @@ async function main() {
     const f = throwFlight(m, { x: fx0!, y: fy0!, z: fz0 ?? m.ground }, to);
     const end = f.path[f.path.length - 1]!;
     const item = q.get("item") ?? "incendiary";
-    const radius = { incendiary: 2, frag: 2, flashbang: 2, sparkle: 2 }[item] ?? 2;
+    const radius = { incendiary: 2, frag: 2, flashbang: 2, sparkle: 2, smoke: 1 }[item] ?? 2;
     const colour =
       item === "sparkle"
         ? 0x8a4dff
@@ -298,7 +298,13 @@ function setOff(view: BattleView, kinds: string[], p: { x: number; y: number; z:
         for (let dx = -2; dx < 3; dx++) tiles.push({ ...p, x: p.x + dx, y: p.y + dy });
       view.setFire(tiles);
     } else if (k === "flashbang") view.fx.flash(up(0.3), 0xffffff, 7);
-    else if (k === "muzzle") view.fx.muzzle(up(1.4), east, false);
+    else if (k === "smoke") {
+      // A smoke grenade's screen, 3 × 3.
+      const tiles = [];
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) tiles.push({ ...p, x: p.x + dx, y: p.y + dy });
+      view.setSmoke(tiles);
+    } else if (k === "muzzle") view.fx.muzzle(up(1.4), east, false);
     else if (k === "pool")
       view.setUnits([
         { id: "a", x: p.x, y: p.y, z: p.z, side: "thrall", dead: true, facing: 0 },

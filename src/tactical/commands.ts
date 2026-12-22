@@ -42,6 +42,7 @@ import {
   unstoppable,
   FLASHBANG,
   FRAG,
+  SMOKE,
   weak,
   notice,
   enemies,
@@ -339,12 +340,13 @@ export function commandInject(
 }
 
 /** What can be thrown from the pockets and the backpack. */
-export type Throwable = "incendiary" | "flashbang" | "sparkle" | "frag";
+export type Throwable = "incendiary" | "flashbang" | "sparkle" | "frag" | "smoke";
 const THROW_WORDS: Record<Throwable, string> = {
   incendiary: "No incendiaries left",
   flashbang: "No flashbangs left",
   sparkle: "No Sparkles left",
   frag: "No grenades left",
+  smoke: "No smoke grenades left",
 };
 
 /** The grenade it would throw (the one given, or the first of its kind, pockets first), and the cost. */
@@ -400,6 +402,8 @@ export function throwReach(b: Battle, item: Throwable, p: Pt3): { tiles: Pt3[]; 
       return { tiles: flareTiles(b, p, SPARKLE.radius), radius: SPARKLE.radius };
     case "frag":
       return { tiles: blastArea(b, p, FRAG.radius).map((x) => x.q), radius: FRAG.radius };
+    case "smoke":
+      return { tiles: blastArea(b, p, SMOKE.radius).map((x) => x.q), radius: SMOKE.radius };
     case "incendiary":
       return {
         tiles: blastArea(b, p, INCENDIARY.radius).map((x) => x.q),
@@ -446,6 +450,7 @@ function goesOff(b: Battle, u: Unit, p: Pt3, item: ItemId, t: Thrown): BattleEve
   if (item === "flashbang") return flashbang(b, u, p, t);
   if (item === "sparkle") return sparkle(b, u, p, t);
   if (item === "frag") return frag(b, u, p, t);
+  if (item === "smoke") return smoke(b, u, p, t);
   // An incendiary: one big flame where it lies, burning whoever is near by how near, for a few turns.
   const reach = blastArea(b, p, INCENDIARY.radius);
   const tiles = reach.map((x) => x.q);
@@ -525,6 +530,26 @@ function flashbang(b: Battle, u: Unit, p: Pt3, t: Thrown): BattleEvent[] {
 }
 /** The houses a flashbang hits twice as hard: its flash (photic), its bang (acoustic). */
 const FLASHBANG_WEAK = ["photic", "acoustic"] as const;
+
+/** A smoke grenade: a screen over the tiles round it that no one sees into, out of or through, for
+ *  the enemy's next few turns. A soft pop: only who sees it go off knows. */
+function smoke(b: Battle, u: Unit, p: Pt3, t: Thrown): BattleEvent[] {
+  const tiles = blastArea(b, p, SMOKE.radius).map((x) => x.q);
+  for (const q of tiles) {
+    const i = tileIndex(b, q);
+    (b.smoke ??= {})[i] = Math.max(b.smoke[i] ?? 0, SMOKE.turns);
+  }
+  return [
+    { kind: "throw", unit: u.id, at: p, tiles, ...t, item: "smoke" },
+    ...expose(
+      b,
+      u,
+      p,
+      0,
+      tiles.map((q) => unitAt(b, q)),
+    ),
+  ];
+}
 
 /** The Sparkle: a pulsed-xenon flash. Vampires round it burn (for good), bodies in torpor turn to ash;
  *  people don't feel it. Silent. */

@@ -223,7 +223,6 @@ fire; not one round). Vampires regenerate each turn (a vampire 4, a feral
 ## Open
 
 * Encumbrance: weight is measured against **Vitality** (user, 2026-11-29); not built.
-* Smoke grenades (same "use item" path as the rest).
 * Armour drawn on the figures piece by piece (the figure follows the armour's kit for now; [characters.md](characters.md), Worn).
 
 **Descriptions** (user): item text reads like a field manual or encyclopedia

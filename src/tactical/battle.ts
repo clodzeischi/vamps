@@ -241,7 +241,7 @@ export type BattleEvent =
       lean?: Pt3;
       /** Its flight from the hand to where it came to rest (throwing.ts), in metres. */
       path?: M3[];
-      item?: "flashbang" | "sparkle" | "frag";
+      item?: "flashbang" | "sparkle" | "frag" | "smoke";
       /** A frag grenade's harm, unit by unit. */
       hits?: ShotHit[];
     }
@@ -291,6 +291,8 @@ export interface Battle {
   fire: Record<number, number>;
   /** Incendiaries' flames (Paradise Cracked): one big fire each, burning whoever is near it by how near. */
   flames?: Flame[];
+  /** Smoke (a smoke grenade): index → the team's turns it has left. No one sees into, out of or through it. */
+  smoke?: Record<number, number>;
   /** Research: damage to vampires (UV rounds), how much worse they hit (pheromone blockers), and the mind. */
   mods: {
     vampireDamage: number;
@@ -495,6 +497,9 @@ export const INCENDIARY = {
 /** A flashbang: everyone out to `radius` it reaches loses `tu` off their next turn where it goes off,
  *  `falloff` of that a ring out, and so on (as the M67); a photic or acoustic house's vampires `weak` times as much. */
 export const FLASHBANG = { radius: 2, tu: 50, falloff: [1, 0.65, 0.35] as const, weak: 2 };
+/** A smoke grenade: a screen `radius` tiles round where it comes to rest (3 × 3), there through the
+ *  enemy's next `turns` turns. */
+export const SMOKE = { radius: 1, turns: 3 };
 /** A haemolytic hit: the share of a vampire's next turn lost (a slow-clotting house's, more). */
 export const HAEMOLYTIC = { damage: 0.9, slow: 0.2, slowClotting: 0.3 };
 /**
@@ -748,6 +753,26 @@ export const hostile = (a: Unit, c: Unit) =>
   // A feeding (the horde): the people of the town are its prey.
   (a.side === "enemy" && !!c.prey);
 export const tileIndex = (b: Battle, p: Pt3) => idx(b.map, p.x, p.y, p.z);
+
+/** Is there smoke on this tile? */
+export const smoked = (b: Battle, p: Pt3) => !!b.smoke?.[tileIndex(b, p)];
+
+/** Does smoke lie on the line from `a` to `p`, their own tiles included (no one sees into it,
+ *  out of it or through it)? Walked in quarter tiles, the level followed along the way. */
+export function smokeBetween(b: Battle, a: Pt3, p: Pt3): boolean {
+  if (!b.smoke || !Object.keys(b.smoke).length) return false;
+  const n = Math.max(1, Math.ceil(Math.hypot(p.x - a.x, p.y - a.y) * 4));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const q = {
+      x: Math.round(a.x + (p.x - a.x) * t),
+      y: Math.round(a.y + (p.y - a.y) * t),
+      z: Math.round(a.z + (p.z - a.z) * t),
+    };
+    if (smoked(b, q)) return true;
+  }
+  return false;
+}
 /** An incendiary's flame: where it stands, the turns it has left, and the tiles it reaches
  *  ([tile index, tiles away], fixed when lit). */
 export interface Flame extends Pt3 {
@@ -969,6 +994,8 @@ function sightRange(b: Battle, viewer: Viewer, p: Pt3, s: Senses): number {
 export function sees(b: Battle, viewer: Viewer, p: Pt3, target?: Unit): boolean {
   const d = distance(viewer, p);
   if (viewer.blind) return d <= BLIND_NEAR && canSee(b.map, viewer, p, BLIND_NEAR);
+  // Smoke: only what's next to it, felt rather than seen.
+  if (d > BLIND_NEAR && smokeBetween(b, viewer, p)) return false;
   const thermal =
     (opticsOf(viewer) !== undefined || viewer.kind === "drone") && target?.kind === "vampire";
   if (target?.hidden && d > (thermal ? OPTICS_SIGHT : HIDDEN_RANGE)) return false;
@@ -996,6 +1023,7 @@ export function sightBlocker(b: Battle, u: Unit, t: Unit): string | null {
   if (sees(b, v, t, t)) return null;
   if (u.blind) return "Blinded";
   if (sightPoint(b.map, u, t) === null) return "No line of fire";
+  if (smokeBetween(b, v, t)) return "Smoke in the way";
   const d = distance(u, t);
   const thermal = opticsOf(v) !== undefined && t.kind === "vampire";
   if (t.hidden && d > (thermal ? OPTICS_SIGHT : HIDDEN_RANGE)) return "Too far to make out";
@@ -1031,7 +1059,11 @@ export function seenByAgents(b: Battle, p: Pt3, target?: Unit): boolean {
   if (
     target &&
     b.drones?.some(
-      (d) => d.until >= b.turn && distance(d, target) <= ISR.range && !indoors(b.map, target),
+      (d) =>
+        d.until >= b.turn &&
+        distance(d, target) <= ISR.range &&
+        !indoors(b.map, target) &&
+        !smoked(b, target),
     )
   )
     return true;

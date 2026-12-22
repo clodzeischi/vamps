@@ -52,7 +52,7 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
     name: "Light tactical",
     posture: "tactical",
     roles: [
-      { weapon: "rifle", armour: "stf-vest", carry: ["medkit", "flashbang"] },
+      { weapon: "rifle", armour: "stf-vest", carry: ["medkit", "flashbang", "smoke"] },
       { weapon: "rifle-sd", armour: "stf-vest", carry: ["medkit", "frag"] },
       {
         weapon: "shotgun-semi",
@@ -66,7 +66,7 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
         head: "uas-goggles",
         carry: ["medkit", "recon-drone"],
       },
-      { weapon: "rifle", armour: "stf-vest", carry: ["medkit", "frag"] },
+      { weapon: "rifle", armour: "stf-vest", carry: ["medkit", "frag", "smoke"] },
       { weapon: "smg-sd", armour: "stf-vest", carry: ["medkit", "flashbang", "flashbang"] },
       { weapon: "shotgun", armour: "stf-vest", carry: ["medkit", "frag"], round: "12g-slug" },
       { weapon: "rifle-sd", armour: "stf-vest", carry: ["medkit", "flashbang"] },
@@ -94,7 +94,7 @@ export const LOADOUTS: Record<LoadoutId, Loadout> = {
         head: "uas-goggles",
         carry: ["medkit", "frag", "recon-drone"],
       },
-      { weapon: "rifle", armour: "tactical-vest", carry: ["medkit", "frag", "frag"] },
+      { weapon: "rifle", armour: "tactical-vest", carry: ["medkit", "frag", "smoke"] },
       { weapon: "rpg", armour: "tactical-vest", carry: ["medkit", "frag"] },
       { weapon: "m249", armour: "tactical-vest", carry: ["medkit", "incendiary"] },
       {

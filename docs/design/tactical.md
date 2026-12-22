@@ -509,6 +509,13 @@ and what it hears follows fixed ranges.
   hears it, not the map.
 * **Blinded** (UV gear's glare on people): through their side's next turn
   end they see only the tiles next to them.
+* **Smoke** (user, 2026-12-21: the answer to marksmen who kill in one shot,
+  a Carcassonne sniper's .338, and their drones): a smoke grenade throws a
+  screen over the 3 × 3 round where it comes to rest (not through walls),
+  there through the enemy's next 3 turns. No one sees into, out of or
+  through it, either side, ISR drones included; only what's beside a unit
+  is felt. A shot into it is a blind one. Quiet. $150, no research; tactical
+  kit.
 * **Shown**: what each enemy in view sees is filled on the floor, amber if
   it hasn't noticed the team, red if alerted; a planned path rings the steps
   one of them would see the operative on.
@@ -743,7 +750,7 @@ before it reaches the prisoner. Revisit after human playtesting.
 
 ## Still to build
 
-* Smoke grenade; more stealth (daytime raids, stacking on a door);
+* More stealth (daytime raids, stacking on a door);
   encumbrance (against Vitality); finishing a body from
   range.
 * Later: destructible terrain beyond doors, glass and fences;

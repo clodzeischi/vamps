@@ -1003,6 +1003,52 @@ export class Effects {
     }
   }
 
+  // ----- Smoke -----
+
+  /** Each smoked tile's emitter (on the levels drawn): where, and when it next puffs. */
+  readonly smoking = new Map<string, { at: V; next: number }>();
+
+  /** A smoke grenade's screen: thick billows over each tile, kept up while it lasts. New tiles
+   *  start thick at once. */
+  setSmoke(tiles: { x: number; y: number; z: number }[]) {
+    const was = new Set(this.smoking.keys());
+    this.smoking.clear();
+    for (const p of tiles) {
+      if (p.z > this.view.level) continue;
+      const key = `${p.x},${p.y},${p.z}`;
+      const at = v3(wc(p.x), p.z * LEVEL_H + SLAB - this.view.drop(p), wc(p.y));
+      this.smoking.set(key, { at, next: Math.random() * 0.3 });
+      if (!was.has(key)) for (let i = 0; i < 7; i++) this.billow(at, rnd(0, 0.6));
+    }
+  }
+
+  /** One billow of smoke over a tile; `aged`: how far into its life it starts. */
+  private billow(at: V, aged = 0) {
+    this.sprite(
+      this.tex.puff,
+      [0xd4d2cc, 0xa9a7a1],
+      at.clone().add(v3(rnd(-0.6, 0.6), rnd(0.3, 1.7), rnd(-0.6, 0.6))),
+      {
+        v: v3(rnd(-0.15, 0.15), rnd(0.02, 0.12), rnd(-0.15, 0.15)),
+        life: rnd(3.5, 5),
+        g: -0.02,
+        drag: 0.6,
+        size: [rnd(1.6, 2.2), rnd(2.6, 3.4)],
+        peak: 0.62,
+      },
+    );
+    if (aged) this.bits[this.bits.length - 1]!.age = aged * this.bits[this.bits.length - 1]!.life;
+  }
+
+  /** Each smoked tile keeps billowing. */
+  updateSmoke(dt: number) {
+    for (const s of this.smoking.values())
+      if ((s.next -= dt) <= 0) {
+        s.next = rnd(0.3, 0.45);
+        this.billow(s.at);
+      }
+  }
+
   // ----- Timing, the shake, levels -----
 
   readonly pending: ((dt: number) => boolean)[] = [];
@@ -1032,6 +1078,7 @@ export class Effects {
   showLevel(level: number) {
     for (const k of Object.values(this.marks)) k.showLevel(level);
     this.setFire(this.view.fires);
+    this.setSmoke(this.view.smokes);
   }
 
   /** A new map: everything gone. */
@@ -1041,6 +1088,7 @@ export class Effects {
     this.pending.length = 0;
     for (const k of Object.values(this.marks)) k.clear();
     this.scorched.clear();
+    this.smoking.clear();
     this.shakeAmp = 0;
   }
 
@@ -1053,6 +1101,7 @@ export class Effects {
   update(dt: number, now: number) {
     if (this.frozen) return;
     this.updateFire(dt, now);
+    this.updateSmoke(dt);
     for (let i = this.pending.length - 1; i >= 0; i--)
       if (this.pending[i]!(dt)) this.pending.splice(i, 1);
     const tmp = v3();

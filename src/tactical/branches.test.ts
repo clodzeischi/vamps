@@ -16,6 +16,9 @@ import {
   sees,
   seenByAgents,
   ISR,
+  aimingFrom,
+  sightBlocker,
+  smoked,
   FERAL_TU,
   isFeral,
   TU_COST,
@@ -189,6 +192,44 @@ describe("the flashbang", () => {
     expect(edge).toBeLessThan(centre);
     expect(Object.values(b.fire).some((n) => n > 0)).toBe(false);
     expect(a.gear.stowed).toEqual([]);
+  });
+});
+
+describe("the smoke grenade", () => {
+  it("screens 3 × 3: no one sees into it, out of it or through it, but what's beside it is felt", () => {
+    const b = setup();
+    b.night = false;
+    const [a, v] = [agents(b)[0]!, vamp(b)];
+    a.gear.stowed = [{ item: "smoke", in: "pocket0", x: 0, y: 0 }];
+    expect(sees(b, aimingFrom(a), v, v)).toBe(true);
+    expect(sees(b, aimingFrom(v), a, a)).toBe(true);
+    // Between them, at (6, 3): x 5–7, y 2–4.
+    expect(commandThrow(b, a, P(6, 3), "smoke")).not.toBeTypeOf("string");
+    expect(a.gear.stowed).toEqual([]);
+    for (let y = 2; y <= 4; y++)
+      for (let x = 5; x <= 7; x++) expect(smoked(b, P(x, y)), `${x},${y}`).toBe(true);
+    expect(smoked(b, P(8, 3))).toBe(false);
+    expect(sees(b, aimingFrom(a), v, v)).toBe(false);
+    expect(sees(b, aimingFrom(v), a, a)).toBe(false);
+    expect(sightBlocker(b, a, v)).toBe("Smoke in the way");
+    // Inside it: blind to the open, seen by no one; the one beside it is felt.
+    Object.assign(v, P(6, 3));
+    expect(sees(b, aimingFrom(v), a, a)).toBe(false);
+    expect(sees(b, aimingFrom(a), v, v)).toBe(false);
+    Object.assign(a, P(4, 3));
+    expect(sees(b, aimingFrom(a), P(5, 3))).toBe(true);
+  });
+
+  it("lasts through the enemy's next three turns", () => {
+    const b = setup();
+    const a = agents(b)[0]!;
+    a.gear.stowed = [{ item: "smoke", in: "pocket0", x: 0, y: 0 }];
+    commandThrow(b, a, P(5, 3), "smoke");
+    endTurn(b);
+    endTurn(b);
+    expect(smoked(b, P(5, 3))).toBe(true);
+    endTurn(b);
+    expect(smoked(b, P(5, 3))).toBe(false);
   });
 });
 

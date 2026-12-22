@@ -198,6 +198,8 @@ export class BattleView {
   /** Every burning tile, on any level (lights the map even where it isn't drawn). */
   /** What's burning: tiles, and incendiaries' flames (`size`: FLAME_SIZE). */
   fires: (Pt3 & { size?: number })[] = [];
+  /** Every smoked tile, on any level. */
+  smokes: Pt3[] = [];
   readonly moon: THREE.DirectionalLight;
   readonly aboveGroup = new THREE.Group();
 
@@ -447,6 +449,7 @@ export class BattleView {
     this.atmosphere.placeLamps(m);
     this.fx.reset();
     this.figures.setFire([]);
+    this.setSmoke([]);
     this.figures.setLoot([]);
     this.figures.setFloor([]);
     this.figures.setUnits([]);
@@ -635,6 +638,18 @@ export class BattleView {
   /** Burning tiles (index → turns left). */
   setFire(tiles: (Pt3 & { size?: number })[]) {
     return this.figures.setFire(tiles);
+  }
+
+  /** Smoked tiles (a smoke grenade's screen). */
+  setSmoke(tiles: Pt3[]) {
+    const key = (ts: Pt3[]) =>
+      ts
+        .map((p) => `${p.x},${p.y},${p.z}`)
+        .sort()
+        .join(";");
+    if (key(tiles) === key(this.smokes)) return;
+    this.smokes = tiles.map((p) => ({ x: p.x, y: p.y, z: p.z }));
+    this.fx.setSmoke(this.smokes);
   }
 
   /** Items lying on the ground: a small box each, long ones for weapons, a little stack where several lie. */

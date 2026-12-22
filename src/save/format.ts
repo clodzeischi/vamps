@@ -271,6 +271,9 @@ export const MIGRATIONS: Record<number, (state: Record<string, unknown>) => void
       delete m.battle?.live?.battle?.uv;
     delete (state.defence as { live?: { battle?: B } } | undefined)?.live?.battle?.uv;
   },
+  /** 24 → 25: the smoke grenade (docs/DECISIONS.md, 2026-12-21): a battle may carry `smoke`. New;
+   *  nothing to convert. */
+  24() {},
 };
 
 export function migrate(state: Record<string, unknown>, from: number): unknown {

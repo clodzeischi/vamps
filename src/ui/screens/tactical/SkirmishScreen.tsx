@@ -296,6 +296,7 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
       ...Object.keys(b.fire).map((i) => fromIdx(map, +i)),
       ...(b.flames ?? []).map((f) => ({ x: f.x, y: f.y, z: f.z, size: FLAME_SIZE })),
     ]);
+    v.setSmoke(Object.keys(b.smoke ?? {}).map((i) => fromIdx(map, +i)));
     // Where someone unseen was heard (not once they're in view).
     v.setHeard(
       Object.entries(b.heard ?? {})
@@ -350,7 +351,9 @@ export function SkirmishScreen({ campaign }: { campaign?: CampaignBattleProps } 
           ? 0x8a4dff
           : activeItem === "incendiary" || activeItem === "frag"
             ? 0xff6a30
-            : 0xf4f0d8;
+            : activeItem === "smoke"
+              ? 0xb8b6b0
+              : 0xf4f0d8;
       v.setMoveRange(
         reach.tiles.map((p) => ({ ...p, dash: false })),
         colour,

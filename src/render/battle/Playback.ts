@@ -688,7 +688,7 @@ export class Playback {
     at: Pt3,
     tiles: Pt3[],
     lean?: Pt3,
-    item?: "flashbang" | "sparkle" | "frag",
+    item?: "flashbang" | "sparkle" | "frag" | "smoke",
     hits: { unit: string; damage: number }[] = [],
     path?: { x: number; y: number; z: number }[],
   ) {
@@ -737,6 +737,13 @@ export class Playback {
         return t >= 1;
       });
     this.view.scene.remove(ball);
+    if (item === "smoke") {
+      // A soft pop, and the screen billows up over the tiles it covers.
+      this.soundAt("bang", to, { gain: 0.6, rate: 0.8 });
+      this.view.setSmoke([...this.view.smokes, ...tiles]);
+      await Promise.all([this.wait(300), back()]);
+      return;
+    }
     if (item === "flashbang" || item === "sparkle") {
       // A flashbang's bang, a Sparkle's silent flash: words where it went off, nothing left behind.
       if (item === "flashbang") {

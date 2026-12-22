@@ -10,6 +10,7 @@ import {
   ISR,
   DRONE,
   FLASHBANG,
+  SMOKE,
   type Unit,
 } from "../../../tactical/battle";
 import { healOf } from "../../../tactical/commands";
@@ -87,21 +88,23 @@ function usableTip(x: Usable): string {
   const how =
     x.item === "incendiary"
       ? `Click where to throw, up to ${INCENDIARY.range} tiles: one big flame where it comes to rest, for ${INCENDIARY.turns} turns. ${INCENDIARY.damage[0]}–${INCENDIARY.damage[1]} burns beside it, less out to ${INCENDIARY.radius} tiles; double to a vampire. A vampire in torpor burns to ash.`
-      : x.item === "flashbang"
-        ? `Click where to throw, up to ${INCENDIARY.range} tiles: everyone within ${FLASHBANG.radius} tiles, ours too, starts their next turn up to ${FLASHBANG.tu} TU short, less further out. Loud.`
-        : x.item === "motion-tracker"
-          ? `Click to sweep (${TRACKER.tu} TU): every enemy moving within ${TRACKER.range} tiles shows, through walls, until they move again. Not a clear shot.`
-          : x.item === "recon-drone"
-            ? `Click a free tile beside the operative to launch it (${DRONE.launch} TU). It flies under its own orders with ${DRONE.tu} TU a turn and ${DRONE.hp} health, sees in the dark, climbs or drops a level for ${DRONE.climb} TU, can't open doors or windows, and never attacks. Recovered at the end.`
-            : x.item === "fpv-drone"
-              ? `Click a free tile beside the operative to launch it (${DRONE.launch} TU). Flown like the Matrice for ${DRONE.fpvTurns} turns, this one and the next: it goes off like a Carl-Gustaf HE round on touching an enemy, or at the end of its last turn wherever it is, ours too in reach. Not recovered.`
-              : x.item === "isr-drone"
-                ? `Click to launch (${ISR.tu} TU): it shows anyone in the open within ${ISR.range} tiles of here for ${ISR.turns} turns. Recovered with a win.`
-                : x.item === "frag"
-                  ? `Click where to throw, up to ${INCENDIARY.range} tiles: fragments out to ${FRAG.radius} tiles, ${FRAG.damage[0]}–${FRAG.damage[1]} where it lands and less further out; armour helps, vampires shrug off a quarter. Anyone in reach is hit, ours too. Loud.`
-                  : x.item === "sparkle"
-                    ? `Click where to throw, up to ${INCENDIARY.range} tiles: a flash of ultraviolet that burns vampires within ${SPARKLE.radius} tiles (${SPARKLE.damage[0]}–${SPARKLE.damage[1]}, for good) and turns bodies in torpor to ash. People don't feel it.`
-                    : `Click the operative to patch, this one or one next to them: up to ${healOf(x.item)} health back${(ITEMS[x.item].uses ?? 1) > 1 ? `, ${ITEMS[x.item].uses} times a kit` : ""}.`;
+      : x.item === "smoke"
+        ? `Click where to throw, up to ${INCENDIARY.range} tiles: a screen ${2 * SMOKE.radius + 1} tiles across, through the enemy's next ${SMOKE.turns} turns. No one sees into, out of or through it, us included. Quiet.`
+        : x.item === "flashbang"
+          ? `Click where to throw, up to ${INCENDIARY.range} tiles: everyone within ${FLASHBANG.radius} tiles, ours too, starts their next turn up to ${FLASHBANG.tu} TU short, less further out. Loud.`
+          : x.item === "motion-tracker"
+            ? `Click to sweep (${TRACKER.tu} TU): every enemy moving within ${TRACKER.range} tiles shows, through walls, until they move again. Not a clear shot.`
+            : x.item === "recon-drone"
+              ? `Click a free tile beside the operative to launch it (${DRONE.launch} TU). It flies under its own orders with ${DRONE.tu} TU a turn and ${DRONE.hp} health, sees in the dark, climbs or drops a level for ${DRONE.climb} TU, can't open doors or windows, and never attacks. Recovered at the end.`
+              : x.item === "fpv-drone"
+                ? `Click a free tile beside the operative to launch it (${DRONE.launch} TU). Flown like the Matrice for ${DRONE.fpvTurns} turns, this one and the next: it goes off like a Carl-Gustaf HE round on touching an enemy, or at the end of its last turn wherever it is, ours too in reach. Not recovered.`
+                : x.item === "isr-drone"
+                  ? `Click to launch (${ISR.tu} TU): it shows anyone in the open within ${ISR.range} tiles of here for ${ISR.turns} turns. Recovered with a win.`
+                  : x.item === "frag"
+                    ? `Click where to throw, up to ${INCENDIARY.range} tiles: fragments out to ${FRAG.radius} tiles, ${FRAG.damage[0]}–${FRAG.damage[1]} where it lands and less further out; armour helps, vampires shrug off a quarter. Anyone in reach is hit, ours too. Loud.`
+                    : x.item === "sparkle"
+                      ? `Click where to throw, up to ${INCENDIARY.range} tiles: a flash of ultraviolet that burns vampires within ${SPARKLE.radius} tiles (${SPARKLE.damage[0]}–${SPARKLE.damage[1]}, for good) and turns bodies in torpor to ash. People don't feel it.`
+                      : `Click the operative to patch, this one or one next to them: up to ${healOf(x.item)} health back${(ITEMS[x.item].uses ?? 1) > 1 ? `, ${ITEMS[x.item].uses} times a kit` : ""}.`;
   return `${where}\n${how}`;
 }
 

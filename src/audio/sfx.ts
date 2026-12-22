@@ -35,7 +35,7 @@ const SOUNDS = {
   "explosion-grenade": "explosion-grenade.mp3",
   "explosion-rocket": "explosion-rocket.mp3",
   "rocket-launch": "rocket-launch.mp3",
-  // A grenade that bursts rather than blows up: the smoke grenade (not built yet).
+  // A grenade that bursts rather than blows up: the smoke grenade.
   bang: "bang.mp3",
   // Blows: four knife stabs (one at random), claws tearing, a swish for a miss.
   "knife-1": "knife-1.mp3",

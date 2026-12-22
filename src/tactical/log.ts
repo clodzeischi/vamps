@@ -16,6 +16,7 @@ const THROWN = {
   flashbang: "a flashbang",
   sparkle: "a Sparkle",
   frag: "a grenade",
+  smoke: "a smoke grenade",
 } as const;
 
 // The screen stamps each line with the turn and side from the "turn" events as

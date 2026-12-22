@@ -122,6 +122,12 @@ function startOfTurn(b: Battle, side: "agent" | "enemy"): BattleEvent[] {
     for (const f of b.flames) f.turns--;
     b.flames = b.flames.filter((f) => f.turns > 0);
   }
+  // Smoke thins with each of the team's turns.
+  if (side === "agent" && b.smoke)
+    for (const [i, n] of Object.entries(b.smoke)) {
+      if (n <= 1) delete b.smoke[+i];
+      else b.smoke[+i] = n - 1;
+    }
   events.push(...checkEnd(b));
   return events;
 }

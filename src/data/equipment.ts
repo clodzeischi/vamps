@@ -39,6 +39,7 @@ export type ItemId =
   | "combat-stim"
   | "flashbang"
   | "frag"
+  | "smoke"
   | "haem-serum"
   | "sedative"
   | "vampire-sedative"
@@ -423,6 +424,18 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     consumable: true,
     description:
       "Fragmentation grenade. Steel fragments out to 2 tiles, hardest where it lands; armour helps. Vampires shrug off some of it. Loud.",
+  },
+  smoke: {
+    id: "smoke",
+    name: "Smoke grenade",
+    slot: "carried",
+    size: [1, 1],
+    kit: "tactical",
+    cost: 150,
+    use: "throw",
+    consumable: true,
+    description:
+      "AN-M8 HC smoke grenade. A screen 3 tiles across where it comes to rest, through the enemy's next 3 turns. No one sees into, out of or through it, us included; a shot into it is a blind one. Quiet.",
   },
   medkit: {
     id: "medkit",
