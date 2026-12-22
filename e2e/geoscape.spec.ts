@@ -430,6 +430,13 @@ for (const save of ["day-0", "day-200-1", "rich", "event-debt"])
     for (const n of [2, 1]) {
       await timed(`.market-tabs .tab:nth-child(${n})`);
       for (let i = 0; i < 60; i++) {
+        // A sale can cost secrecy and bring up an event (secrecy at 0: open war): put it off and
+        // come back to the tab.
+        if (await game.read((s) => s.game!.events.length)) {
+          await game.clearEvents();
+          if (!(await page.locator(".market-tabs").isVisible())) await page.keyboard.press("5");
+          await page.locator(`.market-tabs .tab:nth-child(${n})`).click();
+        }
         const done = await page.evaluate((i) => {
           const all = [
             ...document.querySelectorAll<HTMLButtonElement>(
