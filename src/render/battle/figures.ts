@@ -11,7 +11,9 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
 import { litByLamps } from "../shaders/lamps";
-import { itemSupport } from "./items";
+import { ArmIK } from "./armIK";
+import { PistolPose } from "./pistol";
+import { itemSupport, supportGrip } from "./items";
 import { measureMounts, wear, wornKey, type Mounts, type WornLook } from "./worn";
 import type { UnitSpec } from "./BattleView";
 
@@ -198,6 +200,29 @@ function fitClips(
     }
     out.set(clip.name, fit);
   }
+  // Keep the pistol fingers curled through recoil and the one-handed carries.
+  // Share the body tracks so the original unarmed clips stay untouched.
+  const idle = out.get("pistol_idle");
+  if (idle) {
+    for (const name of ["idle", "unarmed_walk", "familiar_idle", "pistol_fire"]) {
+      const original = out.get(name);
+      if (!original) continue;
+      const fingers = idle.tracks.filter(
+        (t) =>
+          /Hand(Index|Middle|Ring|Pinky|Thumb)/.test(t.name) &&
+          (name === "pistol_fire" || t.name.includes("RightHand")),
+      );
+      const names = new Set(fingers.map((t) => t.name));
+      const key = name === "pistol_fire" ? name : "carry_" + name;
+      out.set(
+        key,
+        new THREE.AnimationClip(key, original.duration, [
+          ...original.tracks.filter((t) => !names.has(t.name)),
+          ...fingers,
+        ]),
+      );
+    }
+  }
   return out;
 }
 
@@ -264,19 +289,21 @@ function clipFor(u: UnitSpec, pose: Pose): string {
   }
   // A familiar waits in his own slouch (a long gun needs both hands: the rifle idle).
   if (u.side === "thrall" && u.tier === "familiar" && pose === "idle" && carry !== "rifle")
-    return "familiar_idle";
+    return carry === "pistol" ? "carry_familiar_idle" : "familiar_idle";
   switch (pose) {
     // A vampire with a long gun holds it in both hands like anyone else; otherwise its own stance.
     case "idle":
+      if (vampire && carry === "pistol") return "carry_idle";
       return people ? "civilian_idle" : vampire && carry !== "rifle" ? "idle" : `${carry}_idle`;
     case "crouch":
-      return people || (vampire && carry !== "rifle") ? "unarmed_crouch" : `${carry}_crouch`;
+      return people ? "unarmed_crouch" : `${carry}_crouch`;
     case "move":
       // Vampires don't hurry: they walk, a long gun in both hands, anything less held like nothing.
+      if (vampire && carry === "pistol") return "carry_unarmed_walk";
       if (vampire) return carry === "rifle" ? "rifle_walk" : "unarmed_walk";
       return people ? "unarmed_run" : `${carry}_run`;
     case "sneak":
-      return people || (vampire && carry !== "rifle") ? "unarmed_sneak" : `${carry}_sneak`;
+      return people ? "unarmed_sneak" : `${carry}_sneak`;
     case "fire":
       return carry === "pistol" ? "pistol_fire" : "rifle_fire";
     case "melee":
@@ -306,6 +333,7 @@ const CLIP_SPEED: Record<string, number> = {
   feral_run: 2.75,
   rifle_walk: 1.08,
   unarmed_walk: 1.51,
+  carry_unarmed_walk: 1.51,
   rifle_sneak: 1.86,
   pistol_sneak: 2.36,
   unarmed_sneak: 1.22,
@@ -317,6 +345,7 @@ const MEASURED_ON = 1.78;
 
 /** A held item's place in the right hand bone's frame. */
 interface Grip {
+  wrap?: { left: THREE.Quaternion; right: THREE.Quaternion };
   pos: THREE.Vector3;
   quat: THREE.Quaternion;
 }
@@ -356,6 +385,16 @@ function measureGrips(scene: THREE.Object3D, clips: Map<string, THREE.AnimationC
       scale = new THREE.Vector3();
     local.decompose(pos, quat, scale);
     grips[carry] = { pos, quat };
+    const idle = clips.get("pistol_idle");
+    if (carry === "pistol" && idle) {
+      mixer.stopAllAction();
+      mixer.clipAction(idle).play();
+      mixer.setTime(0);
+      grips[carry].wrap = {
+        left: hands.bone("LeftHand").getWorldQuaternion(new THREE.Quaternion()),
+        right: hands.bone("RightHand").getWorldQuaternion(new THREE.Quaternion()),
+      };
+    }
     mixer.stopAllAction();
     mixer.uncacheRoot(c);
   }
@@ -369,6 +408,19 @@ const RIFLE_SUPPORT = new THREE.Vector3(0, 0.075, 0.31);
 const PISTOL_DROP = 0.015;
 /** Long guns are held two-handed while the palms are this far apart (m); else the socket. */
 const TWO_HANDS = { near: 0.1, far: 0.8 };
+// Turn the cupped hand upright, then around the handle so the wrist stays
+// behind it and the thumb rests on top.
+const FOREGRIP_TURN = new THREE.Quaternion().setFromEuler(
+  new THREE.Euler(-Math.PI / 2, Math.PI / 3, 0, "YXZ"),
+);
+const RIFLE_CLIPS = [
+  "rifle_idle",
+  "rifle_fire",
+  "rifle_crouch",
+  "rifle_run",
+  "rifle_walk",
+  "rifle_sneak",
+];
 
 /** A figure's hand bones, by Mixamo name; the palm is between the wrist and the middle knuckle. */
 class Hands {
@@ -520,6 +572,7 @@ export class Figure {
 
   /** Puts a held model in the right hand, placed for how it's carried. */
   hold(m: THREE.Object3D, held: string) {
+    this.restorePose();
     if (!this.hand) return false;
     const carry = carryOf(held);
     const g = this.data.grips[carry === "unarmed" ? "pistol" : carry];
@@ -529,12 +582,48 @@ export class Figure {
     this.hand.add(m);
     this.held = m;
     this.socket = g;
-    this.support = carry === "rifle" ? itemSupport(held) : null;
+    const marker = carry === "rifle" ? itemSupport(held) : null;
+    this.support = null;
+    if (marker) {
+      const grip = supportGrip(held, marker);
+      this.support = grip.palm;
+      this.verticalGrip = grip.vertical;
+      const arm = (side: string) =>
+        new ArmIK(
+          this.hands.bone(side + "Arm"),
+          this.hands.bone(side + "ForeArm"),
+          this.hands.bone(side + "Hand"),
+        );
+      this.leftArm ??= arm("Left");
+      this.rightArm ??= arm("Right");
+    }
     this.pistol = carry === "pistol";
+    if (this.pistol && g.wrap) {
+      const bone = (name: string) => this.hands.bone(name);
+      this.pistolPose ??= new PistolPose(
+        bone("Spine"),
+        bone("LeftArm"),
+        bone("LeftForeArm"),
+        bone("LeftHand"),
+        bone("LeftHandMiddle1"),
+        this.hand,
+        g.wrap,
+      );
+    }
     this.grip();
     return true;
   }
 
+  private leftArm?: ArmIK;
+  private rightArm?: ArmIK;
+  private verticalGrip = false;
+  private restorePose() {
+    this.pistolPose?.restore();
+    this.leftArm?.restore();
+    this.rightArm?.restore();
+  }
+
+  private pistolPose?: PistolPose;
   private pistol = false;
   private readonly _f = new THREE.Vector3();
   private readonly _fore = new THREE.Vector3();
@@ -543,14 +632,15 @@ export class Figure {
   private readonly _l = new THREE.Vector3();
   private readonly _ref = new THREE.Vector3();
   private readonly _q = new THREE.Quaternion();
+  private readonly _inverseAim = new THREE.Quaternion();
   private readonly _m = new THREE.Matrix4();
   private readonly _inv = new THREE.Matrix4();
   private readonly _s = new THREE.Vector3();
 
   /**
    * Each frame, the item in hand. A long gun in both hands: its grip in the
-   * right palm and its support point toward the left, rolled as the socket
-   * would roll it; when the left hand lets go (a throw), the socket. A pistol:
+   * right palm, aimed by the unmodified rifle clip. The left arm reaches the
+   * model’s grip. When the hand lets go, fall back to the wrist socket. A pistol:
    * in the right fist, pointing the way the figure faces, pitched with the
    * forearm (the left hand wraps the right, so the hands give no line).
    */
@@ -566,20 +656,33 @@ export class Figure {
     if (!this.hand || (!this.support && !this.pistol)) return;
     this.root.updateMatrixWorld(true);
     if (this.pistol) {
+      const adjust = this.pistolPose?.prepare(this.root, this.mixer, this.data.clips) ?? 0;
       const r = this.hands.palm("Right", this._r);
       const fore = this._fore.copy(r).sub(this.hands.at("RightForeArm", this._l)).normalize();
-      const pitch = THREE.MathUtils.clamp(Math.asin(fore.y), -1.1, 0.5);
+      const pitch = THREE.MathUtils.clamp(Math.asin(fore.y) + adjust, -1.1, 0.5);
       // The figure's front (its root's +Z), level, then pitched.
       const f = this._f.setFromMatrixColumn(this.root.matrixWorld, 2).setY(0).normalize();
       f.multiplyScalar(Math.cos(pitch)).addScaledVector(UP, Math.sin(pitch));
       const left = this._ref.copy(UP).cross(f).normalize();
       const up = this._s.copy(f).cross(left).normalize();
-      this._m.makeBasis(left, up, f).setPosition(r.addScaledVector(up, -PISTOL_DROP));
+      this._m.makeBasis(left, up, f);
+      this.pistolPose?.alignWrist(this._m);
+      this.hands.palm("Right", r);
+      this.pistolPose?.support(r, this._m);
+      this._m.setPosition(r.addScaledVector(up, -PISTOL_DROP));
       this._inv.copy(this.hand.matrixWorld).invert().multiply(this._m);
       this._inv.decompose(m.position, m.quaternion, this._s);
       return;
     }
-    if (!this.support) return;
+    if (!this.support || !this.leftArm || !this.rightArm) return;
+    let weight = 0;
+    for (const name of RIFLE_CLIPS) {
+      const clip = this.data.clips.get(name);
+      const action = clip && this.mixer.existingAction(clip);
+      if (action?.enabled && action.isScheduled()) weight += action.getEffectiveWeight();
+    }
+    if (!weight) return;
+    weight = Math.min(1, weight);
     const r = this.hands.palm("Right", this._r);
     const l = this.hands.palm("Left", this._l);
     const apart = r.distanceTo(l);
@@ -587,13 +690,38 @@ export class Figure {
     // The socket's up, in the world: the roll the hand gives the gun.
     this.hand.getWorldQuaternion(this._q).multiply(g.quat);
     const ref = this._ref.copy(UP).applyQuaternion(this._q);
-    longGun(r, l, this.support, ref, this._m);
+    // All clips were authored with the same rifle. Use the unmodified animation
+    // for aim, then take the actual weapon's marker into world space.
+    longGun(r, l, RIFLE_SUPPORT, ref, this._m);
+    const target = this._f.copy(this.support).applyMatrix4(this._m);
+    if (this.verticalGrip) {
+      // Express the local wrist turn in the weapon's current world frame.
+      this._q.setFromRotationMatrix(this._m);
+      this._inverseAim.copy(this._q).invert();
+      this._q.multiply(FOREGRIP_TURN).multiply(this._inverseAim);
+    }
+    this.leftArm.aim(l, target, this.verticalGrip ? this._q : undefined);
+    const shift = this.leftArm.correction(this._s);
+    if (shift.lengthSq() > 1e-10) {
+      this.rightArm.aim(r, r);
+      this.rightArm.goal.add(shift);
+      this.rightArm.apply(weight);
+      this.hands.palm("Right", this._ref);
+      this._m.setPosition(this._ref);
+      this.leftArm.goal.add(this._ref.sub(r));
+    }
+    this.leftArm.apply(weight);
     this._inv.copy(this.hand.matrixWorld).invert().multiply(this._m);
     this._inv.decompose(m.position, m.quaternion, this._s);
+    if (weight < 1) {
+      m.position.lerp(g.pos, 1 - weight);
+      m.quaternion.slerp(g.quat, 1 - weight);
+    }
   }
 
   /** For looking (scene.html): plays a pose's clip and stops it `share` of the way in, no crossfade. */
   freeze(u: UnitSpec, pose: Pose, share: number) {
+    this.restorePose();
     this.mixer.stopAllAction();
     this.action = null;
     this.pose = null;
@@ -622,6 +750,7 @@ export class Figure {
   }
 
   update(dt: number) {
+    this.restorePose();
     this.mixer.update(dt);
     if (this.held) this.grip();
   }

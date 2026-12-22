@@ -14,6 +14,33 @@ import { shadedObject, type Feature } from "../shaders/patch";
 const geometries = new Map<string, THREE.BufferGeometry>();
 /** Long guns: where the support hand holds it (the model's `<id>_support` marker), in model space. */
 const supports = new Map<string, THREE.Vector3>();
+
+// The marker lies in the grip. Palm centres sit just outside its surface.
+// Distances in mm from the marker to the underside of the in-game handguard.
+const underside: Record<string, number> = {
+  rifle: 7,
+  smg: 4,
+  shotgun: 8,
+  "shotgun-semi": 4,
+  m110: 8,
+  cadex: -9,
+  m249: 26,
+  m240b: 16,
+  crossbow: 4,
+};
+const vertical = new Set(["rpg", "lumen-365", "lumen-405", "excimer-lance"]);
+
+export function supportGrip(name: string, marker: THREE.Vector3) {
+  const palm = marker.clone();
+  if (vertical.has(name)) {
+    // Fingers close around the forward face, thumb above the fist.
+    palm.x += 0.026;
+    palm.z += 0.015;
+    return { palm, vertical: true };
+  }
+  palm.y -= ((underside[name.replace(/-sd$/, "")] ?? 0) + 16) / 1000;
+  return { palm, vertical: false };
+}
 const fetching = new Map<string, Promise<void>>();
 const gltf = new GLTFLoader();
 
